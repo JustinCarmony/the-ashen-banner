@@ -1,0 +1,10 @@
+# Godot 4
+.godot/
+*.import
+export_builds/
+*.tmp
+__pycache__/
+*.pyc
+.DS_Store
+harness/screenshots/
+.run_start_epoch

@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Master verification suite (L0 -> L5) for The Ashen Banner."""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOG_PATH = ROOT / "harness" / "run_log.jsonl"
+
+
+def run_step(name: str, cmd: str) -> tuple[bool, str]:
+    t0 = time.time()
+    p = subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True)
+    dt = round(time.time() - t0, 2)
+    ok = p.returncode == 0
+    out = (p.stdout + "\n" + p.stderr).strip()
+    print(f"[{'PASS' if ok else 'FAIL'}] {name} ({dt}s)")
+    if not ok:
+        print(out[-2500:])
+    with LOG_PATH.open("a") as f:
+        f.write(json.dumps({"ts": int(time.time()), "event": "verify_step", "name": name, "ok": ok, "dt": dt}) + "\n")
+    return ok, out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("--release", action="store_true")
+    args = ap.parse_args()
+
+    steps = [
+        ("L0_build_dag", "python3 harness/graph_runner.py validate"),
+        ("L1_game_graphs", "python3 harness/verify_game_graphs.py --check all"),
+    ]
+    if (ROOT / "tests" / "test_runner.gd").exists():
+        steps.append(("L2_godot_unit_and_playthrough", "godot --headless --path . --script res://tests/test_runner.gd -- --suite all"))
+    if args.full or args.release:
+        if (ROOT / "tools" / "art_pipeline.py").exists():
+            steps.append(("L4_art_assets", "python3 tools/art_pipeline.py --verify"))
+        if (ROOT / "tools" / "sprite_pipeline.py").exists():
+            steps.append(("L4_sprite_tileset_assets", "python3 tools/sprite_pipeline.py --verify"))
+        if (ROOT / "tools" / "audio_pipeline.py").exists():
+            steps.append(("L4_audio_assets", "python3 tools/audio_pipeline.py --verify"))
+        if (ROOT / "tools" / "map_compiler.py").exists():
+            steps.append(("L4_world_maps", "python3 tools/map_compiler.py --verify"))
+        if (ROOT / "harness" / "balance_sim.py").exists():
+            steps.append(("L3_balance_sim", "python3 harness/balance_sim.py --verify"))
+    if args.release:
+        steps.append(("L5_clock_24h", "python3 harness/clock.py --require-complete"))
+        steps.append(("L5_macos_bundle", "test -s export_builds/TheAshenBanner-macOS.zip"))
+
+    failures = 0
+    for name, cmd in steps:
+        ok, _ = run_step(name, cmd)
+        if not ok:
+            failures += 1
+    print(f"\nVerification summary: {len(steps) - failures}/{len(steps)} passed.")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

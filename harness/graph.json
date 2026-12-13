@@ -1,0 +1,280 @@
+{
+  "project": "The Ashen Banner",
+  "version": "1.0.0",
+  "target_hours": 24,
+  "nodes": [
+    {
+      "id": "p0_harness",
+      "phase": 0,
+      "title": "Harness, Build DAG, Clock, and Project Scaffold",
+      "deps": [],
+      "owner": "coordinator",
+      "status": "done",
+      "verify": "python3 harness/graph_runner.py validate",
+      "artifacts": [
+        "project.godot",
+        "export_presets.cfg",
+        "harness/graph.json",
+        "harness/verify.py"
+      ],
+      "updated_at": 1797204072
+    },
+    {
+      "id": "p1_world_bible",
+      "phase": 1,
+      "title": "World Bible, Themes, Politics, and 20h Chapter Outline",
+      "deps": [
+        "p0_harness"
+      ],
+      "owner": "claude_narrative",
+      "status": "pending",
+      "verify": "test -s DESIGN_BIBLE.md",
+      "artifacts": [
+        "DESIGN_BIBLE.md"
+      ]
+    },
+    {
+      "id": "p1_stars_108",
+      "phase": 1,
+      "title": "All 108 Stars of Destiny Master Database + Recruitment Graph",
+      "deps": [
+        "p1_world_bible"
+      ],
+      "owner": "claude_narrative",
+      "status": "pending",
+      "verify": "python3 harness/verify_game_graphs.py --check stars",
+      "artifacts": [
+        "data/characters/stars_108.json",
+        "data/graphs/star_recruitment_graph.json"
+      ]
+    },
+    {
+      "id": "p1_story_world_graphs",
+      "phase": 1,
+      "title": "Formal Story DAG (Prologue, Acts I-IV, 3 Endings) & 28+ Map World Graph",
+      "deps": [
+        "p1_world_bible"
+      ],
+      "owner": "claude_narrative",
+      "status": "pending",
+      "verify": "python3 harness/verify_game_graphs.py --check story,world",
+      "artifacts": [
+        "data/graphs/story_graph.json",
+        "data/graphs/world_graph.json"
+      ]
+    },
+    {
+      "id": "p1_combat_data",
+      "phase": 1,
+      "title": "Runes, 28+ Unite Attacks, Items, 65+ Enemies, 18 Bosses, Duels, Army Battles, Castle Data",
+      "deps": [
+        "p1_stars_108"
+      ],
+      "owner": "codex_systems",
+      "status": "pending",
+      "verify": "python3 harness/verify_game_graphs.py --check combat,duels,army,castle",
+      "artifacts": [
+        "data/combat/runes.json",
+        "data/combat/unite_attacks.json",
+        "data/combat/items.json",
+        "data/combat/enemies.json",
+        "data/combat/encounters.json",
+        "data/duels/duels.json",
+        "data/army/war_battles.json",
+        "data/castle/castle_tiers.json",
+        "data/castle/cooking_recipes.json",
+        "data/castle/shops.json"
+      ]
+    },
+    {
+      "id": "p2_autoloads_core",
+      "phase": 2,
+      "title": "Godot Autoloads, DataRegistry, GameState, SaveManager, Quest & Dialogue Engines",
+      "deps": [
+        "p1_story_world_graphs",
+        "p1_combat_data"
+      ],
+      "owner": "codex_systems",
+      "status": "pending",
+      "verify": "godot --headless --path . --script res://tests/test_runner.gd -- --suite core",
+      "artifacts": [
+        "src/autoload/EventBus.gd",
+        "src/autoload/DataRegistry.gd",
+        "src/autoload/GameState.gd",
+        "src/autoload/AudioManager.gd",
+        "src/autoload/SaveManager.gd",
+        "src/autoload/SceneRouter.gd",
+        "src/core/QuestGraphEngine.gd",
+        "src/core/DialogueEngine.gd"
+      ]
+    },
+    {
+      "id": "p2_combat_duel_army_castle",
+      "phase": 2,
+      "title": "Pure Simulation Engines: 6-Party Combat + 3-Party Raid, 1v1 Duels, Tactical Army War, 4-Tier Castle HQ",
+      "deps": [
+        "p2_autoloads_core"
+      ],
+      "owner": "codex_systems",
+      "status": "pending",
+      "verify": "godot --headless --path . --script res://tests/test_runner.gd -- --suite all",
+      "artifacts": [
+        "src/core/CombatEngine.gd",
+        "src/core/DuelEngine.gd",
+        "src/core/ArmyEngine.gd",
+        "src/core/CastleEngine.gd"
+      ]
+    },
+    {
+      "id": "p3_visual_scenes",
+      "phase": 3,
+      "title": "Interactive 2D Godot Scenes: Title, Map Exploration, Battle, 3-Party Raid, Duel, Army War, Castle UIs, Pause, Dialogue, Epilogue",
+      "deps": [
+        "p2_combat_duel_army_castle"
+      ],
+      "owner": "codex_systems",
+      "status": "pending",
+      "verify": "godot --headless --path . --script res://tests/test_runner.gd -- --suite scenes",
+      "artifacts": [
+        "src/ui/TitleScene.tscn",
+        "src/world/MapScene.tscn",
+        "src/battle/BattleScene.tscn",
+        "src/battle/DuelScene.tscn",
+        "src/battle/ArmyBattleScene.tscn",
+        "src/ui/EpilogueScene.tscn"
+      ]
+    },
+    {
+      "id": "p4_art_nano_banana",
+      "phase": 4,
+      "title": "Nano Banana 3 Art Pipeline: 108 Painted Star Portraits, Regional Battle Backdrops, Key Story CGs, Title & World Map",
+      "deps": [
+        "p1_stars_108",
+        "p1_story_world_graphs"
+      ],
+      "owner": "art_pipeline",
+      "status": "pending",
+      "verify": "python3 tools/art_pipeline.py --verify",
+      "artifacts": [
+        "tools/art_pipeline.py",
+        "assets/art/portraits",
+        "assets/art/backdrops",
+        "assets/art/cgs"
+      ]
+    },
+    {
+      "id": "p4_sprites_tilesets",
+      "phase": 4,
+      "title": "32-Bit HD Pixel Art Pipeline: Hero/NPC/Enemy/Boss Sprite Sheets, 9 Biome Tilesets, UI Frames & Icons",
+      "deps": [
+        "p1_stars_108",
+        "p1_combat_data"
+      ],
+      "owner": "sprite_pipeline",
+      "status": "pending",
+      "verify": "python3 tools/sprite_pipeline.py --verify",
+      "artifacts": [
+        "tools/sprite_pipeline.py",
+        "assets/art/sprites",
+        "assets/art/tilesets",
+        "assets/art/ui"
+      ]
+    },
+    {
+      "id": "p4_audio_ost_sfx",
+      "phase": 4,
+      "title": "32-Bit Orchestral JRPG Soundtrack (30+ Loopable OGG Tracks) + 50+ SFX",
+      "deps": [
+        "p1_story_world_graphs"
+      ],
+      "owner": "audio_pipeline",
+      "status": "pending",
+      "verify": "python3 tools/audio_pipeline.py --verify",
+      "artifacts": [
+        "tools/audio_pipeline.py",
+        "assets/audio/bgm",
+        "assets/audio/sfx"
+      ]
+    },
+    {
+      "id": "p5_world_maps_28",
+      "phase": 5,
+      "title": "All 28+ Playable 2D World Maps (Overworld, 10 Towns, 10 Dungeons, 4-Tier Fortress Alabaster, Story Arenas)",
+      "deps": [
+        "p1_story_world_graphs",
+        "p4_sprites_tilesets"
+      ],
+      "owner": "world_builder",
+      "status": "pending",
+      "verify": "python3 tools/map_compiler.py --verify",
+      "artifacts": [
+        "tools/map_compiler.py",
+        "data/world/maps"
+      ]
+    },
+    {
+      "id": "p5_story_dialogue_acts",
+      "phase": 5,
+      "title": "Full Literary Scripts: Prologue + 18 Chapters (Acts I-IV) + 108 Star Recruits + Castle Banter + 3 Endings & 108-Star Epilogue",
+      "deps": [
+        "p1_stars_108",
+        "p1_story_world_graphs"
+      ],
+      "owner": "claude_narrative",
+      "status": "pending",
+      "verify": "python3 harness/verify_game_graphs.py --check dialogue,pacing",
+      "artifacts": [
+        "data/dialogue/main_story",
+        "data/dialogue/recruits",
+        "data/dialogue/castle_banter"
+      ]
+    },
+    {
+      "id": "p6_playthrough_balance",
+      "phase": 6,
+      "title": "Full Automated 20h Playthrough Bot (All 3 Endings + 108 Stars) & Monte Carlo Combat Balance Tuning",
+      "deps": [
+        "p3_visual_scenes",
+        "p5_world_maps_28",
+        "p5_story_dialogue_acts"
+      ],
+      "owner": "qa_verification",
+      "status": "pending",
+      "verify": "python3 harness/verify.py --full",
+      "artifacts": [
+        "tests/test_story_playthrough.gd",
+        "harness/balance_sim.py"
+      ]
+    },
+    {
+      "id": "p7_critic_polish_loops",
+      "phase": 7,
+      "title": "Continuous 24-Hour Multi-Agent Critic, Content Enrichment, Visual Polish, Audio Mastering & Bugfix Loops",
+      "deps": [
+        "p4_art_nano_banana",
+        "p4_audio_ost_sfx",
+        "p6_playthrough_balance"
+      ],
+      "owner": "multi_agent_council",
+      "status": "pending",
+      "verify": "python3 harness/critic_loop.py --status",
+      "artifacts": [
+        "harness/run_log.jsonl"
+      ]
+    },
+    {
+      "id": "p8_macos_export_release",
+      "phase": 8,
+      "title": "Final Verification Gate, Universal macOS .app Export, Smoke Test, and GitHub Release",
+      "deps": [
+        "p7_critic_polish_loops"
+      ],
+      "owner": "coordinator",
+      "status": "pending",
+      "verify": "python3 harness/verify.py --release",
+      "artifacts": [
+        "export_builds/TheAshenBanner-macOS.zip"
+      ]
+    }
+  ]
+}
