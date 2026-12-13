@@ -27,11 +27,12 @@
         "p0_harness"
       ],
       "owner": "claude_narrative",
-      "status": "pending",
+      "status": "done",
       "verify": "test -s DESIGN_BIBLE.md",
       "artifacts": [
         "DESIGN_BIBLE.md"
-      ]
+      ],
+      "updated_at": 1797204833
     },
     {
       "id": "p1_stars_108",
@@ -41,12 +42,13 @@
         "p1_world_bible"
       ],
       "owner": "claude_narrative",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 harness/verify_game_graphs.py --check stars",
       "artifacts": [
         "data/characters/stars_108.json",
         "data/graphs/star_recruitment_graph.json"
-      ]
+      ],
+      "updated_at": 1797205182
     },
     {
       "id": "p1_story_world_graphs",
@@ -56,12 +58,13 @@
         "p1_world_bible"
       ],
       "owner": "claude_narrative",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 harness/verify_game_graphs.py --check story,world",
       "artifacts": [
         "data/graphs/story_graph.json",
         "data/graphs/world_graph.json"
-      ]
+      ],
+      "updated_at": 1797204833
     },
     {
       "id": "p1_combat_data",
@@ -71,7 +74,7 @@
         "p1_stars_108"
       ],
       "owner": "codex_systems",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 harness/verify_game_graphs.py --check combat,duels,army,castle",
       "artifacts": [
         "data/combat/runes.json",
@@ -84,7 +87,8 @@
         "data/castle/castle_tiers.json",
         "data/castle/cooking_recipes.json",
         "data/castle/shops.json"
-      ]
+      ],
+      "updated_at": 1797205214
     },
     {
       "id": "p2_autoloads_core",
@@ -95,7 +99,7 @@
         "p1_combat_data"
       ],
       "owner": "codex_systems",
-      "status": "pending",
+      "status": "done",
       "verify": "godot --headless --path . --script res://tests/test_runner.gd -- --suite core",
       "artifacts": [
         "src/autoload/EventBus.gd",
@@ -106,7 +110,8 @@
         "src/autoload/SceneRouter.gd",
         "src/core/QuestGraphEngine.gd",
         "src/core/DialogueEngine.gd"
-      ]
+      ],
+      "updated_at": 1797205375
     },
     {
       "id": "p2_combat_duel_army_castle",
@@ -116,14 +121,15 @@
         "p2_autoloads_core"
       ],
       "owner": "codex_systems",
-      "status": "pending",
+      "status": "done",
       "verify": "godot --headless --path . --script res://tests/test_runner.gd -- --suite all",
       "artifacts": [
         "src/core/CombatEngine.gd",
         "src/core/DuelEngine.gd",
         "src/core/ArmyEngine.gd",
         "src/core/CastleEngine.gd"
-      ]
+      ],
+      "updated_at": 1797205375
     },
     {
       "id": "p3_visual_scenes",
@@ -133,7 +139,7 @@
         "p2_combat_duel_army_castle"
       ],
       "owner": "codex_systems",
-      "status": "pending",
+      "status": "done",
       "verify": "godot --headless --path . --script res://tests/test_runner.gd -- --suite scenes",
       "artifacts": [
         "src/ui/TitleScene.tscn",
@@ -142,7 +148,8 @@
         "src/battle/DuelScene.tscn",
         "src/battle/ArmyBattleScene.tscn",
         "src/ui/EpilogueScene.tscn"
-      ]
+      ],
+      "updated_at": 1797205375
     },
     {
       "id": "p4_art_nano_banana",
@@ -153,14 +160,15 @@
         "p1_story_world_graphs"
       ],
       "owner": "art_pipeline",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 tools/art_pipeline.py --verify",
       "artifacts": [
         "tools/art_pipeline.py",
         "assets/art/portraits",
         "assets/art/backdrops",
         "assets/art/cgs"
-      ]
+      ],
+      "updated_at": 1797205485
     },
     {
       "id": "p4_sprites_tilesets",
@@ -171,14 +179,15 @@
         "p1_combat_data"
       ],
       "owner": "sprite_pipeline",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 tools/sprite_pipeline.py --verify",
       "artifacts": [
         "tools/sprite_pipeline.py",
         "assets/art/sprites",
         "assets/art/tilesets",
         "assets/art/ui"
-      ]
+      ],
+      "updated_at": 1797205193
     },
     {
       "id": "p4_audio_ost_sfx",
@@ -188,13 +197,14 @@
         "p1_story_world_graphs"
       ],
       "owner": "audio_pipeline",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 tools/audio_pipeline.py --verify",
       "artifacts": [
         "tools/audio_pipeline.py",
         "assets/audio/bgm",
         "assets/audio/sfx"
-      ]
+      ],
+      "updated_at": 1797205193
     },
     {
       "id": "p5_world_maps_28",
@@ -205,12 +215,13 @@
         "p4_sprites_tilesets"
       ],
       "owner": "world_builder",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 tools/map_compiler.py --verify",
       "artifacts": [
         "tools/map_compiler.py",
         "data/world/maps"
-      ]
+      ],
+      "updated_at": 1797205317
     },
     {
       "id": "p5_story_dialogue_acts",

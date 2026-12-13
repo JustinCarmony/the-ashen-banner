@@ -1,0 +1,869 @@
+{
+  "recipes": [
+    {
+      "id": "rec_trout_carpaccio",
+      "name": "Silver-Weir Trout Crudo",
+      "course": "appetizer",
+      "flavor_tags": [
+        "fresh",
+        "delicate"
+      ],
+      "ingredients": [
+        "ing_trout",
+        "ing_soy"
+      ],
+      "base_score": 68,
+      "difficulty": 1,
+      "unlock_method": "starter",
+      "description": "Paper-thin chilled river trout dressed in aged oak soy."
+    },
+    {
+      "id": "rec_garlic_flatbread",
+      "name": "Greenhollow Hearth Flatbread",
+      "course": "appetizer",
+      "flavor_tags": [
+        "hearty",
+        "savory"
+      ],
+      "ingredients": [
+        "ing_wheat",
+        "ing_cream"
+      ],
+      "base_score": 64,
+      "difficulty": 1,
+      "unlock_method": "starter",
+      "description": "Crisp wood-fired flatbread brushed with sweet meadow butter."
+    },
+    {
+      "id": "rec_spiced_skewers",
+      "name": "Sunhaven Pepper Skewers",
+      "course": "appetizer",
+      "flavor_tags": [
+        "spicy",
+        "smoky"
+      ],
+      "ingredients": [
+        "ing_pepper",
+        "ing_venison"
+      ],
+      "base_score": 74,
+      "difficulty": 2,
+      "unlock_method": "sunhaven_port",
+      "description": "Charred harbor skewers dusted in fiery Sunhaven crimson pepper."
+    },
+    {
+      "id": "rec_truffle_soup",
+      "name": "Whispering Truffle Bisque",
+      "course": "appetizer",
+      "flavor_tags": [
+        "umami",
+        "rich"
+      ],
+      "ingredients": [
+        "ing_truffle",
+        "ing_cream"
+      ],
+      "base_score": 82,
+      "difficulty": 2,
+      "unlock_method": "cedarvale_town",
+      "description": "Velvety forest-floor soup infused with shaved cedar truffles."
+    },
+    {
+      "id": "rec_glazed_eel_bites",
+      "name": "Mirefen Charcoal Eel Bites",
+      "course": "appetizer",
+      "flavor_tags": [
+        "smoky",
+        "umami"
+      ],
+      "ingredients": [
+        "ing_eel",
+        "ing_soy"
+      ],
+      "base_score": 78,
+      "difficulty": 2,
+      "unlock_method": "mirefen_outpost",
+      "description": "Crisp-skinned river eel lacquered in dark savory glaze."
+    },
+    {
+      "id": "rec_saffron_broth",
+      "name": "Golden Quay Consomme",
+      "course": "appetizer",
+      "flavor_tags": [
+        "delicate",
+        "fresh"
+      ],
+      "ingredients": [
+        "ing_saffron",
+        "ing_trout"
+      ],
+      "base_score": 80,
+      "difficulty": 2,
+      "unlock_method": "sunhaven_port",
+      "description": "Clear golden fish broth fragrant with Sunhaven saffron threads."
+    },
+    {
+      "id": "rec_honey_duck_rolls",
+      "name": "Senate Honey-Duck Wraps",
+      "course": "appetizer",
+      "flavor_tags": [
+        "rich",
+        "sweet"
+      ],
+      "ingredients": [
+        "ing_duck",
+        "ing_honey"
+      ],
+      "base_score": 84,
+      "difficulty": 3,
+      "unlock_method": "orenthia_senate_city",
+      "description": "Warm wheat crepes folded around smoked duck and highland honey."
+    },
+    {
+      "id": "rec_firesalt_jerky",
+      "name": "Cinderpeak Fire-Salt Venison",
+      "course": "appetizer",
+      "flavor_tags": [
+        "spicy",
+        "hearty"
+      ],
+      "ingredients": [
+        "ing_venison",
+        "ing_firesalt"
+      ],
+      "base_score": 79,
+      "difficulty": 3,
+      "unlock_method": "brassgate_citadel",
+      "description": "Smoky volcanic-cured venison strips with a lingering chili kick."
+    },
+    {
+      "id": "rec_frost_salad",
+      "name": "Aurora Frostberry Carpaccio",
+      "course": "appetizer",
+      "flavor_tags": [
+        "fresh",
+        "sweet"
+      ],
+      "ingredients": [
+        "ing_frostberry",
+        "ing_trout"
+      ],
+      "base_score": 81,
+      "difficulty": 3,
+      "unlock_method": "frostwatch_village",
+      "description": "Crisp northern berries tossed over chilled silver-trout ribbons."
+    },
+    {
+      "id": "rec_caviar_blini",
+      "name": "Ironcrown Imperial Blini",
+      "course": "appetizer",
+      "flavor_tags": [
+        "rich",
+        "delicate",
+        "umami"
+      ],
+      "ingredients": [
+        "ing_caviar",
+        "ing_cream",
+        "ing_wheat"
+      ],
+      "base_score": 94,
+      "difficulty": 4,
+      "unlock_method": "frostwatch_village",
+      "description": "Buckwheat medallions crowned with sweet cream and black imperial caviar."
+    },
+    {
+      "id": "rec_trout_grill",
+      "name": "Riverbank Salt-Grilled Trout",
+      "course": "main",
+      "flavor_tags": [
+        "fresh",
+        "smoky"
+      ],
+      "ingredients": [
+        "ing_trout",
+        "ing_firesalt"
+      ],
+      "base_score": 72,
+      "difficulty": 1,
+      "unlock_method": "starter",
+      "description": "Whole Silver-Weir trout roasted over willow embers."
+    },
+    {
+      "id": "rec_border_stew",
+      "name": "Border Brigade Venison Stew",
+      "course": "main",
+      "flavor_tags": [
+        "hearty",
+        "savory"
+      ],
+      "ingredients": [
+        "ing_venison",
+        "ing_wheat"
+      ],
+      "base_score": 74,
+      "difficulty": 1,
+      "unlock_method": "starter",
+      "description": "Stick-to-your-ribs stew brewed in camp kettles from Greenhollow to Brassgate."
+    },
+    {
+      "id": "rec_sunhaven_paella",
+      "name": "Sunhaven Saffron Risotto",
+      "course": "main",
+      "flavor_tags": [
+        "rich",
+        "fresh"
+      ],
+      "ingredients": [
+        "ing_saffron",
+        "ing_trout",
+        "ing_pepper"
+      ],
+      "base_score": 85,
+      "difficulty": 2,
+      "unlock_method": "sunhaven_port",
+      "description": "Golden saffron grain simmered with sweet trout and fiery harbor peppers."
+    },
+    {
+      "id": "rec_eel_donburi",
+      "name": "Mirefen Unagi Bowl",
+      "course": "main",
+      "flavor_tags": [
+        "umami",
+        "smoky",
+        "hearty"
+      ],
+      "ingredients": [
+        "ing_eel",
+        "ing_soy",
+        "ing_honey"
+      ],
+      "base_score": 86,
+      "difficulty": 2,
+      "unlock_method": "mirefen_outpost",
+      "description": "Flame-seared marsh eel glazed in sweet soy over steaming grains."
+    },
+    {
+      "id": "rec_truffle_venison",
+      "name": "Cedarvale Truffle Medallions",
+      "course": "main",
+      "flavor_tags": [
+        "umami",
+        "rich",
+        "savory"
+      ],
+      "ingredients": [
+        "ing_venison",
+        "ing_truffle",
+        "ing_cream"
+      ],
+      "base_score": 90,
+      "difficulty": 3,
+      "unlock_method": "cedarvale_town",
+      "description": "Seared highland venison drenched in fragrant cedar-truffle cream."
+    },
+    {
+      "id": "rec_spicy_duck",
+      "name": "Crimson Pepper Roast Duck",
+      "course": "main",
+      "flavor_tags": [
+        "spicy",
+        "rich",
+        "smoky"
+      ],
+      "ingredients": [
+        "ing_duck",
+        "ing_pepper",
+        "ing_soy"
+      ],
+      "base_score": 88,
+      "difficulty": 3,
+      "unlock_method": "orenthia_senate_city",
+      "description": "Crackling-skin smoked duck brushed with Sunhaven chili oil."
+    },
+    {
+      "id": "rec_abbey_pie",
+      "name": "Highspire Golden Pot-Pie",
+      "course": "main",
+      "flavor_tags": [
+        "hearty",
+        "rich"
+      ],
+      "ingredients": [
+        "ing_duck",
+        "ing_wheat",
+        "ing_cream"
+      ],
+      "base_score": 83,
+      "difficulty": 2,
+      "unlock_method": "highspire_abbey",
+      "description": "Flaky golden pastry sealing tender duck in rich mountain-herb gravy."
+    },
+    {
+      "id": "rec_cinder_steak",
+      "name": "Volcanic Seared Venison Roast",
+      "course": "main",
+      "flavor_tags": [
+        "smoky",
+        "spicy",
+        "hearty"
+      ],
+      "ingredients": [
+        "ing_venison",
+        "ing_firesalt",
+        "ing_pepper"
+      ],
+      "base_score": 89,
+      "difficulty": 3,
+      "unlock_method": "brassgate_citadel",
+      "description": "Blistered over Cinderpeak coals for a fiery crust and juicy center."
+    },
+    {
+      "id": "rec_frost_glaze_duck",
+      "name": "Frostwatch Berry-Glazed Duck",
+      "course": "main",
+      "flavor_tags": [
+        "sweet",
+        "rich",
+        "savory"
+      ],
+      "ingredients": [
+        "ing_duck",
+        "ing_frostberry",
+        "ing_honey"
+      ],
+      "base_score": 91,
+      "difficulty": 4,
+      "unlock_method": "frostwatch_village",
+      "description": "Crisp roasted duck balanced by a tart-sweet glacier berry reduction."
+    },
+    {
+      "id": "rec_sovereign_feast",
+      "name": "108-Star Alabaster Royal Feast",
+      "course": "main",
+      "flavor_tags": [
+        "umami",
+        "rich",
+        "delicate"
+      ],
+      "ingredients": [
+        "ing_caviar",
+        "ing_truffle",
+        "ing_saffron"
+      ],
+      "base_score": 98,
+      "difficulty": 4,
+      "unlock_method": "castle_tier_4",
+      "description": "The legendary crown-jewel entree of Fortress Alabaster's victory banquets."
+    },
+    {
+      "id": "rec_honey_cake",
+      "name": "Willow-Blossom Honey Cake",
+      "course": "dessert",
+      "flavor_tags": [
+        "sweet",
+        "delicate"
+      ],
+      "ingredients": [
+        "ing_wheat",
+        "ing_honey"
+      ],
+      "base_score": 70,
+      "difficulty": 1,
+      "unlock_method": "starter",
+      "description": "Warm sponge cake soaked in floral Highspire mountain honey."
+    },
+    {
+      "id": "rec_cream_puff",
+      "name": "Meadow Sweet-Cream Tarts",
+      "course": "dessert",
+      "flavor_tags": [
+        "sweet",
+        "rich"
+      ],
+      "ingredients": [
+        "ing_wheat",
+        "ing_cream"
+      ],
+      "base_score": 72,
+      "difficulty": 1,
+      "unlock_method": "starter",
+      "description": "Crisp pastry shells piped full of chilled borderland sweet cream."
+    },
+    {
+      "id": "rec_saffron_pudding",
+      "name": "Sunhaven Golden Custard",
+      "course": "dessert",
+      "flavor_tags": [
+        "sweet",
+        "delicate"
+      ],
+      "ingredients": [
+        "ing_saffron",
+        "ing_cream",
+        "ing_honey"
+      ],
+      "base_score": 82,
+      "difficulty": 2,
+      "unlock_method": "sunhaven_port",
+      "description": "Silky saffron-scented custard kissed with amber caramel."
+    },
+    {
+      "id": "rec_spiced_honey_tart",
+      "name": "Harbor Chili-Honey Tart",
+      "course": "dessert",
+      "flavor_tags": [
+        "spicy",
+        "sweet"
+      ],
+      "ingredients": [
+        "ing_pepper",
+        "ing_honey",
+        "ing_wheat"
+      ],
+      "base_score": 80,
+      "difficulty": 2,
+      "unlock_method": "sunhaven_port",
+      "description": "Bold spiced tart blending warm honey sweetness with a playful pepper zing."
+    },
+    {
+      "id": "rec_frostberry_sorbet",
+      "name": "Frostwatch Glacier Sorbet",
+      "course": "dessert",
+      "flavor_tags": [
+        "fresh",
+        "sweet"
+      ],
+      "ingredients": [
+        "ing_frostberry",
+        "ing_honey"
+      ],
+      "base_score": 84,
+      "difficulty": 3,
+      "unlock_method": "frostwatch_village",
+      "description": "Jewel-bright chilled berry ice scooped atop crystalline frost."
+    },
+    {
+      "id": "rec_abbey_crepe",
+      "name": "Highspire Abbey Mille-Crepe",
+      "course": "dessert",
+      "flavor_tags": [
+        "delicate",
+        "rich",
+        "sweet"
+      ],
+      "ingredients": [
+        "ing_wheat",
+        "ing_cream",
+        "ing_honey"
+      ],
+      "base_score": 86,
+      "difficulty": 2,
+      "unlock_method": "highspire_abbey",
+      "description": "Twelve gossamer crepe layers stacked with honeyed mountain cream."
+    },
+    {
+      "id": "rec_salted_caramel",
+      "name": "Cinderpeak Fire-Salt Caramel",
+      "course": "dessert",
+      "flavor_tags": [
+        "smoky",
+        "sweet",
+        "rich"
+      ],
+      "ingredients": [
+        "ing_firesalt",
+        "ing_cream",
+        "ing_honey"
+      ],
+      "base_score": 85,
+      "difficulty": 3,
+      "unlock_method": "brassgate_citadel",
+      "description": "Smoky volcanic salt crystals crackling atop dark molten caramel."
+    },
+    {
+      "id": "rec_truffle_brioche",
+      "name": "Orenthian Sweet Truffle Brioche",
+      "course": "dessert",
+      "flavor_tags": [
+        "rich",
+        "umami",
+        "sweet"
+      ],
+      "ingredients": [
+        "ing_truffle",
+        "ing_wheat",
+        "ing_honey"
+      ],
+      "base_score": 88,
+      "difficulty": 3,
+      "unlock_method": "orenthia_senate_city",
+      "description": "Decadent gilded brioche swirled with honey butter and aromatic truffle."
+    },
+    {
+      "id": "rec_aurora_parfait",
+      "name": "Aurora Crown Parfait",
+      "course": "dessert",
+      "flavor_tags": [
+        "fresh",
+        "rich",
+        "sweet"
+      ],
+      "ingredients": [
+        "ing_frostberry",
+        "ing_cream",
+        "ing_saffron"
+      ],
+      "base_score": 92,
+      "difficulty": 4,
+      "unlock_method": "frostwatch_village",
+      "description": "Layered jewel-toned parfait shimmering like northern lights."
+    },
+    {
+      "id": "rec_starlight_souffle",
+      "name": "Alabaster Starlight Souffle",
+      "course": "dessert",
+      "flavor_tags": [
+        "delicate",
+        "sweet",
+        "rich"
+      ],
+      "ingredients": [
+        "ing_saffron",
+        "ing_cream",
+        "ing_frostberry",
+        "ing_honey"
+      ],
+      "base_score": 96,
+      "difficulty": 4,
+      "unlock_method": "castle_tier_4",
+      "description": "Cloud-light golden souffle that makes even hardened generals weep with joy."
+    }
+  ],
+  "judges": [
+    {
+      "star_id": "kaelen",
+      "name": "Kaelen Vance",
+      "likes": [
+        "hearty",
+        "savory",
+        "sweet"
+      ],
+      "dislikes": [
+        "spicy"
+      ],
+      "commentary": {
+        "love": "Whoa\u2014this tastes just like warm evenings back in Greenhollow! Seconds, please!",
+        "like": "Solid, honest cooking! The whole brigade would march twice as far on this.",
+        "neutral": "Pretty good, though I think it needs a bit more hearth-fire.",
+        "dislike": "Ack\u2014water! Someone pass me a pitcher from the Silver-Weir!"
+      }
+    },
+    {
+      "star_id": "liora",
+      "name": "Liora Vance",
+      "likes": [
+        "sweet",
+        "fresh",
+        "delicate"
+      ],
+      "dislikes": [
+        "smoky"
+      ],
+      "commentary": {
+        "love": "Oh, it's heavenly! Can I sneak a plate down to the willow terrace later?",
+        "like": "Light, bright, and cooked with real kindness\u2014well done!",
+        "neutral": "It's pleasant enough, though maybe a touch heavy for my taste.",
+        "dislike": "Ugh, it tastes like I swallowed a campfire! Nice try though!"
+      }
+    },
+    {
+      "star_id": "elena",
+      "name": "Elena Maris",
+      "likes": [
+        "delicate",
+        "umami",
+        "fresh"
+      ],
+      "dislikes": [
+        "hearty"
+      ],
+      "commentary": {
+        "love": "Flawless timing, balanced acidity, zero wasted motion\u2014a tactical masterpiece on a plate!",
+        "like": "Crisp execution. You planned three courses ahead, didn't you?",
+        "neutral": "Serviceable rations. It will keep morale steady, if uninspired.",
+        "dislike": "Too clumsy and heavy! If I eat this before a war council I'll fall asleep on the map."
+      }
+    },
+    {
+      "star_id": "garrick",
+      "name": "Garrick Thorne",
+      "likes": [
+        "hearty",
+        "smoky",
+        "spicy"
+      ],
+      "dislikes": [
+        "delicate"
+      ],
+      "commentary": {
+        "love": "BWAHAHA! Now THAT'S soldier food! Put hair right back on my knuckles!",
+        "like": "Good sear, honest seasoning\u2014fetch me an ale to chase it!",
+        "neutral": "Not bad, kid, not bad. Could use another slab of meat though.",
+        "dislike": "What is this, birdseed on a porcelain doily?! Where's the rest of it?!"
+      }
+    },
+    {
+      "star_id": "talia",
+      "name": "Talia Wren",
+      "likes": [
+        "fresh",
+        "spicy",
+        "savory"
+      ],
+      "dislikes": [
+        "rich"
+      ],
+      "commentary": {
+        "love": "Sharp, clean, and wakes up every sense\u2014dead-center bullseye!",
+        "like": "Light enough to climb a watchtower right after eating. I approve!",
+        "neutral": "Decent camp fare. Does the job.",
+        "dislike": "Oof, way too buttery\u2014I'd be sinking into the mud on patrol after two bites."
+      }
+    },
+    {
+      "star_id": "brennan",
+      "name": "Brennan Oakhart",
+      "likes": [
+        "smoky",
+        "spicy",
+        "umami"
+      ],
+      "dislikes": [
+        "sweet"
+      ],
+      "commentary": {
+        "love": "BY THE TIDES! That's got the kick of a broadside cannon! Pour the rum!",
+        "like": "Salty, smoky, and bold\u2014my whole crew would cheer for this!",
+        "neutral": "Eh, beats hardtack and bilge-tea, I'll give you that.",
+        "dislike": "Too sweet! My teeth are surrendering faster than an Orenthian tax boat!"
+      }
+    },
+    {
+      "star_id": "mireille",
+      "name": "Mireille Halstead",
+      "likes": [
+        "delicate",
+        "rich",
+        "umami"
+      ],
+      "dislikes": [
+        "hearty"
+      ],
+      "commentary": {
+        "love": "Exquisite! Even the grandest Senate dining hall in Orenthia could not rival this.",
+        "like": "Refined plating and lovely depth of flavor. Bravo, chef!",
+        "neutral": "Acceptable, though it lacks that certain noble polish.",
+        "dislike": "Good heavens, did you plate this with a shovel? Utterly rustic."
+      }
+    },
+    {
+      "star_id": "torin",
+      "name": "Torin Ironbrow",
+      "likes": [
+        "hearty",
+        "savory",
+        "smoky"
+      ],
+      "dislikes": [
+        "sweet"
+      ],
+      "commentary": {
+        "love": "FUEL FOR A TEN-LEAGUE CHARGE! My spear arm's already itching!",
+        "like": "Strong, straightforward flavor\u2014hits the mark!",
+        "neutral": "Fills the belly well enough.",
+        "dislike": "Sugar before battle? You're trying to ruin my footwork!"
+      }
+    },
+    {
+      "star_id": "seraphina",
+      "name": "Seraphina Dusk",
+      "likes": [
+        "delicate",
+        "sweet",
+        "fresh"
+      ],
+      "dislikes": [
+        "spicy"
+      ],
+      "commentary": {
+        "love": "Blessings upon this kitchen\u2014every bite feels like morning sun through stained glass!",
+        "like": "Gentle and nourishing; the Abbey sisters would adore this recipe.",
+        "neutral": "I am grateful for the meal, though it is quite simple.",
+        "dislike": "Merciful heavens, my tongue is aflame! Is this culinary penance?!"
+      }
+    },
+    {
+      "star_id": "vesper",
+      "name": "Vesper Vane",
+      "likes": [
+        "umami",
+        "spicy",
+        "smoky"
+      ],
+      "dislikes": [
+        "sweet"
+      ],
+      "commentary": {
+        "love": "Complex, subtle, with a sharp finish\u2014no poison detected, only genius.",
+        "like": "Clever layering of flavors. You've been spying on foreign kitchens, haven't you?",
+        "neutral": "Forgettable\u2014which is a compliment for a spy, less so for a chef.",
+        "dislike": "Cloyingly sweet. A blatant assassination attempt on my palate."
+      }
+    },
+    {
+      "star_id": "cedric",
+      "name": "Cedric Hale",
+      "likes": [
+        "savory",
+        "hearty",
+        "rich"
+      ],
+      "dislikes": [
+        "spicy"
+      ],
+      "commentary": {
+        "love": "A noble and steadfast dish! Worthy of the Alabaster knights!",
+        "like": "Well-balanced and fortifying\u2014my compliments to the kitchen!",
+        "neutral": "Honorable fare, though nothing I shall write ballads about.",
+        "dislike": "Gah! Why does it attack the eater back?! Unchivalrous seasoning!"
+      }
+    },
+    {
+      "star_id": "nyx",
+      "name": "Nyx Veil",
+      "likes": [
+        "sweet",
+        "spicy",
+        "rich"
+      ],
+      "dislikes": [
+        "fresh"
+      ],
+      "commentary": {
+        "love": "Jackpot!! I'm stealing this recipe AND half the leftovers before you blink!",
+        "like": "Ooh, bold and indulgent\u2014definitely worth ten thousand Potch!",
+        "neutral": "Meh. Needs more drama. Or melted sugar. Or both.",
+        "dislike": "Ew, it tastes healthy! What kind of cruel prank is this?!"
+      }
+    },
+    {
+      "star_id": "rowan",
+      "name": "Rowan Emberkettle",
+      "likes": [
+        "fresh",
+        "umami",
+        "smoky"
+      ],
+      "dislikes": [
+        "rich"
+      ],
+      "commentary": {
+        "love": "Like rain on cedar bark and woodsmoke at dusk\u2014pure wilderness perfection.",
+        "like": "Honest ingredients treated with deep respect. Well cooked.",
+        "neutral": "Fine enough, though the city spices mask the natural taste.",
+        "dislike": "Too much cream and fuss\u2014you buried the poor ingredients alive."
+      }
+    },
+    {
+      "star_id": "dante",
+      "name": "Dante Sterling",
+      "likes": [
+        "spicy",
+        "rich",
+        "savory"
+      ],
+      "dislikes": [
+        "delicate"
+      ],
+      "commentary": {
+        "love": "Hah! Flashy, fiery, unforgettable\u2014now THAT has style!",
+        "like": "Packs a punch! Just the kind of dinner I like after a duel.",
+        "neutral": "Not terrible, not legendary. Toss in some pepper next time.",
+        "dislike": "Way too dainty\u2014felt like I was nibbling on a silk handkerchief."
+      }
+    },
+    {
+      "star_id": "isolde",
+      "name": "Isolde Frost",
+      "likes": [
+        "fresh",
+        "delicate",
+        "sweet"
+      ],
+      "dislikes": [
+        "smoky"
+      ],
+      "commentary": {
+        "love": "Crisp and soothing as first snowfall at Highspire\u2014truly wonderful.",
+        "like": "Pure, clean flavors that restore body and spirit alike.",
+        "neutral": "Warm and adequate for a long winter march.",
+        "dislike": "Far too charred\u2014the bitterness overwhelms every subtle note."
+      }
+    },
+    {
+      "star_id": "orion",
+      "name": "Orion Blink",
+      "likes": [
+        "umami",
+        "delicate",
+        "rich"
+      ],
+      "dislikes": [
+        "spicy"
+      ],
+      "commentary": {
+        "love": "The stars themselves aligned in your saucepan! Ninety-nine out of a hundred\u2014only because perfection belongs to heaven!",
+        "like": "Fascinating aromatic harmony. I shall note this pairing in my almanac.",
+        "neutral": "Statistically average across aroma, texture, and temperature.",
+        "dislike": "My spectacles fogged over from the chili fumes! Unscientific!"
+      }
+    },
+    {
+      "star_id": "fenris",
+      "name": "Fenris Ashenpaw",
+      "likes": [
+        "hearty",
+        "smoky",
+        "savory"
+      ],
+      "dislikes": [
+        "sweet"
+      ],
+      "commentary": {
+        "love": "GRR-HAHAHA! MEAT, SMOKE, AND FIRE! BEST FEAST SOUTH OF FROSTWATCH!",
+        "like": "Good scent, strong bite! Bring another platter before I lick the wood!",
+        "neutral": "Edible. Keeps the fangs busy.",
+        "dislike": "Sniff... blegh! Sugar-fluff?! Feed this to the squirrels!"
+      }
+    },
+    {
+      "star_id": "aeliana",
+      "name": "Aeliana Voss",
+      "likes": [
+        "fresh",
+        "sweet",
+        "delicate"
+      ],
+      "dislikes": [
+        "hearty"
+      ],
+      "commentary": {
+        "love": "Oh! It dances on the tongue like a spring melody\u2014encores for the chef!",
+        "like": "Light, graceful, and fragrant\u2014a lovely accompaniment to song.",
+        "neutral": "Pleasant, though it lingers a little quietly.",
+        "dislike": "Too heavy! How could anyone sing a high note after eating bricks of stew?"
+      }
+    }
+  ]
+}

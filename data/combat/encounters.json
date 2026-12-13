@@ -1,0 +1,751 @@
+{
+  "encounters": {
+    "zone_overworld_riverlands": {
+      "name": "Silver-Weir Riverlands",
+      "biome": "meadow",
+      "backdrop": "bg_meadow_border",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.08,
+      "recommended_level": 4,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "front_line",
+          "enemies": [
+            "en_meadow_wolf",
+            "en_meadow_wolf"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "mixed",
+          "enemies": [
+            "en_wild_boar",
+            "en_meadow_wolf"
+          ]
+        },
+        {
+          "weight": 20,
+          "formation": "ambush",
+          "enemies": [
+            "en_bandit_cutthroat",
+            "en_bandit_cutthroat"
+          ]
+        },
+        {
+          "weight": 15,
+          "formation": "front_line",
+          "enemies": [
+            "en_wild_boar",
+            "en_wild_boar",
+            "en_meadow_wolf"
+          ]
+        }
+      ]
+    },
+    "zone_red_lantern_camp": {
+      "name": "Burning Red Lantern Camp",
+      "biome": "meadow",
+      "backdrop": "bg_red_lantern_night",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 2,
+      "groups": [
+        {
+          "weight": 45,
+          "formation": "front_line",
+          "enemies": [
+            "en_vaelor_scout",
+            "en_vaelor_scout"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_vaelor_pikeman",
+            "en_vaelor_scout"
+          ]
+        },
+        {
+          "weight": 20,
+          "formation": "two_rows",
+          "enemies": [
+            "en_vaelor_pikeman",
+            "en_vaelor_scout",
+            "en_vaelor_scout"
+          ]
+        }
+      ]
+    },
+    "zone_border_watch_road": {
+      "name": "Border Watch Road",
+      "biome": "meadow",
+      "backdrop": "bg_meadow_border",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.1,
+      "recommended_level": 6,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "front_line",
+          "enemies": [
+            "en_bandit_cutthroat",
+            "en_meadow_wolf",
+            "en_meadow_wolf"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_border_dragoon",
+            "en_vaelor_scout",
+            "en_vaelor_scout"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_border_dragoon",
+            "en_border_dragoon"
+          ]
+        }
+      ]
+    },
+    "zone_sunken_reliquary": {
+      "name": "The Sunken Reliquary",
+      "biome": "ruins",
+      "backdrop": "bg_sunken_reliquary",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 9,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_reliquary_wisp",
+            "en_reliquary_wisp",
+            "en_river_serpent"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "front_line",
+          "enemies": [
+            "en_stone_sentinel",
+            "en_reliquary_wisp"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_stone_sentinel",
+            "en_stone_sentinel"
+          ]
+        }
+      ]
+    },
+    "zone_silverweir_ferry": {
+      "name": "Silver-Weir Ferry Crossing",
+      "biome": "port",
+      "backdrop": "bg_meadow_border",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.1,
+      "recommended_level": 11,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_border_dragoon",
+            "en_vaelor_crossbow",
+            "en_vaelor_crossbow"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "front_line",
+          "enemies": [
+            "en_river_serpent",
+            "en_river_serpent"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_bounty_tracker",
+            "en_vaelor_crossbow",
+            "en_border_dragoon"
+          ]
+        }
+      ]
+    },
+    "zone_corsair_cove": {
+      "name": "Corsair Cove Cliffs",
+      "biome": "port",
+      "backdrop": "bg_sunhaven_port",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.1,
+      "recommended_level": 12,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_corsair_deckhand",
+            "en_corsair_deckhand",
+            "en_corsair_cannoneer"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "mixed",
+          "enemies": [
+            "en_harbor_harpy",
+            "en_harbor_harpy",
+            "en_river_serpent"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_corsair_deckhand",
+            "en_corsair_cannoneer",
+            "en_corsair_cannoneer"
+          ]
+        }
+      ]
+    },
+    "zone_sunken_aqueduct": {
+      "name": "Sunhaven Sunken Aqueduct",
+      "biome": "ruins",
+      "backdrop": "bg_sunken_reliquary",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 13,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "front_line",
+          "enemies": [
+            "en_aqueduct_slime",
+            "en_aqueduct_slime",
+            "en_river_serpent"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_bounty_tracker",
+            "en_bounty_tracker",
+            "en_vaelor_crossbow"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_alabaster_wraith",
+            "en_aqueduct_slime",
+            "en_aqueduct_slime"
+          ]
+        }
+      ]
+    },
+    "zone_whispering_woods": {
+      "name": "Whispering Woods",
+      "biome": "forest",
+      "backdrop": "bg_whispering_woods",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.1,
+      "recommended_level": 18,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "front_line",
+          "enemies": [
+            "en_whisper_stalker",
+            "en_whisper_stalker",
+            "en_whisper_stalker"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_treant_elder",
+            "en_whisper_stalker",
+            "en_whisper_stalker"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "front_line",
+          "enemies": [
+            "en_treant_elder",
+            "en_treant_elder"
+          ]
+        }
+      ]
+    },
+    "zone_senate_undercroft": {
+      "name": "Orenthia Senate Undercroft",
+      "biome": "ruins",
+      "backdrop": "bg_sunken_reliquary",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 20,
+      "groups": [
+        {
+          "weight": 40,
+          "formation": "two_rows",
+          "enemies": [
+            "en_senate_enforcer",
+            "en_senate_enforcer",
+            "en_undercroft_warlock"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_senate_enforcer",
+            "en_undercroft_warlock",
+            "en_undercroft_warlock"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "mixed",
+          "enemies": [
+            "en_alabaster_wraith",
+            "en_senate_enforcer",
+            "en_undercroft_warlock"
+          ]
+        }
+      ]
+    },
+    "zone_emerald_bridge": {
+      "name": "Emerald Bridge Crossing",
+      "biome": "meadow",
+      "backdrop": "bg_meadow_border",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.1,
+      "recommended_level": 22,
+      "groups": [
+        {
+          "weight": 40,
+          "formation": "two_rows",
+          "enemies": [
+            "en_vaelor_lancer",
+            "en_vaelor_lancer",
+            "en_vaelor_battlemage"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_vaelor_lancer",
+            "en_vaelor_battlemage",
+            "en_vaelor_battlemage"
+          ]
+        },
+        {
+          "weight": 25,
+          "formation": "front_line",
+          "enemies": [
+            "en_vaelor_lancer",
+            "en_vaelor_lancer",
+            "en_vaelor_lancer"
+          ]
+        }
+      ]
+    },
+    "zone_mist_marsh_ruins": {
+      "name": "Mirefen Mist-Marsh Ruins",
+      "biome": "marsh",
+      "backdrop": "bg_mirefen_marsh",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 24,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_mire_toad",
+            "en_mire_toad",
+            "en_bog_wraith"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_marsh_drake",
+            "en_bog_wraith",
+            "en_bog_wraith"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "front_line",
+          "enemies": [
+            "en_marsh_drake",
+            "en_mire_toad",
+            "en_mire_toad"
+          ]
+        }
+      ]
+    },
+    "zone_plague_catacombs": {
+      "name": "Highspire Plague Catacombs",
+      "biome": "ruins",
+      "backdrop": "bg_highspire_abbey",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 27,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_plague_ghoul",
+            "en_plague_ghoul",
+            "en_blood_acolyte"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_abbey_gargoyle",
+            "en_blood_acolyte",
+            "en_blood_acolyte"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "front_line",
+          "enemies": [
+            "en_abbey_gargoyle",
+            "en_abbey_gargoyle",
+            "en_plague_ghoul"
+          ]
+        }
+      ]
+    },
+    "zone_cinderpeak_mines": {
+      "name": "Cinderpeak Mines",
+      "biome": "mountain",
+      "backdrop": "bg_cinderpeak_mines",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 30,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "front_line",
+          "enemies": [
+            "en_cinder_beetle",
+            "en_cinder_beetle",
+            "en_brassgate_sapper"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_forge_automaton",
+            "en_brassgate_sapper",
+            "en_brassgate_sapper"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "front_line",
+          "enemies": [
+            "en_forge_automaton",
+            "en_cinder_beetle",
+            "en_cinder_beetle"
+          ]
+        }
+      ]
+    },
+    "zone_ember_foundry_depths": {
+      "name": "Ember Foundry Depths",
+      "biome": "mountain",
+      "backdrop": "bg_cinderpeak_mines",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.12,
+      "recommended_level": 32,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_ember_salamander",
+            "en_ember_salamander",
+            "en_lava_elemental"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_forge_automaton",
+            "en_lava_elemental",
+            "en_lava_elemental"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_iron_garrison",
+            "en_iron_garrison",
+            "en_ember_salamander"
+          ]
+        }
+      ]
+    },
+    "zone_iron_pass_fort": {
+      "name": "Iron Pass Fort",
+      "biome": "mountain",
+      "backdrop": "bg_brassgate_fortress",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 39,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_pass_cannon",
+            "en_pass_cannon",
+            "en_pass_sniper"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_vanguard_captain",
+            "en_crimson_reaver",
+            "en_pass_sniper"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_crimson_reaver",
+            "en_crimson_hound",
+            "en_crimson_hound",
+            "en_pass_sniper"
+          ]
+        }
+      ]
+    },
+    "zone_wolf_ridge_trail": {
+      "name": "Wolf Ridge Trail",
+      "biome": "snow",
+      "backdrop": "bg_frostwatch_glacier",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.1,
+      "recommended_level": 42,
+      "groups": [
+        {
+          "weight": 40,
+          "formation": "front_line",
+          "enemies": [
+            "en_frost_wolf",
+            "en_frost_wolf",
+            "en_frost_wolf"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_snow_yeti",
+            "en_frost_wolf",
+            "en_frost_wolf"
+          ]
+        },
+        {
+          "weight": 25,
+          "formation": "front_line",
+          "enemies": [
+            "en_snow_yeti",
+            "en_snow_yeti"
+          ]
+        }
+      ]
+    },
+    "zone_glacier_sanctum": {
+      "name": "The Glacier Sanctum",
+      "biome": "ruins",
+      "backdrop": "bg_frostwatch_glacier",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 45,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_crystal_colossus",
+            "en_glacier_wraith",
+            "en_glacier_wraith"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_glacier_wyvern",
+            "en_glacier_wraith",
+            "en_glacier_wraith"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "front_line",
+          "enemies": [
+            "en_crystal_colossus",
+            "en_glacier_wyvern"
+          ]
+        }
+      ]
+    },
+    "zone_ironcrown_outskirts": {
+      "name": "Ironcrown Approaches",
+      "biome": "snow",
+      "backdrop": "bg_frostwatch_glacier",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.11,
+      "recommended_level": 48,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_imperial_dragoon",
+            "en_imperial_dragoon",
+            "en_crown_magus"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_imperial_war_golem",
+            "en_obsidian_assassin",
+            "en_crown_magus"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_obsidian_assassin",
+            "en_obsidian_assassin",
+            "en_imperial_dragoon"
+          ]
+        }
+      ]
+    },
+    "zone_ironcrown_palace": {
+      "name": "Ironcrown Obsidian Palace",
+      "biome": "palace",
+      "backdrop": "bg_ironcrown_palace",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.12,
+      "recommended_level": 52,
+      "groups": [
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_palace_templar",
+            "en_palace_valkyrie",
+            "en_palace_pyromancer"
+          ]
+        },
+        {
+          "weight": 35,
+          "formation": "two_rows",
+          "enemies": [
+            "en_palace_behemoth",
+            "en_palace_pyromancer",
+            "en_palace_pyromancer"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_palace_templar",
+            "en_palace_templar",
+            "en_palace_valkyrie",
+            "en_palace_valkyrie"
+          ]
+        }
+      ]
+    },
+    "zone_vault_of_covenants": {
+      "name": "Vault of Covenants",
+      "biome": "ruins",
+      "backdrop": "bg_vault_of_covenants",
+      "bgm": "bgm_battle_normal",
+      "encounter_rate": 0.12,
+      "recommended_level": 56,
+      "groups": [
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_covenant_seraph",
+            "en_covenant_shade_echo",
+            "en_void_cherub"
+          ]
+        },
+        {
+          "weight": 30,
+          "formation": "two_rows",
+          "enemies": [
+            "en_vault_arbiter",
+            "en_ashen_knight",
+            "en_void_cherub"
+          ]
+        },
+        {
+          "weight": 20,
+          "formation": "front_line",
+          "enemies": [
+            "en_vault_wyrm",
+            "en_covenant_seraph"
+          ]
+        },
+        {
+          "weight": 20,
+          "formation": "two_rows",
+          "enemies": [
+            "en_ashen_knight",
+            "en_ashen_knight",
+            "en_covenant_shade_echo"
+          ]
+        }
+      ]
+    }
+  }
+}

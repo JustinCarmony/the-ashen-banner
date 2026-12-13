@@ -1,0 +1,2094 @@
+{
+  "items": [
+    {
+      "id": "item_herb",
+      "name": "River Herb",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 60,
+      "sell_price": 30,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Fresh Silver-Weir wild herb. Restores 80 HP to one ally.",
+      "effect": {
+        "type": "heal_hp",
+        "amount": 80,
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_medicine",
+      "name": "Medicine",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 150,
+      "sell_price": 75,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Standard Orenthian apothecary tonic. Restores 180 HP to one ally.",
+      "effect": {
+        "type": "heal_hp",
+        "amount": 180,
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_mega_medicine",
+      "name": "Mega Medicine",
+      "category": "consumable",
+      "act_tier": 2,
+      "buy_price": 550,
+      "sell_price": 275,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Potent distilled draught. Restores 450 HP to one ally.",
+      "effect": {
+        "type": "heal_hp",
+        "amount": 450,
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_silver_elixir",
+      "name": "Silver-Weir Elixir",
+      "category": "consumable",
+      "act_tier": 3,
+      "buy_price": 1400,
+      "sell_price": 700,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Miraculous spring elixir that fully restores one ally's HP and cures ailments.",
+      "effect": {
+        "type": "full_heal_and_cleanse",
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_feast_ration",
+      "name": "Alabaster Ration",
+      "category": "consumable",
+      "act_tier": 2,
+      "buy_price": 650,
+      "sell_price": 325,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Hearty castle camp ration. Restores 160 HP to the entire party.",
+      "effect": {
+        "type": "heal_hp",
+        "amount": 160,
+        "target": "all_allies"
+      }
+    },
+    {
+      "id": "item_ashen_nectar",
+      "name": "Ashen Nectar",
+      "category": "consumable",
+      "act_tier": 4,
+      "buy_price": 2200,
+      "sell_price": 1100,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Rare highland honey-wine. Restores 420 HP to all allies.",
+      "effect": {
+        "type": "heal_hp",
+        "amount": 420,
+        "target": "all_allies"
+      }
+    },
+    {
+      "id": "item_rune_tonic",
+      "name": "Starlight Phial",
+      "category": "consumable",
+      "act_tier": 3,
+      "buy_price": 1800,
+      "sell_price": 900,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Replenishes 1 cast of each Rune tier for one ally.",
+      "effect": {
+        "type": "restore_mp_tier",
+        "amount": 1,
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_antidote",
+      "name": "Antidote",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 80,
+      "sell_price": 40,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Cures Poison on one ally.",
+      "effect": {
+        "type": "cure_status",
+        "statuses": [
+          "poison"
+        ],
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_eye_drops",
+      "name": "Clarifying Drops",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 100,
+      "sell_price": 50,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Clears Blindness and restores sharp vision.",
+      "effect": {
+        "type": "cure_status",
+        "statuses": [
+          "blind"
+        ],
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_smelling_salts",
+      "name": "Smelling Salts",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 120,
+      "sell_price": 60,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Snaps an ally out of Sleep, Confuse, or Stun.",
+      "effect": {
+        "type": "cure_status",
+        "statuses": [
+          "sleep",
+          "confuse",
+          "stun"
+        ],
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_throat_lozenge",
+      "name": "Abbey Lozenge",
+      "category": "consumable",
+      "act_tier": 2,
+      "buy_price": 140,
+      "sell_price": 70,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Dispels Silence so Rune incantations may resume.",
+      "effect": {
+        "type": "cure_status",
+        "statuses": [
+          "silence"
+        ],
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_burn_salve",
+      "name": "Frostberry Salve",
+      "category": "consumable",
+      "act_tier": 2,
+      "buy_price": 130,
+      "sell_price": 65,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Cools severe Burns and restores 60 HP.",
+      "effect": {
+        "type": "cure_status",
+        "statuses": [
+          "burn"
+        ],
+        "heal": 60,
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_panacea",
+      "name": "Alabaster Panacea",
+      "category": "consumable",
+      "act_tier": 3,
+      "buy_price": 420,
+      "sell_price": 210,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Cures every status ailment on one ally.",
+      "effect": {
+        "type": "cure_all_status",
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_revival_herb",
+      "name": "Revival Herb",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 600,
+      "sell_price": 300,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Revives a fallen ally with 40% HP.",
+      "effect": {
+        "type": "revive",
+        "hp_pct": 0.4,
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_phoenix_feather",
+      "name": "Phoenix Plume",
+      "category": "consumable",
+      "act_tier": 3,
+      "buy_price": 1600,
+      "sell_price": 800,
+      "usable_in_battle": true,
+      "usable_in_field": true,
+      "description": "Revives a fallen ally with 100% HP and clears debuffs.",
+      "effect": {
+        "type": "revive",
+        "hp_pct": 1.0,
+        "target": "single_ally"
+      }
+    },
+    {
+      "id": "item_sacred_ash",
+      "name": "Covenant Ash",
+      "category": "consumable",
+      "act_tier": 4,
+      "buy_price": 3200,
+      "sell_price": 1600,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Revives all fallen allies at 60% HP.",
+      "effect": {
+        "type": "revive_all",
+        "hp_pct": 0.6,
+        "target": "all_allies"
+      }
+    },
+    {
+      "id": "item_flame_scroll",
+      "name": "Flame Scroll",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 380,
+      "sell_price": 190,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Unleashes a Fire Storm across an enemy row.",
+      "effect": {
+        "type": "spell_damage",
+        "element": "fire",
+        "power": 210,
+        "target": "row_enemy"
+      }
+    },
+    {
+      "id": "item_tidal_scroll",
+      "name": "Tidal Scroll",
+      "category": "consumable",
+      "act_tier": 2,
+      "buy_price": 420,
+      "sell_price": 210,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Calls soothing Healing Rain across all allies.",
+      "effect": {
+        "type": "heal_hp",
+        "amount": 220,
+        "target": "all_allies"
+      }
+    },
+    {
+      "id": "item_thunder_scroll",
+      "name": "Thunder Scroll",
+      "category": "consumable",
+      "act_tier": 2,
+      "buy_price": 520,
+      "sell_price": 260,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Strikes one enemy with a crackling bolt that may stun.",
+      "effect": {
+        "type": "spell_damage",
+        "element": "lightning",
+        "power": 310,
+        "status": "stun",
+        "status_chance": 0.3,
+        "target": "single_enemy"
+      }
+    },
+    {
+      "id": "item_gale_scroll",
+      "name": "Tempest Scroll",
+      "category": "consumable",
+      "act_tier": 2,
+      "buy_price": 560,
+      "sell_price": 280,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Sweeps all enemies with cutting wind blades.",
+      "effect": {
+        "type": "spell_damage",
+        "element": "wind",
+        "power": 290,
+        "target": "all_enemies"
+      }
+    },
+    {
+      "id": "item_earth_scroll",
+      "name": "Canopy Scroll",
+      "category": "consumable",
+      "act_tier": 3,
+      "buy_price": 680,
+      "sell_price": 340,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Shields all allies with a 1-hit magic barrier.",
+      "effect": {
+        "type": "magic_barrier",
+        "shield_hits": 1,
+        "target": "all_allies"
+      }
+    },
+    {
+      "id": "item_dawn_scroll",
+      "name": "Dawnflare Scroll",
+      "category": "consumable",
+      "act_tier": 3,
+      "buy_price": 950,
+      "sell_price": 475,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Calls sacred light across all foes (+50% vs undead/constructs).",
+      "effect": {
+        "type": "spell_damage",
+        "element": "light",
+        "power": 430,
+        "target": "all_enemies"
+      }
+    },
+    {
+      "id": "item_smoke_bomb",
+      "name": "Smoke Bomb",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 180,
+      "sell_price": 90,
+      "usable_in_battle": true,
+      "usable_in_field": false,
+      "description": "Guarantees escape from non-boss battles.",
+      "effect": {
+        "type": "flee_battle",
+        "target": "party"
+      }
+    },
+    {
+      "id": "item_escape_talisman",
+      "name": "Escape Talisman",
+      "category": "consumable",
+      "act_tier": 1,
+      "buy_price": 300,
+      "sell_price": 150,
+      "usable_in_battle": false,
+      "usable_in_field": true,
+      "description": "Warps the party safely back to a dungeon entrance.",
+      "effect": {
+        "type": "exit_dungeon",
+        "target": "party"
+      }
+    },
+    {
+      "id": "helm_bandana",
+      "name": "Cloth Bandana",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 180,
+      "sell_price": 90,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Simple woven headband worn by borderland recruits.",
+      "slot": "helm",
+      "stats": {
+        "def": 3,
+        "spd": 1
+      }
+    },
+    {
+      "id": "helm_leather_cap",
+      "name": "Leather Cap",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 360,
+      "sell_price": 180,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Boiled hide cap favored by scouts and rangers.",
+      "slot": "helm",
+      "stats": {
+        "def": 6,
+        "spd": 2
+      }
+    },
+    {
+      "id": "helm_feathered_hat",
+      "name": "Sunhaven Hat",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 620,
+      "sell_price": 310,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Plumed port-town hat lined with linen padding.",
+      "slot": "helm",
+      "stats": {
+        "def": 8,
+        "mdef": 5,
+        "luck": 3
+      }
+    },
+    {
+      "id": "helm_iron_cap",
+      "name": "Iron Sallet",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 950,
+      "sell_price": 475,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Standard Orenthian infantry open-faced iron helm.",
+      "slot": "helm",
+      "stats": {
+        "def": 12
+      }
+    },
+    {
+      "id": "helm_pointy_hat",
+      "name": "Arcane Cowl",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 1300,
+      "sell_price": 650,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Embroidered scholar's hood that sharpens Rune focus.",
+      "slot": "helm",
+      "stats": {
+        "def": 10,
+        "mdef": 12,
+        "mag": 5
+      }
+    },
+    {
+      "id": "helm_steel_helm",
+      "name": "Steel Barbute",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 1850,
+      "sell_price": 925,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Reinforced Vaelorian-pattern steel helm.",
+      "slot": "helm",
+      "stats": {
+        "def": 18,
+        "hp": 15
+      }
+    },
+    {
+      "id": "helm_silver_circlet",
+      "name": "Silver Circlet",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2500,
+      "sell_price": 1250,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Filigree headband hammered from Silver-Weir ore.",
+      "slot": "helm",
+      "stats": {
+        "def": 14,
+        "mdef": 18,
+        "mag": 8
+      }
+    },
+    {
+      "id": "helm_wolf_hood",
+      "name": "Timberwolf Cowl",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2900,
+      "sell_price": 1450,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Warm highland pelt hood granting keen agility.",
+      "slot": "helm",
+      "stats": {
+        "def": 19,
+        "spd": 8,
+        "atk": 4
+      }
+    },
+    {
+      "id": "helm_abbey_mitre",
+      "name": "Abbey Coronet",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 3800,
+      "sell_price": 1900,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Blessed golden band crafted by Highspire clerics.",
+      "slot": "helm",
+      "stats": {
+        "def": 20,
+        "mdef": 26,
+        "mag": 12,
+        "resist": {
+          "dark": 0.2
+        }
+      }
+    },
+    {
+      "id": "helm_brassgate_helm",
+      "name": "Brassgate Visor",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 4600,
+      "sell_price": 2300,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Heavy bronze-and-steel visor built to turn arrows.",
+      "slot": "helm",
+      "stats": {
+        "def": 28,
+        "hp": 30
+      }
+    },
+    {
+      "id": "helm_shadow_mask",
+      "name": "Nightblade Visage",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 5200,
+      "sell_price": 2600,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Obsidian silk half-mask worn by covert operatives.",
+      "slot": "helm",
+      "stats": {
+        "def": 24,
+        "spd": 14,
+        "luck": 10
+      }
+    },
+    {
+      "id": "helm_cinder_crest",
+      "name": "Cinderpeak Helm",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 6400,
+      "sell_price": 3200,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Dwarven basalt-tempered helm resistant to flame.",
+      "slot": "helm",
+      "stats": {
+        "def": 33,
+        "mdef": 16,
+        "resist": {
+          "fire": 0.3
+        }
+      }
+    },
+    {
+      "id": "helm_frost_crown",
+      "name": "Glacier Diadem",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 8200,
+      "sell_price": 4100,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Crystalline northern circlet radiating frost clarity.",
+      "slot": "helm",
+      "stats": {
+        "def": 30,
+        "mdef": 36,
+        "mag": 16,
+        "resist": {
+          "water": 0.3
+        }
+      }
+    },
+    {
+      "id": "helm_alabaster_helm",
+      "name": "Alabaster Greathelm",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 9800,
+      "sell_price": 4900,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Masterwork white-steel helm emblazoned with the Ashen crest.",
+      "slot": "helm",
+      "stats": {
+        "def": 42,
+        "mdef": 24,
+        "hp": 50
+      }
+    },
+    {
+      "id": "helm_wind_garland",
+      "name": "Celestial Ribbon",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 11000,
+      "sell_price": 5500,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Woven of luminous silk that wards off dark sorcery.",
+      "slot": "helm",
+      "stats": {
+        "def": 34,
+        "mdef": 44,
+        "spd": 16,
+        "luck": 14
+      }
+    },
+    {
+      "id": "helm_sovereign_crown",
+      "name": "Crown of the 108",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 16000,
+      "sell_price": 8000,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Legendary ceremonial circlet forged for the commander of Fortress Alabaster.",
+      "slot": "helm",
+      "stats": {
+        "def": 48,
+        "mdef": 46,
+        "atk": 10,
+        "mag": 10,
+        "spd": 12,
+        "hp": 60
+      }
+    },
+    {
+      "id": "armor_tunic",
+      "name": "Borderland Tunic",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 220,
+      "sell_price": 110,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Sturdy homespun tunic of the Silver-Weir frontier.",
+      "slot": "body",
+      "stats": {
+        "def": 6
+      }
+    },
+    {
+      "id": "armor_robe",
+      "name": "Initiate Robe",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 340,
+      "sell_price": 170,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Simple linen mantle worn by travelling healers.",
+      "slot": "body",
+      "stats": {
+        "def": 7,
+        "mdef": 8
+      }
+    },
+    {
+      "id": "armor_leather_jerkin",
+      "name": "Leather Jerkin",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 520,
+      "sell_price": 260,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Supple tanned leather armor offering balanced mobility.",
+      "slot": "body",
+      "stats": {
+        "def": 11,
+        "spd": 2
+      }
+    },
+    {
+      "id": "armor_brigandine",
+      "name": "Riverland Brigandine",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 880,
+      "sell_price": 440,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Riveted iron plates stitched inside crimson canvas.",
+      "slot": "body",
+      "stats": {
+        "def": 16,
+        "hp": 10
+      }
+    },
+    {
+      "id": "armor_sunhaven_coat",
+      "name": "Sunhaven Mariner Coat",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 1250,
+      "sell_price": 625,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Salt-proof azure coat prized by port captains.",
+      "slot": "body",
+      "stats": {
+        "def": 18,
+        "mdef": 12,
+        "spd": 5
+      }
+    },
+    {
+      "id": "armor_chainmail",
+      "name": "Orenthian Chainmail",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 1700,
+      "sell_price": 850,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Interlocking steel rings standard across Senate regiments.",
+      "slot": "body",
+      "stats": {
+        "def": 24,
+        "hp": 20
+      }
+    },
+    {
+      "id": "armor_mist_robe",
+      "name": "Robe of Mist",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 1950,
+      "sell_price": 975,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Shimmering Whispering Woods cloak that blurs incoming blows.",
+      "slot": "body",
+      "stats": {
+        "def": 18,
+        "mdef": 24,
+        "mag": 6,
+        "spd": 6
+      }
+    },
+    {
+      "id": "armor_ranger_cloak",
+      "name": "Whispering Cloak",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2300,
+      "sell_price": 1150,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Forest-dyed leather harness worn by border rangers.",
+      "slot": "body",
+      "stats": {
+        "def": 25,
+        "spd": 10,
+        "atk": 5
+      }
+    },
+    {
+      "id": "armor_scale_mail",
+      "name": "Silver-Scale Mail",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2900,
+      "sell_price": 1450,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Overlapping river-forged scales that turn slashing blades.",
+      "slot": "body",
+      "stats": {
+        "def": 32,
+        "mdef": 14,
+        "hp": 30
+      }
+    },
+    {
+      "id": "armor_ninja_garb",
+      "name": "Mirefen Shadow Garb",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 3400,
+      "sell_price": 1700,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Silent marsh-dyed weave favored by covert scouts.",
+      "slot": "body",
+      "stats": {
+        "def": 28,
+        "spd": 15,
+        "luck": 8
+      }
+    },
+    {
+      "id": "armor_taikyoku",
+      "name": "Martial Gi",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 3700,
+      "sell_price": 1850,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Reinforced martial tunic engineered for tonfa and fist masters.",
+      "slot": "body",
+      "stats": {
+        "def": 30,
+        "atk": 10,
+        "spd": 10
+      }
+    },
+    {
+      "id": "armor_abbey_vestment",
+      "name": "Highspire Vestment",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 4400,
+      "sell_price": 2200,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Gold-trimmed sanctuary vestments consecrated against dark magic.",
+      "slot": "body",
+      "stats": {
+        "def": 30,
+        "mdef": 38,
+        "mag": 12,
+        "resist": {
+          "dark": 0.25
+        }
+      }
+    },
+    {
+      "id": "armor_half_plate",
+      "name": "Vaelorian Half-Plate",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 5100,
+      "sell_price": 2550,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Articulated brushed steel armor forged in northern foundries.",
+      "slot": "body",
+      "stats": {
+        "def": 42,
+        "hp": 45
+      }
+    },
+    {
+      "id": "armor_crimson_cape",
+      "name": "Crimson Duelist Mantle",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 5800,
+      "sell_price": 2900,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Noble fencing coat lined with flexible mithril mesh.",
+      "slot": "body",
+      "stats": {
+        "def": 39,
+        "mdef": 24,
+        "spd": 12,
+        "atk": 8
+      }
+    },
+    {
+      "id": "armor_cinder_plate",
+      "name": "Cinderpeak Forgeplate",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 6900,
+      "sell_price": 3450,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Dwarven obsidian-steel cuirass quenched in magma-cooled oil.",
+      "slot": "body",
+      "stats": {
+        "def": 50,
+        "mdef": 22,
+        "hp": 60,
+        "resist": {
+          "fire": 0.35
+        }
+      }
+    },
+    {
+      "id": "armor_starlight_robe",
+      "name": "Starlight Mantle",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 7600,
+      "sell_price": 3800,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Woven with glowing silver thread that amplifies Rune incantations.",
+      "slot": "body",
+      "stats": {
+        "def": 36,
+        "mdef": 48,
+        "mag": 18
+      }
+    },
+    {
+      "id": "armor_master_garb",
+      "name": "Grandmaster Gi",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 8800,
+      "sell_price": 4400,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Supreme battle attire balancing effortless speed and iron resilience.",
+      "slot": "body",
+      "stats": {
+        "def": 52,
+        "atk": 16,
+        "spd": 18,
+        "hp": 50
+      }
+    },
+    {
+      "id": "armor_frost_mail",
+      "name": "Frostwatch Hauberk",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 9600,
+      "sell_price": 4800,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Glacier-tempered scale mail worn by highland wardens.",
+      "slot": "body",
+      "stats": {
+        "def": 58,
+        "mdef": 34,
+        "resist": {
+          "water": 0.35
+        }
+      }
+    },
+    {
+      "id": "armor_full_plate",
+      "name": "Ironcrown Imperial Plate",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 11500,
+      "sell_price": 5750,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Master-forged obsidian and gold plate of Vaelor's Royal Guard.",
+      "slot": "body",
+      "stats": {
+        "def": 68,
+        "mdef": 28,
+        "hp": 80
+      }
+    },
+    {
+      "id": "armor_dragon_armor",
+      "name": "Alabaster Dragonscale",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 13800,
+      "sell_price": 6900,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Scales shed by the ancient river drake, fitted into peerless armor.",
+      "slot": "body",
+      "stats": {
+        "def": 74,
+        "mdef": 42,
+        "atk": 10,
+        "hp": 90,
+        "resist": {
+          "fire": 0.25,
+          "lightning": 0.25
+        }
+      }
+    },
+    {
+      "id": "armor_earth_robe",
+      "name": "Sovereign Archmage Robe",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 13400,
+      "sell_price": 6700,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Celestial cloak recovered from the Vault of Covenants.",
+      "slot": "body",
+      "stats": {
+        "def": 48,
+        "mdef": 68,
+        "mag": 26,
+        "hp": 50
+      }
+    },
+    {
+      "id": "armor_windspun",
+      "name": "Windspun Cuirass",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 12600,
+      "sell_price": 6300,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Feather-light storm-forged brigandine granting uncanny agility.",
+      "slot": "body",
+      "stats": {
+        "def": 56,
+        "mdef": 40,
+        "spd": 24,
+        "resist": {
+          "wind": 0.35
+        }
+      }
+    },
+    {
+      "id": "armor_shadow_shroud",
+      "name": "Obsidian Wing Shroud",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 12200,
+      "sell_price": 6100,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Stealth armor spun from shadow-silk and steel wire.",
+      "slot": "body",
+      "stats": {
+        "def": 54,
+        "atk": 18,
+        "spd": 22,
+        "luck": 16
+      }
+    },
+    {
+      "id": "armor_ashen_sovereign",
+      "name": "Ashen Sovereign Mail",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 19500,
+      "sell_price": 9750,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Ultimate heirloom armor forged at Tier 4 Fortress Alabaster.",
+      "slot": "body",
+      "stats": {
+        "def": 82,
+        "mdef": 58,
+        "atk": 14,
+        "mag": 14,
+        "spd": 14,
+        "hp": 110
+      }
+    },
+    {
+      "id": "shield_wooden",
+      "name": "Wooden Buckler",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 240,
+      "sell_price": 120,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Light oak buckler for novice frontliners.",
+      "slot": "shield",
+      "stats": {
+        "def": 5
+      }
+    },
+    {
+      "id": "shield_iron",
+      "name": "Iron Kite Shield",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 780,
+      "sell_price": 390,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Reliable Orenthian infantry shield.",
+      "slot": "shield",
+      "stats": {
+        "def": 11
+      }
+    },
+    {
+      "id": "shield_buckler_silver",
+      "name": "Sunhaven Buckler",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 1400,
+      "sell_price": 700,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Polished bronze buckler built for agile parries.",
+      "slot": "shield",
+      "stats": {
+        "def": 15,
+        "spd": 4
+      }
+    },
+    {
+      "id": "shield_steel_tower",
+      "name": "Steel Tower Shield",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2400,
+      "sell_price": 1200,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Tall fortress shield built to hold narrow bridges.",
+      "slot": "shield",
+      "stats": {
+        "def": 23,
+        "hp": 20
+      }
+    },
+    {
+      "id": "shield_mirror",
+      "name": "Mirror Buckler",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 3600,
+      "sell_price": 1800,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Runed silver face deflects arcane bolts.",
+      "slot": "shield",
+      "stats": {
+        "def": 20,
+        "mdef": 22
+      }
+    },
+    {
+      "id": "shield_abbey_ward",
+      "name": "Highspire Ward",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 4900,
+      "sell_price": 2450,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Sanctified shield engraved with golden wards.",
+      "slot": "shield",
+      "stats": {
+        "def": 26,
+        "mdef": 26,
+        "resist": {
+          "dark": 0.25
+        }
+      }
+    },
+    {
+      "id": "shield_brassgate",
+      "name": "Brassgate Bulwark",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 6200,
+      "sell_price": 3100,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Bronze-ribbed rampart shield forged for siege warfare.",
+      "slot": "shield",
+      "stats": {
+        "def": 34,
+        "hp": 40
+      }
+    },
+    {
+      "id": "shield_cinder_aegis",
+      "name": "Cinderpeak Aegis",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 7800,
+      "sell_price": 3900,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Volcanic alloy shield impervious to dragonfire.",
+      "slot": "shield",
+      "stats": {
+        "def": 38,
+        "mdef": 20,
+        "resist": {
+          "fire": 0.35
+        }
+      }
+    },
+    {
+      "id": "shield_glacier",
+      "name": "Glacier Crest",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 9400,
+      "sell_price": 4700,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Frost-crystal kite shield that chills attackers.",
+      "slot": "shield",
+      "stats": {
+        "def": 42,
+        "mdef": 30,
+        "resist": {
+          "water": 0.35
+        }
+      }
+    },
+    {
+      "id": "shield_earth",
+      "name": "Gaia Rampart",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 11200,
+      "sell_price": 5600,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Living stone bastion granting unshakable poise.",
+      "slot": "shield",
+      "stats": {
+        "def": 48,
+        "hp": 65,
+        "resist": {
+          "earth": 0.35
+        }
+      }
+    },
+    {
+      "id": "shield_alabaster",
+      "name": "Alabaster Aegis",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 13500,
+      "sell_price": 6750,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Shining limestone-silver shield of the Castle Guard.",
+      "slot": "shield",
+      "stats": {
+        "def": 52,
+        "mdef": 38,
+        "hp": 60
+      }
+    },
+    {
+      "id": "shield_covenant",
+      "name": "Shield of the Covenant",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 17000,
+      "sell_price": 8500,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Ancient runic bulwark radiating protective starlight.",
+      "slot": "shield",
+      "stats": {
+        "def": 58,
+        "mdef": 48,
+        "hp": 80
+      }
+    },
+    {
+      "id": "acc_leather_boots",
+      "name": "Traveler's Boots",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 300,
+      "sell_price": 150,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Well-stitched marching boots for long river roads.",
+      "slot": "accessory",
+      "stats": {
+        "def": 3,
+        "spd": 6
+      }
+    },
+    {
+      "id": "acc_guard_ring",
+      "name": "Guard Ring",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 650,
+      "sell_price": 325,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Simple iron signet that steadies defensive footing.",
+      "slot": "accessory",
+      "stats": {
+        "def": 10,
+        "hp": 15
+      }
+    },
+    {
+      "id": "acc_power_glove",
+      "name": "Brawler's Gauntlet",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 1100,
+      "sell_price": 550,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Weighted knuckle-wrap that amplifies physical strikes.",
+      "slot": "accessory",
+      "stats": {
+        "atk": 12,
+        "def": 4
+      }
+    },
+    {
+      "id": "acc_willow_charm",
+      "name": "Woven Willow Charm",
+      "category": "armor",
+      "act_tier": 1,
+      "buy_price": 1500,
+      "sell_price": 750,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Traditional Silver-Weir keepsake blessed with quiet luck.",
+      "slot": "accessory",
+      "stats": {
+        "luck": 12,
+        "mdef": 8,
+        "hp": 20
+      }
+    },
+    {
+      "id": "acc_speed_ring",
+      "name": "Winged Boots",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2200,
+      "sell_price": 1100,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Feather-light courier boots granting swift battle turns.",
+      "slot": "accessory",
+      "stats": {
+        "spd": 16,
+        "def": 5
+      }
+    },
+    {
+      "id": "acc_magic_ring",
+      "name": "Runecaster Ring",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2400,
+      "sell_price": 1200,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Amber crystal ring that channels arcane force.",
+      "slot": "accessory",
+      "stats": {
+        "mag": 14,
+        "mdef": 10
+      }
+    },
+    {
+      "id": "acc_antidote_brooch",
+      "name": "Mirefen Talisman",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 2600,
+      "sell_price": 1300,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Marsh-amber pendant warding off toxins and blindness.",
+      "slot": "accessory",
+      "stats": {
+        "def": 8,
+        "mdef": 12,
+        "resist": {
+          "poison": 1.0
+        }
+      }
+    },
+    {
+      "id": "acc_fire_emblem",
+      "name": "Ember Emblem",
+      "category": "armor",
+      "act_tier": 2,
+      "buy_price": 3400,
+      "sell_price": 1700,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Forged in Cinderpeak; halves incoming fire damage.",
+      "slot": "accessory",
+      "stats": {
+        "atk": 10,
+        "def": 8,
+        "resist": {
+          "fire": 0.5
+        }
+      }
+    },
+    {
+      "id": "acc_water_amulet",
+      "name": "Tidecaller Amulet",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 3600,
+      "sell_price": 1800,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Pearl clasp that grants steady HP regeneration.",
+      "slot": "accessory",
+      "stats": {
+        "mdef": 16,
+        "hp": 40,
+        "resist": {
+          "water": 0.5
+        }
+      }
+    },
+    {
+      "id": "acc_storm_belt",
+      "name": "Stormrider Belt",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 4800,
+      "sell_price": 2400,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Electrified bronze sash worn by Brassgate scouts.",
+      "slot": "accessory",
+      "stats": {
+        "atk": 14,
+        "spd": 14,
+        "resist": {
+          "lightning": 0.5
+        }
+      }
+    },
+    {
+      "id": "acc_sun_medal",
+      "name": "Abbey Sun Medal",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 5900,
+      "sell_price": 2950,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Radiant medal boosting Magic and shielding against dark curses.",
+      "slot": "accessory",
+      "stats": {
+        "mag": 20,
+        "mdef": 20,
+        "resist": {
+          "dark": 0.5
+        }
+      }
+    },
+    {
+      "id": "acc_blood_scarf",
+      "name": "Crimson Sash",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 6800,
+      "sell_price": 3400,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Fierce duelist's scarf empowering offensive fury.",
+      "slot": "accessory",
+      "stats": {
+        "atk": 24,
+        "spd": 10
+      }
+    },
+    {
+      "id": "acc_gold_emblem",
+      "name": "Senator's Signet",
+      "category": "armor",
+      "act_tier": 3,
+      "buy_price": 7500,
+      "sell_price": 3750,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Ornate Orenthian seal that draws fortune and keen defense.",
+      "slot": "accessory",
+      "stats": {
+        "def": 18,
+        "mdef": 18,
+        "luck": 20
+      }
+    },
+    {
+      "id": "acc_frost_brooch",
+      "name": "Aurora Clasp",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 9200,
+      "sell_price": 4600,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Northern crystal clasp granting balanced elemental resilience.",
+      "slot": "accessory",
+      "stats": {
+        "def": 16,
+        "mdef": 26,
+        "mag": 18,
+        "spd": 12
+      }
+    },
+    {
+      "id": "acc_warlord_band",
+      "name": "Warlord's Armband",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 11500,
+      "sell_price": 5750,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Spoils of Vaelor's finest vanguard commanders.",
+      "slot": "accessory",
+      "stats": {
+        "atk": 32,
+        "def": 16,
+        "hp": 60
+      }
+    },
+    {
+      "id": "acc_starlight_brooch",
+      "name": "Brooch of 108 Stars",
+      "category": "armor",
+      "act_tier": 4,
+      "buy_price": 15000,
+      "sell_price": 7500,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Radiant heirloom uniting every constellation's blessing.",
+      "slot": "accessory",
+      "stats": {
+        "atk": 22,
+        "def": 22,
+        "mag": 22,
+        "mdef": 22,
+        "spd": 18,
+        "luck": 25,
+        "hp": 80
+      }
+    },
+    {
+      "id": "sharp_iron_stone",
+      "name": "Iron Whetstone",
+      "category": "sharpening",
+      "act_tier": 1,
+      "buy_price": 500,
+      "sell_price": 250,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Fine river-slate stone that tempers weapons cleanly.",
+      "effect": {
+        "type": "smith_discount_pct",
+        "value": 0.15
+      }
+    },
+    {
+      "id": "sharp_steel_stone",
+      "name": "Tempered Whetstone",
+      "category": "sharpening",
+      "act_tier": 2,
+      "buy_price": 1500,
+      "sell_price": 750,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "High-grit forge stone prized by veteran blacksmiths.",
+      "effect": {
+        "type": "smith_discount_pct",
+        "value": 0.2
+      }
+    },
+    {
+      "id": "sharp_ember_alloy",
+      "name": "Ember Alloy Ingot",
+      "category": "sharpening",
+      "act_tier": 3,
+      "buy_price": 4000,
+      "sell_price": 2000,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Cinderpeak volcanic alloy used in master weapon forging.",
+      "effect": {
+        "type": "weapon_bonus_atk",
+        "value": 8
+      }
+    },
+    {
+      "id": "hammer_iron",
+      "name": "Iron Hammer",
+      "category": "sharpening",
+      "act_tier": 1,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Allows Fortress Alabaster's blacksmith to sharpen weapons up to Lv 6.",
+      "effect": {
+        "type": "unlock_smith_level",
+        "max_level": 6
+      }
+    },
+    {
+      "id": "hammer_copper",
+      "name": "Copper-Bronze Hammer",
+      "category": "sharpening",
+      "act_tier": 2,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Allows Fortress Alabaster's blacksmith to sharpen weapons up to Lv 10.",
+      "effect": {
+        "type": "unlock_smith_level",
+        "max_level": 10
+      }
+    },
+    {
+      "id": "hammer_silver",
+      "name": "Silver Hammer",
+      "category": "sharpening",
+      "act_tier": 3,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Allows Fortress Alabaster's blacksmith to sharpen weapons up to Lv 13.",
+      "effect": {
+        "type": "unlock_smith_level",
+        "max_level": 13
+      }
+    },
+    {
+      "id": "hammer_golden",
+      "name": "Golden Mythril Hammer",
+      "category": "sharpening",
+      "act_tier": 4,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Legendary Cinderpeak hammer unlocking maximum Lv 16 weapon sharpening.",
+      "effect": {
+        "type": "unlock_smith_level",
+        "max_level": 16
+      }
+    },
+    {
+      "id": "ing_trout",
+      "name": "Silver-Weir Trout",
+      "category": "ingredient",
+      "act_tier": 1,
+      "buy_price": 140,
+      "sell_price": 70,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Sweet freshwater trout caught near the Alabaster rapids."
+    },
+    {
+      "id": "ing_wheat",
+      "name": "Golden Wheat",
+      "category": "ingredient",
+      "act_tier": 1,
+      "buy_price": 80,
+      "sell_price": 40,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Sun-ripened Orenthian grain for crusty breads and pastries."
+    },
+    {
+      "id": "ing_honey",
+      "name": "Mountain Honey",
+      "category": "ingredient",
+      "act_tier": 1,
+      "buy_price": 160,
+      "sell_price": 80,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Floral amber honey harvested below Highspire Abbey."
+    },
+    {
+      "id": "ing_pepper",
+      "name": "Sunhaven Spiced Pepper",
+      "category": "ingredient",
+      "act_tier": 1,
+      "buy_price": 190,
+      "sell_price": 95,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Aromatic fiery red pepper shipped through Sunhaven Port."
+    },
+    {
+      "id": "ing_saffron",
+      "name": "Sunhaven Saffron",
+      "category": "ingredient",
+      "act_tier": 2,
+      "buy_price": 420,
+      "sell_price": 210,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Precious golden threads prized by royal chefs."
+    },
+    {
+      "id": "ing_truffle",
+      "name": "Whispering Truffle",
+      "category": "ingredient",
+      "act_tier": 2,
+      "buy_price": 480,
+      "sell_price": 240,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Earthy forest delicacy foraged beneath ancient cedars."
+    },
+    {
+      "id": "ing_venison",
+      "name": "Highland Venison",
+      "category": "ingredient",
+      "act_tier": 2,
+      "buy_price": 360,
+      "sell_price": 180,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Lean northern tenderloin with rich savory depth."
+    },
+    {
+      "id": "ing_eel",
+      "name": "Mirefen River Eel",
+      "category": "ingredient",
+      "act_tier": 2,
+      "buy_price": 260,
+      "sell_price": 130,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Fatty dark eel delicious when glazed and charcoal-grilled."
+    },
+    {
+      "id": "ing_soy",
+      "name": "Aged Soy Sauce",
+      "category": "ingredient",
+      "act_tier": 1,
+      "buy_price": 150,
+      "sell_price": 75,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Deep umami seasoning brewed in oak barrels."
+    },
+    {
+      "id": "ing_cream",
+      "name": "Meadow Sweet Cream",
+      "category": "ingredient",
+      "act_tier": 1,
+      "buy_price": 130,
+      "sell_price": 65,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Velvety borderland cream whipped for rich sauces and tarts."
+    },
+    {
+      "id": "ing_firesalt",
+      "name": "Cinderpeak Fire-Salt",
+      "category": "ingredient",
+      "act_tier": 3,
+      "buy_price": 340,
+      "sell_price": 170,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Smoky mineral salt scraped from volcanic vents."
+    },
+    {
+      "id": "ing_frostberry",
+      "name": "Frostwatch Berry",
+      "category": "ingredient",
+      "act_tier": 3,
+      "buy_price": 390,
+      "sell_price": 195,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Crisp ruby northern berries with a tangy chill."
+    },
+    {
+      "id": "ing_duck",
+      "name": "Smoked Orenthian Duck",
+      "category": "ingredient",
+      "act_tier": 3,
+      "buy_price": 440,
+      "sell_price": 220,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Slow-cured Senate-banquet fowl."
+    },
+    {
+      "id": "ing_caviar",
+      "name": "Imperial Black Caviar",
+      "category": "ingredient",
+      "act_tier": 4,
+      "buy_price": 850,
+      "sell_price": 425,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Exquisite delicacy once reserved for Ironcrown Palace banquets."
+    },
+    {
+      "id": "trade_silk",
+      "name": "Orenthian Silk",
+      "category": "trade_good",
+      "act_tier": 1,
+      "buy_price": 600,
+      "sell_price": 300,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Lustrous Senate-woven silk bolt; fetches high prices in the frozen north.",
+      "origin": "orenthia_senate_city"
+    },
+    {
+      "id": "trade_spices",
+      "name": "Sunhaven Spices",
+      "category": "trade_good",
+      "act_tier": 1,
+      "buy_price": 520,
+      "sell_price": 260,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Fragrant maritime spice crate; coveted in mountain towns.",
+      "origin": "sunhaven_port"
+    },
+    {
+      "id": "trade_amber",
+      "name": "Whispering Amber",
+      "category": "trade_good",
+      "act_tier": 1,
+      "buy_price": 740,
+      "sell_price": 370,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Golden forest resin prized by Senate jewelers.",
+      "origin": "whispering_woods"
+    },
+    {
+      "id": "trade_dye",
+      "name": "Mirefen Peat-Dye",
+      "category": "trade_good",
+      "act_tier": 2,
+      "buy_price": 480,
+      "sell_price": 240,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Rich emerald-black marsh dye valued by port weavers.",
+      "origin": "mirefen_village"
+    },
+    {
+      "id": "trade_wine",
+      "name": "Highspire Vintage",
+      "category": "trade_good",
+      "act_tier": 2,
+      "buy_price": 880,
+      "sell_price": 440,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Cellar-aged monastery wine sought at every noble banquet.",
+      "origin": "highspire_abbey"
+    },
+    {
+      "id": "trade_ore",
+      "name": "Cinderpeak Raw Ore",
+      "category": "trade_good",
+      "act_tier": 2,
+      "buy_price": 950,
+      "sell_price": 475,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Dense dwarven iron ore needed by shipwrights and armorers.",
+      "origin": "cinderpeak_town"
+    },
+    {
+      "id": "trade_steel",
+      "name": "Brassgate Steel",
+      "category": "trade_good",
+      "act_tier": 3,
+      "buy_price": 1200,
+      "sell_price": 600,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Fine weapon-grade ingots traded across the frontier.",
+      "origin": "brassgate_outpost"
+    },
+    {
+      "id": "trade_furs",
+      "name": "Frostwatch Pelts",
+      "category": "trade_good",
+      "act_tier": 3,
+      "buy_price": 1350,
+      "sell_price": 675,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Thick northern winter furs that command a fortune in warm southern ports.",
+      "origin": "frostwatch_camp"
+    },
+    {
+      "id": "trade_vase",
+      "name": "Celadon Porcelain Vase",
+      "category": "trade_good",
+      "act_tier": 3,
+      "buy_price": 1800,
+      "sell_price": 900,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Delicate heirloom pottery sought by wealthy collectors.",
+      "origin": "fortress_alabaster"
+    },
+    {
+      "id": "trade_pearls",
+      "name": "Starlight Pearls",
+      "category": "trade_good",
+      "act_tier": 4,
+      "buy_price": 2400,
+      "sell_price": 1200,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Luminous river-sea pearls of peerless clarity.",
+      "origin": "sunhaven_port"
+    },
+    {
+      "id": "key_willow_token",
+      "name": "Kaelen's Willow Charm",
+      "category": "key_item",
+      "act_tier": 1,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "A braided willow-leaf charm shared by Kaelen, Elena, and Soren before the war."
+    },
+    {
+      "id": "key_ashen_banner",
+      "name": "The Ashen Banner",
+      "category": "key_item",
+      "act_tier": 1,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Crimson-and-ash standard raised atop Fortress Alabaster to unite the 108 Stars."
+    },
+    {
+      "id": "key_blinking_mirror",
+      "name": "Blinking Mirror",
+      "category": "key_item",
+      "act_tier": 2,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": true,
+      "description": "Ancient spatial mirror allowing instant return to Fortress Alabaster from the world map.",
+      "effect": {
+        "type": "warp_castle"
+      }
+    },
+    {
+      "id": "key_listening_crystal",
+      "name": "Listening Crystal",
+      "category": "key_item",
+      "act_tier": 2,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Resonates near unrecruited Stars of Destiny and reveals hidden loyalties."
+    },
+    {
+      "id": "key_senate_pass",
+      "name": "Orenthian Senate Seal",
+      "category": "key_item",
+      "act_tier": 2,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Official wax-stamped writ granting passage into the Senate District."
+    },
+    {
+      "id": "key_cinder_passkey",
+      "name": "Cinderpeak Foundry Key",
+      "category": "key_item",
+      "act_tier": 3,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Heavy iron key opening the Deep Magma Shafts beneath Cinderpeak."
+    },
+    {
+      "id": "key_old_book_1",
+      "name": "Chronicle of the Covenant I",
+      "category": "key_item",
+      "act_tier": 1,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Ancient archive detailing the splitting of the First Covenant into Ember and Crown."
+    },
+    {
+      "id": "key_old_book_2",
+      "name": "Chronicle of the Covenant II",
+      "category": "key_item",
+      "act_tier": 2,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Historical ledger of the first Fortress Alabaster garrison a century ago."
+    },
+    {
+      "id": "key_old_book_3",
+      "name": "Chronicle of the Covenant III",
+      "category": "key_item",
+      "act_tier": 3,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Treatise on True Rune resonance\u2014and how mercy can break an endless cycle of blood."
+    },
+    {
+      "id": "key_old_book_4",
+      "name": "Chronicle of the Covenant IV",
+      "category": "key_item",
+      "act_tier": 4,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Hidden final volume whispering of the 108th Star's miracle beneath the weeping willow."
+    },
+    {
+      "id": "key_imperial_signet",
+      "name": "Soren's Broken Signet",
+      "category": "key_item",
+      "act_tier": 4,
+      "buy_price": 0,
+      "sell_price": 0,
+      "usable_in_battle": false,
+      "usable_in_field": false,
+      "description": "Cracked silver Vaelorian signet dropped on the battlements of Brassgate."
+    }
+  ]
+}

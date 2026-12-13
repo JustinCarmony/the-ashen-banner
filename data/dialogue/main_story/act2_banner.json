@@ -1,0 +1,1316 @@
+{
+  "version": "1.0",
+  "act": "Act II: A Fractured League",
+  "scenes": [
+    {
+      "id": "dlg_ch05_senate_of_vipers",
+      "chapter_id": "ch05_senate_of_vipers",
+      "title": "The Senate of Vipers",
+      "advance_chapter": true,
+      "on_complete_flags": [
+        "flag_corvus_ledger_stolen",
+        "flag_soren_revealed_imperial_tactician",
+        "flag_war_02_completed"
+      ],
+      "on_complete_recruit": [
+        "seraphina",
+        "dante"
+      ],
+      "trigger_war": "war_02",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_senate_city",
+          "text": "Beneath the gilded rotunda of Orenthia Senate City, six city-state banners hang motionless above tiered marble benches. Perfume and old parchment fill the chamber—a world away from the smoke of Greenhollow."
+        },
+        {
+          "speaker_id": "corvus",
+          "speaker": "Lord Corvus",
+          "text": "My esteemed colleagues, observe the spectacle before our floor: an unlettered border fugitive, a disgraced tactician, and a disinherited Sunhaven merchant—marching into this sacred hall to lecture the Free League on patriotism."
+        },
+        {
+          "speaker_id": "corvus",
+          "speaker": "Lord Corvus",
+          "text": "Let the record show I weep for the boys of Red Lantern Camp. Truly, my heart aches. Yet we cannot bankrupt six prosperous river republics mobilizing hasty armies on the word of a boy who fled his own post."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Fled his post?! You pulled the southern gate watch yourself, you silk-wrapped leech! Prince Malakor read your wax-sealed letter aloud over our friends' bodies!"
+        },
+        {
+          "speaker_id": "corvus",
+          "speaker": "Lord Corvus",
+          "text": "Charming melodrama, child. Does anyone present hold this mythical letter? No? How tragic that paper burns so easily in a fire. Meanwhile, our emergency grain tariffs keep the civic treasury solvent—just as our fathers' prudent closure of Emerald Bridge saved Orenthia from northern insolvency thirty winters ago."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "'Insolvency'? Forty thousand northern peasants starved to death behind those bolted river locks while your grandfather doubled the price of flour in Sunhaven, Lord Corvus!"
+        },
+        {
+          "speaker_id": "corvus",
+          "speaker": "Lord Corvus",
+          "text": "Economics is an unsentimental art, Lady Laurent—which explains why your house lost its charter. Guards! Escort these river-rats from the Rotunda before they scuff the mosaic. The Senate adjourns to committee."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Silk sleeves rustle as dozens of senators file out without meeting Kaelen's eyes. Only two figures remain standing by the marble colonnade: a silver-armored Civic Guard captain gripping her halberd until her knuckles bleach white, and a slender aristocrat leaning lazily against a pillar with an estoc across his knees."
+        },
+        {
+          "speaker_id": "seraphina",
+          "speaker": "Seraphina Vale",
+          "text": "Hold, Commander Vance. I am Captain Seraphina Vale of the Orenthian Civic Guard. Twelve years I swore to defend the League's charter—and I just watched a murderer adjourn our defense to protect his grain margins."
+        },
+        {
+          "speaker_id": "dante",
+          "speaker": "Dante Crest",
+          "text": "And I am Dante Crest, fencing master to half the soft-handed sons sitting in those velvet galleries. Forgive my theatrical entrance, but watching Lord Corvus posture makes me itch to test whether noble blood really runs thinner than canal water."
+        },
+        {
+          "speaker_id": "vesper",
+          "speaker": "Vesper Locke",
+          "text": "Wait—you two aren't here to arrest us? Because I already picked the lock on the eastern balcony just in case."
+        },
+        {
+          "speaker_id": "seraphina",
+          "speaker": "Seraphina Vale",
+          "text": "No, courier. I am here to hand you the key to the Senate Undercroft. Corvus keeps his private tax-vaults and war-bond ledgers beneath the Rotunda floor, guarded by his personal inquisitors. Bring those books into daylight, and the honest cities of the League will have to wake up."
+        },
+        {
+          "speaker_id": "dante",
+          "speaker": "Dante Crest",
+          "text": "A midnight burglary beneath marble halls to save a republic from itself. Delightfully poetic. Lead on, Commander of the Ashen Banner—let us see if your footwork matches your reputation."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_dungeon_ruins",
+          "text": "Slipping down torchlit service stairs into the vaulted Senate Undercroft, Kaelen's vanguard cuts through Corvus's masked inquisitors and cracks the iron strongbox—pulling free thick black-leather ledgers sealed with both Corvus's velvet viper and Vaelorian arms stamps."
+        },
+        {
+          "speaker_id": "vesper",
+          "speaker": "Vesper Locke",
+          "text": "Jackpot! Look at these dates, Elena—six weeks BEFORE Red Lantern Camp! Gold shipments routed through phantom barges, withdrawal orders for Captain Vane's pickets, and future grain contracts locked at triple wartime rates!"
+        },
+        {
+          "speaker_id": "seraphina",
+          "speaker": "Seraphina Vale",
+          "text": "Gods forgive us... He sold two hundred of Orenthia's children like head of cattle. From this hour, my halberd no longer answers to the Rotunda. It answers to the Ashen Banner."
+        },
+        {
+          "speaker_id": "dante",
+          "speaker": "Dante Crest",
+          "text": "Consider my blade pledged as well, Kaelen. Though we may have to postpone reading those ledgers aloud—listen to the river bells!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_overworld_war",
+          "text": "Bronze alarm bells peal frantically across the eastern skyline. Racing out onto the high terraced avenue overlooking Emerald Bridge—the monumental green-stone span and river-lock gate where famine once turned north against south—they freeze in disbelief."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Impossible... A Vaelorian corps is already across the northern approach to Emerald Bridge—and not a single outlying farm is burning! Look at their flanking intervals, Kaelen! Clean double-echelon pickets, engineers already unbolting the lock gates, zero pillagers!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "That isn't Prince Malakor's slaughterhouse doctrine. Malakor burns first and counts bodies later. Who on earth is commanding that wing?!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_theme_soren",
+          "text": "Elena raises her brass spyglass—and goes utterly rigid. Across the sunlit green arches of Emerald Bridge, beside weathered old-guard General Cassian Falk, stands a slender young commander in a tailored charcoal imperial coat. His dark hair lifts in the river wind as he lowers a signal baton."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "...No. Wait—hand me that glass, Elena! No, that's a trick of the river glare—that can't be—SOREN?!"
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "Soren... Oh, gods. He's wearing Vaelor's tactical silver on his collar. He didn't get captured at the Ferry Crossing. He offered them his mind."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "As if sensing their gaze across the span, the young imperial tactician rides forward under a white parley pennant to the middle arch of Emerald Bridge, stopping thirty paces from Kaelen's line. General Cassian watches silently behind him, hand resting on his pommel."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Hello, Kaelen. Liora. ...Mireille. You look well—all of you. I heard you raised a flag on Fortress Alabaster. I'm glad you found walls thick enough to sleep behind."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Don't you 'glad you found walls' me, Soren Halstead! What are you wearing?! Take off that imperial coat right now and walk across this bridge before I drag you back by your ear!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "I can't cross back, Liora. Look at what's standing behind your shoulder. The gilded dome of Orenthia Senate City. Did you show them Corvus's betrayal today? Did they draw a single sword for the boys who died at Red Lantern?"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "No. I didn't think so. Do you know what bridge we're standing on, Kaelen? Thirty winters ago, my mother's five-year-old brother starved to death sixty miles north of here while Orenthia's Senate chained these exact iron river locks shut."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "I walked into Emperor Aldric's camp and laid out the truth: Malakor's cruelty only stiffens Orenthia's spine, while Orenthia's Senate will never feed anyone who can't pay silver. So Aldric gave me command of the river vanguard—under one law: no villages burned, no prisoners butchered, and these locks stay open forever."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "By conquering Orenthia at spearpoint, Soren?! You're marching an occupying army toward the homes of people who never closed a lock in their lives!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Better one clean conquest under iron law than fifty more years of senators buying famines and princes burning border camps, Mireille. Tell me I'm wrong, Kaelen! Look at the men you just walked away from in that Senate—tell me why I should trust their mercy over order!",
+          "choices": [
+            {
+              "text": "I don't fight for Corvus or the Senate, Soren—I fight for the ordinary people you're marching over!",
+              "set_flag": "flag_choice_ch05_for_people"
+            },
+            {
+              "text": "That's the Seal of Crown talking, Soren! Come home before it burns away everything you are!",
+              "set_flag": "flag_choice_ch05_blame_crown"
+            },
+            {
+              "text": "You're right that both nations are broken—but iron cages never healed a wound!",
+              "set_flag": "flag_choice_ch05_no_cages"
+            }
+          ]
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch05_for_people",
+          "text": "...I know you do, Kaelen. That's the cruelest part of all this. Your heart is the best thing in either nation—and it still isn't heavy enough to hold six greedy merchant cities in line once winter comes."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch05_blame_crown",
+          "text": "The Seal didn't put grief in my chest, Kaelen. It only took away my excuse for looking away. If burning away my peace keeps Mireille and Liora from starving in the next war, let it burn."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch05_no_cages",
+          "text": "Neither did kind speeches, brother. We tried kind speeches at Red Lantern Camp, and two hundred kids didn't live to sunrise."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "Tactician Halstead—the southern militia is forming along the embankment. Parley time has expired."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Understood, General. Remember your orders: strike only armed banners, spare every civilian on the approaches. Goodbye for now, Kaelen. Show me how well Lady Elena taught you to hold a bridge."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "bgm": "bgm_overworld_war",
+          "text": "Steady, Kaelen! Don't let grief blind your eyes—he's already pivoting his pikemen toward the eastern lock-tower to cut off our retreat! Raise the Ashen Banner! Hold Emerald Bridge!"
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch05_senate_of_vipers_campfire",
+      "chapter_id": "ch05_senate_of_vipers",
+      "title": "The Weight of a Silver Coat",
+      "advance_chapter": false,
+      "on_complete_flags": [
+        "flag_ch05_campfire_seen"
+      ],
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_castle_t1",
+          "text": "Wind whistles softly across Fortress Alabaster's northern battlements after the blood-drenched stalemate at Emerald Bridge. Below, torches flicker where healers tend wounded soldiers from both banks."
+        },
+        {
+          "speaker_id": "seraphina",
+          "speaker": "Seraphina Vale",
+          "text": "I unbuckled my Senate crest tonight and dropped it into the Silver-Weir, Commander. Twelve years of polish, sunk in three seconds. Tell me—does breaking an oath to a rotten master ever stop feeling like treason?"
+        },
+        {
+          "speaker_id": "dante",
+          "speaker": "Dante Crest",
+          "text": "Only when you remember the oath was sworn to the citizens, Captain Vale, not to Lord Corvus's wine cellar. Though I must admit, watching you knock two Senate inquisitors down a staircase was the finest footwork I've seen all season."
+        },
+        {
+          "speaker_id": "dante",
+          "speaker": "Dante Crest",
+          "text": "A word of advice for you, Kaelen—if you ever cross blades one-on-one with your former brother, don't watch his sword. Watch his eyes. Men who strike out of hatred telegraph anger; men who strike out of duty telegraph sorrow."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "He withdrew at Emerald Bridge the moment his casualty projections crossed twelve percent. Did you notice that, Kaelen? He held the bridge in his fist, and he backed off rather than turn the river locks red."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Which means two things. First, he is already a more dangerous strategist than any general in Vaelor. Second... there is still a boy from Greenhollow trapped inside that charcoal coat. Don't forget either truth."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Elena glances down at the empty wooden chair Liora still keeps beside the Great Hall hearth, her face unreadable in the starlight."
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch06_mist_of_mirefen",
+      "chapter_id": "ch06_mist_of_mirefen",
+      "title": "The Mist of Mirefen",
+      "advance_chapter": true,
+      "on_complete_flags": [
+        "flag_mirefen_secured",
+        "flag_war_03_completed",
+        "flag_castle_tier_2_unlocked"
+      ],
+      "on_complete_recruit": [
+        "nyx",
+        "cedric"
+      ],
+      "trigger_war": "war_03",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_dungeon_marsh",
+          "text": "Pale lantern-fog drifts among drowned cypress roots across the southeastern Mirefen Wetlands. Stilt-built boardwalks creak underfoot as Kaelen's advance guard slips into Mirefen Outpost ahead of an encroaching Vaelorian flanking column."
+        },
+        {
+          "speaker_id": "nyx",
+          "speaker": "Nyx Ashveil",
+          "text": "Step on the darker planks. Pale wood's rotted through, and the bog-water pulls armor straight to the peat. You're Kaelen Vance? Good. You look less pompous than Senate couriers."
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Stone",
+          "text": "Heh—high praise from a marsh ranger! Name's Garrick. Your scout note said Vaelor's eastern wing is trying to cut Fortress Alabaster's southern grain barges?"
+        },
+        {
+          "speaker_id": "nyx",
+          "speaker": "Nyx Ashveil",
+          "text": "General Cassian Falk's heavy infantry. Three days ago they crossed the dry causeway at dusk. My family's village burned in an imperial raid six years back, so I don't wait around to see which banners are 'polite' ones."
+        },
+        {
+          "speaker_id": "talia",
+          "speaker": "Talia Reid",
+          "text": "Hold on—those throwing knives at your hip have weighted bone pommels for shooting through fog-reeds. You're a border hunter, just like me. How many northern scouts did you pick off before we got here?"
+        },
+        {
+          "speaker_id": "nyx",
+          "speaker": "Nyx Ashveil",
+          "text": "...None killed. Just cut their lantern cords and let the cypress maze turn them in circles until they threw down their packs. Dead scouts bring heavy vengeance on stilt-villages; lost scouts just walk home cold."
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Stone",
+          "text": "Smart kid. And wait—did you say General Cassian Falk? The Iron Shield of Winter Pass? I fought opposite his brigade twelve years back. Hard as granite, sure—but the bastard actually hanged two of his own officers for looting a border chapel."
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Thorne",
+          "text": "Ah! Splendid—reinforcements! And not a moment too soon, because if one more marsh leech tries to crawl inside my satchel of charcoal rubbings, I shall be forced to invoke a lightning rune on my own boots!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "An ink-smudged archivist balancing a rune staff and three waterproof scroll tubes scrambles up from the half-submerged arches of the Mist Marsh Ruins, blinking excitedly behind brass spectacles."
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Thorne",
+          "text": "Cedric Thorne, Covenant historian—formerly of the Senate Library before Lord Corvus cut my funding for 'unpatriotic archaeology.' Show me your right palm, Commander Vance! Yes—YES! The Seal of Ember! Just as the Mirefen relief depicts!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Whoa—slow down, professor! You mean these swampy ruins have carvings about Kaelen and Soren's Seals?!"
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Thorne",
+          "text": "Come look at the sunken apse before the fog thickens! Here—see how the ancients carved Ember and Crown? They weren't rivals in the First Age! They were two halves of one circle—Hearth to shelter the people, Law to shield the hearth."
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Thorne",
+          "text": "When arrogance fractured them, look at the cracked figure curling between the two broken rings—a hollow shadow without a face. The marsh inscription calls it the Hunger of the Split Oath: whenever Ember and Crown awaken, that shadow whispers grief into both bearers until one slays the other in blood."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "'Hearth to shelter the people, Law to shield the hearth...' Look at Orenthia and Vaelor, Cedric. One nation forgot mercy for coin; the other turned survival into an iron fist. We've been living out that broken carving for thirty years."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "...A curse built into the Seals themselves. That would explain why Soren's clarity turned so icy overnight after the Reliquary. Cedric, bring every rubbing you have back to Fortress Alabaster—we need your eyes on our Stone Tablet."
+        },
+        {
+          "speaker_id": "nyx",
+          "speaker": "Nyx Ashveil",
+          "text": "Save the history lesson for dry ground. Horns on the north causeway. Cassian's vanguard just cleared the marsh Leviathan's reed-bed—and he's walking down the boardwalk under a white lantern."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_theme_soren",
+          "text": "Through swirling silver mist strides a broad-shouldered, iron-gray Vaelorian commander of fifty-two winters. His weathered cloak is patched at the hem, and his face carries the deep, quiet trenches of a man who has buried far too many young soldiers."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "So you are the boy behind the Ashen Banner. Stand easy, ranger—my scouts have my orders not to loose a shaft unless provoked. I am General Cassian Falk of the Vaelorian North."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "Let me say something my Prince would have me flogged for admitting: your little island army fights cleaner than Orenthia's Senate legions, and you evacuated Mirefen's farmers before setting your traps. A real soldier notices that."
+        },
+        {
+          "speaker_id": "nyx",
+          "speaker": "Nyx Ashveil",
+          "text": "Save the compliments, General. Vaelorian lancers didn't evacuate my town six winters ago."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "...And that stain sits on our iron, girl. I won't lie to you and call it honor. I was born a ditch-digger's son in Frostwatch during the Great Winter Famine. I ate boiled birch bark while my little sister froze waiting for Emerald Bridge to open."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "I loathe Prince Malakor's cruelty. Every decent officer in the North does. But your friend Soren Halstead walked into our court and showed Emperor Aldric a way to feed northern children without burning Orenthia's farms. Tell me, young commander—if you beat us back today, what stops Orenthia's Senate from bolting those locks again next winter?",
+          "choices": [
+            {
+              "text": "We won't let Corvus or any Senate starve the North again—that's our oath under this Banner.",
+              "set_flag": "flag_choice_ch06_oath_grain"
+            },
+            {
+              "text": "Conquering your neighbors doesn't end hatred, General—it only guarantees the next war.",
+              "set_flag": "flag_choice_ch06_end_cycle"
+            },
+            {
+              "text": "Look closely at Soren when you return north. Ask yourself if he looks free.",
+              "set_flag": "flag_choice_ch06_warn_cassian"
+            }
+          ]
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "require_flag": "flag_choice_ch06_oath_grain",
+          "text": "...Words spoken straight from the spine, with no senator's grease on them. I wish to the gods we had met across a tavern table instead of a bog, Kaelen Vance."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "require_flag": "flag_choice_ch06_end_cycle",
+          "text": "An old man's fear spoken by a boy's mouth. You may be right—yet a general does not get to choose his century, only how cleanly he serves his duty."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "require_flag": "flag_choice_ch06_warn_cassian",
+          "text": "...You noticed that too? The boy never sleeps. He sits over grain maps until dawn clutching a dry willow leaf like a dying man holds a rosary. I will remember your words, Commander."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "Still—my orders stand to test your eastern flank. Raise your lantern signals, Kaelen Vance. Let us see whether Mirefen's mist belongs to iron discipline or to your Ashen Banner!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "bgm": "bgm_overworld_war",
+          "text": "He's moving into the false-lantern channel just as Nyx predicted! Signal Brennan's shallow-draft skiffs and Cedric's rune pickets—spring the Mirefen Shallows ambush!"
+        },
+        {
+          "speaker_id": "nyx",
+          "speaker": "Nyx Ashveil",
+          "text": "Welcome to the swamp, General. Let's show him how fast Mirefen swallows heavy boots!"
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch06_mist_of_mirefen_campfire",
+      "chapter_id": "ch06_mist_of_mirefen",
+      "title": "Lanterns in the New Market Wing",
+      "advance_chapter": false,
+      "on_complete_flags": [
+        "flag_ch06_campfire_seen"
+      ],
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_castle_t2",
+          "text": "Victory at Mirefen opens the eastern river trade, and Fortress Alabaster blooms overnight into its bustling second tier. Sawdust, spiced cider, and rattling tavern dice fill the brand-new Market Wing colonnade."
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Thorne",
+          "text": "Remarkable! The Stone Tablet of Embers actually resonates with the Mist Marsh rubbings! Look, Commander—every new Star who joins beneath this roof physically brightens the carvings. It is not merely a roster; it is a living counterweight to the curse!"
+        },
+        {
+          "speaker_id": "nyx",
+          "speaker": "Nyx Ashveil",
+          "text": "Don't mind the noise by the steps—I whittled a few reed whistles for the Mirefen kids so they'd stop trying to climb Torin's anvil. Never thought I'd live inside a castle that sounded like a summer fair."
+        },
+        {
+          "speaker_id": "brennan",
+          "speaker": "Captain Brennan Holt",
+          "text": "HOLD EVERYTHING! Vesper Locke, you crooked-wristed sewer-rat—nobody rolls three triple-crowns in a row without loading the ivory! Empty your cuffs onto the tavern table right now!"
+        },
+        {
+          "speaker_id": "vesper",
+          "speaker": "Vesper Locke",
+          "text": "Tut-tut, Admiral—sore losers buy the next round of spiced cider! Check the dice yourself; they're pure Brassgate bone. Some of us simply understand probabilities better than pirates."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "Kaelen... look at this manifest we pulled from the abandoned Vaelorian supply barge in the Mirefen reeds. Don't show Garrick yet—just look at the handwriting in the margin."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Stamped beneath the imperial iron seal is a single crisp line in Soren Halstead's unmistakable neat script: 'Quartermaster Directive: Zero requisitions without silver. Pay Mirefen reed-cutters double Orenthian market rate. Violators answer to me.'"
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "He's still trying to protect them, Kaelen. Even from across the war, he's signing orders to keep marsh families fed. Why does that hurt ten times worse than if he'd simply become cruel?",
+          "choices": [
+            {
+              "text": "Because it proves he's still our Soren underneath the armor—we can still reach him.",
+              "set_flag": "flag_choice_ch06_campfire_hope"
+            },
+            {
+              "text": "Because good intentions wrapped in iron still break the people they try to save.",
+              "set_flag": "flag_choice_ch06_campfire_tragic"
+            }
+          ]
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "require_flag": "flag_choice_ch06_campfire_hope",
+          "text": "...Thank you, Kaelen. Sometimes I think your stubborn faith is the only lantern bright enough to cut through this fog."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "require_flag": "flag_choice_ch06_campfire_tragic",
+          "text": "Yes... he's building a cage with silk cushions and calling it safety. And if nobody stops him, he'll lock himself inside it forever."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Well, our brother is still in there, Mireille! Now stop crying over supply crates and come try the spiced dumplings the new Sunhaven cook made—we have a whole castle to keep upright!"
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch07_bell_of_highspire",
+      "chapter_id": "ch07_bell_of_highspire",
+      "title": "Bells of Highspire Abbey",
+      "advance_chapter": true,
+      "on_complete_flags": [
+        "flag_highspire_blight_purged",
+        "flag_duel_03_won",
+        "flag_orion_constellations_opened"
+      ],
+      "on_complete_recruit": [
+        "isolde",
+        "orion"
+      ],
+      "trigger_duel": "duel_03",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_abbey_choir",
+          "text": "Above the cloud-line of the eastern highlands, the great bronze sanctuary bells of Highspire Abbey toll an unbroken lament. Sickly violet mist curls up through the cloister flagstones from the catacombs beneath the nave."
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "text": "Quickly—wet cloths over your mouths! Bring the willow-bark tincture to the south pew! No, child, breathe slow—the abbey's stones have sheltered Orenthians and Vaelorians alike for three hundred years, and we will not abandon a single soul tonight!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Abbess Isolde! We saw the purple smoke from the valley road—what happened here?! Highspire is sworn neutral ground! Nobody attacks an infirmary!"
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "text": "Someone who despises mercy did, my dear. Before dawn, black-cloaked riders dropped sealed alchemical censers down our ventilation shafts into the Plague Catacombs. Every hour those braziers burn, the mountain wind carries the blight down into three highland villages."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Wounded Vaelorian Conscript",
+          "text": "*Cough*... Abbess... don't waste clean water on me. I wore the Iron Hound's crest before I broke my leg on the pass. Save the herbs for the Orenthian baker's girl..."
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "text": "Hush, boy. Under Highspire's roof, fever carries no crest and pain speaks only one tongue. Drink slowly."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Here—pass me the cedar pail, Abbess! Kaelen, look at this place: Orenthians and Vaelorians sharing blankets under the same stained glass. Who could look at a room like this and drop poison down the vents?!"
+        },
+        {
+          "speaker_id": "orion",
+          "speaker": "Orion Starweaver",
+          "text": "Ah... and right on the hour the charts foretold, the Star of Ember climbs the cloud stairs. Steady your staff, Abbess—the boy who carries the warm fire has arrived."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Descending from the high glass belfry comes a lean, silver-haired astronomer wearing a dark cloth patch over his left eye, cradling a gleaming brass astrolabe that hums softly as Kaelen approaches."
+        },
+        {
+          "speaker_id": "orion",
+          "speaker": "Orion Starweaver",
+          "text": "Orion Starweaver, keeper of Highspire's lens. For twenty years I watched a quiet sky. Last month, one hundred and eight stars ignited across the Silver-Weir zodiac—and last week, a cold eclipse began devouring the northern Twin."
+        },
+        {
+          "speaker_id": "orion",
+          "speaker": "Orion Starweaver",
+          "text": "Hold up your palm, young Vance... Yes. Warm as summer hearth-ash, yet incomplete until the full ring gathers. Remember this when the darkness thickens: a star that burns alone dies cold; a constellation rewrites the night."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Keep your star charts safe for now, astronomer—we have an alchemical Plague Lord festering in those catacombs and armed men still holding the upper gallery! Wait—look up at the rose window!"
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "bgm": "bgm_war_desperate",
+          "text": "Bravo! Bravo! The little river-rat from Red Lantern Gorge himself, scrambling up a mountain to play saint! Tell me, boy—do you like my new incense? Far more persuasive than my father's soft-spoken little Orenthian pet, wouldn't you say?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Prince Malakor leans casually over the carved stone balcony of the upper cloister, tossing a cracked bronze plague-vial from palm to palm while his crimson-armored Blood Knight steps into the candlelit courtyard below."
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "text": "Oh, don't look so horrified, Abbess! Soren Halstead thinks he can win this war with grain receipts and polite manners—and my senile father actually applauds him! 'Spare the villages,' they whisper! As if history remembers who was polite!"
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "text": "A starved stray from Greenhollow walks into Ironcrown Palace and thinks he can leash a wolf by writing tax codes! How hilarious! Do you remember how sweetly your Youth Brigade boys sang before the lanterns lit, Kaelen? Mercy is just a lullaby sheep hum while the butcher sharpens his knife!"
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "text": "No! Empires are written in terror! Let Orenthia watch its holiest abbey choke on violet rot, and by next moon every city in the League will crawl to Ironcrown begging for chains—and I won't need Soren's pretty arithmetic!"
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "text": "You poisoned feverish children and wounded veterans—including Vaelorian deserters sleeping in our east wing—to settle a palace grudge?!"
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "text": "Deserters are traitors, Abbess; I merely spared the executioner a hike! Now, little gorge-jumper—before I ride off to prepare a grander banquet in the valleys, tell me: do you still think mercy keeps anyone alive?",
+          "choices": [
+            {
+              "text": "Every life we save today outlasts your rot, Malakor—and your reckoning is coming!",
+              "set_flag": "flag_choice_ch07_defy_malakor"
+            },
+            {
+              "text": "Even Soren wouldn't stomach this filth! You're tearing Vaelor apart from the inside!",
+              "set_flag": "flag_choice_ch07_invoke_soren"
+            }
+          ]
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "require_flag": "flag_choice_ch07_defy_malakor",
+          "text": "Hah! Magnificent! Say it louder so the stained glass shatters! Oh, how I miss a hero who actually believes in speeches—they scream so much better when the stage collapses!"
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "require_flag": "flag_choice_ch07_invoke_soren",
+          "text": "Tch... Don't speak that little jumped-up border clerk's name to me! Soren Halstead thinks he's clever—let's see how clever he looks when his spotless war turns into a bonfire neither of us can put out!"
+        },
+        {
+          "speaker_id": "malakor",
+          "speaker": "Prince Malakor",
+          "text": "Blood Knight! Entertain our pious guests while my alchemists seal the catacomb vents! Let's see whether Kaelen Vance can survive a true blade beneath God's painted glass!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Malakor sweeps his scarlet cloak around his shoulders and vanishes through the belfry stair into the mountain fog. Below, the silent Blood Knight draws a crimson-etched greatsword, barring the stairs to the Plague Catacombs."
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "text": "I will channel purifying fire into the vents the moment you break his guard, Kaelen! And when Highspire breathes clean air again, my censer and infirmary belong to Fortress Alabaster!"
+        },
+        {
+          "speaker_id": "orion",
+          "speaker": "Orion Starweaver",
+          "text": "And my observatory charts follow you, Commander! Watch his stance beneath the candle-smoke—he strikes wide when he hungers for a quick kill! Step forward and answer the Blood Knight!"
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch07_bell_of_highspire_campfire",
+      "chapter_id": "ch07_bell_of_highspire",
+      "title": "Under the Brass Astrolabe",
+      "advance_chapter": false,
+      "on_complete_flags": [
+        "flag_ch07_campfire_seen"
+      ],
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_abbey_choir",
+          "text": "With the Plague Catacombs purged and the mountain wind running sweet again, midnight frost sparkles on Highspire's open observatory terrace. Orion adjusts his brass telescope toward the northern horizon."
+        },
+        {
+          "speaker_id": "orion",
+          "speaker": "Orion Starweaver",
+          "text": "Lean in, Liora—close your left eye, just like mine. Do you see that cluster shaped like a rising hearth-spark? That is the Constellation of the Hundred and Eight. It has not burned this bright since the river valley was one people."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Wait—what's that bright cold star hanging all by itself over the snowy peaks? It looks so close to the others, yet there's a dark ring keeping it apart..."
+        },
+        {
+          "speaker_id": "orion",
+          "speaker": "Orion Starweaver",
+          "text": "The Solitary Crown. The brightest star in the northern sky—and the loneliest. If the ember constellation gathers every single spark before winter deepens, its light can break even an eclipse. If not... two stars shatter when they collide."
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "text": "Here, Kaelen—let me wash the catacomb soot from your wrists with warm chamomile water. Your hands are scarred far beyond your years, child."
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "text": "Forgive an old healer for asking a hard question beneath quiet stars: when the road finally brings you face to face with your sworn brother... are you marching to stop him, or to save him?",
+          "choices": [
+            {
+              "text": "To save him—even if I have to stand in front of his blade without striking back.",
+              "set_flag": "flag_choice_ch07_campfire_save"
+            },
+            {
+              "text": "Both. I'll stop his war, and I won't let the Crown claim his soul.",
+              "set_flag": "flag_choice_ch07_campfire_both"
+            }
+          ]
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "require_flag": "flag_choice_ch07_campfire_save",
+          "text": "...May the mercy in your hands never break, Kaelen Vance. It takes far greater courage to absorb a blow than to deal one."
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Morn",
+          "require_flag": "flag_choice_ch07_campfire_both",
+          "text": "A steady heart and an unclouded eye. Highspire's bells will ring for you when the winter turns, Commander."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Kaelen looks down at the warm glow beneath the skin of his right palm, then out across the vast, cloud-lit Silver-Weir where fortress lanterns shimmer far below like fallen stars."
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch08_iron_and_ember",
+      "chapter_id": "ch08_iron_and_ember",
+      "title": "Forge of Brassgate",
+      "advance_chapter": true,
+      "on_complete_flags": [
+        "flag_brassgate_alliance_forged",
+        "flag_war_04_completed",
+        "flag_elena_soren_chessmatch"
+      ],
+      "on_complete_recruit": [
+        "fenris"
+      ],
+      "trigger_war": "war_04",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_dungeon_cavern",
+          "text": "Heat roars up from the basalt shafts of Brassgate Citadel and Cinderpeak Mines. Massive bronze gears groan overhead while highland forge-clansmen glare down from iron catwalks at the Orenthian visitors."
+        },
+        {
+          "speaker_id": "torin",
+          "speaker": "Torin Ironhand",
+          "text": "Put the hammers down, you stubborn mountain goats! It's me—Torin Ironhand! And before Elder Grumm starts shouting about Orenthian Senate taxes, this kid ain't wearing velvet! He's the one who bled to purge Highspire Abbey!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Forge-Clan Elder Grumm",
+          "text": "Hmph! Easy words from a lowland smith who left Cinderpeak ten winters ago! For thirty years Orenthia's Senate bought our pig-iron at copper prices and locked their toll-bridges whenever mountain folk asked for winter flour! Why should Brassgate bleed for Senate City now?!"
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "Because we are not Senate City, Elder Grumm. Lord Corvus's rigged tariff ledgers are already in our vaults, and Fortress Alabaster trades pound-for-pound in silver and open grain. Ask Kaelen Vance yourself what the Ashen Banner promises Brassgate.",
+          "choices": [
+            {
+              "text": "Fair trade, free forges, and our steel beside yours if Ironcrown marches on your mines.",
+              "set_flag": "flag_choice_ch08_fair_forges"
+            },
+            {
+              "text": "We don't ask you to bow to Orenthia—we ask you to stand as equal allies against war.",
+              "set_flag": "flag_choice_ch08_equal_allies"
+            }
+          ]
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Forge-Clan Elder Grumm",
+          "require_flag": "flag_choice_ch08_fair_forges",
+          "text": "...No flattery, no fine print. Torin wasn't lying—this boy speaks straighter than any senator I've ever spat at."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Forge-Clan Elder Grumm",
+          "require_flag": "flag_choice_ch08_equal_allies",
+          "text": "Equal allies... Ha! Been half a century since anyone from the riverlands used those two words without laughing up their sleeve."
+        },
+        {
+          "speaker_id": "fenris",
+          "speaker": "Fenris Stormbrow",
+          "text": "BWAHAHA! Look at Torin puffing his beard out like an angry bellows! Stand back, elders—let me get a look at the famous 'Commander of Ash' who kicked Vaelor's shins in the Mirefen mud!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "A towering highland champion with twin braided battle-axes slung across his furred shoulders leaps off an ore-cart, landing with enough force to rattle the iron floorplates."
+        },
+        {
+          "speaker_id": "fenris",
+          "speaker": "Fenris Stormbrow",
+          "text": "Fenris Stormbrow, champion of the High Marches! Half our elders want to bolt Brassgate's bronze doors and sit out the war—until imperial saboteurs crept into the Ember Foundry Depths last night and woke up the old Foundry Colossus to wreck our furnaces!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Saboteurs disabling your siege-forges hours before an army arrives at the pass. I know that operational cadence. Soren Halstead wants Brassgate's iron supply intact—he's pinning your clan inside the mountain while he seals the high pass."
+        },
+        {
+          "speaker_id": "fenris",
+          "speaker": "Fenris Stormbrow",
+          "text": "Hah! Well, Kaelen Vance—we smashed that molten Colossus down in the foundry together, didn't we? Any lowlander who fights knee-deep beside magma without whining has my twin axes and Brassgate's forge-clans behind him! Now let's climb the wall and see who's knocking on our gate!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_overworld_war",
+          "text": "Atop the bronze battlements of Brassgate Pass, icy mountain wind snaps the Ashen Banner straight out. Below in the granite canyon, Vaelor's central siege corps deploys with breathtaking geometric precision—trebuchets masked by shield-wagons, cavalry poised on three staggered ridges."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Gods... Look at that deployment, Kaelen. The Iron Weir pincer—inverted for alpine elevation, with a false breach-column feinting at our east bastion while his real engineers flank the water aqueduct."
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Stone",
+          "text": "Wait—if he's circling the aqueduct, how come he left the southern goat-ridge completely unguarded? Did the kid make a rookie mistake?"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "...No. Soren Halstead doesn't make rookie mistakes. Look closer, Kaelen. He left the southern ridge open on purpose—wide enough for our non-combatants and wounded to slip down to Highspire if our walls fail. He wants Brassgate Pass, not your corpses."
+        },
+        {
+          "speaker_id": "fenris",
+          "speaker": "Fenris Stormbrow",
+          "text": "Hold on—look at his trebuchet crews on the western crag! They just shifted aim fifty paces left—away from our civilian smelter-chimneys and straight onto the stone outer bastion. What kind of imperial warlord bends over backward not to crush miners?"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "The most dangerous kind in the world, Fenris: one who genuinely believes his conquest is an act of mercy. And look at the central command knoll! He's watching our parapet himself. He knows I'm standing beside you—he's playing directly against my old academy handbook."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "A sharp whistle slices the mountain air—THWACK! A single white-feathered signal arrow buries itself in the timber crenellation three inches from Kaelen's hand, far too precise to be a stray shot. Tied around the cedar shaft is a folded slip of plain unsealed paper."
+        },
+        {
+          "speaker_id": "talia",
+          "speaker": "Talia Reid",
+          "text": "Whoa—four hundred yards uphill into a crosswind, and it landed dead between your knuckles without scratching paint! That archer had strict orders not to draw blood."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Kaelen... that's Soren's handwriting on the fold! Read it—what does he say?!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_theme_soren",
+          "text": "Kaelen unrolls the cramped, urgent ink: 'Kaelen—Emperor Aldric collapsed three nights ago. Malakor has broken imperial command and is rallying fanatic banners to burn the heartlands from Cedarvale to Sunhaven. I cannot stop him from this chair unless I seize the whole board first. Hold Brassgate today if you must—but know that after tonight, there is no road back for me. Keep Liora and Mireille behind stone walls. —S.'"
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "'Seize the whole board first'... Oh, no. No, Soren—what are you planning to do in Ironcrown?!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Emperor Aldric is dying. Malakor's blood-faction is about to inherit the Iron Throne—and Soren intends to stop him by taking Vaelor's crown himself. Which means if we lose Brassgate Pass right now, Soren secures the border without a fight... and if we hold it, we force his hand in Ironcrown.",
+          "choices": [
+            {
+              "text": "We hold Brassgate. I won't hand free mountain folk over to any empire—not even Soren's.",
+              "set_flag": "flag_choice_ch08_hold_firm"
+            },
+            {
+              "text": "Beat his siege cleanly, Elena—show him we're strong enough to stop Malakor ourselves!",
+              "set_flag": "flag_choice_ch08_prove_strength"
+            }
+          ]
+        },
+        {
+          "speaker_id": "fenris",
+          "speaker": "Fenris Stormbrow",
+          "require_flag": "flag_choice_ch08_hold_firm",
+          "text": "NOW that's a commander worth sharpening iron for! Brassgate bends to no throne, cruel or polite! Sound the forge-horns!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "require_flag": "flag_choice_ch08_prove_strength",
+          "text": "Then let us answer Soren Halstead on the only language he still listens to! If he plays my old Iron Weir pincer, I'll shatter it with a counter-gambit I wrote last night just for him!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "bgm": "bgm_overworld_war",
+          "text": "Fenris, take the mountain vanguard! Torin, drop the slag-gates on their siege ladders! Commander Kaelen—take the field and break the Siege of Brassgate Pass!"
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch08_iron_and_ember_campfire",
+      "chapter_id": "ch08_iron_and_ember",
+      "title": "The Strategist's Confession",
+      "advance_chapter": false,
+      "on_complete_flags": [
+        "flag_ch08_campfire_seen"
+      ],
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_dungeon_cavern",
+          "text": "After Soren's siege corps withdraws in faultless order down the northern switchbacks, Brassgate's foundry hall rings with celebration. Across the room, Fenris Stormbrow nearly snaps a solid oak bench arm-wrestling Garrick while Torin roars with laughter."
+        },
+        {
+          "speaker_id": "torin",
+          "speaker": "Torin Ironhand",
+          "text": "Hah! Two silver potch on Garrick's elbow giving out first! Wait—don't spill my quench-oil, you overgrown bears! Commander, I fitted new Cinderpeak bronze sleeves onto your tonfas while you were briefing scouts. Hit an imperial helm with those and it'll ring like Highspire's bell!"
+        },
+        {
+          "speaker_id": "fenris",
+          "speaker": "Fenris Stormbrow",
+          "text": "Grrgh—HOLD ON, sellsword! Did you anchor your boots to the floorplates?! Nobody in Cinderpeak holds my right arm past a ten-count!"
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Stone",
+          "text": "Heh... twenty years of hauling broken wagons out of river mud, highland boy—and I'm not even sweating yet! Though if this bench splits in half, Torin's docking it from your ale ration!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Near a quiet embrasure overlooking the smoking mountain pass, Elena Maris sits alone, turning two carved chess pieces—a white knight and a black king—slowly between her fingers."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Join me for a moment, Kaelen. You fought brilliantly today. Do you know why my hands didn't stop shaking until his last banner cleared the canyon?"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Because the siege doctrine Soren threw at Brassgate was chapter four of my own treatise—written ten years ago at Vaelor's northern academy, when I still believed elegant wars could be clean. I resigned when Prince Malakor used my encirclement charts to starve a border town into surrender."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "That's the secret I hide behind wooden knights, Kaelen. I didn't leave Vaelor because I was noble. I left because I couldn't bear hearing the screams my math caused. And watching Soren walk down that exact same frozen cliff—believing he can control the monster if he just holds the reins tighter..."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "...It breaks my heart, Kaelen. Promise me something. Never let me turn you into a chessboard player. Keep looking at the faces in the courtyard, even when the maps tell you to look away.",
+          "choices": [
+            {
+              "text": "You're not a cold machine, Elena—your plans saved Brassgate without burning a single home.",
+              "set_flag": "flag_choice_ch08_campfire_comfort"
+            },
+            {
+              "text": "I promise. And you promise to keep pulling me back if the war ever makes me forget.",
+              "set_flag": "flag_choice_ch08_campfire_mutual"
+            }
+          ]
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "require_flag": "flag_choice_ch08_campfire_comfort",
+          "text": "...Hmph. Flattering your chief strategist won't get you out of tomorrow's supply briefing, Kaelen Vance. Though... thank you. Truly."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "require_flag": "flag_choice_ch08_campfire_mutual",
+          "text": "Deal. One strategist who remembers the cost of ink, and one commander who remembers every name on his tablet. Maybe that's enough to beat an empire after all."
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch09_crown_of_blood",
+      "chapter_id": "ch09_crown_of_blood",
+      "title": "The Crown of Blood",
+      "advance_chapter": true,
+      "on_complete_flags": [
+        "flag_soren_crowned_emperor",
+        "flag_castle_tier_3_unlocked",
+        "flag_duel_04_parley_completed"
+      ],
+      "on_complete_recruit": [
+        "aeliana"
+      ],
+      "trigger_duel": "duel_04",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_theme_soren",
+          "cg": "cg_soren_coronation",
+          "text": "Far to the north, inside the cavernous obsidian throne hall of Ironcrown Palace, red twilight pours through towering stained glass onto a floor swept clean of shattered court seals. Emperor Aldric is dead—and the coup that ended Malakor's grip lasted a single silent night."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Soren Halstead sits alone upon the colossal Iron Throne, imperial mantle draped over shoulders still thin with youth. In his left hand rests the cold weight of the Vaelorian scepter; clutched tightly in his right palm are a dry willow leaf and an unmailed letter addressed to Mireille Laurent."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "The palace gates are secured, Your Majesty. Malakor's fanatic Iron Vanguard escaped south before dawn with three siege regiments—they are calling you a southern usurper across the frontier. The northern barons kneel, and the state granaries stand open by your decree."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Good. Double the frost-rations for Frostwatch and every border hamlet before winter hits, General. And send a lone unarmed courier to Fortress Alabaster bearing this willow leaf."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Imperial Treasury Chancellor",
+          "text": "Your—Your Majesty, forgive my boldness, but releasing the state grain reserves without noble tax-liens will infuriate the northern barons! We need silver to pay the legions!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Then inform the northern barons that their hunting estates will fund the legions this winter, Chancellor. No child in Vaelor eats birch bark while my crown sits on this chair. Dismissed."
+        },
+        {
+          "speaker_id": "cassian",
+          "speaker": "General Cassian Falk",
+          "text": "Sire... forgive an old soldier's tongue. You have worn that crown for six hours and you already look ten years older. Are you certain you wish to meet Kaelen Vance alone on Emerald Bridge?"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "I owe him one honest conversation in daylight, Cassian. Before history calls me a tyrant and calls him my executioner. Leave me for a moment."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "...Forgive me, Mireille. Forgive me, Liora. If one generation must wear an iron crown in solitude so no child ever leaps from a burning gorge or starves behind locked gates again... then let the blood rest on my head alone."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "clear_cg": true,
+          "bgm": "bgm_castle_t3",
+          "text": "Three days later, shockwaves sweep Fortress Alabaster as river couriers shout the news across the bustling new Docks and Terrace Gardens—where Fortress Alabaster now stands proud in its third tier, bustling with orchards, ferries, and refugee families from both nations."
+        },
+        {
+          "speaker_id": "aeliana",
+          "speaker": "Aeliana Frost",
+          "text": "Commander Kaelen Vance! Thank the snows—your ferrymen let my skiff through the barrier chain! I am Aeliana Frost, former Rune-Archivist of Ironcrown Palace. I fled south the night Emperor Aldric fell!"
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Thorne",
+          "text": "Aeliana Frost?! The foremost scholar of Covenant metallurgy in the Vaelorian North! My dear colleague—why are you carrying half the imperial vault's scroll-cases on your back?!"
+        },
+        {
+          "speaker_id": "aeliana",
+          "speaker": "Aeliana Frost",
+          "text": "Because Prince Malakor tried to burn them when he saw Soren Halstead's hand glowing with the Seal of Crown! Listen to me, all of you—I watched Soren purge the corrupt war-ministers to save Ironcrown's common folk from Malakor's madness. He did it without taking a single drop of pleasure in blood."
+        },
+        {
+          "speaker_id": "aeliana",
+          "speaker": "Aeliana Frost",
+          "text": "Yet the Seal of Crown is devouring him! Every decree he signs, every solitary night in that obsidian hall, the Covenant's ancient curse hardens his grief into absolute certainty. He is forgetting how to hear anyone's voice except his own duty!"
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "Then why did he send this...? Look, Kaelen. A Vaelorian courier left this single willow leaf at our bridgehead an hour ago—asking you to meet him alone at sunset on Emerald Bridge."
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Stone",
+          "text": "No way! It's a trap—or even if Soren plays clean, Malakor's rogue dogs are howling all along the western hills! You're Supreme Commander of this castle, Kaelen; you don't walk out onto an open bridge alone!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Let him go, Garrick. Please. We'll wait just out of bowshot on the southern bank—but if Soren sent a willow leaf, he's asking for his brother, not an army. You have to go, Kaelen."
+        },
+        {
+          "speaker_id": "aeliana",
+          "speaker": "Aeliana Frost",
+          "text": "I pledge my crystal blade and every northern archive I saved to your Banner, Commander. Go speak to him—and remember what Cedric and I know: the Seal of Crown expects steel. Only the Seal of Ember remembers how to reach a heart."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_theme_soren",
+          "text": "Amber sunset bleeds across the rushing waters of the Silver-Weir. Upon the scarred green stones of Emerald Bridge, two boys from Greenhollow stand ten paces apart—one wearing the simple travel-stained coat of the Ashen Banner, the other draped in the heavy charcoal and gold of the Vaelorian Emperor."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "You came unarmed—except for those bronze-capped tonfas. Torin's work? They look heavier than the ashwood pair we carved behind the apple shed."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "I heard Mireille turned Fortress Alabaster's river piers into the cleanest trade hub south of Iron Pass. And Liora planted a willow sapling in your courtyard. ...I'm glad. Truly."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Let's not pretend we don't know why I asked you here, Kaelen. Malakor has taken his Iron Vanguard rogue—he's burning his way toward Cedarvale right now, and Senator Corvus is still whispering poison in Orenthia's ear. Both nations are bleeding to death from the same wound."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Join me, Kaelen. Lay down the Ashen Banner—bring Liora, bring Mireille, bring every artisan in Fortress Alabaster under one united Silver-Weir Empire. Together, Ember and Crown can crush Malakor in a fortnight, sweep Corvus's corrupt Senate into the river, and guarantee by iron decree that neither north nor south ever starves again.",
+          "choices": [
+            {
+              "text": "I can't trade their freedom for an iron throne, Soren—not even to keep them safe.",
+              "set_flag": "flag_choice_ch09_refuse_empire"
+            },
+            {
+              "text": "Look at yourself! You're drowning under that crown—let it go and come home with me right now!",
+              "set_flag": "flag_choice_ch09_beg_home"
+            },
+            {
+              "text": "We CAN stop Malakor and Corvus together—as equals, not as Emperor and subjects!",
+              "set_flag": "flag_choice_ch09_offer_equals"
+            }
+          ]
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch09_refuse_empire",
+          "text": "'Freedom'... What good is freedom to a mother in Frostwatch burying her children in January, Kaelen? Or a boy bleeding out in a Red Lantern ditch because six merchant lords couldn't agree on a treaty?"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch09_beg_home",
+          "text": "Home? Greenhollow's mill burned the day after we leapt the gorge, Kaelen! There is no home to walk back to until someone makes this continent too ordered to burn!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch09_offer_equals",
+          "text": "Equals? Orenthia's Senate won't treat Vaelor as equals for a hundred years—and Vaelor's barons won't trust a paper charter signed by Corvus's peers! Only one law unbroken from sea to glacier ends the cycle!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Do you have any idea how much it tears me apart to watch Mireille stand behind your wall, hating what I've become?! I would rather she hate me alive for fifty peaceful winters than weep over a broken world because I was too soft to pay the price!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "You always had the warmer hands, Kaelen. Everyone leans toward your fire. Even now, a hundred ordinary strangers are building a city around you—and I sit in an obsidian hall alone, knowing that if you fail, they all burn. Give me one reason to believe kindness can survive winter!",
+          "choices": [
+            {
+              "text": "Because one hundred and eight people don't need a tyrant to care for each other—they just need a hearth!",
+              "set_flag": "flag_choice_ch09_hearth_answer"
+            },
+            {
+              "text": "Because I still haven't given up on you, Soren—even when you gave up on yourself!",
+              "set_flag": "flag_choice_ch09_brother_answer"
+            }
+          ]
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch09_hearth_answer",
+          "text": "...Gods help me, how I wish I could still believe you. Maybe in another life, we never touched those monoliths, and I'd be helping Torin patch your roof right now."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "require_flag": "flag_choice_ch09_brother_answer",
+          "text": "...Stop it, Kaelen. Don't look at me like we're still ten years old under the willow tree. If you keep saying things like that, I won't have the strength to finish what I started."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_war_desperate",
+          "text": "SHRIEK—BOOM! Three crimson flare-arrows tear across the dusk sky over the western ridge! Smoke billows suddenly above the treeline toward Cedarvale as Prince Malakor's rogue Iron Vanguard drums thunder in the distance, shattering the parley truce!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Malakor...! That rabid hound waited for sunset to torch Cedarvale while our backs were turned! Look at the horizon, Kaelen—LOOK!"
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "While we stand here trading memories and mercy, monsters burn the fields! If you won't kneel to my Crown, then draw your tonfas right now—show me whether your Ember has the iron to survive the storm that's coming, before we both have to face Malakor!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Cold cerulean light ignites along Soren's drawn imperial blade; warm golden embers flare across Kaelen's knuckles. Beneath a sky torn between sunset gold and distant crimson smoke, two sworn brothers cross steel upon Emerald Bridge."
+        }
+      ]
+    },
+    {
+      "id": "dlg_ch09_crown_of_blood_campfire",
+      "chapter_id": "ch09_crown_of_blood",
+      "title": "The Compass on the Garden Rail",
+      "advance_chapter": false,
+      "on_complete_flags": [
+        "flag_ch09_campfire_seen"
+      ],
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_hope_reunion",
+          "text": "Midnight settles quietly over Fortress Alabaster's new Terrace Gardens. Lanterns bob gently above the anchored corsair fleet, and far off to the west, the red smudge of Malakor's advance warns of the bloody campaign dawn will bring."
+        },
+        {
+          "speaker_id": "aeliana",
+          "speaker": "Aeliana Frost",
+          "text": "Your duel on the bridge ended the moment Malakor's vanguard forced you both back to your banners—yet look at your palm, Commander. The Seal of Ember did not dim when you crossed blades with the Crown. It grew steadier."
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Thorne",
+          "text": "Aeliana's imperial scrolls confirm my Mirefen translations completely: the Seal of Crown feeds on solitude, convincing its bearer that only they can carry the weight. The Seal of Ember grows only when its burden is shared across many willing hands."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "May I sit beside you for a minute, Kaelen? The gardens are quieter than the war room."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Mireille sets Soren's tarnished brass compass gently on the limestone railing between them, its needle trembling toward the snowy north."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "He looked straight at me once across the bridge before the flare-arrows went up. Just for a heartbeat. And you know what I saw? Not an emperor. Just a terrified boy trying to build a wall tall enough that nobody he loves can ever get hurt again."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "text": "First we stop Prince Malakor from burning Cedarvale, and we make Senator Corvus answer for Red Lantern Camp. After that... when we have to march north to Ironcrown, don't let Soren die believing he had to carry the whole world alone. Promise me, Kaelen.",
+          "choices": [
+            {
+              "text": "I swear it, Mireille. We're bringing him back to the willow tree alive.",
+              "set_flag": "flag_choice_ch09_campfire_promise"
+            },
+            {
+              "text": "Keep his compass safe—he'll need it when we break the Crown's hold on him.",
+              "set_flag": "flag_choice_ch09_campfire_compass"
+            }
+          ]
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "require_flag": "flag_choice_ch09_campfire_promise",
+          "text": "...I hold you to that oath, Commander Vance. And I'll keep every granary and ferry pier running until the day you carry him home."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Laurent",
+          "require_flag": "flag_choice_ch09_campfire_compass",
+          "text": "Right here over my heart—pointing north, waiting for winter to break."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Oh, he's not dying on my watch! Do you know how hard it is to find a decent third player for willow-meadow tag? Tomorrow we break Malakor's iron dogs—and then we gather every last Star in this valley and drag our idiot brother home under the willow tree where he belongs!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Shoulder to shoulder along the terrace rail, Kaelen, Liora, and Mireille look north toward the cold stars above Ironcrown—while behind them, Fortress Alabaster glows warm with a hundred lanterns refusing to go out."
+        }
+      ]
+    }
+  ]
+}

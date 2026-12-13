@@ -1,0 +1,662 @@
+{
+  "world_name": "The Silver-Weir Basin",
+  "start_map": "red_lantern_camp",
+  "coord_space": {
+    "width": 1000,
+    "height": 700
+  },
+  "biomes": [
+    "meadow",
+    "port",
+    "city",
+    "forest",
+    "marsh",
+    "mountain",
+    "snow",
+    "castle",
+    "ruins",
+    "palace"
+  ],
+  "maps": [
+    {
+      "id": "world_overworld",
+      "name": "Silver-Weir Basin Overworld",
+      "region": "Silver-Weir Basin",
+      "map_type": "overworld",
+      "biome": "meadow",
+      "bgm": "bgm_overworld",
+      "backdrop": "bg_meadow_border",
+      "encounter_zone": "zone_overworld_riverlands",
+      "fast_travel": true,
+      "world_pos": [500, 380],
+      "recommended_level": 3,
+      "description": "The sunlit river valley of Orenthia in the south and the snow-dusted Iron Marches of Vaelor in the north, bisected by the gleaming Silver-Weir River.",
+      "connections": [
+        { "target_map": "red_lantern_camp", "direction": "southeast", "label": "Red Lantern Camp", "unlock_flag": null },
+        { "target_map": "greenhollow_village", "direction": "south", "label": "Greenhollow Village", "unlock_flag": null },
+        { "target_map": "border_watch_road", "direction": "southeast", "label": "Border Watch Road", "unlock_flag": null },
+        { "target_map": "sunhaven_port", "direction": "southwest", "label": "Sunhaven Port", "unlock_flag": "flag_seal_of_ember_awakened" },
+        { "target_map": "silverweir_ferry_crossing", "direction": "southwest", "label": "Silver-Weir Ferry Crossing", "unlock_flag": "flag_met_elena_in_sunhaven" },
+        { "target_map": "fortress_courtyard", "direction": "center", "label": "Fortress Alabaster", "unlock_flag": "flag_war_01_completed" },
+        { "target_map": "cedarvale_town", "direction": "west", "label": "Cedarvale Town", "unlock_flag": "flag_war_01_completed" },
+        { "target_map": "orenthia_senate_city", "direction": "west", "label": "Orenthia Senate City", "unlock_flag": "flag_fortress_alabaster_claimed" },
+        { "target_map": "emerald_bridge", "direction": "northwest", "label": "Emerald Bridge", "unlock_flag": "flag_fortress_alabaster_claimed" },
+        { "target_map": "mirefen_outpost", "direction": "east", "label": "Mirefen Outpost", "unlock_flag": "flag_war_02_completed" },
+        { "target_map": "highspire_abbey", "direction": "east", "label": "Highspire Abbey", "unlock_flag": "flag_mirefen_secured" },
+        { "target_map": "brassgate_citadel", "direction": "northeast", "label": "Brassgate Citadel", "unlock_flag": "flag_highspire_blight_purged" },
+        { "target_map": "iron_pass_fort", "direction": "north", "label": "Iron Pass Fort", "unlock_flag": "flag_malakor_defeated" },
+        { "target_map": "frostwatch_village", "direction": "north", "label": "Frostwatch Village", "unlock_flag": "flag_war_06_completed" },
+        { "target_map": "ironcrown_outskirts", "direction": "north", "label": "Ironcrown Outskirts", "unlock_flag": "flag_glacier_sanctum_cleared" }
+      ]
+    },
+    {
+      "id": "red_lantern_camp",
+      "name": "Red Lantern Camp",
+      "region": "Greenhollow Borderlands",
+      "map_type": "camp",
+      "biome": "meadow",
+      "bgm": "bgm_prologue_lanterns",
+      "backdrop": "bg_red_lantern_night",
+      "encounter_zone": "zone_red_lantern_camp",
+      "fast_travel": true,
+      "world_pos": [640, 490],
+      "recommended_level": 1,
+      "description": "A riverside youth-brigade encampment hung with crimson paper lanterns overlooking a sheer gorge bridge where the war began in betrayal.",
+      "connections": [
+        { "target_map": "willow_shrine", "direction": "southwest", "label": "Gorge Path to Willow Shrine", "unlock_flag": null },
+        { "target_map": "border_watch_road", "direction": "north", "label": "Border Watch Road", "unlock_flag": null },
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "willow_shrine",
+      "name": "Willow Shrine",
+      "region": "Greenhollow Borderlands",
+      "map_type": "shrine",
+      "biome": "meadow",
+      "bgm": "bgm_hope_reunion",
+      "backdrop": "bg_willow_shrine",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [590, 520],
+      "recommended_level": 1,
+      "description": "A weathered riverside stone altar beneath a colossal weeping willow where Kaelen, Soren, and Liora carved their childhood vow.",
+      "connections": [
+        { "target_map": "red_lantern_camp", "direction": "northeast", "label": "Path to Red Lantern Camp", "unlock_flag": null },
+        { "target_map": "greenhollow_village", "direction": "southwest", "label": "Meadow Trail to Greenhollow", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "greenhollow_village",
+      "name": "Greenhollow Village",
+      "region": "Greenhollow Borderlands",
+      "map_type": "village",
+      "biome": "meadow",
+      "bgm": "bgm_town_peaceful",
+      "backdrop": "bg_meadow_border",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [560, 560],
+      "recommended_level": 2,
+      "description": "A quiet farming hamlet of watermills, apple orchards, and cedar eaves—the childhood home of Kaelen and Liora Vance.",
+      "connections": [
+        { "target_map": "willow_shrine", "direction": "northeast", "label": "Willow Shrine", "unlock_flag": null },
+        { "target_map": "border_watch_road", "direction": "north", "label": "Border Watch Road", "unlock_flag": null },
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "border_watch_road",
+      "name": "Border Watch Road",
+      "region": "Greenhollow Borderlands",
+      "map_type": "field",
+      "biome": "meadow",
+      "bgm": "bgm_overworld",
+      "backdrop": "bg_meadow_border",
+      "encounter_zone": "zone_border_watch_road",
+      "fast_travel": false,
+      "world_pos": [610, 440],
+      "recommended_level": 4,
+      "description": "A cobbled military highway lined with stone watchtowers and rolling pasture hills connecting the southern borderlands to ancient ruins.",
+      "connections": [
+        { "target_map": "red_lantern_camp", "direction": "south", "label": "Red Lantern Camp", "unlock_flag": null },
+        { "target_map": "greenhollow_village", "direction": "southwest", "label": "Greenhollow Village", "unlock_flag": null },
+        { "target_map": "sunken_reliquary", "direction": "east", "label": "Sunken Reliquary Entrance", "unlock_flag": null },
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "sunken_reliquary",
+      "name": "Sunken Reliquary",
+      "region": "Greenhollow Borderlands",
+      "map_type": "dungeon",
+      "biome": "ruins",
+      "bgm": "bgm_dungeon_ruins",
+      "backdrop": "bg_sunken_reliquary",
+      "encounter_zone": "zone_sunken_reliquary",
+      "fast_travel": false,
+      "world_pos": [670, 420],
+      "recommended_level": 6,
+      "description": "A half-flooded subterranean temple of glowing amber and cerulean monoliths where the Twin Ancient Covenants slept for a millennium.",
+      "connections": [
+        { "target_map": "border_watch_road", "direction": "west", "label": "Exit to Border Watch Road", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "sunhaven_port",
+      "name": "Sunhaven Port",
+      "region": "Sunhaven Coast",
+      "map_type": "port",
+      "biome": "port",
+      "bgm": "bgm_port_sunhaven",
+      "backdrop": "bg_sunhaven_port",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [240, 590],
+      "recommended_level": 7,
+      "description": "A sunlit terracotta port city at the mouth of the Silver-Weir where merchant guilds, spies, and refugees trade rumors beside azure waters.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "sunhaven_docks", "direction": "south", "label": "Sunhaven Docks", "unlock_flag": null },
+        { "target_map": "sunken_aqueduct", "direction": "north", "label": "Sunken Aqueduct Grate", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "sunhaven_docks",
+      "name": "Sunhaven Docks",
+      "region": "Sunhaven Coast",
+      "map_type": "port",
+      "biome": "port",
+      "bgm": "bgm_port_sunhaven",
+      "backdrop": "bg_sunhaven_port",
+      "encounter_zone": null,
+      "fast_travel": false,
+      "world_pos": [200, 620],
+      "recommended_level": 8,
+      "description": "Bustling stone quays crowded with river caravels, salted-fish stalls, and smugglers' skiffs bound upriver or toward Corsair Cove.",
+      "connections": [
+        { "target_map": "sunhaven_port", "direction": "north", "label": "Sunhaven Plaza", "unlock_flag": null },
+        { "target_map": "silverweir_ferry_crossing", "direction": "ferry", "label": "Upriver Barge to Silver-Weir Ferry", "unlock_flag": null },
+        { "target_map": "corsair_cove", "direction": "ferry", "label": "Skiff to Corsair Cove", "unlock_flag": null },
+        { "target_map": "fortress_docks_garden", "direction": "ferry", "label": "Alliance Cutter to Fortress Alabaster", "unlock_flag": "flag_castle_tier_3_unlocked" }
+      ]
+    },
+    {
+      "id": "silverweir_ferry_crossing",
+      "name": "Silver-Weir Ferry Crossing",
+      "region": "Sunhaven Coast",
+      "map_type": "outpost",
+      "biome": "port",
+      "bgm": "bgm_port_sunhaven",
+      "backdrop": "bg_meadow_border",
+      "encounter_zone": "zone_silverweir_ferry",
+      "fast_travel": true,
+      "world_pos": [350, 530],
+      "recommended_level": 9,
+      "description": "A strategic timber ferry station spanning the wide lower Silver-Weir, contested during the opening clashes of the war.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "sunhaven_docks", "direction": "ferry", "label": "Downriver to Sunhaven Docks", "unlock_flag": null },
+        { "target_map": "cedarvale_town", "direction": "north", "label": "North Road to Cedarvale", "unlock_flag": null },
+        { "target_map": "fortress_docks_garden", "direction": "ferry", "label": "Ferry to Fortress Alabaster", "unlock_flag": "flag_fortress_alabaster_claimed" }
+      ]
+    },
+    {
+      "id": "corsair_cove",
+      "name": "Corsair Cove",
+      "region": "Sunhaven Coast",
+      "map_type": "port",
+      "biome": "port",
+      "bgm": "bgm_port_sunhaven",
+      "backdrop": "bg_sunhaven_port",
+      "encounter_zone": "zone_corsair_cove",
+      "fast_travel": true,
+      "world_pos": [130, 570],
+      "recommended_level": 10,
+      "description": "A crescent sea-cave anchorage festooned with tattered sails and lantern piers, home to Captain Brennan Holt's free river corsairs.",
+      "connections": [
+        { "target_map": "sunhaven_docks", "direction": "ferry", "label": "Return to Sunhaven Docks", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "sunken_aqueduct",
+      "name": "Sunken Aqueduct",
+      "region": "Sunhaven Coast",
+      "map_type": "dungeon",
+      "biome": "ruins",
+      "bgm": "bgm_dungeon_ruins",
+      "backdrop": "bg_sunken_reliquary",
+      "encounter_zone": "zone_sunken_aqueduct",
+      "fast_travel": false,
+      "world_pos": [270, 550],
+      "recommended_level": 10,
+      "description": "Moss-choked Romanesque water tunnels beneath Sunhaven used by smugglers, fugitives, and the lurking monsters of the subterranean cisterns.",
+      "connections": [
+        { "target_map": "sunhaven_port", "direction": "south", "label": "Exit to Sunhaven Port", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "fortress_courtyard",
+      "name": "Fortress Alabaster — Courtyard",
+      "region": "Fortress Alabaster",
+      "map_type": "castle",
+      "biome": "castle",
+      "bgm": "bgm_castle_t1",
+      "backdrop": "bg_fortress_alabaster",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [470, 410],
+      "recommended_level": 12,
+      "description": "The sun-washed limestone plaza at the heart of the island fortress, where the Ashen Banner flies above flowering willows and drilling Stars.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Leave Fortress Alabaster", "unlock_flag": null },
+        { "target_map": "fortress_great_hall", "direction": "inside", "label": "Great Hall & War Council", "unlock_flag": null },
+        { "target_map": "fortress_market_wing", "direction": "east", "label": "Market Wing & Tavern", "unlock_flag": null },
+        { "target_map": "fortress_docks_garden", "direction": "west", "label": "River Docks & Terrace Garden", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "fortress_great_hall",
+      "name": "Fortress Alabaster — Great Hall",
+      "region": "Fortress Alabaster",
+      "map_type": "castle",
+      "biome": "castle",
+      "bgm": "bgm_castle_t2",
+      "backdrop": "bg_fortress_alabaster",
+      "encounter_zone": null,
+      "fast_travel": false,
+      "world_pos": [470, 395],
+      "recommended_level": 12,
+      "description": "Vaulted white-stone chamber housing Elena's War Council table, the glowing Stone Tablet of Embers, Kaelen's quarters, and the infirmary.",
+      "connections": [
+        { "target_map": "fortress_courtyard", "direction": "outside", "label": "Fortress Courtyard", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "fortress_market_wing",
+      "name": "Fortress Alabaster — Market Wing",
+      "region": "Fortress Alabaster",
+      "map_type": "castle",
+      "biome": "castle",
+      "bgm": "bgm_castle_t3",
+      "backdrop": "bg_fortress_alabaster",
+      "encounter_zone": null,
+      "fast_travel": false,
+      "world_pos": [490, 415],
+      "recommended_level": 16,
+      "description": "A lively colonnade of recruited artisans: Torin's master smithy, rune atelier, item and armor stalls, appraisal desk, and the boisterous Dice Tavern.",
+      "connections": [
+        { "target_map": "fortress_courtyard", "direction": "west", "label": "Fortress Courtyard", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "fortress_docks_garden",
+      "name": "Fortress Alabaster — Docks & Garden",
+      "region": "Fortress Alabaster",
+      "map_type": "castle",
+      "biome": "castle",
+      "bgm": "bgm_castle_t4",
+      "backdrop": "bg_fortress_alabaster",
+      "encounter_zone": null,
+      "fast_travel": false,
+      "world_pos": [450, 425],
+      "recommended_level": 20,
+      "description": "Terraced orchards, a steaming bathhouse, the Culinary Cook-Off Arena, and fortified river piers anchoring the corsair fleet.",
+      "connections": [
+        { "target_map": "fortress_courtyard", "direction": "east", "label": "Fortress Courtyard", "unlock_flag": null },
+        { "target_map": "silverweir_ferry_crossing", "direction": "ferry", "label": "Ferry to Silver-Weir Crossing", "unlock_flag": null },
+        { "target_map": "sunhaven_docks", "direction": "ferry", "label": "Sail to Sunhaven Docks", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "cedarvale_town",
+      "name": "Cedarvale Town",
+      "region": "Orenthian Heartland",
+      "map_type": "town",
+      "biome": "forest",
+      "bgm": "bgm_town_peaceful",
+      "backdrop": "bg_whispering_woods",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [360, 440],
+      "recommended_level": 13,
+      "description": "A timber-built lumber and woodworking town nestled beside the emerald canopy of Whispering Woods, famed for its autumn cider fairs.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "silverweir_ferry_crossing", "direction": "south", "label": "South Road to Ferry Crossing", "unlock_flag": null },
+        { "target_map": "whispering_woods", "direction": "west", "label": "Whispering Woods Trail", "unlock_flag": null },
+        { "target_map": "emerald_bridge", "direction": "north", "label": "North Road to Emerald Bridge", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "whispering_woods",
+      "name": "Whispering Woods",
+      "region": "Orenthian Heartland",
+      "map_type": "dungeon",
+      "biome": "forest",
+      "bgm": "bgm_dungeon_ruins",
+      "backdrop": "bg_whispering_woods",
+      "encounter_zone": "zone_whispering_woods",
+      "fast_travel": false,
+      "world_pos": [290, 410],
+      "recommended_level": 14,
+      "description": "An ancient cathedral of mossy cedars and sun-dappled glades patrolled by woodland wardens, wild beasts, and hidden ranger paths.",
+      "connections": [
+        { "target_map": "cedarvale_town", "direction": "east", "label": "Cedarvale Town", "unlock_flag": null },
+        { "target_map": "orenthia_senate_city", "direction": "northwest", "label": "Road to Orenthia Senate City", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "orenthia_senate_city",
+      "name": "Orenthia Senate City",
+      "region": "Orenthian Heartland",
+      "map_type": "city",
+      "biome": "city",
+      "bgm": "bgm_senate_city",
+      "backdrop": "bg_senate_city",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [240, 340],
+      "recommended_level": 17,
+      "description": "Gleaming marble capital of the Free League, where six city-state banners flutter above grand colonnades, guild vaults, and backroom intrigue.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "whispering_woods", "direction": "southeast", "label": "Whispering Woods", "unlock_flag": null },
+        { "target_map": "senate_undercroft", "direction": "inside", "label": "Senate Undercroft Vaults", "unlock_flag": null },
+        { "target_map": "emerald_bridge", "direction": "east", "label": "East Avenue to Emerald Bridge", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "senate_undercroft",
+      "name": "Senate Undercroft",
+      "region": "Orenthian Heartland",
+      "map_type": "dungeon",
+      "biome": "ruins",
+      "bgm": "bgm_dungeon_ruins",
+      "backdrop": "bg_sunken_reliquary",
+      "encounter_zone": "zone_senate_undercroft",
+      "fast_travel": false,
+      "world_pos": [240, 320],
+      "recommended_level": 18,
+      "description": "Secret subterranean archives and tax-vaults beneath the Senate Rotunda, patrolled by Lord Corvus's hired inquisitors.",
+      "connections": [
+        { "target_map": "orenthia_senate_city", "direction": "outside", "label": "Return to Senate Plaza", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "emerald_bridge",
+      "name": "Emerald Bridge",
+      "region": "Orenthian Heartland",
+      "map_type": "field",
+      "biome": "meadow",
+      "bgm": "bgm_overworld_war",
+      "backdrop": "bg_meadow_border",
+      "encounter_zone": "zone_emerald_bridge",
+      "fast_travel": true,
+      "world_pos": [380, 340],
+      "recommended_level": 19,
+      "description": "A monumental green-stone span and river-lock gate whose closing thirty years ago ignited Vaelor's bitter famine memory.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "cedarvale_town", "direction": "south", "label": "Cedarvale Town", "unlock_flag": null },
+        { "target_map": "orenthia_senate_city", "direction": "west", "label": "Orenthia Senate City", "unlock_flag": null },
+        { "target_map": "iron_pass_fort", "direction": "northeast", "label": "Northern Highway to Iron Pass", "unlock_flag": "flag_malakor_defeated" }
+      ]
+    },
+    {
+      "id": "mirefen_outpost",
+      "name": "Mirefen Outpost",
+      "region": "Mirefen Wetlands",
+      "map_type": "outpost",
+      "biome": "marsh",
+      "bgm": "bgm_dungeon_marsh",
+      "backdrop": "bg_mirefen_marsh",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [760, 500],
+      "recommended_level": 21,
+      "description": "A stilt-built frontier watch-village ringed by cypress lanterns and reed skiffs guarding Orenthia's mist-choked southeastern marshlands.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "mist_marsh_ruins", "direction": "southeast", "label": "Boardwalk to Mist Marsh Ruins", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "mist_marsh_ruins",
+      "name": "Mist Marsh Ruins",
+      "region": "Mirefen Wetlands",
+      "map_type": "dungeon",
+      "biome": "marsh",
+      "bgm": "bgm_dungeon_marsh",
+      "backdrop": "bg_mirefen_marsh",
+      "encounter_zone": "zone_mist_marsh_ruins",
+      "fast_travel": false,
+      "world_pos": [830, 530],
+      "recommended_level": 23,
+      "description": "Half-drowned stonework and glowing fen-lantern causeways concealing ancient Covenant murals and marsh-dwelling leviathans.",
+      "connections": [
+        { "target_map": "mirefen_outpost", "direction": "northwest", "label": "Return to Mirefen Outpost", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "highspire_abbey",
+      "name": "Highspire Abbey",
+      "region": "Highspire Highlands",
+      "map_type": "town",
+      "biome": "mountain",
+      "bgm": "bgm_abbey_choir",
+      "backdrop": "bg_highspire_abbey",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [800, 350],
+      "recommended_level": 25,
+      "description": "A cloud-wreathed gothic mountain monastery of healers, bell-ringers, and astronomers offering neutral refuge above the war-torn valley.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "plague_catacombs", "direction": "inside", "label": "Plague Catacombs Descent", "unlock_flag": null },
+        { "target_map": "brassgate_citadel", "direction": "northwest", "label": "Ridge Road to Brassgate Citadel", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "plague_catacombs",
+      "name": "Plague Catacombs",
+      "region": "Highspire Highlands",
+      "map_type": "dungeon",
+      "biome": "ruins",
+      "bgm": "bgm_dungeon_cavern",
+      "backdrop": "bg_sunken_reliquary",
+      "encounter_zone": "zone_plague_catacombs",
+      "fast_travel": false,
+      "world_pos": [850, 330],
+      "recommended_level": 27,
+      "description": "Candlelit ossuary tunnels beneath Highspire tainted by Prince Malakor's alchemical blight censers.",
+      "connections": [
+        { "target_map": "highspire_abbey", "direction": "outside", "label": "Ascend to Highspire Abbey", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "brassgate_citadel",
+      "name": "Brassgate Citadel",
+      "region": "Brassgate Forge-Marches",
+      "map_type": "fortress",
+      "biome": "mountain",
+      "bgm": "bgm_overworld_war",
+      "backdrop": "bg_brassgate_fortress",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [720, 260],
+      "recommended_level": 29,
+      "description": "A towering bronze-clad mountain bastion guarding the eastern highland pass and the rich iron veins of the forge-clans.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "highspire_abbey", "direction": "southeast", "label": "Highspire Ridge Road", "unlock_flag": null },
+        { "target_map": "cinderpeak_mines", "direction": "northeast", "label": "Cinderpeak Mine Shaft", "unlock_flag": null },
+        { "target_map": "iron_pass_fort", "direction": "west", "label": "High Pass to Iron Pass Fort", "unlock_flag": "flag_malakor_defeated" }
+      ]
+    },
+    {
+      "id": "cinderpeak_mines",
+      "name": "Cinderpeak Mines",
+      "region": "Brassgate Forge-Marches",
+      "map_type": "dungeon",
+      "biome": "mountain",
+      "bgm": "bgm_dungeon_cavern",
+      "backdrop": "bg_cinderpeak_mines",
+      "encounter_zone": "zone_cinderpeak_mines",
+      "fast_travel": false,
+      "world_pos": [790, 220],
+      "recommended_level": 31,
+      "description": "Vast iron-scaffolding mine galleries illuminated by glowing ember-crystal veins and rumbling ore lifts.",
+      "connections": [
+        { "target_map": "brassgate_citadel", "direction": "southwest", "label": "Exit to Brassgate Citadel", "unlock_flag": null },
+        { "target_map": "ember_foundry_depths", "direction": "inside", "label": "Descend to Ember Foundry Depths", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "ember_foundry_depths",
+      "name": "Ember Foundry Depths",
+      "region": "Brassgate Forge-Marches",
+      "map_type": "dungeon",
+      "biome": "mountain",
+      "bgm": "bgm_dungeon_cavern",
+      "backdrop": "bg_cinderpeak_mines",
+      "encounter_zone": "zone_ember_foundry_depths",
+      "fast_travel": false,
+      "world_pos": [840, 190],
+      "recommended_level": 33,
+      "description": "The volcanic heart of the mountain clans' ancient forge, spanned by basalt bridges over flowing rivers of magma.",
+      "connections": [
+        { "target_map": "cinderpeak_mines", "direction": "outside", "label": "Ascend to Cinderpeak Mines", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "iron_pass_fort",
+      "name": "Iron Pass Fort",
+      "region": "Vaelorian North",
+      "map_type": "fortress",
+      "biome": "mountain",
+      "bgm": "bgm_overworld_war",
+      "backdrop": "bg_brassgate_fortress",
+      "encounter_zone": "zone_iron_pass_fort",
+      "fast_travel": true,
+      "world_pos": [520, 250],
+      "recommended_level": 36,
+      "description": "Vaelor's heavily fortified southern gateway straddling the glacial canyon between Orenthia's riverlands and the northern Iron Marches.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "emerald_bridge", "direction": "southwest", "label": "South to Emerald Bridge", "unlock_flag": null },
+        { "target_map": "brassgate_citadel", "direction": "east", "label": "East to Brassgate Citadel", "unlock_flag": null },
+        { "target_map": "frostwatch_village", "direction": "northwest", "label": "North into Frostwatch", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "frostwatch_village",
+      "name": "Frostwatch Village",
+      "region": "Vaelorian North",
+      "map_type": "village",
+      "biome": "snow",
+      "bgm": "bgm_highland_frost",
+      "backdrop": "bg_frostwatch_glacier",
+      "encounter_zone": null,
+      "fast_travel": true,
+      "world_pos": [440, 180],
+      "recommended_level": 39,
+      "description": "A resilient northern timber-and-stone village beneath frosted pines, whose communal granaries stand as living monuments to Vaelor's famine memory.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "iron_pass_fort", "direction": "southeast", "label": "Iron Pass Fort", "unlock_flag": null },
+        { "target_map": "wolf_ridge_trail", "direction": "northwest", "label": "Wolf Ridge Trail", "unlock_flag": null },
+        { "target_map": "ironcrown_outskirts", "direction": "northeast", "label": "Road to Ironcrown Outskirts", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "wolf_ridge_trail",
+      "name": "Wolf Ridge Trail",
+      "region": "Vaelorian North",
+      "map_type": "dungeon",
+      "biome": "snow",
+      "bgm": "bgm_highland_frost",
+      "backdrop": "bg_frostwatch_glacier",
+      "encounter_zone": "zone_wolf_ridge_trail",
+      "fast_travel": false,
+      "world_pos": [350, 150],
+      "recommended_level": 41,
+      "description": "A wind-whipped glacial ridge beneath shimmering auroras where General Cassian Falk tests Kaelen's steel and honor.",
+      "connections": [
+        { "target_map": "frostwatch_village", "direction": "southeast", "label": "Frostwatch Village", "unlock_flag": null },
+        { "target_map": "glacier_sanctum", "direction": "northwest", "label": "Glacier Sanctum Gate", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "glacier_sanctum",
+      "name": "Glacier Sanctum",
+      "region": "Vaelorian North",
+      "map_type": "dungeon",
+      "biome": "ruins",
+      "bgm": "bgm_dungeon_ruins",
+      "backdrop": "bg_frostwatch_glacier",
+      "encounter_zone": "zone_glacier_sanctum",
+      "fast_travel": false,
+      "world_pos": [270, 120],
+      "recommended_level": 44,
+      "description": "A crystalline temple entombed inside an ancient northern glacier, preserving the forbidden annals of the Twin Seals' First Schism.",
+      "connections": [
+        { "target_map": "wolf_ridge_trail", "direction": "southeast", "label": "Return to Wolf Ridge Trail", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "ironcrown_outskirts",
+      "name": "Ironcrown Outskirts",
+      "region": "Vaelorian North",
+      "map_type": "field",
+      "biome": "snow",
+      "bgm": "bgm_war_desperate",
+      "backdrop": "bg_frostwatch_glacier",
+      "encounter_zone": "zone_ironcrown_outskirts",
+      "fast_travel": true,
+      "world_pos": [540, 140],
+      "recommended_level": 46,
+      "description": "Snow-blanketed siege trenches, frozen river approaches, and signal towers beneath the looming obsidian bastions of the Vaelorian capital.",
+      "connections": [
+        { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
+        { "target_map": "frostwatch_village", "direction": "southwest", "label": "Frostwatch Village", "unlock_flag": null },
+        { "target_map": "ironcrown_palace", "direction": "north", "label": "Ironcrown Palace Gates", "unlock_flag": "flag_war_08_completed" }
+      ]
+    },
+    {
+      "id": "ironcrown_palace",
+      "name": "Ironcrown Palace",
+      "region": "Vaelorian North",
+      "map_type": "palace",
+      "biome": "palace",
+      "bgm": "bgm_imperial_palace",
+      "backdrop": "bg_ironcrown_palace",
+      "encounter_zone": "zone_ironcrown_palace",
+      "fast_travel": false,
+      "world_pos": [540, 90],
+      "recommended_level": 49,
+      "description": "The colossal obsidian-and-gold imperial citadel of the Vaelorian Hegemony, its crimson throne hall echoing with Soren's solitary weight.",
+      "connections": [
+        { "target_map": "ironcrown_outskirts", "direction": "south", "label": "Ironcrown Outskirts", "unlock_flag": null },
+        { "target_map": "vault_of_covenants", "direction": "inside", "label": "Descend to Vault of Covenants", "unlock_flag": null }
+      ]
+    },
+    {
+      "id": "vault_of_covenants",
+      "name": "Vault of Covenants",
+      "region": "Vaelorian North",
+      "map_type": "dungeon",
+      "biome": "ruins",
+      "bgm": "bgm_final_boss",
+      "backdrop": "bg_vault_of_covenants",
+      "encounter_zone": "zone_vault_of_covenants",
+      "fast_travel": false,
+      "world_pos": [540, 55],
+      "recommended_level": 52,
+      "description": "A surreal celestial sanctum suspended in twilight starlight beneath Ironcrown, ringed by fractured runes of gold and ember where the Shattered Covenant awaits.",
+      "connections": [
+        { "target_map": "ironcrown_palace", "direction": "outside", "label": "Ascend to Ironcrown Palace", "unlock_flag": null }
+      ]
+    }
+  ]
+}

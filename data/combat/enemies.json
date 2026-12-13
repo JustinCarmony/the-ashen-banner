@@ -1,0 +1,5044 @@
+{
+  "enemies": [
+    {
+      "id": "en_vaelor_scout",
+      "name": "Vaelorian Masked Scout",
+      "level": 2,
+      "act": 0,
+      "is_boss": false,
+      "archetype": "soldier",
+      "color_primary": "#38343E",
+      "color_accent": "#B2323A",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 55,
+        "atk": 16,
+        "def": 10,
+        "mag": 8,
+        "mdef": 8,
+        "spd": 13,
+        "luck": 8
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "slash",
+          "name": "Dagger Slash",
+          "type": "physical",
+          "power": 100,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.75
+        },
+        {
+          "id": "lantern_toss",
+          "name": "Torch Toss",
+          "type": "magical",
+          "power": 95,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.25,
+          "status_effect": "burn",
+          "status_chance": 0.2
+        }
+      ],
+      "xp": 22,
+      "potch": 45,
+      "drops": [
+        {
+          "item_id": "item_herb",
+          "chance": 0.25
+        }
+      ],
+      "description": "Masked raider from Malakor's false-flag assault at Red Lantern Camp."
+    },
+    {
+      "id": "en_vaelor_pikeman",
+      "name": "Vaelorian Night Pikeman",
+      "level": 3,
+      "act": 0,
+      "is_boss": false,
+      "archetype": "soldier",
+      "color_primary": "#2F3542",
+      "color_accent": "#9E2A32",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 78,
+        "atk": 20,
+        "def": 14,
+        "mag": 7,
+        "mdef": 9,
+        "spd": 10,
+        "luck": 6
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "thrust",
+          "name": "Pike Thrust",
+          "type": "physical",
+          "power": 105,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.8
+        },
+        {
+          "id": "brace",
+          "name": "Shield Wall",
+          "type": "buff",
+          "power": 0,
+          "element": "physical",
+          "target": "self",
+          "weight": 0.2,
+          "buff_stat": "def",
+          "buff_pct": 0.25
+        }
+      ],
+      "xp": 30,
+      "potch": 60,
+      "drops": [
+        {
+          "item_id": "item_medicine",
+          "chance": 0.15
+        }
+      ],
+      "description": "Disciplined Vaelorian spearman bearing blackened armor."
+    },
+    {
+      "id": "en_meadow_wolf",
+      "name": "Silver-Weir Timberwolf",
+      "level": 3,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "wolf",
+      "color_primary": "#6A5D52",
+      "color_accent": "#D8C9B0",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 68,
+        "atk": 21,
+        "def": 11,
+        "mag": 6,
+        "mdef": 8,
+        "spd": 17,
+        "luck": 10
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "wind"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "bite",
+          "name": "Snapping Fang",
+          "type": "physical",
+          "power": 100,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "howl",
+          "name": "Pack Howl",
+          "type": "buff",
+          "power": 0,
+          "element": "physical",
+          "target": "all_allies",
+          "weight": 0.3,
+          "buff_stat": "atk",
+          "buff_pct": 0.15
+        }
+      ],
+      "xp": 28,
+      "potch": 40,
+      "drops": [
+        {
+          "item_id": "item_herb",
+          "chance": 0.2
+        }
+      ],
+      "description": "Lean gray hunter prowling the borderlands grass."
+    },
+    {
+      "id": "en_wild_boar",
+      "name": "Borderland Tuskboar",
+      "level": 4,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "boar",
+      "color_primary": "#6B4A36",
+      "color_accent": "#E0B97A",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 96,
+        "atk": 25,
+        "def": 15,
+        "mag": 5,
+        "mdef": 8,
+        "spd": 11,
+        "luck": 7
+      },
+      "weaknesses": [
+        "wind"
+      ],
+      "resistances": [
+        "earth"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "gore",
+          "name": "Tusk Gore",
+          "type": "physical",
+          "power": 110,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "charge",
+          "name": "Reckless Charge",
+          "type": "physical",
+          "power": 135,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.3
+        }
+      ],
+      "xp": 38,
+      "potch": 55,
+      "drops": [
+        {
+          "item_id": "ing_venison",
+          "chance": 0.18
+        }
+      ],
+      "description": "Ill-tempered tusker driven south by border fires."
+    },
+    {
+      "id": "en_bandit_cutthroat",
+      "name": "Roadside Cutthroat",
+      "level": 5,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "bandit",
+      "color_primary": "#5E3A2E",
+      "color_accent": "#C88A3E",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 88,
+        "atk": 26,
+        "def": 14,
+        "mag": 10,
+        "mdef": 10,
+        "spd": 16,
+        "luck": 12
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "cut",
+          "name": "Quick Blade",
+          "type": "physical",
+          "power": 100,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.75
+        },
+        {
+          "id": "sand",
+          "name": "Dirt Toss",
+          "type": "physical",
+          "power": 85,
+          "element": "earth",
+          "target": "single",
+          "weight": 0.25,
+          "status_effect": "blind",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 45,
+      "potch": 95,
+      "drops": [
+        {
+          "item_id": "item_eye_drops",
+          "chance": 0.2
+        }
+      ],
+      "description": "Opportunistic brigand preying on refugees fleeing Greenhollow."
+    },
+    {
+      "id": "en_border_dragoon",
+      "name": "Vaelorian Border Dragoon",
+      "level": 6,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#3B4A5E",
+      "color_accent": "#C89B42",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 125,
+        "atk": 31,
+        "def": 20,
+        "mag": 12,
+        "mdef": 13,
+        "spd": 14,
+        "luck": 9
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "lance",
+          "name": "Dragoon Lance",
+          "type": "physical",
+          "power": 110,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "sweep",
+          "name": "Halberd Arc",
+          "type": "physical",
+          "power": 95,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.3
+        }
+      ],
+      "xp": 64,
+      "potch": 120,
+      "drops": [
+        {
+          "item_id": "item_medicine",
+          "chance": 0.22
+        }
+      ],
+      "description": "Heavy cavalry scout patrolling the Border Watch Road."
+    },
+    {
+      "id": "en_reliquary_wisp",
+      "name": "Reliquary Ember-Wisp",
+      "level": 8,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "wraith",
+      "color_primary": "#3E547A",
+      "color_accent": "#68D4FF",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 105,
+        "atk": 18,
+        "def": 16,
+        "mag": 36,
+        "mdef": 26,
+        "spd": 19,
+        "luck": 12
+      },
+      "weaknesses": [
+        "light",
+        "dark"
+      ],
+      "resistances": [
+        "water",
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "spark",
+          "name": "Rune Bolt",
+          "type": "magical",
+          "power": 110,
+          "element": "lightning",
+          "target": "single",
+          "weight": 0.65
+        },
+        {
+          "id": "mist",
+          "name": "Drowsy Mist",
+          "type": "magical",
+          "power": 80,
+          "element": "water",
+          "target": "row",
+          "weight": 0.35,
+          "status_effect": "sleep",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 82,
+      "potch": 135,
+      "drops": [
+        {
+          "item_id": "item_flame_scroll",
+          "chance": 0.12
+        }
+      ],
+      "description": "Crystalline spirit drifting beside flooded Covenant pillars."
+    },
+    {
+      "id": "en_stone_sentinel",
+      "name": "Mossy Rune Golem",
+      "level": 9,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "golem",
+      "color_primary": "#646972",
+      "color_accent": "#E6B84C",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 185,
+        "atk": 38,
+        "def": 30,
+        "mag": 16,
+        "mdef": 18,
+        "spd": 8,
+        "luck": 6
+      },
+      "weaknesses": [
+        "water",
+        "lightning"
+      ],
+      "resistances": [
+        "physical",
+        "earth"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "slam",
+          "name": "Stone Slam",
+          "type": "physical",
+          "power": 120,
+          "element": "earth",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "quake",
+          "name": "Floor Tremor",
+          "type": "magical",
+          "power": 95,
+          "element": "earth",
+          "target": "all",
+          "weight": 0.3
+        }
+      ],
+      "xp": 102,
+      "potch": 160,
+      "drops": [
+        {
+          "item_id": "sharp_iron_stone",
+          "chance": 0.14
+        }
+      ],
+      "description": "Ancient masonry guardian awakened by footsteps in the Sunken Reliquary."
+    },
+    {
+      "id": "en_river_serpent",
+      "name": "Silver-Weir Serpent",
+      "level": 10,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "serpent",
+      "color_primary": "#2B6A6E",
+      "color_accent": "#7CE0C4",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 150,
+        "atk": 39,
+        "def": 20,
+        "mag": 28,
+        "mdef": 22,
+        "spd": 22,
+        "luck": 11
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "water"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "fang",
+          "name": "Venom Bite",
+          "type": "physical",
+          "power": 105,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.65,
+          "status_effect": "poison",
+          "status_chance": 0.35
+        },
+        {
+          "id": "spray",
+          "name": "River Spray",
+          "type": "magical",
+          "power": 100,
+          "element": "water",
+          "target": "row",
+          "weight": 0.35
+        }
+      ],
+      "xp": 115,
+      "potch": 165,
+      "drops": [
+        {
+          "item_id": "ing_trout",
+          "chance": 0.22
+        },
+        {
+          "item_id": "item_antidote",
+          "chance": 0.2
+        }
+      ],
+      "description": "Coiled freshwater predator lurking beneath ferry pilings."
+    },
+    {
+      "id": "en_corsair_deckhand",
+      "name": "Corsair Deckhand",
+      "level": 11,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "bandit",
+      "color_primary": "#2E4E6E",
+      "color_accent": "#D98A36",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 162,
+        "atk": 42,
+        "def": 22,
+        "mag": 14,
+        "mdef": 16,
+        "spd": 21,
+        "luck": 14
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "water"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "saber",
+          "name": "Cutlass Slash",
+          "type": "physical",
+          "power": 105,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "grapnel",
+          "name": "Grapnel Pull",
+          "type": "physical",
+          "power": 115,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.3,
+          "status_effect": "unbalanced",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 128,
+      "potch": 210,
+      "drops": [
+        {
+          "item_id": "item_feast_ration",
+          "chance": 0.14
+        }
+      ],
+      "description": "Boisterous river pirate from Brennan Holt's unruly fleet."
+    },
+    {
+      "id": "en_corsair_cannoneer",
+      "name": "Corsair Bombardier",
+      "level": 12,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "bandit",
+      "color_primary": "#5A332E",
+      "color_accent": "#F0A83C",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 155,
+        "atk": 44,
+        "def": 21,
+        "mag": 24,
+        "mdef": 18,
+        "spd": 17,
+        "luck": 13
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "bomb",
+          "name": "Powder Keg",
+          "type": "magical",
+          "power": 110,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.55,
+          "status_effect": "burn",
+          "status_chance": 0.25
+        },
+        {
+          "id": "pistol",
+          "name": "Flintlock Shot",
+          "type": "physical",
+          "power": 115,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.45
+        }
+      ],
+      "xp": 140,
+      "potch": 230,
+      "drops": [
+        {
+          "item_id": "item_flame_scroll",
+          "chance": 0.15
+        }
+      ],
+      "description": "Grinning river-raider hauling black-powder pots."
+    },
+    {
+      "id": "en_aqueduct_slime",
+      "name": "Aqueduct Mire-Ooze",
+      "level": 12,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "beast",
+      "color_primary": "#366954",
+      "color_accent": "#98E884",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 170,
+        "atk": 34,
+        "def": 28,
+        "mag": 32,
+        "mdef": 24,
+        "spd": 14,
+        "luck": 8
+      },
+      "weaknesses": [
+        "fire",
+        "lightning"
+      ],
+      "resistances": [
+        "water",
+        "physical"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "acid",
+          "name": "Caustic Glob",
+          "type": "magical",
+          "power": 105,
+          "element": "water",
+          "target": "single",
+          "weight": 0.65,
+          "status_effect": "poison",
+          "status_chance": 0.4
+        },
+        {
+          "id": "engulf",
+          "name": "Corrosive Tide",
+          "type": "magical",
+          "power": 95,
+          "element": "water",
+          "target": "row",
+          "weight": 0.35
+        }
+      ],
+      "xp": 142,
+      "potch": 195,
+      "drops": [
+        {
+          "item_id": "item_antidote",
+          "chance": 0.25
+        }
+      ],
+      "description": "Gelatinous colony thriving in Sunhaven's sunken cisterns."
+    },
+    {
+      "id": "en_bounty_tracker",
+      "name": "Corvus Bounty Hunter",
+      "level": 13,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "assassin",
+      "color_primary": "#4A294E",
+      "color_accent": "#D6A246",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 180,
+        "atk": 48,
+        "def": 24,
+        "mag": 20,
+        "mdef": 22,
+        "spd": 26,
+        "luck": 16
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "crossbow",
+          "name": "Poison Bolt",
+          "type": "physical",
+          "power": 110,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.6,
+          "status_effect": "poison",
+          "status_chance": 0.35
+        },
+        {
+          "id": "snare",
+          "name": "Caltrop Throw",
+          "type": "physical",
+          "power": 95,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.4
+        }
+      ],
+      "xp": 160,
+      "potch": 280,
+      "drops": [
+        {
+          "item_id": "item_medicine",
+          "chance": 0.25
+        }
+      ],
+      "description": "Hired blade carrying Senator Corvus's crimson warrant."
+    },
+    {
+      "id": "en_vaelor_crossbow",
+      "name": "Vaelorian Arbalest",
+      "level": 13,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "archer",
+      "color_primary": "#323C4C",
+      "color_accent": "#C94048",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 168,
+        "atk": 47,
+        "def": 23,
+        "mag": 14,
+        "mdef": 18,
+        "spd": 23,
+        "luck": 12
+      },
+      "weaknesses": [
+        "wind"
+      ],
+      "resistances": [],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "bolt",
+          "name": "Armor Bolt",
+          "type": "physical",
+          "power": 115,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "volley",
+          "name": "Covering Volley",
+          "type": "physical",
+          "power": 95,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.3
+        }
+      ],
+      "xp": 155,
+      "potch": 245,
+      "drops": [
+        {
+          "item_id": "item_smelling_salts",
+          "chance": 0.18
+        }
+      ],
+      "description": "Precision marksman guarding the Silver-Weir ferry approach."
+    },
+    {
+      "id": "en_harbor_harpy",
+      "name": "Sea-Cliff Harpy",
+      "level": 14,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "hawk",
+      "color_primary": "#3A5F78",
+      "color_accent": "#E8D298",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 175,
+        "atk": 46,
+        "def": 22,
+        "mag": 34,
+        "mdef": 26,
+        "spd": 29,
+        "luck": 15
+      },
+      "weaknesses": [
+        "wind",
+        "lightning"
+      ],
+      "resistances": [
+        "earth"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "talon",
+          "name": "Diving Talon",
+          "type": "physical",
+          "power": 110,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "shriek",
+          "name": "Gale Shriek",
+          "type": "magical",
+          "power": 100,
+          "element": "wind",
+          "target": "row",
+          "weight": 0.4,
+          "status_effect": "confuse",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 168,
+      "potch": 255,
+      "drops": [
+        {
+          "item_id": "item_gale_scroll",
+          "chance": 0.14
+        }
+      ],
+      "description": "Nesting predator swooping along Corsair Cove's limestone arches."
+    },
+    {
+      "id": "en_alabaster_wraith",
+      "name": "Alabaster Echo-Knight",
+      "level": 15,
+      "act": 1,
+      "is_boss": false,
+      "archetype": "wraith",
+      "color_primary": "#5A6274",
+      "color_accent": "#E6C868",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 220,
+        "atk": 52,
+        "def": 30,
+        "mag": 32,
+        "mdef": 28,
+        "spd": 22,
+        "luck": 12
+      },
+      "weaknesses": [
+        "light",
+        "fire"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "cleave",
+          "name": "Spectral Blade",
+          "type": "physical",
+          "power": 115,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.65
+        },
+        {
+          "id": "chill",
+          "name": "Bastion Wail",
+          "type": "magical",
+          "power": 105,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.35,
+          "status_effect": "silence",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 190,
+      "potch": 290,
+      "drops": [
+        {
+          "item_id": "item_revival_herb",
+          "chance": 0.12
+        }
+      ],
+      "description": "Restless spirit of Fortress Alabaster's ancient garrison."
+    },
+    {
+      "id": "en_whisper_stalker",
+      "name": "Cedar Shadow-Lynx",
+      "level": 17,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "beast",
+      "color_primary": "#2E5438",
+      "color_accent": "#A8E074",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 230,
+        "atk": 58,
+        "def": 28,
+        "mag": 22,
+        "mdef": 24,
+        "spd": 34,
+        "luck": 18
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "wind"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "pounce",
+          "name": "Emerald Pounce",
+          "type": "physical",
+          "power": 115,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "rake",
+          "name": "Twin Claws",
+          "type": "physical",
+          "power": 130,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.3
+        }
+      ],
+      "xp": 225,
+      "potch": 310,
+      "drops": [
+        {
+          "item_id": "ing_truffle",
+          "chance": 0.18
+        }
+      ],
+      "description": "Dappled forest feline that strikes silently from cedar limbs."
+    },
+    {
+      "id": "en_treant_elder",
+      "name": "Whispering Bark-Golem",
+      "level": 18,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "golem",
+      "color_primary": "#4E3A26",
+      "color_accent": "#78B852",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 310,
+        "atk": 62,
+        "def": 42,
+        "mag": 30,
+        "mdef": 32,
+        "spd": 14,
+        "luck": 9
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "earth",
+        "water"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "smash",
+          "name": "Root Slam",
+          "type": "physical",
+          "power": 120,
+          "element": "earth",
+          "target": "single",
+          "weight": 0.65
+        },
+        {
+          "id": "spores",
+          "name": "Slumber Spores",
+          "type": "magical",
+          "power": 85,
+          "element": "earth",
+          "target": "all",
+          "weight": 0.35,
+          "status_effect": "sleep",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 255,
+      "potch": 340,
+      "drops": [
+        {
+          "item_id": "item_mega_medicine",
+          "chance": 0.14
+        }
+      ],
+      "description": "Venerable animated cedar roused by war-fires on the woods' edge."
+    },
+    {
+      "id": "en_senate_enforcer",
+      "name": "Corvus Velvet-Guard",
+      "level": 19,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#4E2448",
+      "color_accent": "#D4A43C",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 275,
+        "atk": 64,
+        "def": 36,
+        "mag": 26,
+        "mdef": 28,
+        "spd": 25,
+        "luck": 14
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "halberd",
+          "name": "Senate Halberd",
+          "type": "physical",
+          "power": 115,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.7
+        },
+        {
+          "id": "order",
+          "name": "Suppress Dissent",
+          "type": "physical",
+          "power": 105,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.3
+        }
+      ],
+      "xp": 275,
+      "potch": 420,
+      "drops": [
+        {
+          "item_id": "item_mega_medicine",
+          "chance": 0.16
+        }
+      ],
+      "description": "Heavily bribed mercenary enforcer patrolling the Senate Undercroft."
+    },
+    {
+      "id": "en_undercroft_warlock",
+      "name": "Undercroft Arcanist",
+      "level": 20,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "mage",
+      "color_primary": "#3E2656",
+      "color_accent": "#C870F0",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 240,
+        "atk": 36,
+        "def": 26,
+        "mag": 68,
+        "mdef": 46,
+        "spd": 28,
+        "luck": 16
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "bolt",
+          "name": "Shadow Lance",
+          "type": "magical",
+          "power": 120,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "hex",
+          "name": "Whisper Hex",
+          "type": "magical",
+          "power": 100,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.4,
+          "status_effect": "silence",
+          "status_chance": 0.35
+        }
+      ],
+      "xp": 295,
+      "potch": 450,
+      "drops": [
+        {
+          "item_id": "item_throat_lozenge",
+          "chance": 0.22
+        }
+      ],
+      "description": "Cloaked occultist hired by Lord Corvus to guard sealed records."
+    },
+    {
+      "id": "en_vaelor_lancer",
+      "name": "Vaelorian Iron Lancer",
+      "level": 21,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#3A4658",
+      "color_accent": "#B82A34",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 310,
+        "atk": 72,
+        "def": 40,
+        "mag": 18,
+        "mdef": 26,
+        "spd": 26,
+        "luck": 12
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "thrust",
+          "name": "Iron Lance",
+          "type": "physical",
+          "power": 120,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.65
+        },
+        {
+          "id": "pierce",
+          "name": "Line Breaker",
+          "type": "physical",
+          "power": 110,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.35
+        }
+      ],
+      "xp": 315,
+      "potch": 460,
+      "drops": [
+        {
+          "item_id": "item_feast_ration",
+          "chance": 0.16
+        }
+      ],
+      "description": "Veteran spearman of Soren's disciplined vanguard at Emerald Bridge."
+    },
+    {
+      "id": "en_vaelor_battlemage",
+      "name": "Vaelorian War-Mage",
+      "level": 22,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "mage",
+      "color_primary": "#2A3248",
+      "color_accent": "#E6B848",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 265,
+        "atk": 42,
+        "def": 28,
+        "mag": 76,
+        "mdef": 50,
+        "spd": 29,
+        "luck": 15
+      },
+      "weaknesses": [
+        "earth"
+      ],
+      "resistances": [
+        "fire",
+        "lightning"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "fire",
+          "name": "Imperial Flame",
+          "type": "magical",
+          "power": 115,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.55,
+          "status_effect": "burn",
+          "status_chance": 0.25
+        },
+        {
+          "id": "bolt",
+          "name": "Vaelorian Bolt",
+          "type": "magical",
+          "power": 125,
+          "element": "lightning",
+          "target": "single",
+          "weight": 0.45
+        }
+      ],
+      "xp": 340,
+      "potch": 500,
+      "drops": [
+        {
+          "item_id": "item_thunder_scroll",
+          "chance": 0.14
+        }
+      ],
+      "description": "Tactical Rune-officer supporting imperial bridge assaults."
+    },
+    {
+      "id": "en_mire_toad",
+      "name": "Mirefen Plague-Toad",
+      "level": 23,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "beast",
+      "color_primary": "#445C3E",
+      "color_accent": "#88D66E",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 345,
+        "atk": 74,
+        "def": 38,
+        "mag": 42,
+        "mdef": 34,
+        "spd": 22,
+        "luck": 13
+      },
+      "weaknesses": [
+        "fire",
+        "lightning"
+      ],
+      "resistances": [
+        "water"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "tongue",
+          "name": "Venom Lash",
+          "type": "physical",
+          "power": 115,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.6,
+          "status_effect": "poison",
+          "status_chance": 0.45
+        },
+        {
+          "id": "belch",
+          "name": "Swamp Miasma",
+          "type": "magical",
+          "power": 105,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.4,
+          "status_effect": "poison",
+          "status_chance": 0.35
+        }
+      ],
+      "xp": 365,
+      "potch": 480,
+      "drops": [
+        {
+          "item_id": "ing_eel",
+          "chance": 0.22
+        },
+        {
+          "item_id": "item_antidote",
+          "chance": 0.25
+        }
+      ],
+      "description": "Bloated marsh amphibian dripping toxic bog-slime."
+    },
+    {
+      "id": "en_bog_wraith",
+      "name": "Mist-Marsh Specter",
+      "level": 24,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "wraith",
+      "color_primary": "#324E4C",
+      "color_accent": "#78F0D8",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 295,
+        "atk": 52,
+        "def": 32,
+        "mag": 82,
+        "mdef": 56,
+        "spd": 33,
+        "luck": 18
+      },
+      "weaknesses": [
+        "light",
+        "fire"
+      ],
+      "resistances": [
+        "water",
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "drain",
+          "name": "Soul Siphon",
+          "type": "magical",
+          "power": 120,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.65
+        },
+        {
+          "id": "fog",
+          "name": "Blinding Mist",
+          "type": "magical",
+          "power": 100,
+          "element": "water",
+          "target": "all",
+          "weight": 0.35,
+          "status_effect": "blind",
+          "status_chance": 0.35
+        }
+      ],
+      "xp": 390,
+      "potch": 520,
+      "drops": [
+        {
+          "item_id": "item_panacea",
+          "chance": 0.14
+        }
+      ],
+      "description": "Lantern-bearing apparition luring travelers off the Mirefen boardwalk."
+    },
+    {
+      "id": "en_marsh_drake",
+      "name": "Mirefen Fen-Wyrm",
+      "level": 25,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "wyrm",
+      "color_primary": "#364A38",
+      "color_accent": "#C4B44C",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 410,
+        "atk": 84,
+        "def": 46,
+        "mag": 56,
+        "mdef": 42,
+        "spd": 28,
+        "luck": 14
+      },
+      "weaknesses": [
+        "lightning",
+        "fire"
+      ],
+      "resistances": [
+        "water",
+        "earth"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "bite",
+          "name": "Crushing Maw",
+          "type": "physical",
+          "power": 125,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "acid",
+          "name": "Bog Breath",
+          "type": "magical",
+          "power": 115,
+          "element": "water",
+          "target": "row",
+          "weight": 0.4,
+          "status_effect": "poison",
+          "status_chance": 0.4
+        }
+      ],
+      "xp": 445,
+      "potch": 610,
+      "drops": [
+        {
+          "item_id": "item_mega_medicine",
+          "chance": 0.2
+        }
+      ],
+      "description": "Wingless mud-dragon nesting atop submerged Covenant shrines."
+    },
+    {
+      "id": "en_plague_ghoul",
+      "name": "Catacomb Blight-Walker",
+      "level": 26,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "wraith",
+      "color_primary": "#4A463A",
+      "color_accent": "#A8D04E",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 360,
+        "atk": 82,
+        "def": 38,
+        "mag": 48,
+        "mdef": 38,
+        "spd": 25,
+        "luck": 11
+      },
+      "weaknesses": [
+        "light",
+        "fire"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "claw",
+          "name": "Rotting Claw",
+          "type": "physical",
+          "power": 115,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.65,
+          "status_effect": "poison",
+          "status_chance": 0.45
+        },
+        {
+          "id": "curse",
+          "name": "Blight Spore",
+          "type": "magical",
+          "power": 105,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.35,
+          "status_effect": "blind",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 460,
+      "potch": 590,
+      "drops": [
+        {
+          "item_id": "item_panacea",
+          "chance": 0.16
+        }
+      ],
+      "description": "Fallen pilgrim animated by Malakor's plague-alchemy under Highspire."
+    },
+    {
+      "id": "en_blood_acolyte",
+      "name": "Crimson Blight-Priest",
+      "level": 27,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "mage",
+      "color_primary": "#6A1E2A",
+      "color_accent": "#E68A4A",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 330,
+        "atk": 54,
+        "def": 34,
+        "mag": 92,
+        "mdef": 64,
+        "spd": 32,
+        "luck": 17
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [
+        "dark",
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "hex",
+          "name": "Crimson Curse",
+          "type": "magical",
+          "power": 125,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.55,
+          "status_effect": "silence",
+          "status_chance": 0.35
+        },
+        {
+          "id": "wave",
+          "name": "Pestilent Wave",
+          "type": "magical",
+          "power": 110,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.45,
+          "status_effect": "poison",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 495,
+      "potch": 660,
+      "drops": [
+        {
+          "item_id": "item_dawn_scroll",
+          "chance": 0.14
+        }
+      ],
+      "description": "Fanatical alchemist spreading blight beneath Highspire Abbey."
+    },
+    {
+      "id": "en_abbey_gargoyle",
+      "name": "Sanctum Stone-Griffon",
+      "level": 28,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "griffin",
+      "color_primary": "#5A5C66",
+      "color_accent": "#D6B254",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 440,
+        "atk": 92,
+        "def": 54,
+        "mag": 52,
+        "mdef": 48,
+        "spd": 34,
+        "luck": 15
+      },
+      "weaknesses": [
+        "lightning",
+        "earth"
+      ],
+      "resistances": [
+        "wind"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "dive",
+          "name": "Stone Swoop",
+          "type": "physical",
+          "power": 125,
+          "element": "wind",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "wing",
+          "name": "Gale Wing",
+          "type": "magical",
+          "power": 110,
+          "element": "wind",
+          "target": "row",
+          "weight": 0.4
+        }
+      ],
+      "xp": 540,
+      "potch": 720,
+      "drops": [
+        {
+          "item_id": "item_earth_scroll",
+          "chance": 0.15
+        }
+      ],
+      "description": "Corrupted marble guardian perched above the Highspire ossuary."
+    },
+    {
+      "id": "en_cinder_beetle",
+      "name": "Cinderpeak Magma-Beetle",
+      "level": 29,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "beast",
+      "color_primary": "#6E2E1E",
+      "color_accent": "#FF9A3C",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 465,
+        "atk": 96,
+        "def": 62,
+        "mag": 48,
+        "mdef": 42,
+        "spd": 24,
+        "luck": 12
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "earth"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "ram",
+          "name": "Molten Ram",
+          "type": "physical",
+          "power": 125,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.65,
+          "status_effect": "burn",
+          "status_chance": 0.3
+        },
+        {
+          "id": "flare",
+          "name": "Cinder Spray",
+          "type": "magical",
+          "power": 110,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.35,
+          "status_effect": "burn",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 580,
+      "potch": 760,
+      "drops": [
+        {
+          "item_id": "ing_firesalt",
+          "chance": 0.24
+        }
+      ],
+      "description": "Armored subterranean insect with glowing lava-plated carapace."
+    },
+    {
+      "id": "en_forge_automaton",
+      "name": "Dwarven Forge Automaton",
+      "level": 30,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "automaton",
+      "color_primary": "#5E5650",
+      "color_accent": "#F28B30",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 520,
+        "atk": 102,
+        "def": 66,
+        "mag": 44,
+        "mdef": 46,
+        "spd": 22,
+        "luck": 10
+      },
+      "weaknesses": [
+        "lightning",
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "physical"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "piston",
+          "name": "Hammer Slam",
+          "type": "physical",
+          "power": 130,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.65,
+          "status_effect": "stun",
+          "status_chance": 0.25
+        },
+        {
+          "id": "steam",
+          "name": "Scalding Steam",
+          "type": "magical",
+          "power": 115,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.35
+        }
+      ],
+      "xp": 630,
+      "potch": 840,
+      "drops": [
+        {
+          "item_id": "sharp_steel_stone",
+          "chance": 0.16
+        }
+      ],
+      "description": "Ancient steam-driven foundry construct gone haywire in Cinderpeak."
+    },
+    {
+      "id": "en_ember_salamander",
+      "name": "Ember-Crest Salamander",
+      "level": 31,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "wyrm",
+      "color_primary": "#8A281E",
+      "color_accent": "#FFC24A",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 495,
+        "atk": 98,
+        "def": 52,
+        "mag": 86,
+        "mdef": 58,
+        "spd": 36,
+        "luck": 16
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "tail",
+          "name": "Blazing Whip",
+          "type": "physical",
+          "power": 120,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.55,
+          "status_effect": "burn",
+          "status_chance": 0.35
+        },
+        {
+          "id": "breath",
+          "name": "Magma Breath",
+          "type": "magical",
+          "power": 125,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.45,
+          "status_effect": "burn",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 675,
+      "potch": 890,
+      "drops": [
+        {
+          "item_id": "item_burn_salve",
+          "chance": 0.24
+        }
+      ],
+      "description": "Apex lava-drake haunting the Ember Foundry Depths."
+    },
+    {
+      "id": "en_brassgate_sapper",
+      "name": "Brassgate Siege Sapper",
+      "level": 31,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "soldier",
+      "color_primary": "#5A4434",
+      "color_accent": "#D89A3C",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 450,
+        "atk": 96,
+        "def": 50,
+        "mag": 60,
+        "mdef": 46,
+        "spd": 33,
+        "luck": 16
+      },
+      "weaknesses": [
+        "water",
+        "wind"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "charge",
+          "name": "Breach Charge",
+          "type": "magical",
+          "power": 125,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.55
+        },
+        {
+          "id": "axe",
+          "name": "Sapper Axe",
+          "type": "physical",
+          "power": 120,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.45
+        }
+      ],
+      "xp": 660,
+      "potch": 910,
+      "drops": [
+        {
+          "item_id": "item_flame_scroll",
+          "chance": 0.18
+        }
+      ],
+      "description": "Imperial demolitions engineer stationed along Cinderpeak rails."
+    },
+    {
+      "id": "en_lava_elemental",
+      "name": "Molten Core Elemental",
+      "level": 32,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "construct",
+      "color_primary": "#962B1A",
+      "color_accent": "#FFE066",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 540,
+        "atk": 88,
+        "def": 56,
+        "mag": 104,
+        "mdef": 68,
+        "spd": 34,
+        "luck": 15
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "earth"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "eruption",
+          "name": "Slag Eruption",
+          "type": "magical",
+          "power": 130,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.55,
+          "status_effect": "burn",
+          "status_chance": 0.35
+        },
+        {
+          "id": "lance",
+          "name": "Smelter Lance",
+          "type": "magical",
+          "power": 135,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.45
+        }
+      ],
+      "xp": 720,
+      "potch": 960,
+      "drops": [
+        {
+          "item_id": "sharp_ember_alloy",
+          "chance": 0.1
+        }
+      ],
+      "description": "Living furnace spirit forged in the deepest vents of Cinderpeak."
+    },
+    {
+      "id": "en_iron_garrison",
+      "name": "Vaelorian Heavy Halberdier",
+      "level": 32,
+      "act": 2,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#363D4A",
+      "color_accent": "#C49A3E",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 530,
+        "atk": 106,
+        "def": 64,
+        "mag": 30,
+        "mdef": 44,
+        "spd": 30,
+        "luck": 14
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "physical"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "cleave",
+          "name": "Imperial Cleave",
+          "type": "physical",
+          "power": 130,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.65
+        },
+        {
+          "id": "phalanx",
+          "name": "Iron Sweep",
+          "type": "physical",
+          "power": 115,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.35
+        }
+      ],
+      "xp": 730,
+      "potch": 980,
+      "drops": [
+        {
+          "item_id": "item_mega_medicine",
+          "chance": 0.2
+        }
+      ],
+      "description": "Elite heavy infantry defending the approaches to Brassgate."
+    },
+    {
+      "id": "en_crimson_reaver",
+      "name": "Malakor's Crimson Reaver",
+      "level": 35,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "warlord",
+      "color_primary": "#5C1620",
+      "color_accent": "#E8A23A",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 620,
+        "atk": 122,
+        "def": 62,
+        "mag": 42,
+        "mdef": 48,
+        "spd": 38,
+        "luck": 16
+      },
+      "weaknesses": [
+        "light",
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "rend",
+          "name": "Bloody Rend",
+          "type": "physical",
+          "power": 130,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "torch",
+          "name": "Scorched Earth",
+          "type": "magical",
+          "power": 120,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.4,
+          "status_effect": "burn",
+          "status_chance": 0.35
+        }
+      ],
+      "xp": 860,
+      "potch": 1150,
+      "drops": [
+        {
+          "item_id": "item_mega_medicine",
+          "chance": 0.22
+        }
+      ],
+      "description": "Fanatical vanguard trooper from Prince Malakor's Red Harvest."
+    },
+    {
+      "id": "en_crimson_hound",
+      "name": "War-Armored Hellhound",
+      "level": 36,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "wolf",
+      "color_primary": "#4A1C22",
+      "color_accent": "#F26430",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 560,
+        "atk": 126,
+        "def": 54,
+        "mag": 58,
+        "mdef": 50,
+        "spd": 48,
+        "luck": 19
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "fang",
+          "name": "Blazing Fang",
+          "type": "physical",
+          "power": 125,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.6,
+          "status_effect": "burn",
+          "status_chance": 0.3
+        },
+        {
+          "id": "howl",
+          "name": "Vanguard Bay",
+          "type": "magical",
+          "power": 110,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.4
+        }
+      ],
+      "xp": 890,
+      "potch": 1080,
+      "drops": [
+        {
+          "item_id": "item_burn_salve",
+          "chance": 0.22
+        }
+      ],
+      "description": "Iron-barded war hound bred for night raids."
+    },
+    {
+      "id": "en_vanguard_captain",
+      "name": "Iron Vanguard Centurion",
+      "level": 38,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#2C1820",
+      "color_accent": "#D63A3E",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 760,
+        "atk": 138,
+        "def": 76,
+        "mag": 48,
+        "mdef": 56,
+        "spd": 40,
+        "luck": 18
+      },
+      "weaknesses": [
+        "lightning",
+        "light"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "crush",
+          "name": "Spiked Greatsword",
+          "type": "physical",
+          "power": 135,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "rally",
+          "name": "Iron Warcry",
+          "type": "buff",
+          "power": 0,
+          "element": "physical",
+          "target": "all_allies",
+          "weight": 0.2,
+          "buff_stat": "atk",
+          "buff_pct": 0.2
+        },
+        {
+          "id": "sweep",
+          "name": "Crimson Wave",
+          "type": "physical",
+          "power": 120,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.2
+        }
+      ],
+      "xp": 1040,
+      "potch": 1420,
+      "drops": [
+        {
+          "item_id": "item_silver_elixir",
+          "chance": 0.12
+        }
+      ],
+      "description": "Handpicked officer of Malakor's personal Iron Vanguard."
+    },
+    {
+      "id": "en_pass_cannon",
+      "name": "Iron Pass Siege-Knight",
+      "level": 39,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#444B58",
+      "color_accent": "#D6A844",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 790,
+        "atk": 140,
+        "def": 84,
+        "mag": 52,
+        "mdef": 58,
+        "spd": 32,
+        "luck": 14
+      },
+      "weaknesses": [
+        "lightning",
+        "water"
+      ],
+      "resistances": [
+        "earth",
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "mortar",
+          "name": "Mountain Mortar",
+          "type": "magical",
+          "power": 130,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.45
+        },
+        {
+          "id": "bash",
+          "name": "Tower Shield Bash",
+          "type": "physical",
+          "power": 130,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.55,
+          "status_effect": "stun",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 1120,
+      "potch": 1500,
+      "drops": [
+        {
+          "item_id": "item_earth_scroll",
+          "chance": 0.16
+        }
+      ],
+      "description": "Fortress-armored defender manning the ramparts of Iron Pass Fort."
+    },
+    {
+      "id": "en_pass_sniper",
+      "name": "Highland Longbowman",
+      "level": 40,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "archer",
+      "color_primary": "#3C4E4A",
+      "color_accent": "#B8D6A4",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 650,
+        "atk": 144,
+        "def": 62,
+        "mag": 46,
+        "mdef": 56,
+        "spd": 52,
+        "luck": 24
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "wind"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "snipe",
+          "name": "Heartseeker",
+          "type": "physical",
+          "power": 140,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.65
+        },
+        {
+          "id": "rain",
+          "name": "Arrow Rain",
+          "type": "physical",
+          "power": 115,
+          "element": "wind",
+          "target": "all",
+          "weight": 0.35
+        }
+      ],
+      "xp": 1160,
+      "potch": 1460,
+      "drops": [
+        {
+          "item_id": "item_gale_scroll",
+          "chance": 0.16
+        }
+      ],
+      "description": "Sharp-eyed northern archer trained to pick off advancing officers."
+    },
+    {
+      "id": "en_frost_wolf",
+      "name": "Frostwatch Direwolf",
+      "level": 41,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "wolf",
+      "color_primary": "#7A94A8",
+      "color_accent": "#C4F0FF",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 720,
+        "atk": 148,
+        "def": 66,
+        "mag": 62,
+        "mdef": 62,
+        "spd": 56,
+        "luck": 22
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "water"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "bite",
+          "name": "Glacier Fang",
+          "type": "physical",
+          "power": 130,
+          "element": "water",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "blizzard",
+          "name": "Frost Howl",
+          "type": "magical",
+          "power": 120,
+          "element": "water",
+          "target": "all",
+          "weight": 0.4
+        }
+      ],
+      "xp": 1240,
+      "potch": 1480,
+      "drops": [
+        {
+          "item_id": "ing_frostberry",
+          "chance": 0.24
+        }
+      ],
+      "description": "Massive silver-furred predator of Wolf Ridge Trail."
+    },
+    {
+      "id": "en_snow_yeti",
+      "name": "Wolf Ridge Yeti",
+      "level": 42,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "bear",
+      "color_primary": "#8C9EAE",
+      "color_accent": "#68C4E8",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 940,
+        "atk": 160,
+        "def": 82,
+        "mag": 52,
+        "mdef": 58,
+        "spd": 36,
+        "luck": 16
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "water",
+        "earth"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "pound",
+          "name": "Avalanche Fist",
+          "type": "physical",
+          "power": 140,
+          "element": "earth",
+          "target": "single",
+          "weight": 0.6,
+          "status_effect": "stun",
+          "status_chance": 0.35
+        },
+        {
+          "id": "roar",
+          "name": "Glacial Roar",
+          "type": "magical",
+          "power": 125,
+          "element": "water",
+          "target": "all",
+          "weight": 0.4
+        }
+      ],
+      "xp": 1360,
+      "potch": 1620,
+      "drops": [
+        {
+          "item_id": "item_silver_elixir",
+          "chance": 0.14
+        }
+      ],
+      "description": "Towering white-furred highland brute that triggers snowslides."
+    },
+    {
+      "id": "en_glacier_wraith",
+      "name": "Sanctum Frost-Revenant",
+      "level": 44,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "wraith",
+      "color_primary": "#2C587A",
+      "color_accent": "#9EE8FF",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 810,
+        "atk": 118,
+        "def": 68,
+        "mag": 144,
+        "mdef": 96,
+        "spd": 52,
+        "luck": 22
+      },
+      "weaknesses": [
+        "fire",
+        "light"
+      ],
+      "resistances": [
+        "water",
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "lance",
+          "name": "Icicle Spear",
+          "type": "magical",
+          "power": 135,
+          "element": "water",
+          "target": "single",
+          "weight": 0.55
+        },
+        {
+          "id": "freeze",
+          "name": "Absolute Zero",
+          "type": "magical",
+          "power": 125,
+          "element": "water",
+          "target": "all",
+          "weight": 0.45,
+          "status_effect": "stun",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 1480,
+      "potch": 1740,
+      "drops": [
+        {
+          "item_id": "item_rune_tonic",
+          "chance": 0.14
+        }
+      ],
+      "description": "Frozen guardian spirit bound to the Covenant archives."
+    },
+    {
+      "id": "en_crystal_colossus",
+      "name": "Glacier Rune-Colossus",
+      "level": 45,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "colossus",
+      "color_primary": "#3D6C8C",
+      "color_accent": "#E0F6FF",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1080,
+        "atk": 166,
+        "def": 98,
+        "mag": 108,
+        "mdef": 86,
+        "spd": 30,
+        "luck": 14
+      },
+      "weaknesses": [
+        "fire",
+        "lightning"
+      ],
+      "resistances": [
+        "water",
+        "physical"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "crush",
+          "name": "Diamond Press",
+          "type": "physical",
+          "power": 145,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.55
+        },
+        {
+          "id": "prism",
+          "name": "Aurora Refraction",
+          "type": "magical",
+          "power": 130,
+          "element": "light",
+          "target": "all",
+          "weight": 0.45
+        }
+      ],
+      "xp": 1640,
+      "potch": 1920,
+      "drops": [
+        {
+          "item_id": "item_phoenix_feather",
+          "chance": 0.12
+        }
+      ],
+      "description": "Translucent crystal sentinel shimmering with ancient starlight."
+    },
+    {
+      "id": "en_glacier_wyvern",
+      "name": "Aurora Sky-Wyvern",
+      "level": 46,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "wyrm",
+      "color_primary": "#345E84",
+      "color_accent": "#8AF0E6",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 980,
+        "atk": 170,
+        "def": 82,
+        "mag": 122,
+        "mdef": 82,
+        "spd": 58,
+        "luck": 24
+      },
+      "weaknesses": [
+        "fire",
+        "lightning"
+      ],
+      "resistances": [
+        "water",
+        "wind"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "swoop",
+          "name": "Aurora Dive",
+          "type": "physical",
+          "power": 140,
+          "element": "wind",
+          "target": "single",
+          "weight": 0.55
+        },
+        {
+          "id": "breath",
+          "name": "Rime Tempest",
+          "type": "magical",
+          "power": 135,
+          "element": "water",
+          "target": "all",
+          "weight": 0.45
+        }
+      ],
+      "xp": 1760,
+      "potch": 2050,
+      "drops": [
+        {
+          "item_id": "item_ashen_nectar",
+          "chance": 0.1
+        }
+      ],
+      "description": "Winged northern dragon circling the spires of Glacier Sanctum."
+    },
+    {
+      "id": "en_obsidian_assassin",
+      "name": "Imperial Obsidian Shade",
+      "level": 46,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "assassin",
+      "color_primary": "#241E2E",
+      "color_accent": "#B65CF0",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 790,
+        "atk": 174,
+        "def": 72,
+        "mag": 98,
+        "mdef": 82,
+        "spd": 66,
+        "luck": 30
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "strike",
+          "name": "Shadow Fang",
+          "type": "physical",
+          "power": 140,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.6,
+          "status_effect": "poison",
+          "status_chance": 0.4
+        },
+        {
+          "id": "smoke",
+          "name": "Nightfall Mist",
+          "type": "magical",
+          "power": 120,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.4,
+          "status_effect": "blind",
+          "status_chance": 0.4
+        }
+      ],
+      "xp": 1780,
+      "potch": 2180,
+      "drops": [
+        {
+          "item_id": "item_panacea",
+          "chance": 0.22
+        }
+      ],
+      "description": "Silent blade operating outside Soren's knowledge on the Ironcrown approaches."
+    },
+    {
+      "id": "en_imperial_dragoon",
+      "name": "Ironcrown Sky-Dragoon",
+      "level": 47,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#2B3244",
+      "color_accent": "#E6BC52",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 960,
+        "atk": 176,
+        "def": 88,
+        "mag": 72,
+        "mdef": 74,
+        "spd": 54,
+        "luck": 20
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "wind",
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "jump",
+          "name": "Imperial Dive",
+          "type": "physical",
+          "power": 145,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "gust",
+          "name": "Banner Sweep",
+          "type": "physical",
+          "power": 125,
+          "element": "wind",
+          "target": "row",
+          "weight": 0.4
+        }
+      ],
+      "xp": 1880,
+      "potch": 2240,
+      "drops": [
+        {
+          "item_id": "item_silver_elixir",
+          "chance": 0.16
+        }
+      ],
+      "description": "Elite lance corps defending the approaches to Ironcrown Palace."
+    },
+    {
+      "id": "en_imperial_war_golem",
+      "name": "Vaelorian Siege Automaton",
+      "level": 48,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "automaton",
+      "color_primary": "#3A3A46",
+      "color_accent": "#E8683C",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1220,
+        "atk": 184,
+        "def": 104,
+        "mag": 88,
+        "mdef": 78,
+        "spd": 32,
+        "luck": 14
+      },
+      "weaknesses": [
+        "lightning",
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "physical"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "cannon",
+          "name": "Imperial Salvo",
+          "type": "magical",
+          "power": 135,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.45
+        },
+        {
+          "id": "smash",
+          "name": "Obsidian Fist",
+          "type": "physical",
+          "power": 150,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.55,
+          "status_effect": "stun",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 2040,
+      "potch": 2450,
+      "drops": [
+        {
+          "item_id": "sharp_ember_alloy",
+          "chance": 0.15
+        }
+      ],
+      "description": "Towering rune-powered war machine deployed before Ironcrown's gates."
+    },
+    {
+      "id": "en_crown_magus",
+      "name": "Crown-Sworn Archmagus",
+      "level": 48,
+      "act": 3,
+      "is_boss": false,
+      "archetype": "mage",
+      "color_primary": "#2E2448",
+      "color_accent": "#F0C858",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 840,
+        "atk": 92,
+        "def": 68,
+        "mag": 178,
+        "mdef": 118,
+        "spd": 52,
+        "luck": 24
+      },
+      "weaknesses": [
+        "earth"
+      ],
+      "resistances": [
+        "dark",
+        "lightning"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "star",
+          "name": "Imperial Starfall",
+          "type": "magical",
+          "power": 140,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.5
+        },
+        {
+          "id": "bolt",
+          "name": "Crown Lightning",
+          "type": "magical",
+          "power": 145,
+          "element": "lightning",
+          "target": "row",
+          "weight": 0.5
+        }
+      ],
+      "xp": 2020,
+      "potch": 2500,
+      "drops": [
+        {
+          "item_id": "item_rune_tonic",
+          "chance": 0.16
+        }
+      ],
+      "description": "Master of the Imperial Arcane College sworn to Emperor Soren."
+    },
+    {
+      "id": "en_palace_templar",
+      "name": "Obsidian Palace Templar",
+      "level": 50,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#262230",
+      "color_accent": "#E8C054",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1160,
+        "atk": 194,
+        "def": 104,
+        "mag": 92,
+        "mdef": 92,
+        "spd": 52,
+        "luck": 22
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "blade",
+          "name": "Obsidian Cleave",
+          "type": "physical",
+          "power": 145,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "ward",
+          "name": "Royal Aegis",
+          "type": "buff",
+          "power": 0,
+          "element": "light",
+          "target": "all_allies",
+          "weight": 0.2,
+          "buff_stat": "def",
+          "buff_pct": 0.25
+        },
+        {
+          "id": "wave",
+          "name": "Crown Arc",
+          "type": "physical",
+          "power": 130,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.2
+        }
+      ],
+      "xp": 2350,
+      "potch": 2800,
+      "drops": [
+        {
+          "item_id": "item_silver_elixir",
+          "chance": 0.18
+        }
+      ],
+      "description": "Honored guard of Ironcrown Palace's grand crimson nave."
+    },
+    {
+      "id": "en_palace_valkyrie",
+      "name": "Ironcrown Shieldmaiden",
+      "level": 51,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#38263E",
+      "color_accent": "#F2D274",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1080,
+        "atk": 198,
+        "def": 96,
+        "mag": 118,
+        "mdef": 102,
+        "spd": 62,
+        "luck": 26
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "light",
+        "wind"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "thrust",
+          "name": "Golden Halberd",
+          "type": "physical",
+          "power": 145,
+          "element": "light",
+          "target": "single",
+          "weight": 0.6
+        },
+        {
+          "id": "heal",
+          "name": "Imperial Vow",
+          "type": "heal",
+          "power": 320,
+          "element": "light",
+          "target": "single_ally",
+          "weight": 0.2
+        },
+        {
+          "id": "gust",
+          "name": "Radiant Arc",
+          "type": "magical",
+          "power": 130,
+          "element": "light",
+          "target": "row",
+          "weight": 0.2
+        }
+      ],
+      "xp": 2480,
+      "potch": 2950,
+      "drops": [
+        {
+          "item_id": "item_phoenix_feather",
+          "chance": 0.14
+        }
+      ],
+      "description": "Silver-plumed paladin sworn to protect the imperial throne."
+    },
+    {
+      "id": "en_palace_pyromancer",
+      "name": "Throne-Hall Pyromancer",
+      "level": 52,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "mage",
+      "color_primary": "#581B24",
+      "color_accent": "#FFAA44",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 960,
+        "atk": 108,
+        "def": 78,
+        "mag": 196,
+        "mdef": 128,
+        "spd": 58,
+        "luck": 26
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "nova",
+          "name": "Scarlet Supernova",
+          "type": "magical",
+          "power": 150,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.55,
+          "status_effect": "burn",
+          "status_chance": 0.35
+        },
+        {
+          "id": "lance",
+          "name": "Throne Flare",
+          "type": "magical",
+          "power": 155,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.45
+        }
+      ],
+      "xp": 2620,
+      "potch": 3100,
+      "drops": [
+        {
+          "item_id": "item_ashen_nectar",
+          "chance": 0.12
+        }
+      ],
+      "description": "Master evoker stationed beneath the stained-glass arches of Ironcrown."
+    },
+    {
+      "id": "en_palace_behemoth",
+      "name": "Obsidian Lion-Behemoth",
+      "level": 53,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "beast",
+      "color_primary": "#2A2434",
+      "color_accent": "#F2B642",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1480,
+        "atk": 214,
+        "def": 110,
+        "mag": 112,
+        "mdef": 94,
+        "spd": 54,
+        "luck": 22
+      },
+      "weaknesses": [
+        "light",
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "maul",
+          "name": "Imperial Maul",
+          "type": "physical",
+          "power": 155,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.55
+        },
+        {
+          "id": "roar",
+          "name": "Obsidian Roar",
+          "type": "magical",
+          "power": 140,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.45,
+          "status_effect": "stun",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 2950,
+      "potch": 3400,
+      "drops": [
+        {
+          "item_id": "ing_caviar",
+          "chance": 0.2
+        }
+      ],
+      "description": "Armored royal war-beast guarding the inner palace stairs."
+    },
+    {
+      "id": "en_covenant_seraph",
+      "name": "Fractured Covenant Seraph",
+      "level": 54,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "construct",
+      "color_primary": "#3E3456",
+      "color_accent": "#FFE484",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1280,
+        "atk": 168,
+        "def": 98,
+        "mag": 208,
+        "mdef": 140,
+        "spd": 66,
+        "luck": 28
+      },
+      "weaknesses": [
+        "dark"
+      ],
+      "resistances": [
+        "light"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "ray",
+          "name": "Astral Judgment",
+          "type": "magical",
+          "power": 150,
+          "element": "light",
+          "target": "all",
+          "weight": 0.5
+        },
+        {
+          "id": "lance",
+          "name": "Golden Feather",
+          "type": "magical",
+          "power": 155,
+          "element": "light",
+          "target": "single",
+          "weight": 0.5
+        }
+      ],
+      "xp": 3180,
+      "potch": 3600,
+      "drops": [
+        {
+          "item_id": "item_sacred_ash",
+          "chance": 0.1
+        }
+      ],
+      "description": "Luminous guardian fragment orbiting the Vault of Covenants."
+    },
+    {
+      "id": "en_covenant_shade_echo",
+      "name": "Ember-Crown Echo",
+      "level": 55,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "shade",
+      "color_primary": "#4A2232",
+      "color_accent": "#FF9A44",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1340,
+        "atk": 198,
+        "def": 102,
+        "mag": 198,
+        "mdef": 134,
+        "spd": 68,
+        "luck": 28
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "slash",
+          "name": "Twin Seal Sever",
+          "type": "physical",
+          "power": 150,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.55
+        },
+        {
+          "id": "eclipse",
+          "name": "Ashen Eclipse",
+          "type": "magical",
+          "power": 150,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.45
+        }
+      ],
+      "xp": 3350,
+      "potch": 3800,
+      "drops": [
+        {
+          "item_id": "item_rune_tonic",
+          "chance": 0.18
+        }
+      ],
+      "description": "Phantasmal memory of ancient bearers consumed by the Twin Seals."
+    },
+    {
+      "id": "en_vault_wyrm",
+      "name": "Celestial Vault Wyrm",
+      "level": 56,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "dragon",
+      "color_primary": "#322A54",
+      "color_accent": "#F8C858",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1680,
+        "atk": 224,
+        "def": 118,
+        "mag": 188,
+        "mdef": 128,
+        "spd": 62,
+        "luck": 26
+      },
+      "weaknesses": [
+        "earth"
+      ],
+      "resistances": [
+        "fire",
+        "lightning",
+        "light"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "claw",
+          "name": "Starlit Rend",
+          "type": "physical",
+          "power": 155,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.5
+        },
+        {
+          "id": "breath",
+          "name": "Constellation Breath",
+          "type": "magical",
+          "power": 155,
+          "element": "light",
+          "target": "all",
+          "weight": 0.5
+        }
+      ],
+      "xp": 3700,
+      "potch": 4200,
+      "drops": [
+        {
+          "item_id": "item_ashen_nectar",
+          "chance": 0.16
+        }
+      ],
+      "description": "Mythic astral dragon coiled around the floating rune rings of the Vault."
+    },
+    {
+      "id": "en_vault_arbiter",
+      "name": "Vault Star-Arbiter",
+      "level": 56,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "golem",
+      "color_primary": "#48425E",
+      "color_accent": "#78D8FF",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1520,
+        "atk": 210,
+        "def": 124,
+        "mag": 178,
+        "mdef": 132,
+        "spd": 56,
+        "luck": 24
+      },
+      "weaknesses": [
+        "dark",
+        "fire"
+      ],
+      "resistances": [
+        "light",
+        "lightning"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "verdict",
+          "name": "Covenant Verdict",
+          "type": "magical",
+          "power": 155,
+          "element": "lightning",
+          "target": "row",
+          "weight": 0.5
+        },
+        {
+          "id": "hammer",
+          "name": "Rune Gavel",
+          "type": "physical",
+          "power": 160,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.5,
+          "status_effect": "stun",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 3600,
+      "potch": 4050,
+      "drops": [
+        {
+          "item_id": "item_phoenix_feather",
+          "chance": 0.18
+        }
+      ],
+      "description": "Colossal porcelain-masked sentinel testing those who seek the True Rune."
+    },
+    {
+      "id": "en_ashen_knight",
+      "name": "Ashen Oathbreaker",
+      "level": 57,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "knight",
+      "color_primary": "#362028",
+      "color_accent": "#FF7842",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1460,
+        "atk": 228,
+        "def": 114,
+        "mag": 146,
+        "mdef": 112,
+        "spd": 64,
+        "luck": 26
+      },
+      "weaknesses": [
+        "water",
+        "light"
+      ],
+      "resistances": [
+        "fire",
+        "dark"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "cleave",
+          "name": "Cinder Guillotine",
+          "type": "physical",
+          "power": 160,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.55,
+          "status_effect": "burn",
+          "status_chance": 0.4
+        },
+        {
+          "id": "storm",
+          "name": "Ash Tempest",
+          "type": "magical",
+          "power": 145,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.45
+        }
+      ],
+      "xp": 3850,
+      "potch": 4300,
+      "drops": [
+        {
+          "item_id": "item_silver_elixir",
+          "chance": 0.22
+        }
+      ],
+      "description": "Spirit of a fallen commander whose banner turned to ash centuries ago."
+    },
+    {
+      "id": "en_void_cherub",
+      "name": "Covenant Twilight Orb",
+      "level": 58,
+      "act": 4,
+      "is_boss": false,
+      "archetype": "shade",
+      "color_primary": "#241E3A",
+      "color_accent": "#E86CF8",
+      "sprite_size": 64,
+      "stats": {
+        "hp": 1380,
+        "atk": 150,
+        "def": 108,
+        "mag": 224,
+        "mdef": 152,
+        "spd": 72,
+        "luck": 32
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [
+        "dark",
+        "wind"
+      ],
+      "immunities": [],
+      "skills": [
+        {
+          "id": "void",
+          "name": "Empty Horizon",
+          "type": "magical",
+          "power": 160,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.55,
+          "status_effect": "silence",
+          "status_chance": 0.3
+        },
+        {
+          "id": "siphon",
+          "name": "Starlight Drain",
+          "type": "magical",
+          "power": 155,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.45
+        }
+      ],
+      "xp": 4050,
+      "potch": 4500,
+      "drops": [
+        {
+          "item_id": "item_sacred_ash",
+          "chance": 0.15
+        }
+      ],
+      "description": "Singing sphere of fractured crown-light humming with ancient grief."
+    },
+    {
+      "id": "boss_red_lantern_captain",
+      "name": "Butcher Captain Vane",
+      "level": 5,
+      "act": 0,
+      "is_boss": true,
+      "archetype": "warlord",
+      "color_primary": "#3C1A22",
+      "color_accent": "#E04A3A",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 420,
+        "atk": 28,
+        "def": 18,
+        "mag": 12,
+        "mdef": 14,
+        "spd": 15,
+        "luck": 10
+      },
+      "weaknesses": [
+        "fire",
+        "light"
+      ],
+      "resistances": [],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "cleave",
+          "name": "Torch Cleave",
+          "type": "physical",
+          "power": 115,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.55
+        },
+        {
+          "id": "sweep",
+          "name": "Red Lantern Sweep",
+          "type": "physical",
+          "power": 100,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.3
+        },
+        {
+          "id": "rally",
+          "name": "No Survivors!",
+          "type": "buff",
+          "power": 0,
+          "element": "physical",
+          "target": "self",
+          "weight": 0.15,
+          "buff_stat": "atk",
+          "buff_pct": 0.25
+        }
+      ],
+      "xp": 220,
+      "potch": 450,
+      "drops": [
+        {
+          "item_id": "item_medicine",
+          "chance": 1.0
+        }
+      ],
+      "description": "Cruel masked officer leading the false-flag massacre at Red Lantern Camp.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_red_lantern_night"
+    },
+    {
+      "id": "boss_border_dragoon_captain",
+      "name": "Border Dragoon Captain",
+      "level": 7,
+      "act": 1,
+      "is_boss": true,
+      "archetype": "knight",
+      "color_primary": "#32445C",
+      "color_accent": "#D6A844",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 680,
+        "atk": 36,
+        "def": 24,
+        "mag": 18,
+        "mdef": 18,
+        "spd": 18,
+        "luck": 12
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "fire"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "lance",
+          "name": "Vaelorian Skewer",
+          "type": "physical",
+          "power": 125,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.55
+        },
+        {
+          "id": "trample",
+          "name": "Cavalry Trample",
+          "type": "physical",
+          "power": 105,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.3
+        },
+        {
+          "id": "command",
+          "name": "Torch the Mill!",
+          "type": "magical",
+          "power": 100,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.15,
+          "status_effect": "burn",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 420,
+      "potch": 850,
+      "drops": [
+        {
+          "item_id": "helm_iron_cap",
+          "chance": 1.0
+        }
+      ],
+      "description": "Vaelorian patrol commander ordered to silence Greenhollow witnesses.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_meadow_border"
+    },
+    {
+      "id": "boss_reliquary_warden",
+      "name": "The Reliquary Warden",
+      "level": 10,
+      "act": 1,
+      "is_boss": true,
+      "archetype": "colossus",
+      "color_primary": "#3D546E",
+      "color_accent": "#F0C858",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 1150,
+        "atk": 46,
+        "def": 36,
+        "mag": 44,
+        "mdef": 34,
+        "spd": 20,
+        "luck": 14
+      },
+      "weaknesses": [
+        "lightning",
+        "fire"
+      ],
+      "resistances": [
+        "water",
+        "earth"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "smash",
+          "name": "Monolith Slam",
+          "type": "physical",
+          "power": 130,
+          "element": "earth",
+          "target": "single",
+          "weight": 0.45
+        },
+        {
+          "id": "seal",
+          "name": "Twin Seal Pulse",
+          "type": "magical",
+          "power": 115,
+          "element": "light",
+          "target": "all",
+          "weight": 0.35
+        },
+        {
+          "id": "ward",
+          "name": "Ancient Barrier",
+          "type": "buff",
+          "power": 0,
+          "element": "earth",
+          "target": "self",
+          "weight": 0.2,
+          "buff_stat": "def",
+          "buff_pct": 0.3
+        }
+      ],
+      "xp": 760,
+      "potch": 1400,
+      "drops": [
+        {
+          "item_id": "acc_willow_charm",
+          "chance": 1.0
+        }
+      ],
+      "description": "Millennia-old guardian testing those who approach the Twin Seals of Ember and Crown.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_sunken_reliquary"
+    },
+    {
+      "id": "boss_aqueduct_hydra",
+      "name": "Sunhaven Aqueduct Hydra",
+      "level": 13,
+      "act": 1,
+      "is_boss": true,
+      "archetype": "serpent",
+      "color_primary": "#245C56",
+      "color_accent": "#88F0B4",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 1680,
+        "atk": 56,
+        "def": 36,
+        "mag": 52,
+        "mdef": 40,
+        "spd": 24,
+        "luck": 14
+      },
+      "weaknesses": [
+        "fire",
+        "lightning"
+      ],
+      "resistances": [
+        "water"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "triple_bite",
+          "name": "Three-Headed Snap",
+          "type": "physical",
+          "power": 125,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.45
+        },
+        {
+          "id": "venom",
+          "name": "Cistern Venom",
+          "type": "magical",
+          "power": 115,
+          "element": "water",
+          "target": "all",
+          "weight": 0.35,
+          "status_effect": "poison",
+          "status_chance": 0.45
+        },
+        {
+          "id": "regen",
+          "name": "Tidal Slough",
+          "type": "heal",
+          "power": 220,
+          "element": "water",
+          "target": "self",
+          "weight": 0.2
+        }
+      ],
+      "xp": 1150,
+      "potch": 2100,
+      "drops": [
+        {
+          "item_id": "item_mega_medicine",
+          "chance": 1.0
+        }
+      ],
+      "description": "Three-headed subterranean serpent woken inside Sunhaven's sunken aqueduct.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_sunken_reliquary"
+    },
+    {
+      "id": "boss_alabaster_sentinel",
+      "name": "Alabaster Island Drake",
+      "level": 16,
+      "act": 1,
+      "is_boss": true,
+      "archetype": "dragon",
+      "color_primary": "#8E96A4",
+      "color_accent": "#E8BE54",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 2350,
+        "atk": 68,
+        "def": 46,
+        "mag": 62,
+        "mdef": 48,
+        "spd": 28,
+        "luck": 16
+      },
+      "weaknesses": [
+        "lightning",
+        "earth"
+      ],
+      "resistances": [
+        "water",
+        "wind"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "claw",
+          "name": "Limestone Claw",
+          "type": "physical",
+          "power": 130,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.45
+        },
+        {
+          "id": "gale",
+          "name": "Silver-Weir Gale",
+          "type": "magical",
+          "power": 120,
+          "element": "wind",
+          "target": "all",
+          "weight": 0.35
+        },
+        {
+          "id": "roar",
+          "name": "Sovereign Roar",
+          "type": "magical",
+          "power": 110,
+          "element": "light",
+          "target": "all",
+          "weight": 0.2,
+          "status_effect": "unbalanced",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 1650,
+      "potch": 3200,
+      "drops": [
+        {
+          "item_id": "hammer_iron",
+          "chance": 1.0
+        }
+      ],
+      "description": "Ancient winged guardian of ruined Fortress Alabaster; defeating it claims the island HQ.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_fortress_alabaster"
+    },
+    {
+      "id": "boss_undercroft_inquisitor",
+      "name": "Grand Inquisitor Krell",
+      "level": 20,
+      "act": 2,
+      "is_boss": true,
+      "archetype": "mage",
+      "color_primary": "#4C1E52",
+      "color_accent": "#E6B242",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 3100,
+        "atk": 74,
+        "def": 48,
+        "mag": 96,
+        "mdef": 68,
+        "spd": 34,
+        "luck": 18
+      },
+      "weaknesses": [
+        "light"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "sentence",
+          "name": "Senate Edict",
+          "type": "magical",
+          "power": 130,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.45,
+          "status_effect": "silence",
+          "status_chance": 0.35
+        },
+        {
+          "id": "purge",
+          "name": "Velvet Inquisition",
+          "type": "magical",
+          "power": 125,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.35
+        },
+        {
+          "id": "gavel",
+          "name": "Iron Gavel",
+          "type": "physical",
+          "power": 130,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.2,
+          "status_effect": "stun",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 2400,
+      "potch": 4500,
+      "drops": [
+        {
+          "item_id": "acc_magic_ring",
+          "chance": 1.0
+        }
+      ],
+      "description": "Lord Corvus's chief torturer and keeper of the Senate Undercroft.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_senate_city"
+    },
+    {
+      "id": "boss_marsh_leviathan",
+      "name": "Mirefen Bog Leviathan",
+      "level": 24,
+      "act": 2,
+      "is_boss": true,
+      "archetype": "wyrm",
+      "color_primary": "#2C4C42",
+      "color_accent": "#7AE8C2",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 4200,
+        "atk": 96,
+        "def": 58,
+        "mag": 92,
+        "mdef": 66,
+        "spd": 34,
+        "luck": 16
+      },
+      "weaknesses": [
+        "fire",
+        "lightning"
+      ],
+      "resistances": [
+        "water",
+        "earth"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "tidal",
+          "name": "Mire Deluge",
+          "type": "magical",
+          "power": 130,
+          "element": "water",
+          "target": "all",
+          "weight": 0.4,
+          "status_effect": "poison",
+          "status_chance": 0.35
+        },
+        {
+          "id": "crush",
+          "name": "Leviathan Coil",
+          "type": "physical",
+          "power": 140,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.4,
+          "status_effect": "stun",
+          "status_chance": 0.3
+        },
+        {
+          "id": "fog",
+          "name": "Shroud of Mirefen",
+          "type": "magical",
+          "power": 110,
+          "element": "water",
+          "target": "all",
+          "weight": 0.2,
+          "status_effect": "blind",
+          "status_chance": 0.4
+        }
+      ],
+      "xp": 3400,
+      "potch": 6200,
+      "drops": [
+        {
+          "item_id": "hammer_copper",
+          "chance": 1.0
+        }
+      ],
+      "description": "Colossal serpent-beast coiled beneath the submerged Covenant ruins of Mirefen.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_mirefen_marsh"
+    },
+    {
+      "id": "boss_whispering_stag",
+      "name": "Sovereign Mist-Stag",
+      "level": 26,
+      "act": 2,
+      "is_boss": true,
+      "archetype": "beast",
+      "color_primary": "#2F6644",
+      "color_accent": "#B8F48C",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 4600,
+        "atk": 102,
+        "def": 62,
+        "mag": 108,
+        "mdef": 78,
+        "spd": 46,
+        "luck": 24
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "wind",
+        "earth"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "antler",
+          "name": "Emerald Charge",
+          "type": "physical",
+          "power": 140,
+          "element": "earth",
+          "target": "row",
+          "weight": 0.45
+        },
+        {
+          "id": "gale",
+          "name": "Cedar Tempest",
+          "type": "magical",
+          "power": 130,
+          "element": "wind",
+          "target": "all",
+          "weight": 0.35
+        },
+        {
+          "id": "mend",
+          "name": "Forest Renewal",
+          "type": "heal",
+          "power": 380,
+          "element": "wind",
+          "target": "self",
+          "weight": 0.2
+        }
+      ],
+      "xp": 3900,
+      "potch": 7000,
+      "drops": [
+        {
+          "item_id": "armor_mist_robe",
+          "chance": 1.0
+        }
+      ],
+      "description": "Optional forest spirit boss residing in the deep glade of Whispering Woods.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_whispering_woods"
+    },
+    {
+      "id": "boss_catacomb_plague_lord",
+      "name": "Arch-Alchemist Malvorn",
+      "level": 28,
+      "act": 2,
+      "is_boss": true,
+      "archetype": "wraith",
+      "color_primary": "#4A3A2C",
+      "color_accent": "#B6E84E",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 5200,
+        "atk": 100,
+        "def": 64,
+        "mag": 126,
+        "mdef": 86,
+        "spd": 40,
+        "luck": 20
+      },
+      "weaknesses": [
+        "light",
+        "fire"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "blight",
+          "name": "Catacomb Plague",
+          "type": "magical",
+          "power": 135,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.4,
+          "status_effect": "poison",
+          "status_chance": 0.5
+        },
+        {
+          "id": "scythe",
+          "name": "Ossuary Reap",
+          "type": "physical",
+          "power": 145,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.35
+        },
+        {
+          "id": "silence",
+          "name": "Bell of Miasma",
+          "type": "magical",
+          "power": 120,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.25,
+          "status_effect": "silence",
+          "status_chance": 0.4
+        }
+      ],
+      "xp": 4600,
+      "potch": 8200,
+      "drops": [
+        {
+          "item_id": "acc_sun_medal",
+          "chance": 1.0
+        }
+      ],
+      "description": "Master of Malakor's blight experiments hidden in Highspire Abbey's catacombs.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_highspire_abbey"
+    },
+    {
+      "id": "boss_foundry_colossus",
+      "name": "Cinderpeak Forge Colossus",
+      "level": 32,
+      "act": 2,
+      "is_boss": true,
+      "archetype": "colossus",
+      "color_primary": "#6E2B1E",
+      "color_accent": "#FF9C38",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 6800,
+        "atk": 134,
+        "def": 86,
+        "mag": 118,
+        "mdef": 78,
+        "spd": 32,
+        "luck": 16
+      },
+      "weaknesses": [
+        "water",
+        "lightning"
+      ],
+      "resistances": [
+        "fire",
+        "earth"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "anvil",
+          "name": "Anvil Drop",
+          "type": "physical",
+          "power": 150,
+          "element": "earth",
+          "target": "row",
+          "weight": 0.4,
+          "status_effect": "stun",
+          "status_chance": 0.3
+        },
+        {
+          "id": "magma",
+          "name": "Crucible Flood",
+          "type": "magical",
+          "power": 140,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.4,
+          "status_effect": "burn",
+          "status_chance": 0.4
+        },
+        {
+          "id": "overheat",
+          "name": "Blast Furnace",
+          "type": "buff",
+          "power": 0,
+          "element": "fire",
+          "target": "self",
+          "weight": 0.2,
+          "buff_stat": "atk",
+          "buff_pct": 0.35
+        }
+      ],
+      "xp": 6200,
+      "potch": 10500,
+      "drops": [
+        {
+          "item_id": "hammer_silver",
+          "chance": 1.0
+        }
+      ],
+      "description": "Towering molten-core dwarven construct guarding the Ember Foundry Depths.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_cinderpeak_mines"
+    },
+    {
+      "id": "boss_lord_corvus_guard",
+      "name": "Corvus's Crimson Tribunal",
+      "level": 36,
+      "act": 3,
+      "is_boss": true,
+      "archetype": "knight",
+      "color_primary": "#52204C",
+      "color_accent": "#E0A83E",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 7600,
+        "atk": 146,
+        "def": 88,
+        "mag": 120,
+        "mdef": 88,
+        "spd": 46,
+        "luck": 22
+      },
+      "weaknesses": [
+        "lightning",
+        "light"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "phalanx",
+          "name": "Tribunal Formation",
+          "type": "physical",
+          "power": 145,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.45
+        },
+        {
+          "id": "bribe",
+          "name": "Gilded Execution",
+          "type": "physical",
+          "power": 155,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.35
+        },
+        {
+          "id": "hex",
+          "name": "Senate Condemnation",
+          "type": "magical",
+          "power": 130,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.2
+        }
+      ],
+      "xp": 7800,
+      "potch": 14000,
+      "drops": [
+        {
+          "item_id": "acc_gold_emblem",
+          "chance": 1.0
+        }
+      ],
+      "description": "Senator Corvus's hand-picked mercenary guard defending his escape from Cedarvale.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_senate_city"
+    },
+    {
+      "id": "boss_lord_corvus",
+      "name": "Senator Lord Corvus",
+      "level": 37,
+      "act": 3,
+      "is_boss": true,
+      "archetype": "mage",
+      "color_primary": "#4C2452",
+      "color_accent": "#D42E3E",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 8400,
+        "atk": 128,
+        "def": 82,
+        "mag": 164,
+        "mdef": 112,
+        "spd": 50,
+        "luck": 28
+      },
+      "weaknesses": [
+        "light",
+        "fire"
+      ],
+      "resistances": [
+        "dark"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "writ",
+          "name": "Crimson Warrant",
+          "type": "magical",
+          "power": 145,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.35,
+          "status_effect": "silence",
+          "status_chance": 0.4
+        },
+        {
+          "id": "conspire",
+          "name": "Viper's Decree",
+          "type": "magical",
+          "power": 140,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.4,
+          "status_effect": "confuse",
+          "status_chance": 0.3
+        },
+        {
+          "id": "drain",
+          "name": "Orenthian Blood-Tax",
+          "type": "magical",
+          "power": 150,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.25
+        }
+      ],
+      "xp": 8600,
+      "potch": 18000,
+      "drops": [
+        {
+          "item_id": "armor_crimson_cape",
+          "chance": 1.0
+        }
+      ],
+      "description": "Scheming Orenthian senator who orchestrated the Red Lantern betrayal for profit and power.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_senate_city"
+    },
+    {
+      "id": "boss_malakor_vanguard",
+      "name": "Prince Malakor & The Iron Vanguard",
+      "level": 42,
+      "act": 3,
+      "is_boss": true,
+      "archetype": "warlord",
+      "color_primary": "#24141C",
+      "color_accent": "#DC2834",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 28500,
+        "atk": 182,
+        "def": 102,
+        "mag": 152,
+        "mdef": 96,
+        "spd": 56,
+        "luck": 24
+      },
+      "weaknesses": [
+        "light",
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "dark"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "cleave",
+          "name": "Crimson Greatsword",
+          "type": "physical",
+          "power": 155,
+          "element": "fire",
+          "target": "row",
+          "weight": 0.35,
+          "status_effect": "burn",
+          "status_chance": 0.35
+        },
+        {
+          "id": "trample",
+          "name": "Iron Vanguard Charge",
+          "type": "physical",
+          "power": 145,
+          "element": "physical",
+          "target": "all",
+          "weight": 0.3
+        },
+        {
+          "id": "execution",
+          "name": "Red Harvest Execution",
+          "type": "physical",
+          "power": 185,
+          "element": "fire",
+          "target": "single",
+          "weight": 0.2
+        },
+        {
+          "id": "roar",
+          "name": "Warlord's Scorn",
+          "type": "magical",
+          "power": 140,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.15,
+          "status_effect": "stun",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 18000,
+      "potch": 32000,
+      "drops": [
+        {
+          "item_id": "acc_warlord_band",
+          "chance": 1.0
+        },
+        {
+          "item_id": "item_ashen_nectar",
+          "chance": 1.0
+        }
+      ],
+      "description": "Cruel Vaelorian prince leading the Iron Vanguard in the iconic 3-Party 18-Hero Night Raid Battle.",
+      "bgm": "bgm_boss_malakor",
+      "backdrop": "bg_red_lantern_night",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "Phase I \u2014 The Iron Vanguard Wall",
+          "hp_threshold_pct": 1.0,
+          "party_slot": 1,
+          "atk_mult": 1.0,
+          "def_mult": 1.0,
+          "dialogue": "Prince Malakor: 'Six insects against my Iron Vanguard?! Come\u2014bleed beneath my banners!'",
+          "skills": [
+            "cleave",
+            "trample"
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "Phase II \u2014 Crimson Rampage",
+          "hp_threshold_pct": 0.66,
+          "party_slot": 2,
+          "atk_mult": 1.15,
+          "def_mult": 0.95,
+          "dialogue": "Prince Malakor: 'Another squad from the darkness?! Good! More skulls to pile before dawn!'",
+          "skills": [
+            "cleave",
+            "trample",
+            "execution"
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "Phase III \u2014 Ashen Warlord Desperation",
+          "hp_threshold_pct": 0.33,
+          "party_slot": 3,
+          "atk_mult": 1.3,
+          "def_mult": 0.9,
+          "dialogue": "Prince Malakor: 'I am Vaelor's sword! Eighteen traitors cannot extinguish this fire!'",
+          "skills": [
+            "cleave",
+            "trample",
+            "execution",
+            "roar"
+          ]
+        }
+      ],
+      "is_raid_boss": true,
+      "raid_parties": 3
+    },
+    {
+      "id": "boss_cassian_falk",
+      "name": "General Cassian Falk",
+      "level": 45,
+      "act": 3,
+      "is_boss": true,
+      "archetype": "knight",
+      "color_primary": "#4A525E",
+      "color_accent": "#C89A3E",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 12400,
+        "atk": 192,
+        "def": 118,
+        "mag": 108,
+        "mdef": 104,
+        "spd": 58,
+        "luck": 24
+      },
+      "weaknesses": [
+        "lightning"
+      ],
+      "resistances": [
+        "physical",
+        "earth"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "spear",
+          "name": "Iron General's Pike",
+          "type": "physical",
+          "power": 160,
+          "element": "physical",
+          "target": "single",
+          "weight": 0.4
+        },
+        {
+          "id": "formation",
+          "name": "Vaelorian Phalanx",
+          "type": "physical",
+          "power": 145,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.35
+        },
+        {
+          "id": "command",
+          "name": "Stand With Honor",
+          "type": "buff",
+          "power": 0,
+          "element": "light",
+          "target": "self",
+          "weight": 0.25,
+          "buff_stat": "def",
+          "buff_pct": 0.3
+        }
+      ],
+      "xp": 13500,
+      "potch": 22000,
+      "drops": [
+        {
+          "item_id": "shield_alabaster",
+          "chance": 1.0
+        }
+      ],
+      "description": "Weathered, deeply honorable Vaelorian general whose steel embodies soldierly duty.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_brassgate_fortress"
+    },
+    {
+      "id": "boss_wolf_ridge_behemoth",
+      "name": "Frostwatch Alpha Behemoth",
+      "level": 46,
+      "act": 3,
+      "is_boss": true,
+      "archetype": "beast",
+      "color_primary": "#5E7B96",
+      "color_accent": "#A4EEFF",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 13200,
+        "atk": 198,
+        "def": 108,
+        "mag": 140,
+        "mdef": 102,
+        "spd": 54,
+        "luck": 22
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "water",
+        "wind"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "avalanche",
+          "name": "Ridge Avalanche",
+          "type": "magical",
+          "power": 150,
+          "element": "water",
+          "target": "all",
+          "weight": 0.4
+        },
+        {
+          "id": "rend",
+          "name": "Glacial Rend",
+          "type": "physical",
+          "power": 165,
+          "element": "water",
+          "target": "single",
+          "weight": 0.4,
+          "status_effect": "stun",
+          "status_chance": 0.3
+        },
+        {
+          "id": "howl",
+          "name": "Whiteout Howl",
+          "type": "magical",
+          "power": 135,
+          "element": "wind",
+          "target": "all",
+          "weight": 0.2,
+          "status_effect": "blind",
+          "status_chance": 0.35
+        }
+      ],
+      "xp": 14500,
+      "potch": 23000,
+      "drops": [
+        {
+          "item_id": "armor_frost_mail",
+          "chance": 1.0
+        }
+      ],
+      "description": "Monstrous blizzard-beast stalking the northern crest of Wolf Ridge Trail.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_frostwatch_glacier"
+    },
+    {
+      "id": "boss_glacier_archon",
+      "name": "The Glacier Archon",
+      "level": 49,
+      "act": 3,
+      "is_boss": true,
+      "archetype": "construct",
+      "color_primary": "#2E5E84",
+      "color_accent": "#E6F8FF",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 15200,
+        "atk": 178,
+        "def": 114,
+        "mag": 194,
+        "mdef": 138,
+        "spd": 62,
+        "luck": 26
+      },
+      "weaknesses": [
+        "fire"
+      ],
+      "resistances": [
+        "water",
+        "light"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "verdict",
+          "name": "Covenant Frost",
+          "type": "magical",
+          "power": 155,
+          "element": "water",
+          "target": "all",
+          "weight": 0.4,
+          "status_effect": "stun",
+          "status_chance": 0.25
+        },
+        {
+          "id": "spear",
+          "name": "Glacier Obelisk",
+          "type": "magical",
+          "power": 165,
+          "element": "water",
+          "target": "row",
+          "weight": 0.35
+        },
+        {
+          "id": "mirror",
+          "name": "Crystal Ward",
+          "type": "buff",
+          "power": 0,
+          "element": "water",
+          "target": "self",
+          "weight": 0.25,
+          "buff_stat": "mdef",
+          "buff_pct": 0.35
+        }
+      ],
+      "xp": 17500,
+      "potch": 28000,
+      "drops": [
+        {
+          "item_id": "hammer_golden",
+          "chance": 1.0
+        }
+      ],
+      "description": "Ancient crystalline warden of the Glacier Sanctum safeguarding the truth of the Twin Seals.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_frostwatch_glacier"
+    },
+    {
+      "id": "boss_imperial_aegis_guard",
+      "name": "The Imperial Aegis Guard",
+      "level": 53,
+      "act": 4,
+      "is_boss": true,
+      "archetype": "knight",
+      "color_primary": "#262232",
+      "color_accent": "#F2C652",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 17800,
+        "atk": 214,
+        "def": 128,
+        "mag": 168,
+        "mdef": 126,
+        "spd": 64,
+        "luck": 28
+      },
+      "weaknesses": [
+        "lightning",
+        "earth"
+      ],
+      "resistances": [
+        "dark",
+        "light"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "aegis",
+          "name": "Obsidian Wall",
+          "type": "buff",
+          "power": 0,
+          "element": "dark",
+          "target": "self",
+          "weight": 0.2,
+          "buff_stat": "def",
+          "buff_pct": 0.35
+        },
+        {
+          "id": "halberd",
+          "name": "Sovereign Execution",
+          "type": "physical",
+          "power": 165,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.45
+        },
+        {
+          "id": "star",
+          "name": "Imperial Barrage",
+          "type": "magical",
+          "power": 155,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.35
+        }
+      ],
+      "xp": 21000,
+      "potch": 35000,
+      "drops": [
+        {
+          "item_id": "armor_full_plate",
+          "chance": 1.0
+        }
+      ],
+      "description": "The final elite paladin corps guarding Emperor Soren's throne hall inside Ironcrown Palace.",
+      "bgm": "bgm_boss_normal",
+      "backdrop": "bg_ironcrown_palace"
+    },
+    {
+      "id": "boss_soren_crown",
+      "name": "Emperor Soren \u2014 Seal of the Crown",
+      "level": 56,
+      "act": 4,
+      "is_boss": true,
+      "archetype": "warlord",
+      "color_primary": "#242A3A",
+      "color_accent": "#F0CE68",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 21500,
+        "atk": 224,
+        "def": 124,
+        "mag": 226,
+        "mdef": 146,
+        "spd": 74,
+        "luck": 32
+      },
+      "weaknesses": [],
+      "resistances": [
+        "dark",
+        "light"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "decree",
+          "name": "Sovereign Blade",
+          "type": "physical",
+          "power": 170,
+          "element": "dark",
+          "target": "single",
+          "weight": 0.3
+        },
+        {
+          "id": "chains",
+          "name": "Edict of Silence",
+          "type": "magical",
+          "power": 155,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.25,
+          "status_effect": "silence",
+          "status_chance": 0.4
+        },
+        {
+          "id": "eclipse",
+          "name": "Starfall Dominion",
+          "type": "magical",
+          "power": 165,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.25
+        },
+        {
+          "id": "judgment",
+          "name": "Imperial Reckoning",
+          "type": "magical",
+          "power": 190,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.2
+        }
+      ],
+      "xp": 26000,
+      "potch": 42000,
+      "drops": [
+        {
+          "item_id": "key_imperial_signet",
+          "chance": 1.0
+        }
+      ],
+      "description": "Kaelen's tragic childhood friend, bearing the full cold majesty of the Seal of the Crown.",
+      "bgm": "bgm_duel_rivals",
+      "backdrop": "bg_ironcrown_palace",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "Phase I \u2014 Cold Majesty",
+          "hp_threshold_pct": 1.0,
+          "atk_mult": 1.0,
+          "def_mult": 1.0,
+          "dialogue": "Soren: 'If you cannot cut through the Crown, Kaelen, then peace will drown in blood all over again.'",
+          "skills": [
+            "decree",
+            "chains",
+            "eclipse"
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "Phase II \u2014 Weight of the Throne",
+          "hp_threshold_pct": 0.45,
+          "atk_mult": 1.15,
+          "def_mult": 1.0,
+          "dialogue": "Soren: 'Forgive me, Kaelen... Liora... I carry this sin so neither of you has to!'",
+          "skills": [
+            "decree",
+            "chains",
+            "eclipse",
+            "judgment"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boss_covenant_shade",
+      "name": "The Shattered Covenant",
+      "level": 58,
+      "act": 4,
+      "is_boss": true,
+      "archetype": "covenant",
+      "color_primary": "#2D1E3A",
+      "color_accent": "#FFBA52",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 34000,
+        "atk": 236,
+        "def": 134,
+        "mag": 248,
+        "mdef": 158,
+        "spd": 76,
+        "luck": 34
+      },
+      "weaknesses": [],
+      "resistances": [
+        "dark",
+        "fire",
+        "light"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "ember_rain",
+          "name": "Fractured Embers",
+          "type": "magical",
+          "power": 165,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.25,
+          "status_effect": "burn",
+          "status_chance": 0.35
+        },
+        {
+          "id": "crown_sever",
+          "name": "Severance of Crowns",
+          "type": "physical",
+          "power": 180,
+          "element": "dark",
+          "target": "row",
+          "weight": 0.25
+        },
+        {
+          "id": "star_collapse",
+          "name": "Collapse of 108",
+          "type": "magical",
+          "power": 195,
+          "element": "light",
+          "target": "all",
+          "weight": 0.25
+        },
+        {
+          "id": "curse_pulse",
+          "name": "Blood-Oath Resonance",
+          "type": "magical",
+          "power": 170,
+          "element": "dark",
+          "target": "all",
+          "weight": 0.25,
+          "status_effect": "silence",
+          "status_chance": 0.3
+        }
+      ],
+      "xp": 50000,
+      "potch": 80000,
+      "drops": [
+        {
+          "item_id": "acc_starlight_brooch",
+          "chance": 1.0
+        }
+      ],
+      "description": "Ancient war-spirit of fractured golden crown shards and crimson embers\u2014the true architect of the endless cycle.",
+      "bgm": "bgm_final_boss",
+      "backdrop": "bg_vault_of_covenants",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "Phase I \u2014 Fractured Porcelain",
+          "hp_threshold_pct": 1.0,
+          "atk_mult": 1.0,
+          "def_mult": 1.0,
+          "dialogue": "The Shattered Covenant: 'TWO HALVES WERE MADE TO DEVOUR EACH OTHER. OFFER YOUR BROTHER'S BLOOD.'",
+          "skills": [
+            "ember_rain",
+            "crown_sever"
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "Phase II \u2014 Crown of Ash",
+          "hp_threshold_pct": 0.6,
+          "atk_mult": 1.15,
+          "def_mult": 1.05,
+          "dialogue": "The Shattered Covenant: 'EMPIRES RISE, BANNERS BURN, AND THE COVENANT FEEDS UPON YOUR GRIEF!'",
+          "skills": [
+            "ember_rain",
+            "crown_sever",
+            "curse_pulse"
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "Phase III \u2014 Eclipse of the 108 Stars",
+          "hp_threshold_pct": 0.28,
+          "atk_mult": 1.28,
+          "def_mult": 0.95,
+          "dialogue": "The Shattered Covenant: 'IMPOSSIBLE\u2014HOW DO SO MANY MORTAL STARS OUTSHINE THE CROWN?!'",
+          "skills": [
+            "ember_rain",
+            "crown_sever",
+            "star_collapse",
+            "curse_pulse"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boss_covenant_dragon",
+      "name": "Ashen Sky Dragon",
+      "level": 60,
+      "act": 4,
+      "is_boss": true,
+      "archetype": "dragon",
+      "color_primary": "#4A1C28",
+      "color_accent": "#FFE270",
+      "sprite_size": 128,
+      "stats": {
+        "hp": 38000,
+        "atk": 252,
+        "def": 146,
+        "mag": 240,
+        "mdef": 152,
+        "spd": 78,
+        "luck": 36
+      },
+      "weaknesses": [
+        "water"
+      ],
+      "resistances": [
+        "fire",
+        "wind",
+        "light"
+      ],
+      "immunities": [
+        "instant_ko",
+        "banish"
+      ],
+      "skills": [
+        {
+          "id": "breath",
+          "name": "Ashen Supernova",
+          "type": "magical",
+          "power": 200,
+          "element": "fire",
+          "target": "all",
+          "weight": 0.35,
+          "status_effect": "burn",
+          "status_chance": 0.45
+        },
+        {
+          "id": "claw",
+          "name": "Sky-Rending Claw",
+          "type": "physical",
+          "power": 195,
+          "element": "physical",
+          "target": "row",
+          "weight": 0.35
+        },
+        {
+          "id": "roar",
+          "name": "First Dawn Roar",
+          "type": "magical",
+          "power": 175,
+          "element": "light",
+          "target": "all",
+          "weight": 0.3,
+          "status_effect": "stun",
+          "status_chance": 0.25
+        }
+      ],
+      "xp": 65000,
+      "potch": 100000,
+      "drops": [
+        {
+          "item_id": "armor_ashen_sovereign",
+          "chance": 1.0
+        }
+      ],
+      "description": "Optional secret superboss slumbering in the hidden astral ring of the Vault of Covenants.",
+      "bgm": "bgm_final_boss",
+      "backdrop": "bg_vault_of_covenants"
+    }
+  ]
+}

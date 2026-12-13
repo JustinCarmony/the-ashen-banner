@@ -35,8 +35,8 @@ def main() -> int:
         ("L0_build_dag", "python3 harness/graph_runner.py validate"),
         ("L1_game_graphs", "python3 harness/verify_game_graphs.py --check all"),
     ]
-    if (ROOT / "tests" / "test_runner.gd").exists():
-        steps.append(("L2_godot_unit_and_playthrough", "godot --headless --path . --script res://tests/test_runner.gd -- --suite all"))
+    if (ROOT / "tests" / "TestRunner.tscn").exists():
+        steps.append(("L2_godot_unit_and_playthrough", "godot --headless --path . res://tests/TestRunner.tscn -- --suite all"))
     if args.full or args.release:
         if (ROOT / "tools" / "art_pipeline.py").exists():
             steps.append(("L4_art_assets", "python3 tools/art_pipeline.py --verify"))

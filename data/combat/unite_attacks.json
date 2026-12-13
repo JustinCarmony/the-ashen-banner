@@ -1,0 +1,712 @@
+{
+  "unite_attacks": [
+    {
+      "id": "unite_willow_oath",
+      "name": "Willow Oath",
+      "required_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "damage_multiplier": 2.15,
+      "target_mode": "single",
+      "element": "fire",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "users",
+          "value": 110,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Kaelen: 'Just like under the old willow!' \u2014 Liora: 'Back to back\u2014never letting go!'",
+      "description": "Kaelen and Liora weave twin strikes wrapped in hearth-fire, restoring their own HP."
+    },
+    {
+      "id": "unite_ember_benediction",
+      "name": "Tactician's Ember",
+      "required_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "damage_multiplier": 1.95,
+      "target_mode": "all",
+      "element": "fire",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "buff_atk",
+          "target": "all_allies",
+          "value": 0.2,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Elena: 'Exploit the left flank\u2014now, Kaelen!' \u2014 Kaelen: 'Igniting the whole front line!'",
+      "description": "Elena spots the fatal seam in enemy ranks so Kaelen's Seal of the Ember sweeps the entire field."
+    },
+    {
+      "id": "unite_ashen_vanguard",
+      "name": "Ashen Vanguard",
+      "required_stars": [
+        "kaelen",
+        "garrick"
+      ],
+      "damage_multiplier": 2.4,
+      "target_mode": "single",
+      "element": "physical",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 0.85
+        }
+      ],
+      "dialogue": "Garrick: 'Follow my breach, kid!' \u2014 Kaelen: 'Right on your heels, Captain!'",
+      "description": "Garrick shatters the enemy's guard so Kaelen can drive a devastating tonfa flurry into the opening."
+    },
+    {
+      "id": "unite_banner_of_dawn",
+      "name": "Banner of Dawn",
+      "required_stars": [
+        "kaelen",
+        "elena",
+        "garrick"
+      ],
+      "damage_multiplier": 2.35,
+      "target_mode": "all",
+      "element": "fire",
+      "unbalances_users": true,
+      "bonus_effects": [
+        {
+          "type": "buff_atk",
+          "target": "all_allies",
+          "value": 0.2,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Kaelen: 'Raise the Ashen Banner!' \u2014 Elena & Garrick: 'For Orenthia and every star beneath it!'",
+      "description": "The core trio charges in a blazing wedge across all enemies, inspiring the entire party."
+    },
+    {
+      "id": "unite_silver_weir_storm",
+      "name": "Silver-Weir Tempest",
+      "required_stars": [
+        "kaelen",
+        "elena",
+        "liora"
+      ],
+      "damage_multiplier": 2.25,
+      "target_mode": "all",
+      "element": "light",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 180,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Elena: 'Three against the storm!' \u2014 Liora: 'Our oath never breaks!'",
+      "description": "A synchronized wave of ember and river-light sweeps all foes while renewing the party."
+    },
+    {
+      "id": "unite_crimson_pincer",
+      "name": "Crimson Pincer",
+      "required_stars": [
+        "garrick",
+        "dante"
+      ],
+      "damage_multiplier": 2.5,
+      "target_mode": "single",
+      "element": "physical",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "crit_guaranteed",
+          "target": "target",
+          "value": 1,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Dante: 'Try to keep up, old man!' \u2014 Garrick: 'Just don't nick my cloak, show-off!'",
+      "description": "Two seasoned blades cross from opposite flanks for a guaranteed critical cleave."
+    },
+    {
+      "id": "unite_iron_phalanx",
+      "name": "Iron Phalanx",
+      "required_stars": [
+        "garrick",
+        "cedric"
+      ],
+      "damage_multiplier": 1.9,
+      "target_mode": "row",
+      "element": "physical",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "buff_def",
+          "target": "all_allies",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Cedric: 'Shields locked! Hold the line!' \u2014 Garrick: 'Push them back to Vaelor!'",
+      "description": "A disciplined frontline charge across an enemy row that fortifies allied defense."
+    },
+    {
+      "id": "unite_forge_and_fang",
+      "name": "Broadside & Fang",
+      "required_stars": [
+        "brennan",
+        "fenris"
+      ],
+      "damage_multiplier": 2.6,
+      "target_mode": "single",
+      "element": "fire",
+      "unbalances_users": true,
+      "bonus_effects": [
+        {
+          "type": "stun",
+          "target": "target",
+          "value": 1,
+          "chance": 0.55
+        }
+      ],
+      "dialogue": "Brennan: 'Brace for boarding, wolf!' \u2014 Fenris: 'Throw me straight into their teeth!'",
+      "description": "Captain Brennan hurls Fenris forward in a roaring broadside pounce that stuns the target."
+    },
+    {
+      "id": "unite_hearth_hammer",
+      "name": "Corsair Breaker",
+      "required_stars": [
+        "brennan",
+        "garrick"
+      ],
+      "damage_multiplier": 2.3,
+      "target_mode": "row",
+      "element": "earth",
+      "unbalances_users": true,
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 0.75
+        }
+      ],
+      "dialogue": "Brennan: 'Break their keel, Garrick!' \u2014 Garrick: 'Smash 'em flat!'",
+      "description": "Twin heavyweights crash through an enemy row like a storm tide, cracking enemy armor."
+    },
+    {
+      "id": "unite_hawk_and_arrow",
+      "name": "Gale Volley",
+      "required_stars": [
+        "talia",
+        "aeliana"
+      ],
+      "damage_multiplier": 1.95,
+      "target_mode": "all",
+      "element": "wind",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "buff_spd",
+          "target": "all_allies",
+          "value": 0.2,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Talia: 'Wind's shifting east!' \u2014 Aeliana: 'Then let our arrows ride it home!'",
+      "description": "A whistling storm of fletched arrows sweeps the entire enemy field and speeds up allies."
+    },
+    {
+      "id": "unite_forest_snare",
+      "name": "Whispering Snare",
+      "required_stars": [
+        "talia",
+        "rowan"
+      ],
+      "damage_multiplier": 2.0,
+      "target_mode": "row",
+      "element": "earth",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "stun",
+          "target": "target",
+          "value": 1,
+          "chance": 0.45
+        }
+      ],
+      "dialogue": "Rowan: 'The roots hold them fast.' \u2014 Talia: 'And I never miss a standing target!'",
+      "description": "Rowan binds a row of foes in briars while Talia peppers them with pinpoint volleys."
+    },
+    {
+      "id": "unite_moonlit_hunt",
+      "name": "Moonlit Hunt",
+      "required_stars": [
+        "fenris",
+        "rowan"
+      ],
+      "damage_multiplier": 2.45,
+      "target_mode": "single",
+      "element": "wind",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "buff_spd",
+          "target": "users",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Fenris: 'Caught their scent!' \u2014 Rowan: 'Hunt as one pack!'",
+      "description": "Wilderness allies encircle a single enemy in a relentless howling blur of fangs and spears."
+    },
+    {
+      "id": "unite_phantom_waltz",
+      "name": "Phantom Waltz",
+      "required_stars": [
+        "vesper",
+        "nyx"
+      ],
+      "damage_multiplier": 2.35,
+      "target_mode": "row",
+      "element": "dark",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "blind",
+          "target": "target",
+          "value": 1,
+          "chance": 0.5
+        }
+      ],
+      "dialogue": "Nyx: 'Pick their pockets first?' \u2014 Vesper: 'Take their breath first; gold can wait.'",
+      "description": "Shadow blades flash from smoke bombs across an enemy row, blinding survivors."
+    },
+    {
+      "id": "unite_silent_execution",
+      "name": "Nightfall Execution",
+      "required_stars": [
+        "vesper",
+        "dante"
+      ],
+      "damage_multiplier": 2.7,
+      "target_mode": "single",
+      "element": "dark",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "instant_ko",
+          "target": "target",
+          "value": 1,
+          "chance": 0.3
+        }
+      ],
+      "dialogue": "Vesper: 'Left flank is dark.' \u2014 Dante: 'Leave the final cut to me.'",
+      "description": "A ruthless synchronized assassination strike targeting a foe's vital blind spot."
+    },
+    {
+      "id": "unite_trickster_gambit",
+      "name": "Coin-Toss Gambit",
+      "required_stars": [
+        "nyx",
+        "elena"
+      ],
+      "damage_multiplier": 2.0,
+      "target_mode": "single",
+      "element": "physical",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "steal_potch",
+          "target": "target",
+          "value": 250,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Nyx: 'Heads we win, tails they pay!' \u2014 Elena: 'Just keep the war chest full, Nyx!'",
+      "description": "A dazzling distraction combo that deals crisp damage while pilfering Potch from the target."
+    },
+    {
+      "id": "unite_dragon_lance",
+      "name": "Skysplitter Lance",
+      "required_stars": [
+        "torin",
+        "cedric"
+      ],
+      "damage_multiplier": 2.5,
+      "target_mode": "single",
+      "element": "lightning",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 0.7
+        }
+      ],
+      "dialogue": "Cedric: 'Launch off my buckler, Torin!' \u2014 Torin: 'Piercing straight through the clouds!'",
+      "description": "Cedric vaults Torin skyward for a thunderous diving spear-thrust that shatters armor."
+    },
+    {
+      "id": "unite_frost_spear",
+      "name": "Glacier Javelin",
+      "required_stars": [
+        "torin",
+        "isolde"
+      ],
+      "damage_multiplier": 2.25,
+      "target_mode": "row",
+      "element": "water",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "slow",
+          "target": "target",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 0.65
+        }
+      ],
+      "dialogue": "Isolde: 'Let the northern frost coat your steel.' \u2014 Torin: 'Cold as Frostwatch Peak!'",
+      "description": "Isolde sheaths Torin's spear in glacial ice before he skewers an entire enemy row."
+    },
+    {
+      "id": "unite_rime_and_flame",
+      "name": "Rime & Ember",
+      "required_stars": [
+        "kaelen",
+        "isolde"
+      ],
+      "damage_multiplier": 2.4,
+      "target_mode": "row",
+      "element": "fire",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "burn",
+          "target": "target",
+          "value": 1,
+          "chance": 0.55
+        }
+      ],
+      "dialogue": "Isolde: 'Ice fractures steel.' \u2014 Kaelen: 'And fire shatters what's left!'",
+      "description": "Thermal shock from Isolde's frost and Kaelen's ember bursts across an enemy row."
+    },
+    {
+      "id": "unite_starlight_chorus",
+      "name": "Starlight Chorus",
+      "required_stars": [
+        "seraphina",
+        "liora"
+      ],
+      "damage_multiplier": 1.65,
+      "target_mode": "all",
+      "element": "light",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 240,
+          "chance": 1.0
+        },
+        {
+          "type": "cleanse",
+          "target": "all_allies",
+          "value": 1,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Seraphina: 'Sing with me, Sister of the River!' \u2014 Liora: 'May the Stars mend every wound!'",
+      "description": "Sacred hymns call down healing starlight on all allies while searing every enemy."
+    },
+    {
+      "id": "unite_celestial_judgment",
+      "name": "Astral Convergence",
+      "required_stars": [
+        "orion",
+        "seraphina"
+      ],
+      "damage_multiplier": 2.3,
+      "target_mode": "all",
+      "element": "light",
+      "unbalances_users": true,
+      "bonus_effects": [
+        {
+          "type": "debuff_mdef",
+          "target": "target",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 0.8
+        }
+      ],
+      "dialogue": "Orion: 'The constellations align on coordinates three-north!' \u2014 Seraphina: 'Let heaven answer!'",
+      "description": "Orion's celestial charts focus Seraphina's radiance into a blinding full-field barrage."
+    },
+    {
+      "id": "unite_tactician_checkmate",
+      "name": "Grand Checkmate",
+      "required_stars": [
+        "orion",
+        "mireille"
+      ],
+      "damage_multiplier": 2.15,
+      "target_mode": "all",
+      "element": "lightning",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "buff_mag",
+          "target": "all_allies",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Orion: 'Every move predicted three turns ago.' \u2014 Mireille: 'Then allow me to close the board.'",
+      "description": "Master strategists weave an interlocking arcane snare that shocks all foes and empowers allied magic."
+    },
+    {
+      "id": "unite_rose_fleur",
+      "name": "Crimson Fleur",
+      "required_stars": [
+        "mireille",
+        "isolde"
+      ],
+      "damage_multiplier": 2.45,
+      "target_mode": "single",
+      "element": "water",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "crit_guaranteed",
+          "target": "target",
+          "value": 1,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Mireille: 'Elegance is lethal, Isolde.' \u2014 Isolde: 'A single flawless cut.'",
+      "description": "Twin noble swordswomen execute an effortless duelist's flourish through a single target."
+    },
+    {
+      "id": "unite_noble_blades",
+      "name": "Orenthian Duelists",
+      "required_stars": [
+        "mireille",
+        "dante",
+        "cedric"
+      ],
+      "damage_multiplier": 2.55,
+      "target_mode": "row",
+      "element": "physical",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "buff_atk",
+          "target": "users",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Mireille: 'Form the diamond!' \u2014 Cedric: 'Honor in steel!' \u2014 Dante: 'And style!'",
+      "description": "Three master blade-wielders sweep across a row in an unbroken chain of parries and thrusts."
+    },
+    {
+      "id": "unite_wind_serenade",
+      "name": "Zephyr Serenade",
+      "required_stars": [
+        "aeliana",
+        "elena"
+      ],
+      "damage_multiplier": 1.85,
+      "target_mode": "all",
+      "element": "wind",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 140,
+          "chance": 1.0
+        },
+        {
+          "type": "buff_spd",
+          "target": "all_allies",
+          "value": 0.2,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Aeliana: 'Hear the valley wind!' \u2014 Elena: 'Dance right past their blades!'",
+      "description": "A buoyant gale cuts across all enemies while refreshing and hastening the entire party."
+    },
+    {
+      "id": "unite_howling_gale",
+      "name": "Howling Gale",
+      "required_stars": [
+        "fenris",
+        "aeliana"
+      ],
+      "damage_multiplier": 2.2,
+      "target_mode": "row",
+      "element": "wind",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "unbalance_target",
+          "target": "target",
+          "value": 1,
+          "chance": 0.55
+        }
+      ],
+      "dialogue": "Aeliana: 'Ride the draft, Fenris!' \u2014 Fenris: 'No one escapes the mountain wind!'",
+      "description": "Aeliana's tailwind slingshots Fenris through an entire enemy row."
+    },
+    {
+      "id": "unite_bastion_oath",
+      "name": "Alabaster Bastion",
+      "required_stars": [
+        "cedric",
+        "seraphina",
+        "brennan"
+      ],
+      "damage_multiplier": 2.1,
+      "target_mode": "all",
+      "element": "light",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "buff_def",
+          "target": "all_allies",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 1.0
+        },
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 160,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Cedric: 'Stand behind us!' \u2014 Brennan: 'Solid as Alabaster stone!' \u2014 Seraphina: 'Light protect you!'",
+      "description": "The castle's stalwart defenders unleash a shockwave of light and iron while shielding the party."
+    },
+    {
+      "id": "unite_shadow_arrows",
+      "name": "Eclipse Ambush",
+      "required_stars": [
+        "vesper",
+        "talia",
+        "nyx"
+      ],
+      "damage_multiplier": 2.4,
+      "target_mode": "all",
+      "element": "dark",
+      "unbalances_users": false,
+      "bonus_effects": [
+        {
+          "type": "blind",
+          "target": "target",
+          "value": 1,
+          "chance": 0.45
+        }
+      ],
+      "dialogue": "Talia: 'High ground clear.' \u2014 Nyx: 'Smoke out!' \u2014 Vesper: 'End them before the fog lifts.'",
+      "description": "Scouts and assassins envelop the enemy ranks in darkness and rain precision strikes from every angle."
+    },
+    {
+      "id": "unite_wild_pack",
+      "name": "Primal Stampede",
+      "required_stars": [
+        "fenris",
+        "torin",
+        "rowan"
+      ],
+      "damage_multiplier": 2.55,
+      "target_mode": "row",
+      "element": "earth",
+      "unbalances_users": true,
+      "bonus_effects": [
+        {
+          "type": "stun",
+          "target": "target",
+          "value": 1,
+          "chance": 0.5
+        }
+      ],
+      "dialogue": "Rowan: 'Unleash the wilds!' \u2014 Torin: 'Charge!' \u2014 Fenris: 'HOWL!'",
+      "description": "An untamed frontier charge that tramples an enemy row in dust, spears, and claws."
+    },
+    {
+      "id": "unite_arcane_trinity",
+      "name": "Covenant Trinity",
+      "required_stars": [
+        "orion",
+        "liora",
+        "isolde"
+      ],
+      "damage_multiplier": 2.65,
+      "target_mode": "all",
+      "element": "lightning",
+      "unbalances_users": true,
+      "bonus_effects": [
+        {
+          "type": "silence",
+          "target": "target",
+          "value": 1,
+          "chance": 0.4
+        }
+      ],
+      "dialogue": "Orion: 'Frost, Light, and Star\u2014converge!' \u2014 Isolde & Liora: 'Seal their power!'",
+      "description": "Three master rune-weavers fuse frost, light, and starfire into a prismatic detonation across all foes."
+    },
+    {
+      "id": "unite_ashen_legion",
+      "name": "108-Star Reckoning",
+      "required_stars": [
+        "kaelen",
+        "elena",
+        "garrick",
+        "orion"
+      ],
+      "damage_multiplier": 3.1,
+      "target_mode": "all",
+      "element": "fire",
+      "unbalances_users": true,
+      "bonus_effects": [
+        {
+          "type": "buff_atk",
+          "target": "all_allies",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 1.0
+        },
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 220,
+          "chance": 1.0
+        }
+      ],
+      "dialogue": "Orion: 'Now, Commander!' \u2014 Kaelen: 'Every star of Fortress Alabaster\u2014lend us your fire!'",
+      "description": "The signature 4-hero command assault of the Ashen Banner, shattering every enemy line in roaring gold and crimson flame."
+    }
+  ]
+}

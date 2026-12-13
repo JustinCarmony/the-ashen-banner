@@ -1,0 +1,243 @@
+{
+  "tiers": [
+    {
+      "tier": 1,
+      "id": "castle_tier_1",
+      "name": "Crumbled Bastion",
+      "min_stars": 1,
+      "max_stars": 24,
+      "primary_map": "fortress_courtyard",
+      "bgm": "bgm_castle_t1",
+      "backdrop": "bg_fortress_alabaster",
+      "tablet_title": "Tablet of Awakening Stars",
+      "description": "A weathered white limestone island fortress reclaimed from wild drakes. Campfires crackle in the courtyard as the first volunteers stitch the Ashen Banner.",
+      "unlocked_wings": [
+        "fortress_courtyard",
+        "war_room_tent",
+        "sleeping_barracks"
+      ],
+      "facilities": [
+        {
+          "id": "fac_inn",
+          "name": "Campfire Quarters",
+          "effect": "Free full party HP & Rune MP rest"
+        },
+        {
+          "id": "fac_tablet",
+          "name": "Stone Tablet of 108 Stars",
+          "effect": "Inspect recruited Stars, constellations, and recruitment clues"
+        },
+        {
+          "id": "fac_party",
+          "name": "War Council Table",
+          "effect": "Swap active 6-hero battle party and manage convoy"
+        },
+        {
+          "id": "fac_item_shop",
+          "name": "Quartermaster Stall",
+          "effect": "Tier 1 castle provisions & storage vault"
+        }
+      ],
+      "visual_props": [
+        "tattered_ashen_banner",
+        "courtyard_campfires",
+        "scaffolding_limestone",
+        "single_ferry_skiff",
+        "stone_tablet_plinth"
+      ],
+      "morale_bonuses": {
+        "army_atk_bonus": 0,
+        "army_def_bonus": 0,
+        "shop_discount_pct": 0.0,
+        "rest_temp_hp_bonus": 0,
+        "xp_bonus_pct": 0.0
+      }
+    },
+    {
+      "tier": 2,
+      "id": "castle_tier_2",
+      "name": "Rising Keep",
+      "min_stars": 25,
+      "max_stars": 54,
+      "primary_map": "fortress_great_hall",
+      "bgm": "bgm_castle_t2",
+      "backdrop": "bg_fortress_alabaster",
+      "tablet_title": "Tablet of Gathering Stars",
+      "description": "Masons restore the white battlements and Great Hall. Merchants, smiths, and chefs set up lively stalls along the river terrace.",
+      "unlocked_wings": [
+        "fortress_courtyard",
+        "fortress_great_hall",
+        "smith_forge",
+        "kitchen_hall",
+        "rune_alcove"
+      ],
+      "facilities": [
+        {
+          "id": "fac_blacksmith",
+          "name": "Alabaster Forge (Lv 1-10)",
+          "effect": "Sharpen any Star's weapon and attach weapon runes"
+        },
+        {
+          "id": "fac_rune_master",
+          "name": "Rune Sanctum",
+          "effect": "Attach, detach, and purchase elemental & tactical Runes"
+        },
+        {
+          "id": "fac_kitchen",
+          "name": "Grand Kitchen & Cooking Showdown",
+          "effect": "Host 3-course culinary duels judged by recruited Stars"
+        },
+        {
+          "id": "fac_armor_shop",
+          "name": "Citadel Armory",
+          "effect": "Tier 2 castle equipment stock"
+        },
+        {
+          "id": "fac_library",
+          "name": "Archive Reading Room",
+          "effect": "Read collected Chronicles of the Covenant"
+        }
+      ],
+      "visual_props": [
+        "restored_white_towers",
+        "crimson_wall_standards",
+        "smoking_forge_chimney",
+        "market_awnings",
+        "river_ferry_pier",
+        "weeping_willow_sapling"
+      ],
+      "morale_bonuses": {
+        "army_atk_bonus": 1,
+        "army_def_bonus": 1,
+        "shop_discount_pct": 0.05,
+        "rest_temp_hp_bonus": 25,
+        "xp_bonus_pct": 0.05
+      }
+    },
+    {
+      "tier": 3,
+      "id": "castle_tier_3",
+      "name": "Grand Citadel",
+      "min_stars": 55,
+      "max_stars": 84,
+      "primary_map": "fortress_market_wing",
+      "bgm": "bgm_castle_t3",
+      "backdrop": "bg_fortress_alabaster",
+      "tablet_title": "Tablet of Resplendent Stars",
+      "description": "Fortress Alabaster gleams across the Silver-Weir as a beacon of hope. Bustling market arcades, hot springs, and a war fleet harbor throng with allies from every province.",
+      "unlocked_wings": [
+        "fortress_courtyard",
+        "fortress_great_hall",
+        "fortress_market_wing",
+        "bathhouse",
+        "trade_exchange",
+        "war_harbor"
+      ],
+      "facilities": [
+        {
+          "id": "fac_trade_post",
+          "name": "Alabaster Trade Exchange",
+          "effect": "Buy & sell regional trade goods with live market rumors"
+        },
+        {
+          "id": "fac_bathhouse",
+          "name": "Silver-Weir Bathhouse",
+          "effect": "Trigger character banter scenes and grant +10% battle morale"
+        },
+        {
+          "id": "fac_blacksmith_t3",
+          "name": "Master Forge (Lv 1-13)",
+          "effect": "Silver-hammer forging unlocked for elite weapons"
+        },
+        {
+          "id": "fac_detective",
+          "name": "Intelligence Desk",
+          "effect": "Vesper's spies reveal Star locations and backstories"
+        },
+        {
+          "id": "fac_teleport",
+          "name": "Blinking Mirror Gate",
+          "effect": "Fast-travel directly to any unlocked town or outpost"
+        }
+      ],
+      "visual_props": [
+        "gilded_citadel_spires",
+        "bustling_market_arcades",
+        "docked_corsair_caravels",
+        "flowering_willow_grove",
+        "lantern_lined_bridges",
+        "fountain_plaza"
+      ],
+      "morale_bonuses": {
+        "army_atk_bonus": 2,
+        "army_def_bonus": 2,
+        "shop_discount_pct": 0.1,
+        "rest_temp_hp_bonus": 60,
+        "xp_bonus_pct": 0.1
+      }
+    },
+    {
+      "tier": 4,
+      "id": "castle_tier_4",
+      "name": "Sovereign Fortress",
+      "min_stars": 85,
+      "max_stars": 108,
+      "primary_map": "fortress_docks_garden",
+      "bgm": "bgm_castle_t4",
+      "backdrop": "bg_fortress_alabaster",
+      "tablet_title": "Tablet of the 108 Destinies",
+      "description": "A breathtaking marble island metropolis bathed in golden river-light. All wings flourish in unison, and when the 108th Star joins, the Tablet shines with miracle-forging radiance.",
+      "unlocked_wings": [
+        "fortress_courtyard",
+        "fortress_great_hall",
+        "fortress_market_wing",
+        "fortress_docks_garden",
+        "sovereign_spire",
+        "memorial_willow_terrace"
+      ],
+      "facilities": [
+        {
+          "id": "fac_blacksmith_t4",
+          "name": "Mythril Apex Forge (Lv 1-16)",
+          "effect": "Golden-hammer Lv 16 apex weapon sharpening"
+        },
+        {
+          "id": "fac_high_runes",
+          "name": "Sovereign Rune Vault",
+          "effect": "Stock of Rage, Flowing, Thunder, Cyclone, Blue Gate, Fury & Double-Beat Runes"
+        },
+        {
+          "id": "fac_grand_banquet",
+          "name": "108-Star Banquet Hall",
+          "effect": "Party-wide pre-siege feast granting full stats boost"
+        },
+        {
+          "id": "fac_orchestra",
+          "name": "Alabaster Concert Hall",
+          "effect": "Replay any unlocked orchestral track from the 30-track OST"
+        },
+        {
+          "id": "fac_covenant_resonance",
+          "name": "108-Star Resonance",
+          "effect": "At 108 Stars before ch16, unlocks the True Ending Miracle beneath the Willow"
+        }
+      ],
+      "visual_props": [
+        "radiant_marble_citadel",
+        "golden_ashen_banners",
+        "blooming_willow_canopy",
+        "grand_allied_armada",
+        "glowing_108_star_tablet",
+        "festival_red_and_gold_lanterns",
+        "skyline_fireflies"
+      ],
+      "morale_bonuses": {
+        "army_atk_bonus": 4,
+        "army_def_bonus": 4,
+        "shop_discount_pct": 0.15,
+        "rest_temp_hp_bonus": 120,
+        "xp_bonus_pct": 0.2
+      }
+    }
+  ]
+}

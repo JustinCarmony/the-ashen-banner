@@ -1,0 +1,343 @@
+{
+  "duels": [
+    {
+      "id": "duel_01",
+      "act": 0,
+      "chapter_id": "ch00_prologue",
+      "title": "Timber Bridge Stand",
+      "opponent_id": "boss_red_lantern_captain",
+      "opponent_name": "Butcher Captain Vane",
+      "opponent_title": "Masked Vanguard Officer",
+      "portrait": "portrait_malakor.png",
+      "backdrop": "bg_red_lantern_night",
+      "bgm": "bgm_duel_theme",
+      "hp": 220,
+      "atk": 32,
+      "def": 18,
+      "special_flags": {
+        "tutorial_hints": true,
+        "must_win": true
+      },
+      "opening_dialogue": "Captain Vane: 'Just a boy with wooden sticks blocking my bridge? Step aside or join your brigade in the river!'",
+      "victory_dialogue": "Captain Vane: 'Gah\u2014! Damn border rat... jump, then! The gorge will finish what my blade missed!'",
+      "defeat_dialogue": "Captain Vane: 'Too slow, boy! Silence every witness!'",
+      "tells": {
+        "attack": [
+          "Stay still while I carve you off this bridge!",
+          "A clean stroke across the throat\u2014nice and quick!",
+          "Let's see those tonfas block Vaelorian steel!",
+          "Watch your ribs, recruit\u2014I'm coming straight in!",
+          "No tricks, boy\u2014just steel meeting flesh!",
+          "I've cut down ten of your squad already; you're eleven!"
+        ],
+        "defend": [
+          "Hmph... feisty little runt. Let's see what you've got!",
+          "Come on then\u2014swing first, kid!",
+          "Shield up... try cracking imperial iron!",
+          "You're shaking! Go ahead, throw your best punch!",
+          "I'll let you tire yourself out before I drop you.",
+          "Steady my stance... wait for the boy's opening."
+        ],
+        "wild": [
+          "ENOUGH! I'll cleave you and this bridge in half!",
+          "BURN WITH THE RED LANTERNS, YOU LITTLE WORM!",
+          "I'M DONE TOYING WITH YOU\u2014DIE IN THE GORGE!",
+          "RAAAH! TAKE THE FULL WEIGHT OF MALAKOR'S WRATH!",
+          "CRUSH HIM! NO MERCY, NO WITNESSES!",
+          "EVERYTHING I HAVE\u2014RIGHT THROUGH YOUR SKULL!"
+        ]
+      }
+    },
+    {
+      "id": "duel_02",
+      "act": 1,
+      "chapter_id": "ch03_sunhaven_betrayal",
+      "title": "Wager of Corsair Cove",
+      "opponent_id": "brennan",
+      "opponent_name": "Captain Brennan Holt",
+      "opponent_title": "Corsair Lord of the Silver-Weir",
+      "portrait": "portrait_brennan.png",
+      "backdrop": "bg_sunhaven_port",
+      "bgm": "bgm_duel_theme",
+      "hp": 380,
+      "atk": 48,
+      "def": 28,
+      "special_flags": {
+        "friendly_honor_duel": true,
+        "recruits_star_on_win": "brennan"
+      },
+      "opening_dialogue": "Brennan Holt: 'You want my river fleet, kid? Show my crew your spine doesn't bend under a storm!'",
+      "victory_dialogue": "Brennan Holt: 'Ha! By the river-tides, you've got iron in those wrists! Raise the mainsail\u2014the fleet is yours!'",
+      "defeat_dialogue": "Brennan Holt: 'Still a little green for my deck, lad\u2014get up and try me again when you're ready!'",
+      "tells": {
+        "attack": [
+          "Square your boots, lad\u2014here comes a proper boarding swing!",
+          "Let's test those tonfas against a corsair's cutlass!",
+          "I'll strike clean and fair\u2014guard your port side!",
+          "Mind the deck boards, kid\u2014coming straight down the middle!",
+          "Here's a taste of Silver-Weir steel!",
+          "Steady wind, sharp blade\u2014brace yourself!"
+        ],
+        "defend": [
+          "Show me what you learned in the brigade, boy\u2014your move!",
+          "I'll weather your squall first; swing away!",
+          "Anchors dropped! Try breaking through my guard!",
+          "Let's see if you've got a captain's reach\u2014come at me!",
+          "Heh, reading my eyes? Go on, take the initiative!",
+          "Steady on the helm... I'll wait for your strike."
+        ],
+        "wild": [
+          "BROADSIDE COMING THROUGH! WATCH YOUR HEAD, KID!",
+          "TIME TO SINK OR SWIM\u2014FULL GALE FORCE!",
+          "HAHAHA! THIS ONE'S GONNA SHAKE THE HARBOR WALLS!",
+          "NO HOLDING BACK\u2014LET THE RIVER ROAR!",
+          "STAND FAST OR GET SWEPT OVERBOARD!",
+          "ALL HANDS CLEAR THE DECK\u2014HERE COMES THE THUNDER!"
+        ]
+      }
+    },
+    {
+      "id": "duel_03",
+      "act": 2,
+      "chapter_id": "ch07_bell_of_highspire",
+      "title": "Cloister of Candlelight",
+      "opponent_id": "boss_catacomb_plague_lord",
+      "opponent_name": "Lord Varek the Blood Knight",
+      "opponent_title": "Malakor's Crimson Executioner",
+      "portrait": "portrait_malakor.png",
+      "backdrop": "bg_highspire_abbey",
+      "bgm": "bgm_duel_theme",
+      "hp": 620,
+      "atk": 76,
+      "def": 46,
+      "special_flags": {
+        "must_win": true
+      },
+      "opening_dialogue": "Lord Varek: 'So this is the whelp flying a rag over Fortress Alabaster. Let the Abbey bells toll for your blood!'",
+      "victory_dialogue": "Lord Varek: 'Impossible... beaten by a river peasant... Prince Malakor will turn your island to cinders...'",
+      "defeat_dialogue": "Lord Varek: 'Weak! Your precious Abbey burns next!'",
+      "tells": {
+        "attack": [
+          "My crimson blade thirsts\u2014keep your eyes open!",
+          "One measured thrust to pierce your righteous heart!",
+          "Step into the candlelight so I can cut you cleanly!",
+          "Your stance is wide open\u2014allow me to educate you!",
+          "Steel honed on a hundred battlefields\u2014receive it!",
+          "A precise strike, straight through your guard!"
+        ],
+        "defend": [
+          "Strike if you dare, rebel\u2014let me judge your worth.",
+          "My armor drinks blows like rain\u2014show me your fury!",
+          "I shall parry your pathetic tonfas with one hand.",
+          "Go on\u2014waste your breath against my crimson shield.",
+          "Patience... let the boy overextend himself.",
+          "Come, Commander of Ashes\u2014strike first!"
+        ],
+        "wild": [
+          "DROWNING IN CRIMSON\u2014I'LL SHATTER EVERY BONE YOU HAVE!",
+          "PRINCE MALAKOR DEMANDS YOUR HEAD! PERISH!",
+          "TEAR DOWN THE ABBEY! BURY HIM IN BLOOD AND STONE!",
+          "NO GUARD CAN STOP THE BLOOD KNIGHT'S RECKONING!",
+          "FEEL THE ROT OF THE CATACOMBS\u2014DIE SCREAMING!",
+          "UNLEASH THE SLAUGHTER\u2014EVERY OUNCE OF FURY!"
+        ]
+      }
+    },
+    {
+      "id": "duel_04",
+      "act": 2,
+      "chapter_id": "ch09_crown_of_blood",
+      "title": "Truce Broken at Emerald Bridge",
+      "opponent_id": "soren",
+      "opponent_name": "Emperor Soren Halstead",
+      "opponent_title": "Bearer of the Seal of the Crown",
+      "portrait": "portrait_soren.png",
+      "backdrop": "bg_meadow_border",
+      "bgm": "bgm_duel_rivals",
+      "hp": 840,
+      "atk": 98,
+      "def": 68,
+      "special_flags": {
+        "scripted_truce_break_at_hp_pct": 0.4,
+        "can_survive_or_win": true
+      },
+      "opening_dialogue": "Soren: 'Draw your tonfas, Kaelen. Show me whether the Seal of Ember has grown strong enough to survive what's coming.'",
+      "victory_dialogue": "Soren: '...You didn't hesitate. Good. Hold onto that strength\u2014Malakor's vanguard is already crossing the ridge.'",
+      "defeat_dialogue": "Soren: 'You're still holding back because it's me, Kaelen... Wake up before this war devours us both.'",
+      "tells": {
+        "attack": [
+          "Your left shoulder still drops when you pivot, Kaelen\u2014watch!",
+          "Just like our drills in Greenhollow\u2014here I come!",
+          "Don't blink\u2014I'm aiming straight for your center guard.",
+          "Meet my blade, brother\u2014show me your resolve!",
+          "A disciplined strike\u2014Vaelorian form, clean and fast.",
+          "Raise your tonfas; I won't slow down for memory's sake."
+        ],
+        "defend": [
+          "Show me what Elena and Garrick have taught you\u2014attack me.",
+          "I know your rhythm by heart. Come\u2014try to break it.",
+          "I'll hold the bridge stone and read your next move.",
+          "Don't stare at my coat, Kaelen\u2014strike!",
+          "I'm braced. Let me feel the weight of the Ashen Banner.",
+          "Steady... let's see if you've outgrown our old sparring tricks."
+        ],
+        "wild": [
+          "THE CROWN DEMANDS EVERYTHING\u2014PUSH PAST YOUR LIMITS, KAELEN!",
+          "IF YOU CAN'T STOP THIS BLOW, YOU CAN'T STOP MALAKOR!",
+          "SEAL OF THE CROWN\u2014WITNESS THE PRICE OF IMPERIAL ORDER!",
+          "STOP TREATING THIS LIKE A GAME\u2014CONFRONT ME WITH EVERYTHING!",
+          "THIS IS WHAT AN EMPIRE'S WEIGHT FEELS LIKE!",
+          "BREAK MY BLADE OR FALL HERE ON EMERALD BRIDGE!"
+        ]
+      }
+    },
+    {
+      "id": "duel_05",
+      "act": 3,
+      "chapter_id": "ch11_night_raid_vanguard",
+      "title": "Ash Over Red Lantern Camp",
+      "opponent_id": "malakor",
+      "opponent_name": "Prince Malakor",
+      "opponent_title": "The Scourge of Vaelor",
+      "portrait": "portrait_malakor.png",
+      "backdrop": "bg_red_lantern_night",
+      "bgm": "bgm_boss_malakor",
+      "hp": 1250,
+      "atk": 138,
+      "def": 84,
+      "special_flags": {
+        "must_win": true,
+        "follows_raid_boss": "boss_malakor_vanguard"
+      },
+      "opening_dialogue": "Prince Malakor: 'Eighteen traitors couldn't keep me down! Now it's just you and me where your precious brigade died\u2014DIE!'",
+      "victory_dialogue": "Prince Malakor: 'Hrk\u2014! Beaten... by a nameless dog from the gorge... Soren... you scheming snake... ha... haha...'",
+      "defeat_dialogue": "Prince Malakor: 'HAHAHA! The gorge waited all this time just to swallow you whole!'",
+      "tells": {
+        "attack": [
+          "My greatsword will split your skull right down the seam!",
+          "Take steel to the gut, little commander!",
+          "I'll carve the Ashen Banner straight into your chest!",
+          "Watch the sparks fly\u2014here comes a royal execution!",
+          "No more eighteen-on-one\u2014just my blade through your ribs!",
+          "Stand and bleed, you insolent border rat!"
+        ],
+        "defend": [
+          "Hah! Hit my black plate as hard as you want\u2014it tickles!",
+          "Come on, hero of the peasants\u2014show me your best shot!",
+          "Even wounded, my iron won't crack for the likes of you!",
+          "Swing, little boy! Break your sticks against Vaelorian steel!",
+          "I'll soak your blow and grin while I tear you apart next!",
+          "Let's see how much fire is left in that little Ember!"
+        ],
+        "wild": [
+          "BURN! BURN LIKE THE YOUTH BRIGADE! DIE IN HELLFIRE!",
+          "I AM PRINCE MALAKOR\u2014I WILL SLAUGHTER EVERY LAST ONE OF YOU!",
+          "RAAAAAGH! I'LL REDUCE THIS WHOLE VALLEY TO BLOOD AND ASH!",
+          "NO CROWN! NO MERCY! ONLY CARNAGE!",
+          "SCREAM FOR YOUR FRIENDS\u2014NONE OF THEM CAN SAVE YOU NOW!",
+          "MY BLADE WILL DRINK THIS ENTIRE RIVER DRY!"
+        ]
+      }
+    },
+    {
+      "id": "duel_06",
+      "act": 3,
+      "chapter_id": "ch13_frostwatch_oath",
+      "title": "Duel of Honor on Frostwatch Ridge",
+      "opponent_id": "cassian",
+      "opponent_name": "General Cassian Falk",
+      "opponent_title": "The Iron General of Vaelor",
+      "portrait": "portrait_cassian.png",
+      "backdrop": "bg_frostwatch_glacier",
+      "bgm": "bgm_duel_honor",
+      "hp": 1480,
+      "atk": 152,
+      "def": 112,
+      "special_flags": {
+        "honor_mercy_choice": true,
+        "must_win": true
+      },
+      "opening_dialogue": "General Cassian Falk: 'You ended Malakor's madness\u2014for that, Vaelor owes you quiet gratitude. Yet my oath to the northern border stands. En garde, young commander.'",
+      "victory_dialogue": "General Cassian Falk: 'Magnificent... you stayed your final blow when you had me beat. Perhaps Soren's gamble isn't the only road to peace after all.'",
+      "defeat_dialogue": "General Cassian Falk: 'You fight with heart, lad, but northern steel does not yield easily. Rise and live to fight wiser.'",
+      "tells": {
+        "attack": [
+          "Forty years of pike-work behind this thrust\u2014guard yourself!",
+          "A clean northern lunge, Commander\u2014meet it squarely!",
+          "Keep your footing on the snow; here comes my halberd!",
+          "I strike without hatred\u2014only duty!",
+          "Disciplined steel, aimed straight at your guard!",
+          "Watch the shaft as well as the point\u2014advancing!"
+        ],
+        "defend": [
+          "Show an old general the strength of the Ashen Banner.",
+          "My stance is rooted like Brassgate rock\u2014strike when ready.",
+          "A wise officer tests the enemy's edge before pressing. Come!",
+          "I will hold this ridge and receive your charge.",
+          "Steady breath, level spear... your move, Kaelen.",
+          "Let us see if youth can crack seasoned steel."
+        ],
+        "wild": [
+          "FOR THE FALLEN SONS OF VAELOR\u2014I GIVE EVERYTHING TO THIS CHARGE!",
+          "NO HALF-MEASURES BETWEEN COMMANDERS\u2014WITNESS THE IRON GENERAL!",
+          "THE NORTHERN STORM BREAKS HERE\u2014STAND FAST, KAELEN!",
+          "EVERY SCAR OF MY SERVICE DRIVES THIS BLOW HOME!",
+          "HONOR DEMANDS MY FULLEST MIGHT\u2014BRACE YOURSELF!",
+          "BREAK THROUGH MY SPEAR OR YIELD THE HIGHLANDS!"
+        ]
+      }
+    },
+    {
+      "id": "duel_07",
+      "act": 4,
+      "chapter_id": "ch18_vault_of_covenants",
+      "title": "Under the Weeping Willow",
+      "opponent_id": "soren",
+      "opponent_name": "Soren Halstead",
+      "opponent_title": "Childhood Friend & Bearer of the Crown",
+      "portrait": "portrait_soren.png",
+      "backdrop": "bg_willow_shrine",
+      "bgm": "bgm_final_duel",
+      "hp": 1850,
+      "atk": 174,
+      "def": 124,
+      "special_flags": {
+        "true_ending_mercy_defends": 3,
+        "defend_3_consecutive_turns": true,
+        "allow_mercy_route": true,
+        "requires_108_stars_for_true_ending": true,
+        "shatter_curse_flag": "flag_duel_07_curse_shattered"
+      },
+      "opening_dialogue": "Soren: 'We promised to meet under this willow if we survived the war, didn't we? Finish it, Kaelen. The Covenant demands one of us fall so the blood-curse can end.'",
+      "mercy_dialogue": "Soren: 'Why won't you strike me?! Three times you lowered your weapons\u2014! Wait... what is that golden light? One hundred and eight stars... Kaelen... the Crown's curse\u2014it's shattering! ...Thank you, my friend.'",
+      "victory_dialogue": "Soren: 'Heh... you really did grow stronger than me, Kaelen. Tell Liora... I finally kept my promise to come home...'",
+      "defeat_dialogue": "Soren: 'No... Kaelen, don't close your eyes... Why did it have to end like this...'",
+      "tells": {
+        "attack": [
+          "Raise your tonfas, Kaelen\u2014don't make me cut you down undefended!",
+          "Here I come... just like when we were boys by the Silver-Weir!",
+          "I'll finish this cleanly so neither of us suffers longer.",
+          "Look at me, Kaelen\u2014strike back when our blades cross!",
+          "The Seal of the Crown compels this thrust\u2014defend yourself!",
+          "One step forward... let's settle the path we chose!"
+        ],
+        "defend": [
+          "Why are you staring at me like that...? Come on, hit me!",
+          "I'm waiting, Kaelen... end the tyrant everyone says I became.",
+          "Don't offer me pity beneath our willow tree\u2014attack!",
+          "My blade is raised. Take my life and bring peace to Orenthia.",
+          "I won't move until you strike... please, finish what we started.",
+          "You brought a hundred companions here\u2014why won't you swing?!"
+        ],
+        "wild": [
+          "THE COVENANT WON'T LET US BOTH WALK AWAY\u2014FIGHT ME, KAELEN!",
+          "I CARRIED EVERY SIN SO YOU WOULDN'T HAVE TO\u2014STRIKE ME DOWN!",
+          "STOP DEFENDING AND END THIS CURSED CROWN FOREVER!",
+          "IF I DON'T BREAK YOU, THE SEAL WILL DEVOUR US BOTH\u2014FORGIVE ME!",
+          "EVERYTHING I SACRIFICED\u2014ALL THE BLOOD\u2014ANSWER IT WITH STEEL!",
+          "WITNESS THE LAST LIGHT OF THE CROWN\u2014GOODBYE, MY BROTHER!"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1723 @@
+{
+  "runes": [
+    {
+      "id": "rune_seal_ember",
+      "name": "Seal of the Ember",
+      "category": "true_rune",
+      "element": "fire",
+      "slot_restriction": "right_hand",
+      "removable": false,
+      "buy_price": 0,
+      "sell_price": 0,
+      "description": "Half of the Shattered Covenant, bound to Kaelen's right palm. Kindles hearth-fire to shield comrades and sear tyranny into ash.",
+      "passive_effects": {
+        "hp_regen_pct": 0.05,
+        "fire_resist": 0.35,
+        "unbreakable_will": true
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "ember_kindle",
+          "name": "Hearth's Spark",
+          "mp_cost": 1,
+          "target": "single_ally",
+          "power": 180,
+          "element": "light",
+          "effect": "heal_and_cleanse",
+          "description": "Warm ember-light restores an ally's HP and burns away poison or paralysis."
+        },
+        {
+          "tier": 2,
+          "id": "ember_wall",
+          "name": "Ashen Aegis",
+          "mp_cost": 2,
+          "target": "all_allies",
+          "power": 240,
+          "element": "fire",
+          "effect": "heal_and_def_up",
+          "description": "Wraps the entire party in a mantle of living embers, healing wounds and boosting DEF for 3 turns.",
+          "buff_stat": "def",
+          "buff_pct": 0.25,
+          "duration": 3
+        },
+        {
+          "tier": 3,
+          "id": "ember_lance",
+          "name": "Covenant Flare",
+          "mp_cost": 3,
+          "target": "row_enemy",
+          "power": 420,
+          "element": "fire",
+          "effect": "damage_and_burn",
+          "description": "Calls down pillars of hearth-flame across an enemy row, inflicting Burn.",
+          "status": "burn",
+          "status_chance": 0.45
+        },
+        {
+          "tier": 4,
+          "id": "ember_dawn",
+          "name": "Rebirth of the 108",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 780,
+          "element": "fire",
+          "effect": "damage_and_party_heal",
+          "description": "Blazing dawn-fire engulfs all foes while mending allied wounds and reviving fallen comrades with 50% HP.",
+          "ally_heal": 360,
+          "revive_allies": true
+        }
+      ]
+    },
+    {
+      "id": "rune_seal_crown",
+      "name": "Seal of the Crown",
+      "category": "true_rune",
+      "element": "dark",
+      "slot_restriction": "left_hand",
+      "removable": false,
+      "buy_price": 0,
+      "sell_price": 0,
+      "description": "The twin half of the Shattered Covenant, claimed by Soren Halstead. Commands sovereign order and cold imperial starlight.",
+      "passive_effects": {
+        "mag_pct": 0.15,
+        "dark_resist": 0.35,
+        "status_resist": 0.5
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "crown_decree",
+          "name": "Sovereign Blade",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 210,
+          "element": "dark",
+          "effect": "damage_ignore_def",
+          "description": "Strikes a single foe with a razor of imperial starlight that pierces 30% defense.",
+          "armor_pierce": 0.3
+        },
+        {
+          "tier": 2,
+          "id": "crown_chains",
+          "name": "Edict of Silence",
+          "mp_cost": 2,
+          "target": "row_enemy",
+          "power": 280,
+          "element": "dark",
+          "effect": "damage_and_silence",
+          "description": "Spectral chains bind a row of foes, dealing dark damage and sealing Rune magic.",
+          "status": "silence",
+          "status_chance": 0.5
+        },
+        {
+          "tier": 3,
+          "id": "crown_eclipse",
+          "name": "Starfall Dominion",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 510,
+          "element": "dark",
+          "effect": "damage_and_atk_down",
+          "description": "Shattered starlight rains across the battlefield, crushing enemy morale and ATK for 3 turns.",
+          "debuff_stat": "atk",
+          "debuff_pct": 0.2,
+          "duration": 3
+        },
+        {
+          "tier": 4,
+          "id": "crown_judgment",
+          "name": "Imperial Reckoning",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 860,
+          "element": "dark",
+          "effect": "damage_and_instant_ko",
+          "description": "The full majesty of the Crown descends, dealing catastrophic damage with a chance to fell lesser foes.",
+          "instant_ko_chance": 0.3
+        }
+      ]
+    },
+    {
+      "id": "rune_fire",
+      "name": "Fire Rune",
+      "category": "elemental",
+      "element": "fire",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 2400,
+      "sell_price": 1200,
+      "description": "Channels raw flame to incinerate enemy ranks.",
+      "passive_effects": {
+        "fire_power_pct": 0.1
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "fire_arrow",
+          "name": "Flaming Arrows",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 110,
+          "element": "fire",
+          "effect": "damage",
+          "description": "Launches three blazing darts at a single target."
+        },
+        {
+          "tier": 2,
+          "id": "fire_wall",
+          "name": "Fire Storm",
+          "mp_cost": 2,
+          "target": "row_enemy",
+          "power": 220,
+          "element": "fire",
+          "effect": "damage_and_burn",
+          "description": "Sweeps a wall of fire across an enemy row.",
+          "status": "burn",
+          "status_chance": 0.25
+        },
+        {
+          "tier": 3,
+          "id": "dancing_flames",
+          "name": "Dancing Flames",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 360,
+          "element": "fire",
+          "effect": "damage",
+          "description": "Spirals of scarlet fire engulf all enemies."
+        },
+        {
+          "tier": 4,
+          "id": "explosion",
+          "name": "Final Flame",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 560,
+          "element": "fire",
+          "effect": "damage_and_burn",
+          "description": "Detonates a towering pillar of flame across the entire battlefield.",
+          "status": "burn",
+          "status_chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "rune_rage",
+      "name": "Rage Rune",
+      "category": "high_elemental",
+      "element": "fire",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 14000,
+      "sell_price": 7000,
+      "description": "High-tier fire crystal that awakens volcanic fury.",
+      "passive_effects": {
+        "fire_power_pct": 0.25,
+        "fire_resist": 0.25
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "rage_spark",
+          "name": "Blazing Wall",
+          "mp_cost": 1,
+          "target": "row_enemy",
+          "power": 190,
+          "element": "fire",
+          "effect": "damage",
+          "description": "Scorches an entire enemy row in crimson embers."
+        },
+        {
+          "tier": 2,
+          "id": "rage_pillar",
+          "name": "Inferno Lance",
+          "mp_cost": 2,
+          "target": "single_enemy",
+          "power": 340,
+          "element": "fire",
+          "effect": "damage_and_burn",
+          "description": "Impales one foe on a spear of white-hot magma.",
+          "status": "burn",
+          "status_chance": 0.5
+        },
+        {
+          "tier": 3,
+          "id": "rage_nova",
+          "name": "Crimson Supernova",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 520,
+          "element": "fire",
+          "effect": "damage_and_burn",
+          "description": "Ignites the sky with searing waves of fire.",
+          "status": "burn",
+          "status_chance": 0.35
+        },
+        {
+          "tier": 4,
+          "id": "rage_cataclysm",
+          "name": "Volcanic Cataclysm",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 780,
+          "element": "fire",
+          "effect": "damage_and_def_down",
+          "description": "Splits the ground beneath all enemies in molten ruin.",
+          "debuff_stat": "def",
+          "debuff_pct": 0.2,
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "rune_water",
+      "name": "Water Rune",
+      "category": "elemental",
+      "element": "water",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 2200,
+      "sell_price": 1100,
+      "description": "Soothing river-blessed rune focused on restoration and purification.",
+      "passive_effects": {
+        "heal_power_pct": 0.1
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "drops_of_kindness",
+          "name": "Drops of Kindness",
+          "mp_cost": 1,
+          "target": "single_ally",
+          "power": 170,
+          "element": "water",
+          "effect": "heal",
+          "description": "Restores moderate HP to one ally."
+        },
+        {
+          "tier": 2,
+          "id": "rain_of_kindness",
+          "name": "Rain of Kindness",
+          "mp_cost": 2,
+          "target": "all_allies",
+          "power": 160,
+          "element": "water",
+          "effect": "heal",
+          "description": "Gentle healing rain restores HP to the whole party."
+        },
+        {
+          "tier": 3,
+          "id": "water_veil",
+          "name": "Pure Spring",
+          "mp_cost": 3,
+          "target": "all_allies",
+          "power": 260,
+          "element": "water",
+          "effect": "heal_and_cleanse",
+          "description": "Washes away poison, burn, sleep, and silence while restoring HP."
+        },
+        {
+          "tier": 4,
+          "id": "silent_lake",
+          "name": "Silent Lake",
+          "mp_cost": 4,
+          "target": "all_allies",
+          "power": 520,
+          "element": "water",
+          "effect": "full_heal_and_regen",
+          "description": "Submerges the party in tranquil healing light, restoring high HP and granting Regen for 3 turns.",
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "rune_flowing",
+      "name": "Flowing Rune",
+      "category": "high_elemental",
+      "element": "water",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 13500,
+      "sell_price": 6750,
+      "description": "Master-tier river rune capable of miraculous mass restoration and revival.",
+      "passive_effects": {
+        "heal_power_pct": 0.25,
+        "water_resist": 0.25
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "flowing_mist",
+          "name": "Kindness Drops",
+          "mp_cost": 1,
+          "target": "single_ally",
+          "power": 320,
+          "element": "water",
+          "effect": "heal_and_cleanse",
+          "description": "Fully mends moderate wounds and removes ailments on one ally."
+        },
+        {
+          "tier": 2,
+          "id": "flowing_tide",
+          "name": "Mother Ocean",
+          "mp_cost": 2,
+          "target": "all_allies",
+          "power": 310,
+          "element": "water",
+          "effect": "heal_and_mdef_up",
+          "description": "Heals all allies and raises MDEF for 3 turns.",
+          "buff_stat": "mdef",
+          "buff_pct": 0.25,
+          "duration": 3
+        },
+        {
+          "tier": 3,
+          "id": "flowing_revive",
+          "name": "Tide of Renewal",
+          "mp_cost": 3,
+          "target": "single_ally",
+          "power": 450,
+          "element": "water",
+          "effect": "revive_and_heal",
+          "description": "Revives a fallen ally with generous HP and clears all debuffs.",
+          "revive_ally": true
+        },
+        {
+          "tier": 4,
+          "id": "flowing_blessing",
+          "name": "Silver-Weir Miracle",
+          "mp_cost": 4,
+          "target": "all_allies",
+          "power": 999,
+          "element": "water",
+          "effect": "full_heal_and_revive_all",
+          "description": "Restores all allies to full HP and revives fallen party members.",
+          "revive_allies": true
+        }
+      ]
+    },
+    {
+      "id": "rune_lightning",
+      "name": "Lightning Rune",
+      "category": "elemental",
+      "element": "lightning",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 2600,
+      "sell_price": 1300,
+      "description": "Unleashes precision bolts of high-voltage lightning against single and grouped foes.",
+      "passive_effects": {
+        "lightning_power_pct": 0.1
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "angry_blow",
+          "name": "Angry Blow",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 145,
+          "element": "lightning",
+          "effect": "damage",
+          "description": "Smites a single foe with a crackling arc."
+        },
+        {
+          "tier": 2,
+          "id": "rainstorm",
+          "name": "Thunderclap",
+          "mp_cost": 2,
+          "target": "single_enemy",
+          "power": 280,
+          "element": "lightning",
+          "effect": "damage_and_stun",
+          "description": "Calls down a focused bolt that may stun the target.",
+          "status": "stun",
+          "status_chance": 0.3
+        },
+        {
+          "tier": 3,
+          "id": "raging_blow",
+          "name": "Chain Lightning",
+          "mp_cost": 3,
+          "target": "row_enemy",
+          "power": 400,
+          "element": "lightning",
+          "effect": "damage",
+          "description": "Arcs violently across an entire enemy row."
+        },
+        {
+          "tier": 4,
+          "id": "ball_of_lightning",
+          "name": "Tempest Bolt",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 580,
+          "element": "lightning",
+          "effect": "damage_and_stun",
+          "description": "Calls a storm of searing thunderbolts over all enemies.",
+          "status": "stun",
+          "status_chance": 0.25
+        }
+      ]
+    },
+    {
+      "id": "rune_thunder",
+      "name": "Thunder Rune",
+      "category": "high_elemental",
+      "element": "lightning",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 15000,
+      "sell_price": 7500,
+      "description": "High-tier storm crystal revered by Vaelorian sky-knights for devastating single-target strikes.",
+      "passive_effects": {
+        "lightning_power_pct": 0.25,
+        "lightning_resist": 0.25
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "thunder_bolt",
+          "name": "Furious Bolt",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 240,
+          "element": "lightning",
+          "effect": "damage",
+          "description": "Drives a lance of lightning through one target."
+        },
+        {
+          "tier": 2,
+          "id": "thunder_arc",
+          "name": "Storm Javelin",
+          "mp_cost": 2,
+          "target": "single_enemy",
+          "power": 460,
+          "element": "lightning",
+          "effect": "damage_and_stun",
+          "description": "Overloads a single foe with thunderous impact.",
+          "status": "stun",
+          "status_chance": 0.45
+        },
+        {
+          "tier": 3,
+          "id": "thunder_surge",
+          "name": "Skyfall Surge",
+          "mp_cost": 3,
+          "target": "row_enemy",
+          "power": 560,
+          "element": "lightning",
+          "effect": "damage",
+          "description": "Strikes an enemy row with blinding silver arcs."
+        },
+        {
+          "tier": 4,
+          "id": "thunder_god",
+          "name": "Wrath of the Stormlord",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 820,
+          "element": "lightning",
+          "effect": "damage_and_stun",
+          "description": "Shatters the clouds in cataclysmic lightning across all foes.",
+          "status": "stun",
+          "status_chance": 0.35
+        }
+      ]
+    },
+    {
+      "id": "rune_earth",
+      "name": "Earth Rune",
+      "category": "elemental",
+      "element": "earth",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 2300,
+      "sell_price": 1150,
+      "description": "Fortifies allies with stone-warding magic and shakes enemy lines with tremors.",
+      "passive_effects": {
+        "def_flat": 8
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "clay_guardian",
+          "name": "Clay Guardian",
+          "mp_cost": 1,
+          "target": "single_ally",
+          "power": 0,
+          "element": "earth",
+          "effect": "buff_def",
+          "description": "Hardens an ally's defense by 35% for 4 turns.",
+          "buff_stat": "def",
+          "buff_pct": 0.35,
+          "duration": 4
+        },
+        {
+          "tier": 2,
+          "id": "voice_of_earth",
+          "name": "Stone Spike",
+          "mp_cost": 2,
+          "target": "row_enemy",
+          "power": 210,
+          "element": "earth",
+          "effect": "damage",
+          "description": "Erupts jagged stone spires beneath an enemy row."
+        },
+        {
+          "tier": 3,
+          "id": "canopy_defense",
+          "name": "Canopy Defense",
+          "mp_cost": 3,
+          "target": "all_allies",
+          "power": 0,
+          "element": "earth",
+          "effect": "party_magic_barrier",
+          "description": "Erects a crystalline ward that negates the next spell against each ally.",
+          "shield_hits": 1
+        },
+        {
+          "tier": 4,
+          "id": "earthquake",
+          "name": "Earthquake",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 520,
+          "element": "earth",
+          "effect": "damage_and_unbalance",
+          "description": "Violent seismic waves topple all grounded enemies.",
+          "status": "unbalanced",
+          "status_chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "rune_mother_earth",
+      "name": "Mother Earth Rune",
+      "category": "high_elemental",
+      "element": "earth",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 14000,
+      "sell_price": 7000,
+      "description": "Ancient mountain crystal granting impenetrable fortress wards and tectonic ruin.",
+      "passive_effects": {
+        "def_flat": 18,
+        "earth_resist": 0.3
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "me_bulwark",
+          "name": "Granite Aegis",
+          "mp_cost": 1,
+          "target": "all_allies",
+          "power": 0,
+          "element": "earth",
+          "effect": "buff_def",
+          "description": "Raises the entire party's DEF by 30% for 4 turns.",
+          "buff_stat": "def",
+          "buff_pct": 0.3,
+          "duration": 4
+        },
+        {
+          "tier": 2,
+          "id": "me_revenge",
+          "name": "Revenge of Earth",
+          "mp_cost": 2,
+          "target": "all_allies",
+          "power": 0,
+          "element": "earth",
+          "effect": "counter_barrier",
+          "description": "Grants all allies a stone-thorn aura that reflects 40% physical damage for 3 turns.",
+          "duration": 3
+        },
+        {
+          "tier": 3,
+          "id": "me_guardian",
+          "name": "Guardian of Earth",
+          "mp_cost": 3,
+          "target": "all_allies",
+          "power": 240,
+          "element": "earth",
+          "effect": "heal_and_barrier",
+          "description": "Heals the party and grants a damage-absorbing earthen barrier.",
+          "shield_hits": 1
+        },
+        {
+          "tier": 4,
+          "id": "me_rupture",
+          "name": "Tectonic Rupture",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 740,
+          "element": "earth",
+          "effect": "damage_and_def_down",
+          "description": "Crushes all enemies beneath rising continental plates.",
+          "debuff_stat": "def",
+          "debuff_pct": 0.25,
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "rune_wind",
+      "name": "Wind Rune",
+      "category": "elemental",
+      "element": "wind",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 2300,
+      "sell_price": 1150,
+      "description": "Harnesses cutting gales and restorative breezes for agile battle control.",
+      "passive_effects": {
+        "spd_flat": 6
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "wind_of_sleep",
+          "name": "Wind of Sleep",
+          "mp_cost": 1,
+          "target": "row_enemy",
+          "power": 80,
+          "element": "wind",
+          "effect": "damage_and_sleep",
+          "description": "A lulling breeze damages and may put an enemy row to sleep.",
+          "status": "sleep",
+          "status_chance": 0.45
+        },
+        {
+          "tier": 2,
+          "id": "the_shredding",
+          "name": "The Shredding",
+          "mp_cost": 2,
+          "target": "single_enemy",
+          "power": 250,
+          "element": "wind",
+          "effect": "damage",
+          "description": "Slices a single foe with razor-sharp vacuum blades."
+        },
+        {
+          "tier": 3,
+          "id": "healing_wind",
+          "name": "Healing Wind",
+          "mp_cost": 3,
+          "target": "all_allies",
+          "power": 240,
+          "element": "wind",
+          "effect": "heal_and_spd_up",
+          "description": "Soothing wind restores party HP and boosts SPD for 3 turns.",
+          "buff_stat": "spd",
+          "buff_pct": 0.2,
+          "duration": 3
+        },
+        {
+          "tier": 4,
+          "id": "storm_warning",
+          "name": "Storm Warning",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 510,
+          "element": "wind",
+          "effect": "damage",
+          "description": "Summons a roaring vortex that tears across all enemies."
+        }
+      ]
+    },
+    {
+      "id": "rune_cyclone",
+      "name": "Cyclone Rune",
+      "category": "high_elemental",
+      "element": "wind",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 14500,
+      "sell_price": 7250,
+      "description": "High-tier tempest rune that blends blinding gale strikes with full-party wind recovery.",
+      "passive_effects": {
+        "spd_flat": 14,
+        "wind_resist": 0.25
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cyc_blade",
+          "name": "Gale Sever",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 230,
+          "element": "wind",
+          "effect": "damage",
+          "description": "Carves through armor with twin pressure blades."
+        },
+        {
+          "tier": 2,
+          "id": "cyc_soothe",
+          "name": "Zephyr Sanctuary",
+          "mp_cost": 2,
+          "target": "all_allies",
+          "power": 360,
+          "element": "wind",
+          "effect": "heal_and_evasion_up",
+          "description": "Restores party HP and raises evasion for 3 turns.",
+          "buff_stat": "evasion",
+          "buff_pct": 0.25,
+          "duration": 3
+        },
+        {
+          "tier": 3,
+          "id": "cyc_shred",
+          "name": "Shining Wind",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 510,
+          "element": "wind",
+          "effect": "damage_and_heal_party",
+          "description": "A radiant cyclone damages all foes while soothing allies.",
+          "ally_heal": 180
+        },
+        {
+          "tier": 4,
+          "id": "cyc_eye",
+          "name": "Eye of the Tempest",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 760,
+          "element": "wind",
+          "effect": "damage_and_spd_down",
+          "description": "Tears the battlefield apart in a howling hurricane.",
+          "debuff_stat": "spd",
+          "debuff_pct": 0.25,
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "rune_light",
+      "name": "Sunbeam Rune",
+      "category": "support",
+      "element": "light",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 5200,
+      "sell_price": 2600,
+      "description": "Blessed rune of Highspire Abbey that radiates purifying light and steady regeneration.",
+      "passive_effects": {
+        "hp_regen_pct": 0.06,
+        "light_power_pct": 0.15
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "light_ray",
+          "name": "Dawn Lance",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 170,
+          "element": "light",
+          "effect": "damage",
+          "description": "Pierces darkness with a focused beam of sunlight."
+        },
+        {
+          "tier": 2,
+          "id": "light_halo",
+          "name": "Halo of Dawn",
+          "mp_cost": 2,
+          "target": "all_allies",
+          "power": 210,
+          "element": "light",
+          "effect": "heal_and_regen",
+          "description": "Bathes allies in warm golden light that heals over 3 turns.",
+          "duration": 3
+        },
+        {
+          "tier": 3,
+          "id": "light_purge",
+          "name": "Sanctified Flare",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 410,
+          "element": "light",
+          "effect": "damage_vs_undead_bonus",
+          "description": "Radiant fire scours all foes, dealing +50% damage to wraiths and dark constructs."
+        },
+        {
+          "tier": 4,
+          "id": "light_seraph",
+          "name": "Hymn of Alabaster",
+          "mp_cost": 4,
+          "target": "all_allies",
+          "power": 460,
+          "element": "light",
+          "effect": "heal_and_all_stats_up",
+          "description": "Restores party HP and raises ATK, DEF, and MAG by 20% for 3 turns.",
+          "buff_stat": "all",
+          "buff_pct": 0.2,
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "rune_dark",
+      "name": "Eclipse Rune",
+      "category": "elemental",
+      "element": "dark",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 6500,
+      "sell_price": 3250,
+      "description": "Draws upon twilight shadows to sap enemy vitality and fracture their defenses.",
+      "passive_effects": {
+        "dark_power_pct": 0.15
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "dark_thorn",
+          "name": "Shadow Thorn",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 160,
+          "element": "dark",
+          "effect": "damage_and_drain",
+          "description": "Lashes a target with shadow barbs and drains 30% of damage as HP.",
+          "drain_pct": 0.3
+        },
+        {
+          "tier": 2,
+          "id": "dark_hex",
+          "name": "Mire Curse",
+          "mp_cost": 2,
+          "target": "row_enemy",
+          "power": 230,
+          "element": "dark",
+          "effect": "damage_and_def_down",
+          "description": "Curses an enemy row, lowering DEF for 3 turns.",
+          "debuff_stat": "def",
+          "debuff_pct": 0.25,
+          "duration": 3
+        },
+        {
+          "tier": 3,
+          "id": "dark_abyss",
+          "name": "Abyssal Rift",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 450,
+          "element": "dark",
+          "effect": "damage_and_blind",
+          "description": "Tears open a rift of gloom that blinds enemies.",
+          "status": "blind",
+          "status_chance": 0.35
+        },
+        {
+          "tier": 4,
+          "id": "dark_requiem",
+          "name": "Nocturne Requiem",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 690,
+          "element": "dark",
+          "effect": "damage_and_instant_ko",
+          "description": "Calls a spectral dirge over all foes with a chance of instant defeat.",
+          "instant_ko_chance": 0.25
+        }
+      ]
+    },
+    {
+      "id": "rune_resurrection",
+      "name": "Resurrection Rune",
+      "category": "support",
+      "element": "light",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 9800,
+      "sell_price": 4900,
+      "description": "Sacred relic of the Abbey healers, commanding both life-restoring miracles and spirit exorcism.",
+      "passive_effects": {
+        "mdef_flat": 12,
+        "death_resist": 1.0
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "res_screams",
+          "name": "Screaming",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 190,
+          "element": "light",
+          "effect": "damage_vs_undead_bonus",
+          "description": "Shatters wicked spirits with resonant holy force."
+        },
+        {
+          "tier": 2,
+          "id": "res_yell",
+          "name": "Yell of Life",
+          "mp_cost": 2,
+          "target": "single_ally",
+          "power": 350,
+          "element": "light",
+          "effect": "revive_and_heal",
+          "description": "Calls a fallen comrade back from the brink with 70% HP.",
+          "revive_ally": true
+        },
+        {
+          "tier": 3,
+          "id": "res_charm",
+          "name": "Charm Arrow",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 460,
+          "element": "light",
+          "effect": "damage_and_atk_down",
+          "description": "Showers spectral golden arrows that weaken enemy offense.",
+          "debuff_stat": "atk",
+          "debuff_pct": 0.2,
+          "duration": 3
+        },
+        {
+          "tier": 4,
+          "id": "res_savior",
+          "name": "Savior's Grace",
+          "mp_cost": 4,
+          "target": "all_allies",
+          "power": 600,
+          "element": "light",
+          "effect": "full_heal_and_revive_all",
+          "description": "Miraculous radiance revives all fallen allies and heals the entire party.",
+          "revive_allies": true
+        }
+      ]
+    },
+    {
+      "id": "rune_blue_gate",
+      "name": "Blue Gate Rune",
+      "category": "high_elemental",
+      "element": "dark",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 16000,
+      "sell_price": 8000,
+      "description": "Forbidden dimensional rune that opens gates to the astral void, risking backlash for immense power.",
+      "passive_effects": {
+        "mag_pct": 0.15
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "bg_open_gate",
+          "name": "Open Gate",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 260,
+          "element": "dark",
+          "effect": "damage_ignore_def",
+          "description": "Summons an astral lance straight through enemy armor.",
+          "armor_pierce": 0.4
+        },
+        {
+          "tier": 2,
+          "id": "bg_king_madness",
+          "name": "King's Madness",
+          "mp_cost": 2,
+          "target": "all_enemies",
+          "power": 420,
+          "element": "dark",
+          "effect": "damage_and_confuse",
+          "description": "Visions from beyond the gate damage and confuse foes.",
+          "status": "confuse",
+          "status_chance": 0.3
+        },
+        {
+          "tier": 3,
+          "id": "bg_pale_palace",
+          "name": "Pale Palace",
+          "mp_cost": 3,
+          "target": "all_enemies",
+          "power": 640,
+          "element": "dark",
+          "effect": "damage",
+          "description": "Crushes the battlefield beneath a phantasmal citadel."
+        },
+        {
+          "tier": 4,
+          "id": "bg_empty_world",
+          "name": "Empty World",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 920,
+          "element": "dark",
+          "effect": "damage_with_self_recoil",
+          "description": "Unleashes the full astral void upon all enemies, costing 15% of the caster's HP.",
+          "self_recoil_pct": 0.15
+        }
+      ]
+    },
+    {
+      "id": "rune_blink",
+      "name": "Blinking Rune",
+      "category": "support",
+      "element": "wind",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 7800,
+      "sell_price": 3900,
+      "description": "Spatial rune of teleportation and warp strikes favored by tricksters and scouts.",
+      "passive_effects": {
+        "evasion_pct": 0.15,
+        "spd_flat": 10
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "blink_ready",
+          "name": "Ready!",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 150,
+          "element": "wind",
+          "effect": "damage_and_banish",
+          "description": "Warps a weak enemy off the battlefield or deals wind damage.",
+          "banish_chance": 0.35
+        },
+        {
+          "tier": 2,
+          "id": "blink_set",
+          "name": "Set!",
+          "mp_cost": 2,
+          "target": "single_ally",
+          "power": 0,
+          "element": "wind",
+          "effect": "buff_spd_evasion",
+          "description": "Accelerates one ally's SPD and evasion by 40% for 3 turns.",
+          "buff_stat": "spd",
+          "buff_pct": 0.4,
+          "duration": 3
+        },
+        {
+          "tier": 3,
+          "id": "blink_go",
+          "name": "Go!",
+          "mp_cost": 3,
+          "target": "row_enemy",
+          "power": 390,
+          "element": "wind",
+          "effect": "damage_and_unbalance",
+          "description": "Blinks through an entire enemy row in a blur of strikes.",
+          "status": "unbalanced",
+          "status_chance": 0.45
+        },
+        {
+          "tier": 4,
+          "id": "blink_warp",
+          "name": "Astral Scatter",
+          "mp_cost": 4,
+          "target": "all_enemies",
+          "power": 610,
+          "element": "wind",
+          "effect": "damage_and_shuffle",
+          "description": "Folds space around all foes, dealing heavy damage and disrupting their turn order."
+        }
+      ]
+    },
+    {
+      "id": "rune_shield",
+      "name": "Shield Rune",
+      "category": "support",
+      "element": "light",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 5500,
+      "sell_price": 2750,
+      "description": "Protective bastion rune forged for frontline captains and castle defenders.",
+      "passive_effects": {
+        "def_flat": 14,
+        "guard_mitigation_bonus": 0.15
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "shield_guard",
+          "name": "Iron Wall",
+          "mp_cost": 1,
+          "target": "single_ally",
+          "power": 0,
+          "element": "light",
+          "effect": "damage_shield",
+          "description": "Absorbs up to 220 incoming damage on one ally.",
+          "shield_hp": 220
+        },
+        {
+          "tier": 2,
+          "id": "shield_taunt",
+          "name": "Vanguard Oath",
+          "mp_cost": 2,
+          "target": "self",
+          "power": 0,
+          "element": "light",
+          "effect": "taunt_and_def_up",
+          "description": "Draws enemy attacks to the caster while raising DEF by 50% for 2 turns.",
+          "buff_stat": "def",
+          "buff_pct": 0.5,
+          "duration": 2
+        },
+        {
+          "tier": 3,
+          "id": "shield_dome",
+          "name": "Alabaster Dome",
+          "mp_cost": 3,
+          "target": "all_allies",
+          "power": 0,
+          "element": "light",
+          "effect": "party_damage_shield",
+          "description": "Surrounds all allies with a glowing ward absorbing 280 damage each.",
+          "shield_hp": 280
+        },
+        {
+          "tier": 4,
+          "id": "shield_bastion",
+          "name": "Sovereign Rampart",
+          "mp_cost": 4,
+          "target": "all_allies",
+          "power": 200,
+          "element": "light",
+          "effect": "invulnerable_one_hit",
+          "description": "Heals allies and negates the next incoming attack against every party member.",
+          "shield_hits": 1
+        }
+      ]
+    },
+    {
+      "id": "rune_double_beat",
+      "name": "Double-Beat Rune",
+      "category": "passive",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 12000,
+      "sell_price": 6000,
+      "description": "Grants two consecutive physical attacks each turn, at the cost of taking 25% more damage.",
+      "passive_effects": {
+        "extra_attacks": 1,
+        "damage_taken_mult": 1.25
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_fury",
+      "name": "Fury Rune",
+      "category": "passive",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 15000,
+      "sell_price": 7500,
+      "description": "Keeps the bearer permanently Berserk (+50% ATK) without losing tactical control.",
+      "passive_effects": {
+        "atk_pct": 0.5,
+        "permanent_berserk": true
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_killer",
+      "name": "Killer Rune",
+      "category": "passive",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 8500,
+      "sell_price": 4250,
+      "description": "Doubles critical strike rate and amplifies critical hit damage by 25%.",
+      "passive_effects": {
+        "crit_rate_mult": 2.0,
+        "crit_damage_bonus": 0.25
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_gale",
+      "name": "Gale Rune",
+      "category": "passive",
+      "element": "wind",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 6000,
+      "sell_price": 3000,
+      "description": "Boosts Speed by 50%, ensuring swift initiative every round.",
+      "passive_effects": {
+        "spd_pct": 0.5
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_shrike",
+      "name": "Shrike Rune",
+      "category": "command",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 4800,
+      "sell_price": 2400,
+      "description": "Unlocks the razor-fast Shrike Strike technique for agile blade and claw fighters.",
+      "passive_effects": {
+        "spd_flat": 5
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cmd_shrike",
+          "name": "Shrike Strike",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 200,
+          "element": "physical",
+          "effect": "physical_skill_fast",
+          "description": "Dashes with blinding speed for 2.0x physical damage, acting first in the round.",
+          "damage_mult": 2.0,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "id": "rune_falcon",
+      "name": "Falcon Rune",
+      "category": "command",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 6200,
+      "sell_price": 3100,
+      "description": "Grants an aerial diving attack that ignores enemy row positioning.",
+      "passive_effects": {
+        "accuracy_bonus": 0.15
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cmd_falcon",
+          "name": "Falcon Dive",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 220,
+          "element": "physical",
+          "effect": "physical_skill_ignore_row",
+          "description": "Leaps over the enemy frontline to strike any target for 2.1x damage.",
+          "damage_mult": 2.1,
+          "ignore_row": true
+        }
+      ]
+    },
+    {
+      "id": "rune_swallow",
+      "name": "Swallow Rune",
+      "category": "command",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 9500,
+      "sell_price": 4750,
+      "description": "Master sword and tonfa art unleashing three lightning-quick strikes on a single target.",
+      "passive_effects": {
+        "crit_rate_bonus": 0.1
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cmd_swallow",
+          "name": "Triple Swallow",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 260,
+          "element": "physical",
+          "effect": "multi_hit_3",
+          "description": "Strikes one enemy three times in rapid succession for 2.4x total damage.",
+          "damage_mult": 2.4,
+          "hits": 3
+        }
+      ]
+    },
+    {
+      "id": "rune_boar",
+      "name": "Boar Rune",
+      "category": "command",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 4200,
+      "sell_price": 2100,
+      "description": "Wild reckless charge dealing massive physical impact at the cost of balance.",
+      "passive_effects": {
+        "atk_flat": 10
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cmd_boar",
+          "name": "Raging Tusk",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 250,
+          "element": "physical",
+          "effect": "physical_unbalance_self",
+          "description": "Delivers a bone-crushing 2.5x blow that leaves the user unbalanced for 1 turn.",
+          "damage_mult": 2.5,
+          "unbalance_self": true
+        }
+      ]
+    },
+    {
+      "id": "rune_titan",
+      "name": "Titan Rune",
+      "category": "command",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 7500,
+      "sell_price": 3750,
+      "description": "Heavy greatsword and axe stance trading speed for earth-shattering force.",
+      "passive_effects": {
+        "hp_flat": 40
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cmd_titan",
+          "name": "Titan Cleave",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 270,
+          "element": "physical",
+          "effect": "physical_skill_slow",
+          "description": "Acts last in the round to unleash a 2.6x armor-rending smash.",
+          "damage_mult": 2.6,
+          "priority": -1,
+          "armor_pierce": 0.25
+        }
+      ]
+    },
+    {
+      "id": "rune_viper",
+      "name": "Viper Rune",
+      "category": "command",
+      "element": "dark",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 3800,
+      "sell_price": 1900,
+      "description": "Coats weapons in Mirefen venom for a piercing strike.",
+      "passive_effects": {
+        "poison_resist": 0.5
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cmd_viper",
+          "name": "Venom Fang",
+          "mp_cost": 1,
+          "target": "single_enemy",
+          "power": 170,
+          "element": "physical",
+          "effect": "physical_and_poison",
+          "description": "Strikes for 1.6x damage with a high chance to inflict potent Poison.",
+          "damage_mult": 1.6,
+          "status": "poison",
+          "status_chance": 0.75
+        }
+      ]
+    },
+    {
+      "id": "rune_phoenix",
+      "name": "Phoenix Rune",
+      "category": "command",
+      "element": "fire",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 8800,
+      "sell_price": 4400,
+      "description": "Ignites the bearer's martial strike in restorative phoenix fire.",
+      "passive_effects": {
+        "fire_resist": 0.25
+      },
+      "spells": [
+        {
+          "tier": 1,
+          "id": "cmd_phoenix",
+          "name": "Phoenix Wing",
+          "mp_cost": 1,
+          "target": "row_enemy",
+          "power": 230,
+          "element": "fire",
+          "effect": "physical_fire_and_self_heal",
+          "description": "Sweeps an enemy row in flaming arcs while restoring 25% of the user's HP.",
+          "damage_mult": 1.8,
+          "self_heal_pct": 0.25
+        }
+      ]
+    },
+    {
+      "id": "rune_spark",
+      "name": "Spark Rune",
+      "category": "passive",
+      "element": "lightning",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 9200,
+      "sell_price": 4600,
+      "description": "Tactician's battle crystal: all allies immediately follow the bearer's turn in sequence.",
+      "passive_effects": {
+        "chain_ally_turns": true,
+        "spd_flat": 8
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_waking",
+      "name": "Waking Rune",
+      "category": "passive",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 8400,
+      "sell_price": 4200,
+      "description": "Slumbers at battle start; once struck, the bearer awakens with +40% ATK and +30% SPD.",
+      "passive_effects": {
+        "awaken_on_hit": true,
+        "awakened_atk_pct": 0.4,
+        "awakened_spd_pct": 0.3
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_drain",
+      "name": "Drain Rune",
+      "category": "weapon",
+      "element": "dark",
+      "slot_restriction": "weapon",
+      "removable": true,
+      "buy_price": 7600,
+      "sell_price": 3800,
+      "description": "Inscribed into a weapon to siphon 25% of physical damage dealt back as HP.",
+      "passive_effects": {
+        "lifesteal_pct": 0.25
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_prosperity",
+      "name": "Prosperity Rune",
+      "category": "passive",
+      "element": "light",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 11000,
+      "sell_price": 5500,
+      "description": "Doubles all Potch earned from victorious battles.",
+      "passive_effects": {
+        "potch_mult": 2.0
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_fortune",
+      "name": "Fortune Rune",
+      "category": "passive",
+      "element": "light",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 12500,
+      "sell_price": 6250,
+      "description": "Doubles Experience gained by the bearer after battle.",
+      "passive_effects": {
+        "xp_mult": 2.0
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_counter",
+      "name": "Counter Rune",
+      "category": "passive",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 6800,
+      "sell_price": 3400,
+      "description": "Doubles counterattack frequency and empowers counters to 1.4x damage.",
+      "passive_effects": {
+        "counter_rate_mult": 2.0,
+        "counter_damage_mult": 1.4
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_wizard",
+      "name": "Wizard Rune",
+      "category": "passive",
+      "element": "light",
+      "slot_restriction": "head",
+      "removable": true,
+      "buy_price": 9800,
+      "sell_price": 4900,
+      "description": "Sharpens arcane focus, increasing Magic power by 30% while lowering DEF by 15%.",
+      "passive_effects": {
+        "mag_pct": 0.3,
+        "def_pct": -0.15
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_warrior",
+      "name": "Warrior Rune",
+      "category": "passive",
+      "element": "physical",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 9400,
+      "sell_price": 4700,
+      "description": "Channels martial zeal, increasing ATK by 30% while lowering DEF by 15%.",
+      "passive_effects": {
+        "atk_pct": 0.3,
+        "def_pct": -0.15
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_exertion",
+      "name": "Exertion Rune",
+      "category": "weapon",
+      "element": "physical",
+      "slot_restriction": "weapon",
+      "removable": true,
+      "buy_price": 10500,
+      "sell_price": 5250,
+      "description": "Weapon rune that escalates ATK by +12% each consecutive round of combat (up to +60%).",
+      "passive_effects": {
+        "atk_ramp_per_turn": 0.12,
+        "atk_ramp_cap": 0.6
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_fire_sealing",
+      "name": "Fire Lizard Rune",
+      "category": "weapon",
+      "element": "fire",
+      "slot_restriction": "weapon",
+      "removable": true,
+      "buy_price": 5600,
+      "sell_price": 2800,
+      "description": "Imbues weapon strikes with +25% bonus fire damage and a chance to Burn.",
+      "passive_effects": {
+        "weapon_element": "fire",
+        "weapon_bonus_pct": 0.25,
+        "on_hit_status": "burn",
+        "on_hit_chance": 0.25
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_water_sealing",
+      "name": "Kindness Rune",
+      "category": "weapon",
+      "element": "water",
+      "slot_restriction": "weapon",
+      "removable": true,
+      "buy_price": 7200,
+      "sell_price": 3600,
+      "description": "Weapon grows stronger with the bearer's camaraderie and restores 4% HP each turn.",
+      "passive_effects": {
+        "hp_regen_pct": 0.04,
+        "atk_pct": 0.15
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_thunder_sealing",
+      "name": "Sparkling Edge Rune",
+      "category": "weapon",
+      "element": "lightning",
+      "slot_restriction": "weapon",
+      "removable": true,
+      "buy_price": 6400,
+      "sell_price": 3200,
+      "description": "Electrifies weapon attacks with +25% lightning damage and stun chance.",
+      "passive_effects": {
+        "weapon_element": "lightning",
+        "weapon_bonus_pct": 0.25,
+        "on_hit_status": "stun",
+        "on_hit_chance": 0.2
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_haze",
+      "name": "Haze Rune",
+      "category": "passive",
+      "element": "wind",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 5800,
+      "sell_price": 2900,
+      "description": "Shrouds the bearer in river mist, increasing Evasion by 30%.",
+      "passive_effects": {
+        "evasion_pct": 0.3
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_alert",
+      "name": "Alertness Rune",
+      "category": "passive",
+      "element": "light",
+      "slot_restriction": "head",
+      "removable": true,
+      "buy_price": 6200,
+      "sell_price": 3100,
+      "description": "Grants immunity to Sleep, Confuse, and Ambush while sharpening Reflexes.",
+      "passive_effects": {
+        "status_immunities": [
+          "sleep",
+          "confuse",
+          "blind"
+        ],
+        "spd_flat": 6
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_medicine",
+      "name": "Medicine Rune",
+      "category": "passive",
+      "element": "water",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 4600,
+      "sell_price": 2300,
+      "description": "Automatically administers healing herbs whenever the bearer drops below 35% HP.",
+      "passive_effects": {
+        "auto_heal_threshold": 0.35,
+        "auto_heal_amount": 180
+      },
+      "spells": []
+    },
+    {
+      "id": "rune_champion",
+      "name": "Champion's Rune",
+      "category": "passive",
+      "element": "light",
+      "slot_restriction": "any",
+      "removable": true,
+      "buy_price": 10000,
+      "sell_price": 5000,
+      "description": "Emits a commanding aura that wards off random encounters with much weaker foes.",
+      "passive_effects": {
+        "ward_weak_encounters": true,
+        "luck_flat": 10
+      },
+      "spells": []
+    }
+  ]
+}

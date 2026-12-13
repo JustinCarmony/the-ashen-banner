@@ -1,0 +1,1505 @@
+{
+  "version": "1.0",
+  "point_of_no_return_chapter": "ch16_eve_of_ironcrown",
+  "nodes": [
+    {
+      "star_id": "kaelen",
+      "available_act": 0,
+      "map_id": "red_lantern_camp",
+      "method": "story_join",
+      "requires_stars": [],
+      "requires_castle_tier": 0,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Protagonist and leader of the Allied Liberation Army from the opening night at Red Lantern Camp."
+    },
+    {
+      "star_id": "elena",
+      "available_act": 1,
+      "map_id": "sunhaven_port",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_sunhaven_arrival",
+      "requires_item": null,
+      "summary": "Persuaded by Kaelen and Liora in Sunhaven Port to become the Liberation Army's chief strategist before the assault on Fortress Alabaster."
+    },
+    {
+      "star_id": "liora",
+      "available_act": 0,
+      "map_id": "greenhollow_village",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_red_lantern_escape",
+      "requires_item": null,
+      "summary": "Reunites with Kaelen in Greenhollow Village after his escape from Red Lantern Camp and vows never to leave his flank."
+    },
+    {
+      "star_id": "garrick",
+      "available_act": 0,
+      "map_id": "border_watch_road",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_border_skirmish",
+      "requires_item": null,
+      "summary": "Rides in to rescue Kaelen and Liora on the Border Watch Road and pledges his greatsword to their cause."
+    },
+    {
+      "star_id": "talia",
+      "available_act": 0,
+      "map_id": "border_watch_road",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "garrick"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_border_skirmish",
+      "requires_item": null,
+      "summary": "Joins alongside Garrick's scout band on Border Watch Road to guide the party safely toward Sunhaven Port."
+    },
+    {
+      "star_id": "brennan",
+      "available_act": 0,
+      "map_id": "willow_shrine",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_red_lantern_escape",
+      "requires_item": null,
+      "summary": "Found keeping vigil at the Willow Shrine after surviving Red Lantern Night; immediately pledges himself as Kaelen's shield."
+    },
+    {
+      "star_id": "mireille",
+      "available_act": 1,
+      "map_id": "sunhaven_port",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_sunhaven_arrival",
+      "requires_item": null,
+      "summary": "Joins Kaelen in Sunhaven Port after treating injured border refugees, determined to heal the wounded and reach Soren."
+    },
+    {
+      "star_id": "torin",
+      "available_act": 1,
+      "map_id": "cedarvale_town",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Agrees to move his anvil to Fortress Alabaster once Kaelen claims the castle and clears bandits blocking his coal wagons near Cedarvale."
+    },
+    {
+      "star_id": "seraphina",
+      "available_act": 1,
+      "map_id": "sunken_reliquary",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Joins at Fortress Alabaster after recognizing the Hearth-Ember Seal on Kaelen's hand inside the Sunken Reliquary."
+    },
+    {
+      "star_id": "vesper",
+      "available_act": 1,
+      "map_id": "silverweir_ferry_crossing",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_sunhaven_arrival",
+      "requires_item": null,
+      "summary": "Ferries Kaelen's company across the Silver-Weir River to claim Fortress Alabaster and anchors his clipper at the castle docks."
+    },
+    {
+      "star_id": "cedric",
+      "available_act": 1,
+      "map_id": "sunhaven_docks",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "brennan"
+      ],
+      "requires_castle_tier": 0,
+      "requires_flag": "flag_sunhaven_arrival",
+      "requires_item": null,
+      "summary": "Defends dockworkers from corrupt Senate tax-enforcers at Sunhaven Docks and joins Kaelen after Brennan vouches for him."
+    },
+    {
+      "star_id": "nyx",
+      "available_act": 1,
+      "map_id": "sunhaven_port",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Hired at Sunhaven Port after Kaelen helps her expose a Senate spy ring; sets up her investigation office in Fortress Alabaster."
+    },
+    {
+      "star_id": "rowan",
+      "available_act": 1,
+      "map_id": "cedarvale_town",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": "item_saffron_bundle",
+      "summary": "Recruited in Cedarvale Town after bringing him a bundle of Sunhaven saffron to finish his refugee stew; opens the Castle Kitchen."
+    },
+    {
+      "star_id": "dante",
+      "available_act": 1,
+      "map_id": "sunhaven_port",
+      "method": "minigame",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Beat Dante Sterling in a three-round Cup-and-Dice wager at Sunhaven Port's tavern to win his loyalty and unlock the Castle Dice Parlor."
+    },
+    {
+      "star_id": "isolde",
+      "available_act": 2,
+      "map_id": "emerald_bridge",
+      "method": "duel",
+      "requires_stars": [
+        "kaelen",
+        "garrick"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_emerald_bridge_open",
+      "requires_item": null,
+      "summary": "Best Isolde Frost in a friendly test-of-mettle duel at Emerald Bridge to earn her axe and Highland respect."
+    },
+    {
+      "star_id": "orion",
+      "available_act": 1,
+      "map_id": "whispering_woods",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Rescue Orion Blink from his own tangled teleportation mishap in Whispering Woods to unlock Castle Fast-Travel."
+    },
+    {
+      "star_id": "fenris",
+      "available_act": 1,
+      "map_id": "whispering_woods",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "talia"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Bring Talia Wren to the deep clearing of Whispering Woods; Fenris Ashenpaw recognizes a fellow hunter and joins the banner."
+    },
+    {
+      "star_id": "aeliana",
+      "available_act": 2,
+      "map_id": "orenthia_senate_city",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_senate_fracture",
+      "requires_item": null,
+      "summary": "Defies Lord Corvus during the Orenthia Senate City crisis and leads her loyal dragoons to join Kaelen's army."
+    },
+    {
+      "star_id": "roderick",
+      "available_act": 3,
+      "map_id": "brassgate_citadel",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_brassgate_allied",
+      "requires_item": null,
+      "summary": "Breaks openly with Prince Malakor during the Brassgate Citadel parley and brings his heavy knights under the Ashen Banner."
+    },
+    {
+      "star_id": "calista_solano",
+      "available_act": 2,
+      "map_id": "corsair_cove",
+      "method": "duel",
+      "requires_stars": [
+        "kaelen",
+        "vesper"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_corsair_treaty",
+      "requires_item": null,
+      "summary": "Sails to Corsair Cove with Vesper Vane and earns Calista Solano's fleet after proving Kaelen's mettle in a decktop duel."
+    },
+    {
+      "star_id": "magdalena",
+      "available_act": 3,
+      "map_id": "highspire_abbey",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "mireille"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_abbey_cured",
+      "requires_item": null,
+      "summary": "Joins the Liberation Army after Kaelen and Mireille purge the blight source beneath the Plague Catacombs."
+    },
+    {
+      "star_id": "marcus_valerius",
+      "available_act": 2,
+      "map_id": "senate_undercroft",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "aeliana"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_senate_fracture",
+      "requires_item": null,
+      "summary": "Rescued from Corvus's assassins in the Senate Undercroft and rallies constitutionalist towns to Fortress Alabaster."
+    },
+    {
+      "star_id": "tomas_reed",
+      "available_act": 2,
+      "map_id": "mirefen_outpost",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "brennan"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Reunites joyfully with Kaelen and Brennan at Mirefen Outpost upon seeing the Ashen Banner raised."
+    },
+    {
+      "star_id": "ulfgar",
+      "available_act": 4,
+      "map_id": "frostwatch_village",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "isolde"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Swears the Highland blood-oath at Frostwatch Village once Kaelen and Isolde repel Vaelor's northern siege column."
+    },
+    {
+      "star_id": "lucian",
+      "available_act": 4,
+      "map_id": "iron_pass_fort",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "roderick"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_iron_pass_breached",
+      "requires_item": null,
+      "summary": "Bring his former mentor Roderick Greaves to Iron Pass Fort; Lucian lays down his imperial pennant and joins the Ashen Banner."
+    },
+    {
+      "star_id": "kestrel_inez",
+      "available_act": 3,
+      "map_id": "brassgate_citadel",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "torin"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_brassgate_allied",
+      "requires_item": null,
+      "summary": "Help Inez recover her stolen gear-schematics from Brassgate's imperial warehouse with Torin's assistance."
+    },
+    {
+      "star_id": "durin",
+      "available_act": 3,
+      "map_id": "cinderpeak_mines",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "torin"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_cinderpeak_freed",
+      "requires_item": null,
+      "summary": "Joins after Kaelen and Torin liberate the Cinderpeak Mines and defeat the imperial foundry overseer."
+    },
+    {
+      "star_id": "vex_sparrow",
+      "available_act": 2,
+      "map_id": "sunken_aqueduct",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "nyx"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Cornered in the Sunken Aqueduct with Nyx Veil's help; joins Kaelen after learning his stolen Senate ledgers can save lives."
+    },
+    {
+      "star_id": "helena_voss",
+      "available_act": 2,
+      "map_id": "orenthia_senate_city",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "aeliana"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_senate_fracture",
+      "requires_item": null,
+      "summary": "Bring Aeliana Voss back to the Voss arcade in Orenthia Senate City; Helena insists on joining her older sister on the front lines."
+    },
+    {
+      "star_id": "lyra_snowmane",
+      "available_act": 4,
+      "map_id": "wolf_ridge_trail",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "fenris"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Fenris Ashenpaw along Wolf Ridge Trail to reunite with his pack-sister Lyra Snowmane."
+    },
+    {
+      "star_id": "alaric_bell",
+      "available_act": 3,
+      "map_id": "plague_catacombs",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "mireille"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Fights beside Kaelen to hold the Plague Catacombs gate against blighted fiends and swears his hammer to the Abbey's allies."
+    },
+    {
+      "star_id": "dietrich",
+      "available_act": 4,
+      "map_id": "ironcrown_outskirts",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "roderick"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_iron_pass_breached",
+      "requires_item": null,
+      "summary": "Confronts Kaelen and Roderick at the Ironcrown Outskirts toll-gate and defects after hearing Cassian's plea for an honorable peace."
+    },
+    {
+      "star_id": "linnea_ash",
+      "available_act": 2,
+      "map_id": "mist_marsh_ruins",
+      "method": "battle_spare",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Spare Linnea Ash after defeating her ambush in Mist Marsh Ruins; moved by Kaelen's mercy, she turns her blades against her former masters."
+    },
+    {
+      "star_id": "kenji_takahashi",
+      "available_act": 3,
+      "map_id": "ember_foundry_depths",
+      "method": "duel",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_cinderpeak_freed",
+      "requires_item": null,
+      "summary": "Survive or win a five-exchange duel of honor against Kenji Takahashi inside Ember Foundry Depths to earn his blade."
+    },
+    {
+      "star_id": "meilin_zhou",
+      "available_act": 3,
+      "map_id": "willow_shrine",
+      "method": "castle_tier",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Appears at Willow Shrine once Fortress Alabaster reaches Tier 3 and tests Kaelen's tonfa discipline before joining."
+    },
+    {
+      "star_id": "freya_storm",
+      "available_act": 4,
+      "map_id": "glacier_sanctum",
+      "method": "story_join",
+      "requires_stars": [
+        "kaelen",
+        "seraphina",
+        "ulfgar"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Recognizes the Hearth-Ember Seal inside Glacier Sanctum and pledges the Highland sages' ancient magic for the march on Ironcrown."
+    },
+    {
+      "star_id": "marta_inn",
+      "available_act": 1,
+      "map_id": "greenhollow_village",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Invites Marta from Greenhollow Village to run the Fortress Alabaster Inn once the castle is secured."
+    },
+    {
+      "star_id": "gideon_vault",
+      "available_act": 1,
+      "map_id": "sunhaven_docks",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "vesper"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Recruited at Sunhaven Docks after Vesper vouches for Fortress Alabaster's need for a proper Castle Warehouse manager."
+    },
+    {
+      "star_id": "astrid_coal",
+      "available_act": 2,
+      "map_id": "cedarvale_town",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "torin"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Torin Ironbrow back to Cedarvale's roadhouse; Astrid tracks her uncle down and upgrades the Castle Smithy's max forging tier."
+    },
+    {
+      "star_id": "julian_quill",
+      "available_act": 2,
+      "map_id": "senate_undercroft",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "marcus_valerius"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_senate_fracture",
+      "requires_item": null,
+      "summary": "Help Julian retrieve three rescued historical folios in the Senate Undercroft to establish Fortress Alabaster's Library."
+    },
+    {
+      "star_id": "satsuki",
+      "available_act": 2,
+      "map_id": "sunhaven_port",
+      "method": "cooking_duel",
+      "requires_stars": [
+        "kaelen",
+        "rowan"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Challenge Satsuki Morimoto to a spirited culinary match with Rowan in Fortress Alabaster's kitchen to win her allegiance."
+    },
+    {
+      "star_id": "corin_salt",
+      "available_act": 2,
+      "map_id": "corsair_cove",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "calista_solano"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_corsair_treaty",
+      "requires_item": null,
+      "summary": "Joins the Fortress Alabaster docks after Calista Solano signs the Corsair Cove treaty."
+    },
+    {
+      "star_id": "maren_clover",
+      "available_act": 1,
+      "map_id": "cedarvale_town",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": "item_heirloom_seeds",
+      "summary": "Bring Maren a pouch of Heirloom Willow-Orchard Seeds found in Whispering Woods; she transforms Fortress Alabaster's gardens."
+    },
+    {
+      "star_id": "orlov_bath",
+      "available_act": 2,
+      "map_id": "sunken_aqueduct",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "torin"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Help Orlov clear blocked thermal valves in the Sunken Aqueduct; he pipes a geothermal spring into Fortress Alabaster's Bathhouse."
+    },
+    {
+      "star_id": "balthazar_appraise",
+      "available_act": 1,
+      "map_id": "sunhaven_port",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": "item_celadon_urn",
+      "summary": "Show Balthazar a genuine Celadon Urn recovered from the Sunken Reliquary; amazed, he moves his appraisal desk to Fortress Alabaster."
+    },
+    {
+      "star_id": "lysandre_bard",
+      "available_act": 2,
+      "map_id": "orenthia_senate_city",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Inspired by rumors of the young commander's rebellion, Lysandre joins in Orenthia Senate City to chronicle the war in song."
+    },
+    {
+      "star_id": "nadia_coldwell",
+      "available_act": 3,
+      "map_id": "brassgate_citadel",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "mireille"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Mireille Halstead to the triage tent outside Brassgate Citadel; recognizing a kindred healer, Nadia joins Fortress Alabaster."
+    },
+    {
+      "star_id": "korrak_fang",
+      "available_act": 4,
+      "map_id": "wolf_ridge_trail",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "fenris"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Joins after Fenris introduces Kaelen to the Silverfang defenders guarding Wolf Ridge Trail."
+    },
+    {
+      "star_id": "nessa_tide",
+      "available_act": 2,
+      "map_id": "corsair_cove",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "calista_solano"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_corsair_treaty",
+      "requires_item": null,
+      "summary": "Enlists alongside Calista Solano after the Corsair Cove alliance is forged."
+    },
+    {
+      "star_id": "zephyr_blink",
+      "available_act": 2,
+      "map_id": "cedarvale_town",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "orion"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Orion Blink to Cedarvale Town; Zephyr scolds his master thoroughly and signs on to keep him out of trouble."
+    },
+    {
+      "star_id": "cora_nightshade",
+      "available_act": 2,
+      "map_id": "mirefen_outpost",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "mireille"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Escort Cora safely through the cypress causeway of Mirefen Outpost to gather rare fever-moss."
+    },
+    {
+      "star_id": "brina_spark",
+      "available_act": 3,
+      "map_id": "cinderpeak_mines",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "durin"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_cinderpeak_freed",
+      "requires_item": null,
+      "summary": "Enthusiastically joins once Durin and Kaelen liberate the Cinderpeak Mines."
+    },
+    {
+      "star_id": "oskar_rime",
+      "available_act": 4,
+      "map_id": "iron_pass_fort",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "roderick"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_iron_pass_breached",
+      "requires_item": null,
+      "summary": "Brings his rescued warhorses to Fortress Alabaster's courtyard after Roderick vouches for Kaelen at Iron Pass Fort."
+    },
+    {
+      "star_id": "cassia_loom",
+      "available_act": 2,
+      "map_id": "orenthia_senate_city",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "nyx"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Recruited in Orenthia Senate City after Nyx confirms Corvus's spies have marked her shop; runs the Castle Tailor & Robe Shop."
+    },
+    {
+      "star_id": "garran_shop",
+      "available_act": 1,
+      "map_id": "sunhaven_port",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Agrees to open Fortress Alabaster's Item Shop as soon as Kaelen promises him a prime stall in the Market Wing."
+    },
+    {
+      "star_id": "halvard_armor",
+      "available_act": 1,
+      "map_id": "cedarvale_town",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "torin"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Recruited in Cedarvale Town once Torin recommends him to run Fortress Alabaster's Armor Shop."
+    },
+    {
+      "star_id": "barnaby_plum",
+      "available_act": 2,
+      "map_id": "emerald_bridge",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen",
+        "rowan"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": "item_vintage_cider",
+      "summary": "Recover Barnaby's hijacked Vintage Cider cask from brigands near Emerald Bridge; he joins Fortress Alabaster's tavern."
+    },
+    {
+      "star_id": "yves_bellringer",
+      "available_act": 3,
+      "map_id": "highspire_abbey",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "magdalena"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_abbey_cured",
+      "requires_item": null,
+      "summary": "Entrusted by Sister Magdalena to accompany Kaelen and maintain Fortress Alabaster's Stone Tablet of Destiny."
+    },
+    {
+      "star_id": "mateo_chisel",
+      "available_act": 2,
+      "map_id": "emerald_bridge",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": "item_silver_chisel",
+      "summary": "Bring Mateo a Silver-Tempered Chisel crafted in Cedarvale; thrilled, he joins to sculpt Fortress Alabaster's courtyard monument."
+    },
+    {
+      "star_id": "clara_chart",
+      "available_act": 1,
+      "map_id": "world_overworld",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Encountered surveying the Silver-Weir valley overlooking Fortress Alabaster; joins eagerly when Elena offers her the castle war-map."
+    },
+    {
+      "star_id": "silas_warden",
+      "available_act": 2,
+      "map_id": "mirefen_outpost",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "talia"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Help Silas relight three extinguished marsh beacons around Mirefen Outpost to earn his spear."
+    },
+    {
+      "star_id": "dorian_paint",
+      "available_act": 2,
+      "map_id": "silverweir_ferry_crossing",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": "item_starlight_ink",
+      "summary": "Bring Dorian a bottle of rare Starlight Ink from Highspire's traders; he establishes the Castle Portrait Gallery."
+    },
+    {
+      "star_id": "valen_blade",
+      "available_act": 1,
+      "map_id": "cedarvale_town",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "garrick"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Bring Garrick Thorne to the Cedarvale tavern; Valen settles an old mercenary debt by pledging his greatsword to Kaelen."
+    },
+    {
+      "star_id": "fiona_silver",
+      "available_act": 1,
+      "map_id": "whispering_woods",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "talia"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Bring Talia Wren to the ancient glade in Whispering Woods to recruit her longtime ranger partner Fiona."
+    },
+    {
+      "star_id": "emil_rune",
+      "available_act": 2,
+      "map_id": "sunken_reliquary",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "seraphina"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Return to the Sunken Reliquary with Seraphina Dusk; Emil eagerly joins to study the Twin Seals under her mentorship."
+    },
+    {
+      "star_id": "ren_shadow",
+      "available_act": 3,
+      "map_id": "mist_marsh_ruins",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "linnea_ash"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Linnea Ash back to the Mist Marsh Ruins; Ren steps out from the reeds to swear his loyalty to the commander who spared her."
+    },
+    {
+      "star_id": "sabine_duel",
+      "available_act": 3,
+      "map_id": "brassgate_citadel",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "helena_voss"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_brassgate_allied",
+      "requires_item": null,
+      "summary": "Bring Helena Voss to Brassgate Citadel's arena terrace; after a dazzling exhibition bout, Sabine joins Kaelen's banner."
+    },
+    {
+      "star_id": "torsten_axe",
+      "available_act": 4,
+      "map_id": "frostwatch_village",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "ulfgar"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Volunteers immediately at Frostwatch Village once Chieftain Ulfgar pledges the northern clans."
+    },
+    {
+      "star_id": "thaddeus_monk",
+      "available_act": 2,
+      "map_id": "border_watch_road",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Encountered defending stranded pilgrims on Border Watch Road once Fortress Alabaster reaches Tier 2; joins after Kaelen drives off bandits."
+    },
+    {
+      "star_id": "beatrix_envoy",
+      "available_act": 2,
+      "map_id": "cedarvale_town",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "marcus_valerius"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_senate_fracture",
+      "requires_item": null,
+      "summary": "Bring Senator Marcus Valerius to Cedarvale Town; Beatrix pledges the Merchant League's treasury and diplomats to the Liberation Army."
+    },
+    {
+      "star_id": "milo_piper",
+      "available_act": 1,
+      "map_id": "greenhollow_village",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Talk to Milo in Greenhollow Village after raising the Ashen Banner; he asks to come play music for the soldiers."
+    },
+    {
+      "star_id": "albrecht_iron",
+      "available_act": 3,
+      "map_id": "ember_foundry_depths",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "durin"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_cinderpeak_freed",
+      "requires_item": null,
+      "summary": "Help Albrecht rescue stranded foundry workers inside Ember Foundry Depths; he deserts Vaelor's overseers to join Kaelen."
+    },
+    {
+      "star_id": "elara_sun",
+      "available_act": 3,
+      "map_id": "highspire_abbey",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "magdalena"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_abbey_cured",
+      "requires_item": null,
+      "summary": "Volunteers at Highspire Abbey after Sister Magdalena blesses the Liberation Army's northern march."
+    },
+    {
+      "star_id": "pippin_oar",
+      "available_act": 1,
+      "map_id": "silverweir_ferry_crossing",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "vesper"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Joins Vesper at Fortress Alabaster's docks as soon as the castle river pier is restored."
+    },
+    {
+      "star_id": "darius_pike",
+      "available_act": 2,
+      "map_id": "emerald_bridge",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "cedric"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_emerald_bridge_open",
+      "requires_item": null,
+      "summary": "Bring Cedric Hale to Emerald Bridge; Darius hands over the gate keys and marches his garrison watch to Fortress Alabaster."
+    },
+    {
+      "star_id": "greta_tavern",
+      "available_act": 1,
+      "map_id": "sunhaven_docks",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "marta_inn"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Once Marta opens the Castle Inn, Greta agrees to pack her barrels from Sunhaven Docks and open Fortress Alabaster's Tavern."
+    },
+    {
+      "star_id": "kaede_fan",
+      "available_act": 3,
+      "map_id": "orenthia_senate_city",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "kenji_takahashi"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Kenji Takahashi to Orenthia Senate City's plaza; Kaede reunites with her countryman and joins the Liberation Army."
+    },
+    {
+      "star_id": "vorn_anvil",
+      "available_act": 3,
+      "map_id": "ember_foundry_depths",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen",
+        "torin",
+        "durin"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_cinderpeak_freed",
+      "requires_item": "item_ember_ore",
+      "summary": "Deliver pure Ember Ore from the deep veins to Vorn inside Ember Foundry Depths; he joins to upgrade Fortress Alabaster's master forge."
+    },
+    {
+      "star_id": "celeste_star",
+      "available_act": 4,
+      "map_id": "glacier_sanctum",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "seraphina"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Seraphina Dusk to the star-terrace of Glacier Sanctum; Celeste joins to track the awakening of all 108 Stars."
+    },
+    {
+      "star_id": "rory_hound",
+      "available_act": 1,
+      "map_id": "border_watch_road",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "talia"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Help Rory locate his missing rescue pup near Border Watch Road; grateful, he brings his tracking skills to Fortress Alabaster."
+    },
+    {
+      "star_id": "ivo_cobbler",
+      "available_act": 1,
+      "map_id": "greenhollow_village",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Eagerly relocates his cobbler's bench from Greenhollow to Fortress Alabaster's Market Wing once the banner is raised."
+    },
+    {
+      "star_id": "valeria_blade",
+      "available_act": 4,
+      "map_id": "iron_pass_fort",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "roderick"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_iron_pass_breached",
+      "requires_item": null,
+      "summary": "Free Valeria from the Iron Pass Fort stockade during the liberation; she immediately takes up her longsword for Kaelen."
+    },
+    {
+      "star_id": "leander_ship",
+      "available_act": 2,
+      "map_id": "sunhaven_docks",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "vesper"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_corsair_treaty",
+      "requires_item": null,
+      "summary": "Bring Vesper Vane back to Sunhaven Docks once the Corsair treaty is signed; Leander upgrades Fortress Alabaster's Drydock."
+    },
+    {
+      "star_id": "hemlock_elder",
+      "available_act": 1,
+      "map_id": "fortress_courtyard",
+      "method": "castle_tier",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Steps out of a hidden doorway in Fortress Alabaster's courtyard once Kaelen claims the castle and hands over the master ring of keys."
+    },
+    {
+      "star_id": "sybil_tea",
+      "available_act": 2,
+      "map_id": "willow_shrine",
+      "method": "item_delivery",
+      "requires_stars": [
+        "kaelen",
+        "maren_clover"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": "item_willow_incense",
+      "summary": "Bring Sybil fresh Willow Incense & buds grown by Maren; she opens Fortress Alabaster's lakeside Teahouse."
+    },
+    {
+      "star_id": "garth_fist",
+      "available_act": 1,
+      "map_id": "sunhaven_docks",
+      "method": "duel",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Go three friendly sparring rounds with Garth at Sunhaven Docks to win his admiration and heavy fists."
+    },
+    {
+      "star_id": "irina_frost",
+      "available_act": 4,
+      "map_id": "frostwatch_village",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "lysandre_bard"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Bring Lysandre Lute to Frostwatch Village's hearth-hall; after trading verses, Irina joins the castle's minstrels and mages."
+    },
+    {
+      "star_id": "malcolm_greatsword",
+      "available_act": 2,
+      "map_id": "whispering_woods",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "cedric"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Assist Malcolm in evacuating Cedarvale woodcutters cornered by raiders in Whispering Woods."
+    },
+    {
+      "star_id": "phoebe_herald",
+      "available_act": 2,
+      "map_id": "orenthia_senate_city",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_senate_fracture",
+      "requires_item": null,
+      "summary": "Rescued from Senate censors in Orenthia Senate City; sets up Fortress Alabaster's Broadsheet & Rumor Board."
+    },
+    {
+      "star_id": "hector_cavalry",
+      "available_act": 3,
+      "map_id": "brassgate_citadel",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "roderick"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_brassgate_allied",
+      "requires_item": null,
+      "summary": "Joins Roderick Greaves's honorable defectors at Brassgate Citadel as Kaelen's premier cavalry scout."
+    },
+    {
+      "star_id": "naomi_weaver",
+      "available_act": 2,
+      "map_id": "greenhollow_village",
+      "method": "castle_tier",
+      "requires_stars": [
+        "kaelen",
+        "liora"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Visit Greenhollow Village with Liora at Castle Tier 2; Grandmother Naomi insists on coming to Fortress Alabaster to weave the army's banners."
+    },
+    {
+      "star_id": "zarek_dagger",
+      "available_act": 2,
+      "map_id": "sunken_aqueduct",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "dante"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Dante Sterling into the Sunken Aqueduct; Dante collects an old gambling favor and recruits Zarek's cipher network."
+    },
+    {
+      "star_id": "arthur_quarter",
+      "available_act": 2,
+      "map_id": "cedarvale_town",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "liora",
+        "gideon_vault"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Joins Fortress Alabaster's logistics staff once Liora and Gideon ask for his help feeding the expanding army."
+    },
+    {
+      "star_id": "bryn_glacier",
+      "available_act": 4,
+      "map_id": "glacier_sanctum",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "isolde"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Guides Kaelen and Isolde across an impassable ice shelf in Glacier Sanctum and joins as the army's mountain skirmisher."
+    },
+    {
+      "star_id": "orpheus_cello",
+      "available_act": 3,
+      "map_id": "orenthia_senate_city",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "lysandre_bard",
+        "milo_piper"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Lysandre and Milo to Orenthia Senate City; moved by their music, Orpheus joins Fortress Alabaster's Chamber Ensemble."
+    },
+    {
+      "star_id": "tamsin_claws",
+      "available_act": 4,
+      "map_id": "frostwatch_village",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "fenris",
+        "lyra_snowmane"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Bring Fenris and Lyra to Frostwatch Village; assured the pack's elders are safe, Tamsin joins the Silverfang vanguard."
+    },
+    {
+      "star_id": "quintus_tinker",
+      "available_act": 3,
+      "map_id": "brassgate_citadel",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "kestrel_inez"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": "flag_brassgate_allied",
+      "requires_item": null,
+      "summary": "Bring Inez Kestrel to Quintus's workshop in Brassgate Citadel; thrilled to collaborate again, he joins Fortress Alabaster's engineering corps."
+    },
+    {
+      "star_id": "caspian_sword",
+      "available_act": 2,
+      "map_id": "mirefen_outpost",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Swears his overly formal—yet genuinely heartfelt—oath of fealty upon meeting Kaelen at Mirefen Outpost."
+    },
+    {
+      "star_id": "soraya_alchemy",
+      "available_act": 2,
+      "map_id": "sunhaven_port",
+      "method": "side_quest",
+      "requires_stars": [
+        "kaelen",
+        "mireille"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Assist Soraya in testing clean water filters for Sunhaven's refugees; she moves her alembic lab to Fortress Alabaster."
+    },
+    {
+      "star_id": "willem_stone",
+      "available_act": 1,
+      "map_id": "fortress_great_hall",
+      "method": "castle_tier",
+      "requires_stars": [
+        "kaelen",
+        "elena"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Arrives at Fortress Alabaster's Great Hall as soon as Elena announces the restoration of the island citadel."
+    },
+    {
+      "star_id": "evelyn_lance",
+      "available_act": 2,
+      "map_id": "mist_marsh_ruins",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "silas_warden"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Encountered guarding ancient bridges in Mist Marsh Ruins; joins once Silas confirms Kaelen is protecting the wetlands."
+    },
+    {
+      "star_id": "tobias_fish",
+      "available_act": 1,
+      "map_id": "silverweir_ferry_crossing",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "vesper"
+      ],
+      "requires_castle_tier": 1,
+      "requires_flag": "flag_fortress_claimed",
+      "requires_item": null,
+      "summary": "Chat with Tobias at Silverweir Ferry Crossing after claiming Fortress Alabaster; he moves his skiff to the Castle Fishing Pier."
+    },
+    {
+      "star_id": "ingrid_hammer",
+      "available_act": 4,
+      "map_id": "frostwatch_village",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "astrid_coal"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Bring Astrid Coalhand to Frostwatch Village's smithy; delighted to meet a kindred female smith, Ingrid joins Fortress Alabaster."
+    },
+    {
+      "star_id": "florian_rose",
+      "available_act": 2,
+      "map_id": "sunhaven_port",
+      "method": "party_member_visit",
+      "requires_stars": [
+        "kaelen",
+        "orlov_bath"
+      ],
+      "requires_castle_tier": 2,
+      "requires_flag": null,
+      "requires_item": null,
+      "summary": "Bring Master Orlov's bathhouse invitation to Florian in Sunhaven Port; he joins to stock the Cedar Springs with botanical oils."
+    },
+    {
+      "star_id": "amara_blade",
+      "available_act": 3,
+      "map_id": "corsair_cove",
+      "method": "castle_tier",
+      "requires_stars": [
+        "kaelen",
+        "calista_solano"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_corsair_treaty",
+      "requires_item": null,
+      "summary": "Sails into Corsair Cove once Fortress Alabaster reaches Tier 3; joins Calista and Kaelen to safeguard the river-sea trade."
+    },
+    {
+      "star_id": "edgar_raven",
+      "available_act": 4,
+      "map_id": "ironcrown_outskirts",
+      "method": "talk",
+      "requires_stars": [
+        "kaelen",
+        "tomas_reed"
+      ],
+      "requires_castle_tier": 3,
+      "requires_flag": "flag_iron_pass_breached",
+      "requires_item": null,
+      "summary": "Encountered outside Ironcrown Outskirts sending warning messages to border towns; joins Tomas to run Fortress Alabaster's Rookery."
+    },
+    {
+      "star_id": "rhys_emberguard",
+      "available_act": 4,
+      "map_id": "fortress_market_wing",
+      "method": "castle_tier",
+      "requires_stars": [
+        "kaelen",
+        "brennan",
+        "tomas_reed"
+      ],
+      "requires_castle_tier": 4,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Steps forward at Tier-4 Fortress Alabaster once his fellow Red Lantern survivors are gathered, proudly bearing the Ashen Banner into the final war."
+    },
+    {
+      "star_id": "sera_willowkeep",
+      "available_act": 4,
+      "map_id": "willow_shrine",
+      "method": "castle_tier",
+      "requires_stars": [
+        "kaelen",
+        "liora",
+        "mireille",
+        "seraphina"
+      ],
+      "requires_castle_tier": 4,
+      "requires_flag": "flag_frostwatch_pact",
+      "requires_item": null,
+      "summary": "Appears beneath the blooming weeping willow at Willow Shrine once Fortress Alabaster reaches Tier 4, completing the circle of the 108 Stars."
+    }
+  ]
+}

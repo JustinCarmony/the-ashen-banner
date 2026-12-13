@@ -1,0 +1,1198 @@
+{
+  "shops": [
+    {
+      "id": "shop_border_apothecary",
+      "name": "Silver-Weir Apothecary",
+      "location": "greenhollow_village",
+      "type": "item",
+      "act_available": 1,
+      "keeper_name": "Martha",
+      "greeting": "Stock up on herbs before heading toward the border watch, Kaelen!",
+      "inventory": [
+        {
+          "item_id": "item_herb",
+          "stock": -1
+        },
+        {
+          "item_id": "item_medicine",
+          "stock": -1
+        },
+        {
+          "item_id": "item_antidote",
+          "stock": -1
+        },
+        {
+          "item_id": "item_eye_drops",
+          "stock": -1
+        },
+        {
+          "item_id": "item_smelling_salts",
+          "stock": -1
+        },
+        {
+          "item_id": "item_revival_herb",
+          "stock": -1
+        },
+        {
+          "item_id": "item_smoke_bomb",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_trout",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_wheat",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_cream",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_border_armory",
+      "name": "Willowbridge Outfitter",
+      "location": "greenhollow_village",
+      "type": "armor",
+      "act_available": 1,
+      "keeper_name": "Gideon",
+      "greeting": "Tough times on the Silver-Weir\u2014fit your squad in stout leather and iron.",
+      "inventory": [
+        {
+          "item_id": "helm_bandana",
+          "stock": -1
+        },
+        {
+          "item_id": "helm_leather_cap",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_tunic",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_robe",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_leather_jerkin",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_wooden",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_leather_boots",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_guard_ring",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_sunhaven_items",
+      "name": "Sunhaven Quay Provisions",
+      "location": "sunhaven_port",
+      "type": "item",
+      "act_available": 1,
+      "keeper_name": "Caleb",
+      "greeting": "Fresh off the caravels! Spices, tonics, and battle scrolls straight from the sea lanes.",
+      "inventory": [
+        {
+          "item_id": "item_medicine",
+          "stock": -1
+        },
+        {
+          "item_id": "item_mega_medicine",
+          "stock": -1
+        },
+        {
+          "item_id": "item_feast_ration",
+          "stock": -1
+        },
+        {
+          "item_id": "item_antidote",
+          "stock": -1
+        },
+        {
+          "item_id": "item_burn_salve",
+          "stock": -1
+        },
+        {
+          "item_id": "item_revival_herb",
+          "stock": -1
+        },
+        {
+          "item_id": "item_flame_scroll",
+          "stock": -1
+        },
+        {
+          "item_id": "item_tidal_scroll",
+          "stock": -1
+        },
+        {
+          "item_id": "item_escape_talisman",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_pepper",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_saffron",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_soy",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_sunhaven_armor",
+      "name": "Azure Sail Armory",
+      "location": "sunhaven_port",
+      "type": "armor",
+      "act_available": 1,
+      "keeper_name": "Sera",
+      "greeting": "Salt-proof coats and bronze bucklers\u2014built for harbor brawls and river sieges alike.",
+      "inventory": [
+        {
+          "item_id": "helm_feathered_hat",
+          "stock": -1
+        },
+        {
+          "item_id": "helm_iron_cap",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_brigandine",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_sunhaven_coat",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_iron",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_buckler_silver",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_power_glove",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_willow_charm",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_sunhaven_runes",
+      "name": "Tideglass Rune Parlor",
+      "location": "sunhaven_port",
+      "type": "rune",
+      "act_available": 1,
+      "keeper_name": "Vaelia",
+      "greeting": "Sit still\u2014inscribing a Rune takes steady hands and clear intent.",
+      "inventory": [
+        {
+          "rune_id": "rune_fire",
+          "stock": -1
+        },
+        {
+          "rune_id": "rune_water",
+          "stock": -1
+        },
+        {
+          "rune_id": "rune_wind",
+          "stock": -1
+        },
+        {
+          "rune_id": "rune_earth",
+          "stock": -1
+        },
+        {
+          "rune_id": "rune_lightning",
+          "stock": -1
+        },
+        {
+          "rune_id": "rune_viper",
+          "stock": 3
+        },
+        {
+          "rune_id": "rune_boar",
+          "stock": 3
+        },
+        {
+          "rune_id": "rune_medicine",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "id": "shop_sunhaven_trade",
+      "name": "Sunhaven Harbor Exchange",
+      "location": "sunhaven_port",
+      "type": "trade",
+      "act_available": 1,
+      "keeper_name": "Donovan",
+      "greeting": "Buy low by the docks, sell high in the frostlands\u2014that's the merchant's gospel!",
+      "inventory": [
+        {
+          "item_id": "trade_spices",
+          "stock": 12
+        },
+        {
+          "item_id": "trade_pearls",
+          "stock": 4
+        },
+        {
+          "item_id": "trade_silk",
+          "stock": 6
+        },
+        {
+          "item_id": "trade_wine",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "id": "shop_orenthia_armor",
+      "name": "Senate Plaza Armorers",
+      "location": "orenthia_senate_city",
+      "type": "armor",
+      "act_available": 2,
+      "keeper_name": "Master Aldous",
+      "greeting": "Fine Orenthian mail and noble vestments\u2014worthy of the Republic's finest.",
+      "inventory": [
+        {
+          "item_id": "helm_pointy_hat",
+          "stock": -1
+        },
+        {
+          "item_id": "helm_steel_helm",
+          "stock": -1
+        },
+        {
+          "item_id": "helm_silver_circlet",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_chainmail",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_mist_robe",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_scale_mail",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_steel_tower",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_mirror",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_speed_ring",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_magic_ring",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_orenthia_trade",
+      "name": "Grand Silk & Ledger Hall",
+      "location": "orenthia_senate_city",
+      "type": "trade",
+      "act_available": 2,
+      "keeper_name": "Lady Maris",
+      "greeting": "Orenthian silk moves empires\u2014even when senators forget who wove it.",
+      "inventory": [
+        {
+          "item_id": "trade_silk",
+          "stock": 15
+        },
+        {
+          "item_id": "trade_amber",
+          "stock": 8
+        },
+        {
+          "item_id": "trade_vase",
+          "stock": 4
+        },
+        {
+          "item_id": "trade_dye",
+          "stock": 8
+        }
+      ]
+    },
+    {
+      "id": "shop_mirefen_peddler",
+      "name": "Mirefen Boardwalk Apothecary",
+      "location": "mirefen_outpost",
+      "type": "item",
+      "act_available": 2,
+      "keeper_name": "Old Bramble",
+      "greeting": "Marsh fog rots lungs and blades alike. Take an antidote\u2014or two.",
+      "inventory": [
+        {
+          "item_id": "item_mega_medicine",
+          "stock": -1
+        },
+        {
+          "item_id": "item_antidote",
+          "stock": -1
+        },
+        {
+          "item_id": "item_throat_lozenge",
+          "stock": -1
+        },
+        {
+          "item_id": "item_panacea",
+          "stock": -1
+        },
+        {
+          "item_id": "item_thunder_scroll",
+          "stock": -1
+        },
+        {
+          "item_id": "item_gale_scroll",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_ninja_garb",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_antidote_brooch",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_eel",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_truffle",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_highspire_sanctum",
+      "name": "Highspire Abbey Reliquary",
+      "location": "highspire_abbey",
+      "type": "rune",
+      "act_available": 2,
+      "keeper_name": "Sister Claire",
+      "greeting": "May these blessed crystals keep your banner warm through the dark ahead.",
+      "inventory": [
+        {
+          "rune_id": "rune_light",
+          "stock": -1
+        },
+        {
+          "rune_id": "rune_shield",
+          "stock": -1
+        },
+        {
+          "rune_id": "rune_resurrection",
+          "stock": 2
+        },
+        {
+          "rune_id": "rune_haze",
+          "stock": 3
+        },
+        {
+          "rune_id": "rune_alert",
+          "stock": 3
+        },
+        {
+          "rune_id": "rune_shrike",
+          "stock": 3
+        },
+        {
+          "rune_id": "rune_falcon",
+          "stock": 3
+        },
+        {
+          "item_id": "helm_abbey_mitre",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_abbey_vestment",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_abbey_ward",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_sun_medal",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_honey",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_cinderpeak_foundry",
+      "name": "Cinderpeak Dwarven Foundry",
+      "location": "brassgate_citadel",
+      "type": "armor",
+      "act_available": 3,
+      "keeper_name": "Bram Ironbrow",
+      "greeting": "Quenched in volcanic stone! If fire touches you in this plate, I'll refund double!",
+      "inventory": [
+        {
+          "item_id": "helm_brassgate_helm",
+          "stock": -1
+        },
+        {
+          "item_id": "helm_cinder_crest",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_half_plate",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_cinder_plate",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_brassgate",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_cinder_aegis",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_fire_emblem",
+          "stock": -1
+        },
+        {
+          "item_id": "sharp_steel_stone",
+          "stock": -1
+        },
+        {
+          "item_id": "sharp_ember_alloy",
+          "stock": 4
+        },
+        {
+          "item_id": "ing_firesalt",
+          "stock": -1
+        }
+      ]
+    },
+    {
+      "id": "shop_cinderpeak_trade",
+      "name": "Cinderpeak Ore Syndicate",
+      "location": "brassgate_citadel",
+      "type": "trade",
+      "act_available": 3,
+      "keeper_name": "Torga",
+      "greeting": "Finest ore and Brassgate steel on the ridge. Got any southern wine to trade?",
+      "inventory": [
+        {
+          "item_id": "trade_ore",
+          "stock": 14
+        },
+        {
+          "item_id": "trade_steel",
+          "stock": 10
+        },
+        {
+          "item_id": "trade_wine",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "id": "shop_frostwatch_quartermaster",
+      "name": "Frostwatch Frontier Camp",
+      "location": "frostwatch_village",
+      "type": "armor",
+      "act_available": 4,
+      "keeper_name": "Soren's Former Quartermaster Hal",
+      "greeting": "Cold enough to shatter cheap iron up here. Kit your army for Ironcrown's walls.",
+      "inventory": [
+        {
+          "item_id": "helm_frost_crown",
+          "stock": -1
+        },
+        {
+          "item_id": "helm_alabaster_helm",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_frost_mail",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_master_garb",
+          "stock": -1
+        },
+        {
+          "item_id": "armor_full_plate",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_glacier",
+          "stock": -1
+        },
+        {
+          "item_id": "shield_alabaster",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_frost_brooch",
+          "stock": -1
+        },
+        {
+          "item_id": "acc_warlord_band",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_frostberry",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_venison",
+          "stock": -1
+        },
+        {
+          "item_id": "ing_caviar",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "id": "shop_frostwatch_trade",
+      "name": "Northern Fur Caravan",
+      "location": "frostwatch_village",
+      "type": "trade",
+      "act_available": 4,
+      "keeper_name": "Kestrel",
+      "greeting": "Haul these furs south to Sunhaven and you'll fund half a regiment!",
+      "inventory": [
+        {
+          "item_id": "trade_furs",
+          "stock": 12
+        },
+        {
+          "item_id": "trade_steel",
+          "stock": 8
+        },
+        {
+          "item_id": "trade_amber",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "id": "shop_castle_items",
+      "name": "Alabaster Quartermaster & Pantry",
+      "location": "fortress_market_wing",
+      "type": "item",
+      "act_available": 1,
+      "castle_tier_required": 1,
+      "keeper_name": "Castle Quartermaster",
+      "greeting": "Welcome back, Commander! Stock up on medicines, scrolls, and kitchen ingredients.",
+      "inventory": [
+        {
+          "item_id": "item_medicine",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "item_mega_medicine",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "item_silver_elixir",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "item_feast_ration",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "item_ashen_nectar",
+          "stock": -1,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "item_rune_tonic",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "item_panacea",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "item_revival_herb",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "item_phoenix_feather",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "item_sacred_ash",
+          "stock": -1,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "item_earth_scroll",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "item_dawn_scroll",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "item_escape_talisman",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "ing_trout",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "ing_duck",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "ing_caviar",
+          "stock": -1,
+          "min_castle_tier": 4
+        }
+      ]
+    },
+    {
+      "id": "shop_castle_armor",
+      "name": "Alabaster Citadel Armory",
+      "location": "fortress_market_wing",
+      "type": "armor",
+      "act_available": 1,
+      "castle_tier_required": 1,
+      "keeper_name": "Castle Armorer",
+      "greeting": "Every Star we recruit brings new forging craft to our halls, Commander!",
+      "inventory": [
+        {
+          "item_id": "helm_wolf_hood",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "armor_ranger_cloak",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "armor_taikyoku",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "helm_shadow_mask",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "armor_crimson_cape",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "armor_starlight_robe",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "acc_water_amulet",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "acc_storm_belt",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "acc_blood_scarf",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "acc_gold_emblem",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "armor_windspun",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "armor_shadow_shroud",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "shield_earth",
+          "stock": -1,
+          "min_castle_tier": 3
+        },
+        {
+          "item_id": "helm_wind_garland",
+          "stock": -1,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "helm_sovereign_crown",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "armor_dragon_armor",
+          "stock": -1,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "armor_earth_robe",
+          "stock": -1,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "armor_ashen_sovereign",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "shield_covenant",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "item_id": "acc_starlight_brooch",
+          "stock": 2,
+          "min_castle_tier": 4
+        }
+      ]
+    },
+    {
+      "id": "shop_castle_runes",
+      "name": "Alabaster Rune Sanctum",
+      "location": "fortress_market_wing",
+      "type": "rune",
+      "act_available": 1,
+      "castle_tier_required": 1,
+      "keeper_name": "Rune Master",
+      "greeting": "Attach, detach, or procure rare high-tier crystals as Fortress Alabaster grows.",
+      "inventory": [
+        {
+          "rune_id": "rune_fire",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "rune_id": "rune_water",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "rune_id": "rune_lightning",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "rune_id": "rune_earth",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "rune_id": "rune_wind",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "rune_id": "rune_gale",
+          "stock": 4,
+          "min_castle_tier": 2
+        },
+        {
+          "rune_id": "rune_counter",
+          "stock": 4,
+          "min_castle_tier": 2
+        },
+        {
+          "rune_id": "rune_fire_sealing",
+          "stock": 4,
+          "min_castle_tier": 2
+        },
+        {
+          "rune_id": "rune_thunder_sealing",
+          "stock": 4,
+          "min_castle_tier": 2
+        },
+        {
+          "rune_id": "rune_water_sealing",
+          "stock": 4,
+          "min_castle_tier": 2
+        },
+        {
+          "rune_id": "rune_blink",
+          "stock": 3,
+          "min_castle_tier": 2
+        },
+        {
+          "rune_id": "rune_dark",
+          "stock": 3,
+          "min_castle_tier": 2
+        },
+        {
+          "rune_id": "rune_killer",
+          "stock": 4,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_drain",
+          "stock": 4,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_swallow",
+          "stock": 3,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_titan",
+          "stock": 3,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_phoenix",
+          "stock": 3,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_spark",
+          "stock": 2,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_waking",
+          "stock": 2,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_wizard",
+          "stock": 3,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_warrior",
+          "stock": 3,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_prosperity",
+          "stock": 2,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_fortune",
+          "stock": 2,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_champion",
+          "stock": 2,
+          "min_castle_tier": 3
+        },
+        {
+          "rune_id": "rune_double_beat",
+          "stock": 3,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_fury",
+          "stock": 3,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_exertion",
+          "stock": 3,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_rage",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_flowing",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_thunder",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_mother_earth",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_cyclone",
+          "stock": 2,
+          "min_castle_tier": 4
+        },
+        {
+          "rune_id": "rune_blue_gate",
+          "stock": 2,
+          "min_castle_tier": 4
+        }
+      ]
+    },
+    {
+      "id": "shop_castle_blacksmith",
+      "name": "Alabaster Master Forge",
+      "location": "fortress_market_wing",
+      "type": "blacksmith",
+      "act_available": 1,
+      "castle_tier_required": 1,
+      "keeper_name": "Master Smith Dain",
+      "greeting": "Bring me better hammers and honest Potch, and I'll hone every Star's steel to Level 16!",
+      "inventory": [
+        {
+          "item_id": "sharp_iron_stone",
+          "stock": -1,
+          "min_castle_tier": 1
+        },
+        {
+          "item_id": "sharp_steel_stone",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
+          "item_id": "sharp_ember_alloy",
+          "stock": -1,
+          "min_castle_tier": 3
+        }
+      ]
+    }
+  ],
+  "blacksmith_curve": [
+    {
+      "level": 1,
+      "cost_to_next": 150,
+      "atk_bonus": 0,
+      "required_hammer": null,
+      "tier_title": "Recruit Edge"
+    },
+    {
+      "level": 2,
+      "cost_to_next": 280,
+      "atk_bonus": 5,
+      "required_hammer": null,
+      "tier_title": "Honed Iron"
+    },
+    {
+      "level": 3,
+      "cost_to_next": 450,
+      "atk_bonus": 11,
+      "required_hammer": null,
+      "tier_title": "Borderland Steel"
+    },
+    {
+      "level": 4,
+      "cost_to_next": 700,
+      "atk_bonus": 18,
+      "required_hammer": "hammer_iron",
+      "tier_title": "Tempered Steel"
+    },
+    {
+      "level": 5,
+      "cost_to_next": 1050,
+      "atk_bonus": 26,
+      "required_hammer": "hammer_iron",
+      "tier_title": "River-Quenched"
+    },
+    {
+      "level": 6,
+      "cost_to_next": 1500,
+      "atk_bonus": 35,
+      "required_hammer": "hammer_iron",
+      "tier_title": "Captain's Edge"
+    },
+    {
+      "level": 7,
+      "cost_to_next": 2100,
+      "atk_bonus": 46,
+      "required_hammer": "hammer_copper",
+      "tier_title": "Orenthian Fine"
+    },
+    {
+      "level": 8,
+      "cost_to_next": 2900,
+      "atk_bonus": 58,
+      "required_hammer": "hammer_copper",
+      "tier_title": "Silver-Inlaid"
+    },
+    {
+      "level": 9,
+      "cost_to_next": 3900,
+      "atk_bonus": 71,
+      "required_hammer": "hammer_copper",
+      "tier_title": "Highspire Blessed"
+    },
+    {
+      "level": 10,
+      "cost_to_next": 5200,
+      "atk_bonus": 86,
+      "required_hammer": "hammer_copper",
+      "tier_title": "Vanguard Masterwork"
+    },
+    {
+      "level": 11,
+      "cost_to_next": 6800,
+      "atk_bonus": 103,
+      "required_hammer": "hammer_silver",
+      "tier_title": "Cinderpeak Forged"
+    },
+    {
+      "level": 12,
+      "cost_to_next": 8800,
+      "atk_bonus": 122,
+      "required_hammer": "hammer_silver",
+      "tier_title": "Brassgate Breaker"
+    },
+    {
+      "level": 13,
+      "cost_to_next": 11500,
+      "atk_bonus": 143,
+      "required_hammer": "hammer_silver",
+      "tier_title": "Frost-Tempered"
+    },
+    {
+      "level": 14,
+      "cost_to_next": 15000,
+      "atk_bonus": 168,
+      "required_hammer": "hammer_golden",
+      "tier_title": "Mythril-Folded"
+    },
+    {
+      "level": 15,
+      "cost_to_next": 20000,
+      "atk_bonus": 196,
+      "required_hammer": "hammer_golden",
+      "tier_title": "Ashen Sovereign"
+    },
+    {
+      "level": 16,
+      "cost_to_next": 0,
+      "atk_bonus": 230,
+      "required_hammer": "hammer_golden",
+      "tier_title": "Star-Forged Apex"
+    }
+  ],
+  "trade_routes": [
+    {
+      "good_id": "trade_silk",
+      "buy_low_at": "orenthia_senate_city",
+      "sell_high_at": "frostwatch_village",
+      "profit_mult": 1.85
+    },
+    {
+      "good_id": "trade_spices",
+      "buy_low_at": "sunhaven_port",
+      "sell_high_at": "brassgate_citadel",
+      "profit_mult": 1.75
+    },
+    {
+      "good_id": "trade_amber",
+      "buy_low_at": "cedarvale_town",
+      "sell_high_at": "orenthia_senate_city",
+      "profit_mult": 1.65
+    },
+    {
+      "good_id": "trade_dye",
+      "buy_low_at": "mirefen_outpost",
+      "sell_high_at": "sunhaven_port",
+      "profit_mult": 1.7
+    },
+    {
+      "good_id": "trade_wine",
+      "buy_low_at": "highspire_abbey",
+      "sell_high_at": "brassgate_citadel",
+      "profit_mult": 1.8
+    },
+    {
+      "good_id": "trade_ore",
+      "buy_low_at": "brassgate_citadel",
+      "sell_high_at": "sunhaven_port",
+      "profit_mult": 1.75
+    },
+    {
+      "good_id": "trade_steel",
+      "buy_low_at": "brassgate_citadel",
+      "sell_high_at": "orenthia_senate_city",
+      "profit_mult": 1.65
+    },
+    {
+      "good_id": "trade_furs",
+      "buy_low_at": "frostwatch_village",
+      "sell_high_at": "sunhaven_port",
+      "profit_mult": 2.1
+    },
+    {
+      "good_id": "trade_vase",
+      "buy_low_at": "fortress_market_wing",
+      "sell_high_at": "frostwatch_village",
+      "profit_mult": 1.9
+    },
+    {
+      "good_id": "trade_pearls",
+      "buy_low_at": "sunhaven_port",
+      "sell_high_at": "orenthia_senate_city",
+      "profit_mult": 1.95
+    }
+  ]
+}

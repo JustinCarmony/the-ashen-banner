@@ -1,0 +1,832 @@
+{
+  "game_title": "The Ashen Banner",
+  "version": "1.0.0",
+  "start_chapter": "ch00_prologue",
+  "point_of_no_return_chapter": "ch16_eve_of_ironcrown",
+  "acts": [
+    {
+      "act": 0,
+      "title": "Prologue: Ashes of Red Lantern",
+      "chapters": ["ch00_prologue"]
+    },
+    {
+      "act": 1,
+      "title": "Act I: The Twin Covenants",
+      "chapters": [
+        "ch01_willow_pact",
+        "ch02_sunken_seals",
+        "ch03_sunhaven_betrayal",
+        "ch04_the_ashen_banner"
+      ]
+    },
+    {
+      "act": 2,
+      "title": "Act II: A Fractured League",
+      "chapters": [
+        "ch05_senate_of_vipers",
+        "ch06_mist_of_mirefen",
+        "ch07_bell_of_highspire",
+        "ch08_iron_and_ember",
+        "ch09_crown_of_blood"
+      ]
+    },
+    {
+      "act": 3,
+      "title": "Act III: The Iron Vanguard & The Northern March",
+      "chapters": [
+        "ch10_scourge_of_malakor",
+        "ch11_night_raid_vanguard",
+        "ch12_white_bastion",
+        "ch13_frostwatch_oath",
+        "ch14_glacier_sanctum",
+        "ch15_tragedy_at_iron_pass"
+      ]
+    },
+    {
+      "act": 4,
+      "title": "Act IV: The Shattered Covenant",
+      "chapters": [
+        "ch16_eve_of_ironcrown",
+        "ch17_siege_of_ironcrown",
+        "ch18_vault_of_covenants",
+        "ch19_epilogue"
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch00_prologue",
+      "chapter_number": 0,
+      "act": 0,
+      "title": "Red Lanterns on the Gorge",
+      "subtitle": "The night peace burned along the Silver-Weir",
+      "summary": "On the eve of a promised Orenthia-Vaelor armistice, young border recruits Kaelen Vance and Soren Halstead uncover a false-flag massacre at Red Lantern Camp orchestrated by Prince Malakor and Senator Lord Corvus. Cornered on the burning gorge bridge, Kaelen survives a desperate duel and leaps into the roaring river with Soren after swearing to meet again beneath the Willow Shrine.",
+      "objective": "Escape the burning Red Lantern Camp with Soren and survive the gorge ambush.",
+      "estimated_minutes": 40,
+      "primary_map": "red_lantern_camp",
+      "unlocked_maps": ["red_lantern_camp", "willow_shrine"],
+      "bgm": "bgm_prologue_lanterns",
+      "cg": "cg_red_lantern_leap",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": ["kaelen"],
+      "triggers": {
+        "bosses": ["boss_red_lantern_captain"],
+        "duels": ["duel_01"],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_prologue_massacre_witnessed",
+          "flag_willow_pact_sworn",
+          "flag_leapt_red_lantern_gorge"
+        ]
+      },
+      "key_beats": [
+        "Quiet watchfire talk between Kaelen and Soren about going home to Liora in Greenhollow.",
+        "Red lanterns flare as Prince Malakor's masked vanguard slaughters the Youth Border Brigade.",
+        "Lord Corvus's sealed writ reveals Orenthian Senate complicity in the betrayal.",
+        "duel_01: Kaelen holds the timber bridge against an imperial butcher captain.",
+        "cg_red_lantern_leap: Kaelen and Soren swear the Willow Shrine oath and leap into the gorge."
+      ],
+      "next_chapters": ["ch01_willow_pact"]
+    },
+    {
+      "id": "ch01_willow_pact",
+      "chapter_number": 1,
+      "act": 1,
+      "title": "Oath Beneath the Willow",
+      "subtitle": "Old friends, new enemies, and smoke on the meadow",
+      "summary": "Pulled from the river by veteran mercenary Garrick Stone and sharpshooter Talia Reid, Kaelen makes his way to the Willow Shrine and Greenhollow Village to reunite with his adoptive sister Liora Vance and Soren. When Vaelorian dragoons raid the village hunting survivors of Red Lantern Camp, the group flees along Border Watch Road.",
+      "objective": "Reunite with Liora and Soren at the Willow Shrine and break through the Vaelorian patrol on Border Watch Road.",
+      "estimated_minutes": 55,
+      "primary_map": "greenhollow_village",
+      "unlocked_maps": ["greenhollow_village", "border_watch_road", "world_overworld"],
+      "bgm": "bgm_town_peaceful",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": ["liora", "garrick", "talia"],
+      "triggers": {
+        "bosses": ["boss_border_dragoon_captain"],
+        "duels": [],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_garrick_talia_rescued_kaelen",
+          "flag_reunited_at_willow_shrine",
+          "flag_greenhollow_raided"
+        ]
+      },
+      "key_beats": [
+        "Garrick and Talia shelter Kaelen and guide him back toward the Willow Shrine.",
+        "Emotional reunion between Kaelen, Liora, and Soren beneath the ancient willow.",
+        "Vaelorian dragoons torch Greenhollow's outer mill to silence massacre witnesses.",
+        "Boss fight against the Border Dragoon Captain to clear the road toward the Reliquary."
+      ],
+      "next_chapters": ["ch02_sunken_seals"]
+    },
+    {
+      "id": "ch02_sunken_seals",
+      "chapter_number": 2,
+      "act": 1,
+      "title": "The Sunken Reliquary",
+      "subtitle": "Ember and Crown awaken from a thousand years of sleep",
+      "summary": "Driven underground into the Sunken Reliquary by imperial hounds, Kaelen and Soren invoke the ancient monoliths to save Liora's life. The Seal of Ember binds to Kaelen and the Seal of Crown binds to Soren, scorching both with visions of ancient war. Emerging battered, they flee south to Sunhaven Port, where fugitive strategist Elena Maris and courier Vesper Locke offer sanctuary.",
+      "objective": "Survive the Sunken Reliquary and reach Elena Maris in Sunhaven Port.",
+      "estimated_minutes": 65,
+      "primary_map": "sunken_reliquary",
+      "unlocked_maps": ["sunken_reliquary", "sunhaven_port", "sunhaven_docks"],
+      "bgm": "bgm_dungeon_ruins",
+      "cg": "cg_twin_seals",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": ["elena", "vesper"],
+      "triggers": {
+        "bosses": ["boss_reliquary_warden"],
+        "duels": [],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_seal_of_ember_awakened",
+          "flag_seal_of_crown_awakened",
+          "flag_met_elena_in_sunhaven"
+        ]
+      },
+      "key_beats": [
+        "Exploration of the flooded Sunken Reliquary and defeat of the Reliquary Warden.",
+        "cg_twin_seals: Kaelen receives the Seal of Ember; Soren receives the Seal of Crown.",
+        "First subtle ideological rift as Soren wonders what power could stop Malakor permanently.",
+        "Arrival in sunlit Sunhaven Port; Elena Maris and Vesper Locke recognize the Twin Seals."
+      ],
+      "next_chapters": ["ch03_sunhaven_betrayal"]
+    },
+    {
+      "id": "ch03_sunhaven_betrayal",
+      "chapter_number": 3,
+      "act": 1,
+      "title": "Tides of Silver-Weir",
+      "subtitle": "A brother lost to the river fog",
+      "summary": "Lord Corvus issues arrest warrants branding Kaelen and Soren as traitors. After escaping an ambush in the Sunken Aqueduct and winning Captain Brennan Holt's river corsairs through a coastal duel, Elena leads the ragtag band in its first army skirmish at Silver-Weir Ferry Crossing. When imperial reinforcements close the trap, Soren stays behind—and makes the fateful decision to walk into Vaelorian lines alone.",
+      "objective": "Win the alliance of Corsair Cove and break the blockade at Silver-Weir Ferry Crossing.",
+      "estimated_minutes": 75,
+      "primary_map": "sunhaven_port",
+      "unlocked_maps": [
+        "silverweir_ferry_crossing",
+        "corsair_cove",
+        "sunken_aqueduct"
+      ],
+      "bgm": "bgm_port_sunhaven",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": ["brennan", "mireille"],
+      "triggers": {
+        "bosses": ["boss_aqueduct_hydra"],
+        "duels": ["duel_02"],
+        "war_battles": ["war_01"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_corsair_alliance_won",
+          "flag_war_01_completed",
+          "flag_soren_departed_to_vaelor"
+        ]
+      },
+      "key_beats": [
+        "Ambush by Corvus's bounty hunters in the Sunken Aqueduct; Mireille aids the escape.",
+        "duel_02: Kaelen duels Corsair Captain Brennan Holt at Corsair Cove to earn the fleet.",
+        "war_01: First tactical army battle across the Silver-Weir Ferry Crossing.",
+        "Soren holds the rearguard and vanishes into northern custody to begin his utilitarian gambit."
+      ],
+      "next_chapters": ["ch04_the_ashen_banner"]
+    },
+    {
+      "id": "ch04_the_ashen_banner",
+      "chapter_number": 4,
+      "act": 1,
+      "title": "Raising the Ashen Banner",
+      "subtitle": "A ruined island becomes a home for the dispossessed",
+      "summary": "With Orenthia's border towns falling into panic, Elena Maris proposes claiming the abandoned limestone citadel of Fortress Alabaster at the center of the Silver-Weir River. Aided by smith Torin Ironhand and forest warden Rowan Alder, Kaelen clears the castle's guardian, unveils the Stone Tablet of Embers, and raises The Ashen Banner—establishing Castle Tier 1.",
+      "objective": "Clear Fortress Alabaster of its ancient guardian and establish the Ashen Banner headquarters.",
+      "estimated_minutes": 65,
+      "primary_map": "fortress_courtyard",
+      "unlocked_maps": [
+        "fortress_courtyard",
+        "fortress_great_hall",
+        "cedarvale_town",
+        "whispering_woods"
+      ],
+      "bgm": "bgm_castle_t1",
+      "cg": "cg_raising_banner",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": 1,
+      "required_stars_join": ["torin", "rowan"],
+      "triggers": {
+        "bosses": ["boss_alabaster_sentinel"],
+        "duels": [],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_fortress_alabaster_claimed",
+          "flag_castle_tier_1_unlocked",
+          "flag_stone_tablet_awakened"
+        ]
+      },
+      "key_beats": [
+        "Crossing Whispering Woods and recruiting Torin Ironhand and Rowan Alder in Cedarvale.",
+        "Storming the overgrown halls of Fortress Alabaster and defeating the Alabaster Sentinel.",
+        "cg_raising_banner: Kaelen raises the crimson-and-ash banner as townsfolk cheer at sunrise.",
+        "Castle Tier 1 opens with the War Council, Blacksmith, Inn, and Stone Tablet of Embers."
+      ],
+      "next_chapters": ["ch05_senate_of_vipers"]
+    },
+    {
+      "id": "ch05_senate_of_vipers",
+      "chapter_number": 5,
+      "act": 2,
+      "title": "The Senate of Vipers",
+      "subtitle": "Truth in marble halls and a familiar ghost in charcoal",
+      "summary": "Kaelen marches to Orenthia Senate City to rally the six city-states against Vaelor. Senator Lord Corvus delays mobilization while secretly profiteering from grain blockades. With paladin Seraphina Vale and fencing master Dante Crest, Kaelen exposes Corvus's covert dealings in the Senate Undercroft—only to suffer a shattering revelation at Emerald Bridge: Soren Halstead now commands Vaelor's tactical wing.",
+      "objective": "Uncover Lord Corvus's conspiracy in the Senate Undercroft and defend Emerald Bridge.",
+      "estimated_minutes": 70,
+      "primary_map": "orenthia_senate_city",
+      "unlocked_maps": [
+        "orenthia_senate_city",
+        "senate_undercroft",
+        "emerald_bridge"
+      ],
+      "bgm": "bgm_senate_city",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": ["seraphina", "dante"],
+      "triggers": {
+        "bosses": ["boss_undercroft_inquisitor"],
+        "duels": [],
+        "war_battles": ["war_02"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_corvus_ledger_stolen",
+          "flag_soren_revealed_imperial_tactician",
+          "flag_war_02_completed"
+        ]
+      },
+      "key_beats": [
+        "Fractious Senate debate exposing Orenthia's mercantile greed and lingering famine guilt.",
+        "Infiltration of the Senate Undercroft with Seraphina Vale and Dante Crest.",
+        "war_02: Holding Emerald Bridge against a disciplined Vaelorian vanguard.",
+        "Shocking sighting of Soren in a charcoal imperial coat directing Vaelor's orderly withdrawal."
+      ],
+      "next_chapters": ["ch06_mist_of_mirefen"]
+    },
+    {
+      "id": "ch06_mist_of_mirefen",
+      "chapter_number": 6,
+      "act": 2,
+      "title": "The Mist of Mirefen",
+      "subtitle": "Through lantern fog to save the eastern flank",
+      "summary": "Vaelorian scouts slip into the southeastern Mirefen Wetlands to cut Fortress Alabaster's southern supply lines. Guided by marsh ranger Nyx Ashveil and covenant archivist Cedric Thorne, Kaelen delves into the Mist Marsh Ruins, turns the wetlands into a trap during the Battle of Mirefen Shallows, and expands Fortress Alabaster to Castle Tier 2.",
+      "objective": "Relieve Mirefen Outpost, clear the Mist Marsh Ruins, and repel the Vaelorian flank.",
+      "estimated_minutes": 65,
+      "primary_map": "mirefen_outpost",
+      "unlocked_maps": [
+        "mirefen_outpost",
+        "mist_marsh_ruins",
+        "fortress_market_wing"
+      ],
+      "bgm": "bgm_dungeon_marsh",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": 2,
+      "required_stars_join": ["nyx", "cedric"],
+      "triggers": {
+        "bosses": ["boss_marsh_leviathan"],
+        "duels": [],
+        "war_battles": ["war_03"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_mirefen_secured",
+          "flag_war_03_completed",
+          "flag_castle_tier_2_unlocked"
+        ]
+      },
+      "key_beats": [
+        "Nyx Ashveil guides the vanguard along Mirefen's glowing cypress boardwalks.",
+        "Cedric Thorne uncovers Covenant mural fragments inside the Mist Marsh Ruins.",
+        "war_03: Ambush in the Mirefen Shallows earns General Cassian Falk's grim respect.",
+        "Fortress Alabaster grows to Castle Tier 2, opening the bustling Market Wing and Tavern Dice."
+      ],
+      "next_chapters": ["ch07_bell_of_highspire"]
+    },
+    {
+      "id": "ch07_bell_of_highspire",
+      "chapter_number": 7,
+      "act": 2,
+      "title": "Bells of Highspire Abbey",
+      "subtitle": "Mercy tested beneath mountain stained glass",
+      "summary": "Prince Malakor unleashes an alchemical blight weapon upon the neutral sanctuary of Highspire Abbey to terrify Orenthian cities into surrender. Alongside Abbess Isolde Morn and blind-in-one-eye astronomer Orion Starweaver, Kaelen purges the Plague Catacombs and answers Malakor's blood-knight in a tense cloister duel.",
+      "objective": "Purge the alchemical blight in the Plague Catacombs and defend Highspire Abbey.",
+      "estimated_minutes": 65,
+      "primary_map": "highspire_abbey",
+      "unlocked_maps": ["highspire_abbey", "plague_catacombs"],
+      "bgm": "bgm_abbey_choir",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": ["isolde", "orion"],
+      "triggers": {
+        "bosses": ["boss_catacomb_plague_lord"],
+        "duels": ["duel_03"],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_highspire_blight_purged",
+          "flag_duel_03_won",
+          "flag_orion_constellations_opened"
+        ]
+      },
+      "key_beats": [
+        "Isolde Morn tends refugees at Highspire Abbey as Malakor's blight creeps up the mountain.",
+        "Descent into the Plague Catacombs and battle with the alchemical Plague Lord.",
+        "duel_03: Kaelen defeats Malakor's Blood Knight in the candlelit abbey cloister.",
+        "Orion Starweaver reads the 108 Constellations above the Silver-Weir and pledges his observatory."
+      ],
+      "next_chapters": ["ch08_iron_and_ember"]
+    },
+    {
+      "id": "ch08_iron_and_ember",
+      "chapter_number": 8,
+      "act": 2,
+      "title": "Forge of Brassgate",
+      "subtitle": "Elena Maris and Soren Halstead cross minds across mountain steel",
+      "summary": "To survive Vaelor's siege engines, Kaelen travels to Brassgate Citadel and the molten Cinderpeak Mines. Rallying highland champion Fenris Stormbrow, Kaelen foils imperial saboteurs in the Ember Foundry Depths before facing a masterclass pincer siege orchestrated by Soren himself at Brassgate Pass.",
+      "objective": "Restore the Ember Foundry and hold Brassgate Pass against Soren's siege.",
+      "estimated_minutes": 75,
+      "primary_map": "brassgate_citadel",
+      "unlocked_maps": [
+        "brassgate_citadel",
+        "cinderpeak_mines",
+        "ember_foundry_depths"
+      ],
+      "bgm": "bgm_dungeon_cavern",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": ["fenris"],
+      "triggers": {
+        "bosses": ["boss_foundry_colossus"],
+        "duels": [],
+        "war_battles": ["war_04"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_brassgate_alliance_forged",
+          "flag_war_04_completed",
+          "flag_elena_soren_chessmatch"
+        ]
+      },
+      "key_beats": [
+        "Fenris Stormbrow rallies the dwarven and highland forge-clans of Brassgate.",
+        "Defeating the awakened Foundry Colossus in the molten Ember Foundry Depths.",
+        "war_04: Siege of Brassgate Pass—Elena and Soren trade feints across mountain battlements.",
+        "Soren sends a quiet private letter warning Kaelen that Malakor is no longer obeying the throne."
+      ],
+      "next_chapters": ["ch09_crown_of_blood"]
+    },
+    {
+      "id": "ch09_crown_of_blood",
+      "chapter_number": 9,
+      "act": 2,
+      "title": "The Crown of Blood",
+      "subtitle": "A throne seized in sorrow, a brotherhood sundered in daylight",
+      "summary": "Shockwaves sweep the continent: after Emperor Aldric's collapse, Soren Halstead purges Vaelor's corrupt court and takes the Imperial Throne himself, clutching a wilted willow leaf as he vows to unite the basin under one iron law. Exiled Vaelorian rune-scholar Aeliana Frost joins the Ashen Banner, Fortress Alabaster blossoms to Castle Tier 3, and Kaelen meets Soren in a heartbreaking parley duel at Emerald Bridge.",
+      "objective": "Meet Soren's parley at Emerald Bridge and prepare Fortress Alabaster for Malakor's rogue onslaught.",
+      "estimated_minutes": 65,
+      "primary_map": "fortress_great_hall",
+      "unlocked_maps": ["fortress_docks_garden"],
+      "bgm": "bgm_theme_soren",
+      "cg": "cg_soren_coronation",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": 3,
+      "required_stars_join": ["aeliana"],
+      "triggers": {
+        "bosses": [],
+        "duels": ["duel_04"],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_soren_crowned_emperor",
+          "flag_castle_tier_3_unlocked",
+          "flag_duel_04_parley_completed"
+        ]
+      },
+      "key_beats": [
+        "cg_soren_coronation: Soren ascends the obsidian throne alone, holding a woven willow charm.",
+        "Aeliana Frost arrives at Fortress Alabaster with warnings about the Seal of Crown's toll.",
+        "Castle Tier 3 opens the Docks & Garden, Culinary Cook-Off Arena, and river ferry network.",
+        "duel_04: Kaelen and Soren clash at Emerald Bridge until Malakor's rogue vanguard shatters the truce."
+      ],
+      "next_chapters": ["ch10_scourge_of_malakor"]
+    },
+    {
+      "id": "ch10_scourge_of_malakor",
+      "chapter_number": 10,
+      "act": 3,
+      "title": "The Red Harvest",
+      "subtitle": "The Iron Hound unleashed upon the riverlands",
+      "summary": "Disowned by Soren and consumed by bloodlust, Prince Malakor leads his fanatic Iron Vanguard in a scorched-earth rampage across Cedarvale. Lord Corvus tries to bargain for his own skin and is discarded by Malakor's guards. Kaelen wins the desperate Battle of Cedarvale Crossing and brings Senator Corvus to final justice for the Red Lantern massacre.",
+      "objective": "Halt Prince Malakor's scorched-earth advance at Cedarvale and confront Lord Corvus.",
+      "estimated_minutes": 65,
+      "primary_map": "cedarvale_town",
+      "unlocked_maps": [],
+      "bgm": "bgm_overworld_war",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": ["boss_lord_corvus_guard"],
+        "duels": [],
+        "war_battles": ["war_05"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_war_05_completed",
+          "flag_lord_corvus_defeated",
+          "flag_malakor_trapped_near_red_lantern"
+        ]
+      },
+      "key_beats": [
+        "Evacuation of Cedarvale civilians through Whispering Woods as Malakor's banners burn the hills.",
+        "war_05: Battle of Cedarvale Crossing forces Malakor's heavy vanguard back toward Border Watch Road.",
+        "Final reckoning with Senator Lord Corvus over his collusion at Red Lantern Camp.",
+        "Elena Maris draws the blueprint for an audacious three-party midnight ambush."
+      ],
+      "next_chapters": ["ch11_night_raid_vanguard"]
+    },
+    {
+      "id": "ch11_night_raid_vanguard",
+      "chapter_number": 11,
+      "act": 3,
+      "title": "Night of Eighteen Blades",
+      "subtitle": "Three parties strike beneath the burning red lanterns",
+      "summary": "On the very fields of Red Lantern Camp where the war began, the Ashen Banner launches its most daring operation: a synchronized midnight raid deploying three full 6-hero parties (18 Stars total) to dismantle Prince Malakor's Iron Vanguard war-machine. Amidst drifting embers and fireflies, Kaelen faces Prince Malakor one-on-one to avenge the fallen Youth Brigade.",
+      "objective": "Assemble 3 parties of 6 heroes (18 Stars) to crush Malakor's Iron Vanguard and defeat Prince Malakor.",
+      "estimated_minutes": 80,
+      "primary_map": "red_lantern_camp",
+      "unlocked_maps": [],
+      "bgm": "bgm_battle_raid_vanguard",
+      "cg": "cg_night_raid_vanguard",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": ["boss_malakor_vanguard"],
+        "duels": ["duel_05"],
+        "war_battles": [],
+        "raid_battle": {
+          "id": "boss_malakor_vanguard",
+          "parties": 3,
+          "heroes_per_party": 6,
+          "total_heroes": 18,
+          "name": "Prince Malakor & The Iron Vanguard"
+        },
+        "story_flags": [
+          "flag_night_raid_completed",
+          "flag_malakor_defeated",
+          "flag_duel_05_won"
+        ]
+      },
+      "key_beats": [
+        "War-room formation screen selecting 3 full 6-hero strike teams (18 Stars total).",
+        "cg_night_raid_vanguard: Torchlit three-pronged assault smashing Malakor's Iron Vanguard.",
+        "Multi-phase 3-party raid battle against boss_malakor_vanguard.",
+        "duel_05: Kaelen ends Prince Malakor's reign of terror in a blazing 1v1 duel at Red Lantern Camp."
+      ],
+      "next_chapters": ["ch12_white_bastion"]
+    },
+    {
+      "id": "ch12_white_bastion",
+      "chapter_number": 12,
+      "act": 3,
+      "title": "The White Bastion",
+      "subtitle": "Fortress Alabaster at its zenith and the road north",
+      "summary": "Hailed across Orenthia for breaking Malakor's vanguard, Kaelen is named Supreme Commander of the Free League coalition. Fortress Alabaster ascends to Castle Tier 4—its grandest form—before Soren's disciplined northern legions fortify Iron Pass Fort, forcing the Ashen Banner to storm the gateway into Vaelor.",
+      "objective": "Celebrate Fortress Alabaster's completion and storm Iron Pass Fort to enter Vaelor.",
+      "estimated_minutes": 70,
+      "primary_map": "iron_pass_fort",
+      "unlocked_maps": ["iron_pass_fort"],
+      "bgm": "bgm_castle_t4",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": 4,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": [],
+        "duels": [],
+        "war_battles": ["war_06"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_castle_tier_4_unlocked",
+          "flag_kaelen_supreme_commander",
+          "flag_war_06_completed"
+        ]
+      },
+      "key_beats": [
+        "Castle Tier 4 unlocks full festival grounds, Master Forge, Blink Mirror, and Grand Library.",
+        "Senate envoys offer Kaelen permanent dictatorship; Kaelen refuses, staying true to the Banner.",
+        "war_06: Storming of Iron Pass Fort opens the mountain road into the Vaelorian North."
+      ],
+      "next_chapters": ["ch13_frostwatch_oath"]
+    },
+    {
+      "id": "ch13_frostwatch_oath",
+      "chapter_number": 13,
+      "act": 3,
+      "title": "Across the Frostwatch",
+      "subtitle": "Snow remembers the winter Orenthia forgot",
+      "summary": "Marching into Vaelor's snow-swept highlands, Kaelen's army expects tyranny—and instead discovers Frostwatch Village, where northern families speak with quiet dignity of the Great Winter Famine and Soren's grain laws. On Wolf Ridge Trail, honorable General Cassian Falk challenges Kaelen to an old-guard 1v1 duel to weigh the true soul of the Ashen Banner.",
+      "objective": "Cross Frostwatch Village and answer General Cassian Falk's challenge on Wolf Ridge Trail.",
+      "estimated_minutes": 65,
+      "primary_map": "frostwatch_village",
+      "unlocked_maps": ["frostwatch_village", "wolf_ridge_trail"],
+      "bgm": "bgm_highland_frost",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": ["boss_wolf_ridge_behemoth"],
+        "duels": ["duel_06"],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_famine_truth_learned",
+          "flag_duel_06_cassian_honored"
+        ]
+      },
+      "key_beats": [
+        "Walking Frostwatch Village and hearing the Vaelorian side of the Great Winter Famine.",
+        "Battle through snow-choked Wolf Ridge Trail against the Wolf Ridge Behemoth.",
+        "duel_06: Honorable 1v1 duel against General Cassian Falk; Kaelen's mercy shakes Cassian's resolve."
+      ],
+      "next_chapters": ["ch14_glacier_sanctum"]
+    },
+    {
+      "id": "ch14_glacier_sanctum",
+      "chapter_number": 14,
+      "act": 3,
+      "title": "The Glacier Sanctum",
+      "subtitle": "The curse written beneath the ice",
+      "summary": "Following Aeliana Frost's translations and Orion's star-charts, Kaelen and Liora enter the ancient Glacier Sanctum carved into the northern peaks. Defeating its crystalline guardian, they uncover the true history of the Twin Seals: the Shattered Covenant entity has manipulated both nations' grief to force Ember and Crown into mutual annihilation.",
+      "objective": "Uncover the origin of the Twin Seals deep inside the Glacier Sanctum.",
+      "estimated_minutes": 60,
+      "primary_map": "glacier_sanctum",
+      "unlocked_maps": ["glacier_sanctum"],
+      "bgm": "bgm_dungeon_ruins",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": ["boss_glacier_archon"],
+        "duels": [],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_covenant_curse_revealed",
+          "flag_glacier_sanctum_cleared"
+        ]
+      },
+      "key_beats": [
+        "Aeliana and Cedric decipher the frozen altar inscriptions of the First Schism.",
+        "Boss encounter against the Glacier Archon guarding the Covenant archives.",
+        "Revelation that slaying Soren will fulfill—not break—the Shattered Covenant's blood curse."
+      ],
+      "next_chapters": ["ch15_tragedy_at_iron_pass"]
+    },
+    {
+      "id": "ch15_tragedy_at_iron_pass",
+      "chapter_number": 15,
+      "act": 3,
+      "title": "The Price of the Crown",
+      "subtitle": "A sister's shield on the approaches to Ironcrown",
+      "summary": "Pressed by imperial hardliners and the whispering Seal of Crown, Soren rides out to meet the Ashen Banner on the Ironcrown Approaches. During the bitter clash of armies, a fanatic assassin looses a cursed Seal-bolt aimed at Kaelen's heart—and Liora Vance leaps into its path, collapsing in Kaelen's arms as the snow turns crimson.",
+      "objective": "Hold the Ironcrown Approaches and carry Liora safely back to Fortress Alabaster.",
+      "estimated_minutes": 60,
+      "primary_map": "ironcrown_outskirts",
+      "unlocked_maps": ["ironcrown_outskirts"],
+      "bgm": "bgm_tragedy",
+      "cg": null,
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": [],
+        "duels": [],
+        "war_battles": ["war_07"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_war_07_completed",
+          "flag_liora_critically_wounded"
+        ]
+      },
+      "key_beats": [
+        "war_07: Clash on the Ironcrown Approaches ends in chaos when imperial assassins strike.",
+        "Liora intercepts the cursed bolt meant for Kaelen; Soren freezes in horror across the field.",
+        "Isolde Morn fights to stabilize Liora at Fortress Alabaster as Kaelen faces his darkest hour."
+      ],
+      "next_chapters": ["ch16_eve_of_ironcrown"]
+    },
+    {
+      "id": "ch16_eve_of_ironcrown",
+      "chapter_number": 16,
+      "act": 4,
+      "title": "Eve of Ironcrown",
+      "subtitle": "One hundred and eight lamps against the long night",
+      "summary": "POINT OF NO RETURN. On the quiet eve before the final siege of Ironcrown, Kaelen walks Fortress Alabaster to speak with his companions and complete any remaining Star recruitments. Once Kaelen orders the dawn march, the 108-Star constellation lock evaluates: if all 108 Stars stand united, the Seal of Ember blazes with golden resonance, secretly shielding Liora's fading flame and unlocking the True Ending path.",
+      "objective": "Complete any remaining 108-Star recruitments and give Elena Maris the order to march on Ironcrown.",
+      "estimated_minutes": 50,
+      "primary_map": "fortress_courtyard",
+      "unlocked_maps": [],
+      "bgm": "bgm_hope_reunion",
+      "cg": null,
+      "is_point_of_no_return": true,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": [],
+        "duels": [],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_point_of_no_return_crossed",
+          "flag_108_stars_check_evaluated"
+        ]
+      },
+      "key_beats": [
+        "Explicit Point-of-No-Return warning allowing final recruitment, smithing, and exploration.",
+        "Heartfelt night-before-siege scenes with Elena, Garrick, Isolde, and castle companions.",
+        "If 108 Stars are recruited: golden ember light washes over the Stone Tablet and Liora's bedside."
+      ],
+      "next_chapters": ["ch17_siege_of_ironcrown"]
+    },
+    {
+      "id": "ch17_siege_of_ironcrown",
+      "chapter_number": 17,
+      "act": 4,
+      "title": "Siege of Ironcrown",
+      "subtitle": "All banners cross the silver river toward the northern spires",
+      "summary": "At dawn, the full coalition of the Ashen Banner marches across the misty plains toward the obsidian walls of Ironcrown. In the climactic eighth army battle, every recruited Star fights as one; moved by Kaelen's honor at Wolf Ridge, General Cassian opens the outer gate to spare the city's citizens. Kaelen's vanguard storms Ironcrown Palace to confront Soren in the throne hall.",
+      "objective": "Win the Grand Siege of Ironcrown and fight through Ironcrown Palace to the Vault.",
+      "estimated_minutes": 75,
+      "primary_map": "ironcrown_palace",
+      "unlocked_maps": ["ironcrown_palace"],
+      "bgm": "bgm_war_desperate",
+      "cg": "cg_siege_ironcrown",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": ["boss_imperial_aegis_guard"],
+        "duels": [],
+        "war_battles": ["war_08"],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_war_08_completed",
+          "flag_cassian_opened_gates",
+          "flag_ironcrown_throne_reached"
+        ]
+      },
+      "key_beats": [
+        "cg_siege_ironcrown: Sweeping dawn panorama of allied river ships and banners storming Ironcrown.",
+        "war_08: Grand Siege of Ironcrown—final tactical army campaign.",
+        "Breakthrough inside Ironcrown Palace against the Imperial Aegis Guard.",
+        "Soren awaits alone in the cavernous obsidian hall and descends into the Vault of Covenants."
+      ],
+      "next_chapters": ["ch18_vault_of_covenants"]
+    },
+    {
+      "id": "ch18_vault_of_covenants",
+      "chapter_number": 18,
+      "act": 4,
+      "title": "The Shattered Covenant",
+      "subtitle": "Beneath the stars, and then beneath the willow",
+      "summary": "Inside the celestial Vault of Covenants, the resonance of Ember and Crown rips loose the ancient war-spirit—The Shattered Covenant. Kaelen's 6-hero vanguard slays the mythic entity, collapsing the Vault. Stripped of throne and army, Soren walks back to the Willow Shrine where their pact began. There, beneath falling sunset petals, Kaelen and Soren face their final 1v1 duel—where mercy or steel decides the fate of both nations.",
+      "objective": "Defeat The Shattered Covenant in the Vault of Covenants and face Soren beneath the Willow Shrine.",
+      "estimated_minutes": 75,
+      "primary_map": "vault_of_covenants",
+      "unlocked_maps": ["vault_of_covenants"],
+      "bgm": "bgm_final_boss",
+      "cg": "cg_final_duel",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": ["boss_covenant_shade"],
+        "duels": ["duel_07"],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_covenant_shade_defeated",
+          "flag_duel_07_resolved"
+        ]
+      },
+      "key_beats": [
+        "Final 6-hero boss battle against boss_covenant_shade (The Shattered Covenant).",
+        "Quiet walk back to the Willow Shrine at golden sunset.",
+        "cg_final_duel & duel_07: Kaelen vs. Soren Halstead beneath the weeping willow.",
+        "True Ending Miracle: With 108 Stars locked in ch16, choosing Defend 3 consecutive turns shatters the curse, sparing Soren and awakening Liora."
+      ],
+      "next_chapters": ["ch19_epilogue"]
+    },
+    {
+      "id": "ch19_epilogue",
+      "chapter_number": 19,
+      "act": 4,
+      "title": "Stars of the Ashen Banner",
+      "subtitle": "Where the hundred and eight roads lead after winter",
+      "summary": "The war ends and the Silver-Weir basin begins to heal. Depending on Kaelen's choices, Star count, and conduct in the final duel, one of three distinct endings unfolds, followed by the complete 108-Star Epilogue Roll Call chronicling every companion's life after the Ashen Banner is furled.",
+      "objective": "Witness the resolution of the Silver-Weir war and the 108-Star Epilogue Roll Call.",
+      "estimated_minutes": 30,
+      "primary_map": "willow_shrine",
+      "unlocked_maps": [],
+      "bgm": "bgm_epilogue_108",
+      "cg": "cg_ending_true_108",
+      "is_point_of_no_return": false,
+      "castle_tier_unlock": null,
+      "required_stars_join": [],
+      "triggers": {
+        "bosses": [],
+        "duels": [],
+        "war_battles": [],
+        "raid_battle": null,
+        "story_flags": [
+          "flag_game_completed"
+        ]
+      },
+      "key_beats": [
+        "Dynamic resolution scene for ending_true_108, ending_normal, or ending_bad.",
+        "Signing of the Silver-Weir Peace & Grain Charter between Orenthia and Vaelor.",
+        "Individualized epilogue cards for all recruited Stars of Destiny.",
+        "Final quiet coda beneath the Willow Tree."
+      ],
+      "next_chapters": []
+    }
+  ],
+  "endings": [
+    {
+      "id": "ending_true_108",
+      "title": "Under the Willow Tree",
+      "kind": "true",
+      "trigger_chapter": "ch19_epilogue",
+      "priority": 1,
+      "cg": "cg_ending_true_108",
+      "bgm": "bgm_true_ending",
+      "requirements": {
+        "min_stars_before_ponr": 108,
+        "ponr_chapter": "ch16_eve_of_ironcrown",
+        "duel_id": "duel_07",
+        "duel_special_condition": "defend_3_consecutive_turns",
+        "required_flags": [
+          "flag_covenant_shade_defeated",
+          "flag_duel_07_curse_shattered"
+        ]
+      },
+      "summary": "All 108 Stars of Destiny lend their light to the Seal of Ember as Kaelen refuses to strike Soren for three consecutive turns beneath the willow tree. The Twin Seals' blood-curse shatters into warm golden sparks: Soren survives redeemed, Liora awakens healed, and the three childhood friends sit laughing together at dawn as Orenthia and Vaelor forge an enduring peace."
+    },
+    {
+      "id": "ending_normal",
+      "title": "Ashes & Crowns",
+      "kind": "normal",
+      "trigger_chapter": "ch19_epilogue",
+      "priority": 2,
+      "cg": "cg_ending_normal",
+      "bgm": "bgm_epilogue_108",
+      "requirements": {
+        "min_stars_before_ponr": 60,
+        "duel_id": "duel_07",
+        "duel_special_condition": "victory_by_combat",
+        "required_flags": [
+          "flag_covenant_shade_defeated"
+        ]
+      },
+      "summary": "Kaelen defeats Soren in their tearful duel beneath the Willow Shrine, ending the war through bittersweet sacrifice. Soren dies reconciled in Kaelen's arms, entrusting the fragile peace of both nations to his brother. At sunset overlooking a rebuilding river town, Kaelen lays a broken blade beside the stone shrine as the 108 Stars carry hope forward."
+    },
+    {
+      "id": "ending_bad",
+      "title": "The Empty Throne",
+      "kind": "bad",
+      "trigger_chapter": "ch19_epilogue",
+      "priority": 3,
+      "cg": "cg_ending_bad",
+      "bgm": "bgm_tragedy",
+      "requirements": {
+        "max_stars_before_ponr": 59,
+        "duel_id": "duel_07",
+        "duel_special_condition": "defeat_or_ruthless_dominion",
+        "required_flags": [
+          "flag_covenant_shade_defeated"
+        ]
+      },
+      "summary": "Either defeated in the final duel or hollowed out by a ruthless, lonely campaign with too few Stars to break the Covenant's shadow, the victor inherits only cold marble and drifting ash. The war stops not in reconciliation, but in exhaustion—leaving an empty crown resting in a rain-drenched hall waiting for the next cycle of vengeance."
+    }
+  ]
+}
