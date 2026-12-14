@@ -9,6 +9,13 @@ const MAX_BACKLOG_ENTRIES: int = 40
 const CG_FADE_DURATION: float = 0.35
 const PORTRAIT_TWEEN_DURATION: float = 0.24
 const BLIP_CHAR_INTERVAL: int = 4
+const TEXT_SPEED_FLAG_KEY: String = "dialogue_text_speed"
+const TEXT_SPEED_CLASSIC: int = 0
+const TEXT_SPEED_FAST: int = 1
+const TEXT_SPEED_INSTANT: int = 2
+const BASE_CHARS_PER_SEC: float = 62.0
+const FAST_SPEED_MULT: float = 2.2
+const AUTO_ADVANCE_PAUSE_SEC: float = 1.8
 
 const PORTRAIT_ACTIVE_MODULATE: Color = Color(1.0, 1.0, 1.0, 1.0)
 const PORTRAIT_DIM_MODULATE: Color = Color(0.52, 0.52, 0.58, 0.92)
@@ -71,6 +78,8 @@ var _right_tween: Tween
 var _panel: PanelContainer
 var _speaker_badge: PanelContainer
 var _speaker_lbl: Label
+var _speed_btn: Button
+var _auto_btn: Button
 var _log_btn: Button
 var _text_lbl: RichTextLabel
 var _choices_box: VBoxContainer
@@ -78,7 +87,7 @@ var _prompt_lbl: Label
 var _caret_wrap: Control
 var _caret_lbl: Label
 
-# Typewriter & caret state
+# Typewriter, speed, auto-advance & caret state
 var _full_text: String = ""
 var _parsed_text: String = ""
 var _total_visible_chars: int = 0
@@ -88,6 +97,8 @@ var _non_ws_count: int = 0
 var _typing: bool = false
 var _waiting_choice: bool = false
 var _caret_time: float = 0.0
+var _auto_advance: bool = false
+var _auto_advance_elapsed: float = 0.0
 
 # In-scene Conversation Log [L] overlay & rolling backlog
 var _backlog: Array[Dictionary] = []
@@ -114,7 +125,87 @@ func _ready() -> void:
 	layer = 50
 	_init_styles()
 	_build_ui()
+	visibility_changed.connect(_on_visibility_changed)
 	visible = false
+
+
+func _exit_tree() -> void:
+	_cleanup_runtime_effects()
+
+
+func _on_visibility_changed() -> void:
+	if not visible:
+		_cleanup_runtime_effects()
+
+
+func _cleanup_runtime_effects() -> void:
+	_auto_advance = false
+	_auto_advance_elapsed = 0.0
+	_kill_tween(_cg_tween)
+	_cg_tween = null
+	_kill_tween(_left_tween)
+	_left_tween = null
+	_kill_tween(_right_tween)
+	_right_tween = null
+	_refresh_control_pills()
+
+
+static func _get_autoload(autoload_name: String) -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var st: SceneTree = ml as SceneTree
+		if st.root != null:
+			return st.root.get_node_or_null(autoload_name)
+	return null
+
+
+static func get_text_speed_mode() -> int:
+	var gs: Node = _get_autoload("GameState")
+	if gs == null:
+		return TEXT_SPEED_CLASSIC
+	var flags_v: Variant = gs.get("flags")
+	if typeof(flags_v) != TYPE_DICTIONARY:
+		return TEXT_SPEED_CLASSIC
+	var flags_dict: Dictionary = flags_v as Dictionary
+	var raw_v: Variant = flags_dict.get(TEXT_SPEED_FLAG_KEY, TEXT_SPEED_CLASSIC)
+	if typeof(raw_v) == TYPE_INT or typeof(raw_v) == TYPE_FLOAT:
+		return clampi(int(raw_v), TEXT_SPEED_CLASSIC, TEXT_SPEED_INSTANT)
+	return TEXT_SPEED_CLASSIC
+
+
+static func get_text_speed_label(mode: int = -1) -> String:
+	var resolved: int = get_text_speed_mode() if mode < 0 else clampi(mode, TEXT_SPEED_CLASSIC, TEXT_SPEED_INSTANT)
+	match resolved:
+		TEXT_SPEED_FAST:
+			return "Fast"
+		TEXT_SPEED_INSTANT:
+			return "Instant"
+		_:
+			return "Classic"
+
+
+func cycle_text_speed() -> int:
+	var next_mode: int = (get_text_speed_mode() + 1) % 3
+	GameState.flags[TEXT_SPEED_FLAG_KEY] = next_mode
+	_refresh_control_pills()
+	if next_mode == TEXT_SPEED_INSTANT and _typing and visible:
+		_finish_typing()
+	AudioManager.play_sfx("sfx_cursor")
+	return next_mode
+
+
+func toggle_auto_advance() -> bool:
+	_auto_advance = not _auto_advance
+	_auto_advance_elapsed = 0.0
+	_refresh_control_pills()
+	if visible:
+		_update_prompt_and_caret()
+	AudioManager.play_sfx("sfx_cursor")
+	return _auto_advance
+
+
+func is_auto_advance_enabled() -> bool:
+	return _auto_advance
 
 
 func _is_headless() -> bool:
@@ -342,9 +433,9 @@ func _build_dialogue_panel() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	_panel.add_child(vb)
 
-	# Header bar: Glowing speaker nameplate on left + sleek "Log [L]" button on right
+	# Header bar: Glowing speaker nameplate on left + Speed / Auto / Log [L] pill strip on right
 	var header_hb: HBoxContainer = HBoxContainer.new()
-	header_hb.add_theme_constant_override("separation", 12)
+	header_hb.add_theme_constant_override("separation", 8)
 	vb.add_child(header_hb)
 
 	_speaker_badge = PanelContainer.new()
@@ -358,6 +449,30 @@ func _build_dialogue_panel() -> void:
 	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header_hb.add_child(header_spacer)
+
+	_speed_btn = Button.new()
+	_speed_btn.name = "SpeedPillButton"
+	_speed_btn.text = "Speed: %s" % get_text_speed_label()
+	_speed_btn.tooltip_text = "Cycle Dialogue Text Speed (Classic / Fast / Instant)"
+	_speed_btn.focus_mode = Control.FOCUS_NONE
+	_speed_btn.custom_minimum_size = Vector2(124.0, 30.0)
+	_style_pill_button(_speed_btn, get_text_speed_mode() != TEXT_SPEED_CLASSIC)
+	_speed_btn.pressed.connect(func() -> void:
+		cycle_text_speed()
+	)
+	header_hb.add_child(_speed_btn)
+
+	_auto_btn = Button.new()
+	_auto_btn.name = "AutoPillButton"
+	_auto_btn.text = "Auto: OFF"
+	_auto_btn.tooltip_text = "Toggle Cinematic Auto-Advance on non-choice lines"
+	_auto_btn.focus_mode = Control.FOCUS_NONE
+	_auto_btn.custom_minimum_size = Vector2(90.0, 30.0)
+	_style_pill_button(_auto_btn, false)
+	_auto_btn.pressed.connect(func() -> void:
+		toggle_auto_advance()
+	)
+	header_hb.add_child(_auto_btn)
 
 	_log_btn = Button.new()
 	_log_btn.text = "Log [L]"
@@ -415,17 +530,25 @@ func _build_dialogue_panel() -> void:
 
 
 func _style_log_button(btn: Button) -> void:
-	var normal: StyleBoxFlat = UITheme.make_panel_style(Color(0.12, 0.10, 0.17, 0.85), Color(0.68, 0.56, 0.30, 0.78), 4, 1)
+	_style_pill_button(btn, false)
+
+
+func _style_pill_button(btn: Button, is_active: bool) -> void:
+	if btn == null:
+		return
+	var normal_bg: Color = Color(0.24, 0.16, 0.10, 0.94) if is_active else Color(0.12, 0.10, 0.17, 0.85)
+	var normal_bdr: Color = COLOR_GOLD_GLOW if is_active else Color(0.68, 0.56, 0.30, 0.78)
+	var normal: StyleBoxFlat = UITheme.make_panel_style(normal_bg, normal_bdr, 12, 1)
 	normal.content_margin_left = 10
 	normal.content_margin_right = 10
 	normal.content_margin_top = 4
 	normal.content_margin_bottom = 4
-	var hover: StyleBoxFlat = UITheme.make_panel_style(Color(0.26, 0.13, 0.17, 0.96), COLOR_GOLD_GLOW, 4, 1)
+	var hover: StyleBoxFlat = UITheme.make_panel_style(Color(0.26, 0.13, 0.17, 0.96), COLOR_GOLD_GLOW, 12, 1)
 	hover.content_margin_left = 10
 	hover.content_margin_right = 10
 	hover.content_margin_top = 4
 	hover.content_margin_bottom = 4
-	var pressed: StyleBoxFlat = UITheme.make_panel_style(Color(0.38, 0.14, 0.19, 1.0), COLOR_GOLD_GLOW, 4, 1)
+	var pressed: StyleBoxFlat = UITheme.make_panel_style(Color(0.38, 0.14, 0.19, 1.0), COLOR_GOLD_GLOW, 12, 1)
 	pressed.content_margin_left = 10
 	pressed.content_margin_right = 10
 	pressed.content_margin_top = 4
@@ -434,10 +557,20 @@ func _style_log_button(btn: Button) -> void:
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("focus", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
+	btn.add_theme_color_override("font_color", COLOR_GOLD_GLOW if is_active else UITheme.TEXT_MUTED)
 	btn.add_theme_color_override("font_hover_color", UITheme.TEXT_GOLD)
 	btn.add_theme_color_override("font_pressed_color", COLOR_GOLD_GLOW)
 	btn.add_theme_font_size_override("font_size", 13)
+
+
+func _refresh_control_pills() -> void:
+	if _speed_btn != null and is_instance_valid(_speed_btn):
+		var mode: int = get_text_speed_mode()
+		_speed_btn.text = "Speed: %s" % get_text_speed_label(mode)
+		_style_pill_button(_speed_btn, mode != TEXT_SPEED_CLASSIC)
+	if _auto_btn != null and is_instance_valid(_auto_btn):
+		_auto_btn.text = "Auto: ON" if _auto_advance else "Auto: OFF"
+		_style_pill_button(_auto_btn, _auto_advance)
 
 
 func _build_backlog_overlay() -> void:
@@ -548,6 +681,8 @@ func play_scene(scene_id: String) -> bool:
 	_close_backlog_silent()
 	_reset_portrait_stage()
 	_reset_cg_immediate()
+	_auto_advance_elapsed = 0.0
+	_refresh_control_pills()
 	visible = true
 	_render_current_line()
 	return true
@@ -572,6 +707,7 @@ func open_backlog() -> void:
 	if not visible or _backlog_open:
 		return
 	_backlog_open = true
+	_auto_advance_elapsed = 0.0
 	_pre_backlog_focus = null
 	if is_inside_tree() and get_viewport() != null:
 		var owner_ctrl: Control = get_viewport().gui_get_focus_owner()
@@ -704,7 +840,12 @@ func _process(delta: float) -> void:
 		return
 
 	if _typing:
-		_shown_chars += delta * 62.0 * GameState.text_speed
+		var speed_mode: int = get_text_speed_mode()
+		if speed_mode == TEXT_SPEED_INSTANT:
+			_finish_typing()
+			return
+		var speed_mult: float = FAST_SPEED_MULT if speed_mode == TEXT_SPEED_FAST else 1.0
+		_shown_chars += delta * BASE_CHARS_PER_SEC * speed_mult * maxf(0.1, GameState.text_speed)
 		var target_chars: int = mini(int(_shown_chars), _total_visible_chars)
 		if target_chars > _last_visible_count:
 			var should_blip: bool = false
@@ -722,11 +863,19 @@ func _process(delta: float) -> void:
 			_finish_typing()
 		else:
 			_text_lbl.visible_characters = target_chars
-	elif not _waiting_choice and _caret_lbl != null and _caret_lbl.visible:
-		if not _is_headless():
-			_caret_time += delta
-			_caret_lbl.position.y = sin(_caret_time * 5.5) * 3.5
-			_caret_lbl.modulate.a = 0.72 + 0.28 * absf(cos(_caret_time * 2.75))
+	else:
+		if not _waiting_choice and _caret_lbl != null and _caret_lbl.visible:
+			if not _is_headless():
+				_caret_time += delta
+				_caret_lbl.position.y = sin(_caret_time * 5.5) * 3.5
+				_caret_lbl.modulate.a = 0.72 + 0.28 * absf(cos(_caret_time * 2.75))
+		if _auto_advance and not _waiting_choice and not _is_headless():
+			_auto_advance_elapsed += delta
+			if _auto_advance_elapsed >= AUTO_ADVANCE_PAUSE_SEC:
+				_auto_advance_elapsed = 0.0
+				_advance(-1)
+		else:
+			_auto_advance_elapsed = 0.0
 
 
 func _input(event: InputEvent) -> void:
@@ -819,6 +968,7 @@ func _finish_typing() -> void:
 	_typing = false
 	_shown_chars = float(_total_visible_chars)
 	_last_visible_count = _total_visible_chars
+	_auto_advance_elapsed = 0.0
 	_text_lbl.visible_characters = -1
 	_update_prompt_and_caret()
 
@@ -835,7 +985,7 @@ func _update_prompt_and_caret() -> void:
 		_prompt_lbl.text = "SPACE / CLICK to complete"
 		_caret_lbl.visible = false
 	else:
-		_prompt_lbl.text = "Press SPACE / ENTER to continue"
+		_prompt_lbl.text = "Auto-advancing… (SPACE to skip wait)" if _auto_advance else "Press SPACE / ENTER to continue"
 		_caret_lbl.visible = true
 		_caret_time = 0.0
 		_caret_lbl.position.y = 0.0
@@ -843,14 +993,18 @@ func _update_prompt_and_caret() -> void:
 
 
 func _render_current_line() -> void:
+	_auto_advance_elapsed = 0.0
 	var ln: Dictionary = engine.get_current_line()
 	if ln.is_empty():
 		_close_backlog_silent()
 		_reset_cg_immediate()
 		_reset_portrait_stage()
+		_cleanup_runtime_effects()
 		visible = false
 		dialogue_completed.emit(engine.scene_id, engine.outcome)
 		return
+
+	_refresh_control_pills()
 
 	# Optional CG crossfade & BGM/SFX cues
 	if ln.has("cg") and str(ln["cg"]) != "":
@@ -880,8 +1034,9 @@ func _render_current_line() -> void:
 	_shown_chars = 0.0
 	_last_visible_count = 0
 	_non_ws_count = 0
-	_text_lbl.visible_characters = 0
-	_typing = _total_visible_chars > 0
+	var is_instant_speed: bool = get_text_speed_mode() == TEXT_SPEED_INSTANT
+	_text_lbl.visible_characters = -1 if is_instant_speed else 0
+	_typing = (_total_visible_chars > 0) and (not is_instant_speed)
 
 	# Record line into rolling in-memory Conversation Log
 	_record_backlog_line(spk_name, _full_text)

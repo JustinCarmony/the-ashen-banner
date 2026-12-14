@@ -1,9 +1,9 @@
 extends Node
-## Live Godot Headless UI Layout Geometry Auditor for "The Ashen Banner".
+## Live Godot Headless Multi-Resolution UI Layout Geometry Auditor for "The Ashen Banner".
 ## Mounts every major interactive scene, modal overlay, pause tab, and castle facility
-## inside a 1280x720 viewport, pumps 3 process frames so Godot computes real Control
-## layout rects, and verifies:
-##   1. Visible non-scrollable top-level Panel/PanelContainer frames are >= 16x16 and within 1280x720 (+/-4px).
+## inside 1280x720 (37 views) and flagship views inside 1920x1080 (12 views -> 49 total),
+## pumps 3 process frames so Godot computes real Control layout rects, and verifies:
+##   1. Visible non-scrollable top-level Panel/PanelContainer frames are >= 16x16 and within active viewport (+/-4px).
 ##   2. Visible scrollable Panel/PanelContainer frames inside ScrollContainers never collapse to 0px width.
 ##   3. Visible enabled Button controls have clickable hitboxes (>= 16x16) and stay on-screen when unclipped.
 ##   4. Visible TextureRect controls with assigned textures have valid non-zero texture & layout dimensions.
@@ -13,13 +13,21 @@ extends Node
 
 const VIEWPORT_W: float = 1280.0
 const VIEWPORT_H: float = 720.0
+const WIDESCREEN_W: float = 1920.0
+const WIDESCREEN_H: float = 1080.0
 const BOUNDS_TOLERANCE: float = 4.0
 const MIN_PANEL_DIM: float = 16.0
 const MIN_BUTTON_DIM: float = 16.0
 const LAYOUT_FRAMES: int = 3
 
+var _active_viewport_w: float = VIEWPORT_W
+var _active_viewport_h: float = VIEWPORT_H
 var _passed_views: int = 0
 var _failed_views: int = 0
+var _passed_1280: int = 0
+var _failed_1280: int = 0
+var _passed_1920: int = 0
+var _failed_1920: int = 0
 var _total_controls: int = 0
 var _total_panels: int = 0
 var _total_buttons: int = 0
@@ -42,11 +50,20 @@ func _orphan_count() -> int:
 	return int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
 
-func _ensure_viewport_size() -> Vector2i:
+func _set_viewport_size(width: int, height: int) -> Vector2i:
 	var root: Window = get_tree().root
-	if root.size != Vector2i(int(VIEWPORT_W), int(VIEWPORT_H)):
-		root.size = Vector2i(int(VIEWPORT_W), int(VIEWPORT_H))
+	var target: Vector2i = Vector2i(width, height)
+	if root.size != target:
+		root.size = target
+	if root.content_scale_size != target:
+		root.content_scale_size = target
+	_active_viewport_w = float(width)
+	_active_viewport_h = float(height)
 	return root.size
+
+
+func _ensure_viewport_size() -> Vector2i:
+	return _set_viewport_size(int(VIEWPORT_W), int(VIEWPORT_H))
 
 
 func _prepare_rich_state(recruit_all_108: bool = false) -> void:
@@ -181,16 +198,16 @@ func _walk_controls(
 					elif is_decorative_leaf:
 						if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 							issues.append("ZERO_DECOR_PANEL [%s]: %s" % [path_s, _rect_str(rect)])
-					var oob_x: bool = rect.position.x < -BOUNDS_TOLERANCE or rect.end.x > VIEWPORT_W + BOUNDS_TOLERANCE
-					var oob_y: bool = rect.position.y < -BOUNDS_TOLERANCE or rect.end.y > VIEWPORT_H + BOUNDS_TOLERANCE
+					var oob_x: bool = rect.position.x < -BOUNDS_TOLERANCE or rect.end.x > _active_viewport_w + BOUNDS_TOLERANCE
+					var oob_y: bool = rect.position.y < -BOUNDS_TOLERANCE or rect.end.y > _active_viewport_h + BOUNDS_TOLERANCE
 					if oob_x or oob_y:
-						issues.append("PANEL_OOB [%s]: %s (viewport %.0fx%.0f +/-%.0f)" % [path_s, _rect_str(rect), VIEWPORT_W, VIEWPORT_H, BOUNDS_TOLERANCE])
+						issues.append("PANEL_OOB [%s]: %s (viewport %.0fx%.0f +/-%.0f)" % [path_s, _rect_str(rect), _active_viewport_w, _active_viewport_h, BOUNDS_TOLERANCE])
 				else:
 					# Inside a ScrollContainer: never collapse to 0px width; enforce horizontal bounds unless horizontally scrollable
 					if rect.size.x < 1.0:
 						issues.append("SCROLL_PANEL_ZERO_WIDTH [%s]: %s" % [path_s, _rect_str(rect)])
 					if not in_h_scroll:
-						if rect.position.x < -BOUNDS_TOLERANCE or rect.end.x > VIEWPORT_W + BOUNDS_TOLERANCE:
+						if rect.position.x < -BOUNDS_TOLERANCE or rect.end.x > _active_viewport_w + BOUNDS_TOLERANCE:
 							issues.append("SCROLL_PANEL_HORIZ_OOB [%s]: %s" % [path_s, _rect_str(rect)])
 				next_panel = true
 
@@ -201,8 +218,8 @@ func _walk_controls(
 					if rect.size.x < MIN_BUTTON_DIM or rect.size.y < MIN_BUTTON_DIM:
 						issues.append("TINY_BUTTON [%s] (text='%s'): %s (min %.0fx%.0f)" % [path_s, btn.text.left(28), _rect_str(rect), MIN_BUTTON_DIM, MIN_BUTTON_DIM])
 					if not in_v_scroll and not in_h_scroll:
-						var b_oob_x: bool = rect.position.x < -BOUNDS_TOLERANCE or rect.end.x > VIEWPORT_W + BOUNDS_TOLERANCE
-						var b_oob_y: bool = rect.position.y < -BOUNDS_TOLERANCE or rect.end.y > VIEWPORT_H + BOUNDS_TOLERANCE
+						var b_oob_x: bool = rect.position.x < -BOUNDS_TOLERANCE or rect.end.x > _active_viewport_w + BOUNDS_TOLERANCE
+						var b_oob_y: bool = rect.position.y < -BOUNDS_TOLERANCE or rect.end.y > _active_viewport_h + BOUNDS_TOLERANCE
 						if b_oob_x or b_oob_y:
 							issues.append("BUTTON_OOB [%s] (text='%s'): %s" % [path_s, btn.text.left(28), _rect_str(rect)])
 
@@ -256,15 +273,24 @@ func _record_view_report(stats: Dictionary, orphan_before: int, orphan_after: in
 	_total_textures += textures
 
 	var ok: bool = issues.is_empty()
+	var is_widescreen: bool = int(_active_viewport_w) == int(WIDESCREEN_W) and int(_active_viewport_h) == int(WIDESCREEN_H)
 	if ok:
 		_passed_views += 1
+		if is_widescreen:
+			_passed_1920 += 1
+		else:
+			_passed_1280 += 1
 	else:
 		_failed_views += 1
+		if is_widescreen:
+			_failed_1920 += 1
+		else:
+			_failed_1280 += 1
 		for issue_v in issues:
 			_all_findings.append("[%s] %s" % [label, str(issue_v)])
 
 	var status_str: String = "PASS" if ok else "FAIL"
-	print("  [%s] %-42s | ctrl=%3d pnl=%2d btn=%3d tex=%2d | orphans %d->%d | issues=%d" % [
+	print("  [%s] %-54s | ctrl=%3d pnl=%2d btn=%3d tex=%2d | orphans %d->%d | issues=%d" % [
 		status_str, label, controls, panels, buttons, textures, orphan_before, orphan_after, issues.size()
 	])
 	if not ok:
@@ -273,6 +299,7 @@ func _record_view_report(stats: Dictionary, orphan_before: int, orphan_after: in
 
 	_view_reports.append({
 		"label": label,
+		"resolution": "%dx%d" % [int(_active_viewport_w), int(_active_viewport_h)],
 		"status": status_str,
 		"controls": controls,
 		"panels": panels,
@@ -380,9 +407,9 @@ func _audit_script_overlay_single(
 func _run_audit() -> void:
 	var vp_size: Vector2i = _ensure_viewport_size()
 	print("=====================================================================================================")
-	print("  THE ASHEN BANNER — LIVE GODOT HEADLESS UI LAYOUT GEOMETRY AUDITOR (1280x720)")
+	print("  THE ASHEN BANNER — LIVE GODOT HEADLESS MULTI-RESOLUTION UI LAYOUT AUDITOR (1280x720 + 1920x1080)")
 	print("=====================================================================================================")
-	print("  Viewport size: %dx%d | Bounds tolerance: +/-%.0fpx | Min panel/button: %.0fx%.0f | Frames/view: %d" % [
+	print("  Pass 1 Viewport: %dx%d | Bounds tolerance: +/-%.0fpx | Min panel/button: %.0fx%.0f | Frames/view: %d" % [
 		vp_size.x, vp_size.y, BOUNDS_TOLERANCE, MIN_PANEL_DIM, MIN_BUTTON_DIM, LAYOUT_FRAMES
 	])
 
@@ -630,16 +657,153 @@ func _run_audit() -> void:
 					fac.visible = false
 		)
 
+	# =========================================================================
+	# PASS 2: 1920x1080 Widescreen / MacBook Pro Retina (12 Flagship Views)
+	# =========================================================================
+	var wide_size: Vector2i = _set_viewport_size(int(WIDESCREEN_W), int(WIDESCREEN_H))
+	await _flush_frames(2)
+	var wide_vis: Vector2 = get_tree().root.get_visible_rect().size
+	print("\n-----------------------------------------------------------------------------------------------------")
+	print("  PASS 2 — 1920x1080 WIDESCREEN / RETINA AUDIT (root=%dx%d, visible_rect=%.0fx%.0f)" % [
+		wide_size.x, wide_size.y, wide_vis.x, wide_vis.y
+	])
+	print("-----------------------------------------------------------------------------------------------------")
+
+	# 12. TitleScene.tscn [Main @ 1920x1080]
+	await _audit_packed_scene_single("TitleScene.tscn [Main @ 1920x1080]", "res://src/ui/TitleScene.tscn", {}, Callable())
+
+	# 13. MapScene.tscn [fortress_courtyard Noon @ 1920x1080]
+	await _audit_packed_scene_single(
+		"MapScene.tscn [fortress_courtyard Noon @ 1920x1080]",
+		"res://src/world/MapScene.tscn",
+		fc_ctx,
+		func(inst: Node) -> void:
+			if inst.has_method("set_fortress_atmosphere_mode"):
+				inst.call("set_fortress_atmosphere_mode", 1)
+	)
+
+	# 14-15. PauseMenu [party @ 1920x1080] & PauseMenu [settings @ 1920x1080]
+	var wide_pause_tabs: Array[Array] = [
+		["party", "PauseMenu [party @ 1920x1080]"],
+		["settings", "PauseMenu [settings @ 1920x1080]"],
+	]
+	for wtdef in wide_pause_tabs:
+		var wtkey: String = str(wtdef[0])
+		var wtlabel: String = str(wtdef[1])
+		await _audit_script_overlay_single(
+			wtlabel,
+			func() -> Node: return PauseMenu.new(),
+			func(inst: Node) -> void:
+				var pm: PauseMenu = inst as PauseMenu
+				if pm != null:
+					pm.open_menu()
+					pm.call("_switch_tab", wtkey, false),
+			func(inst: Node) -> void:
+				var pm: PauseMenu = inst as PauseMenu
+				if pm != null:
+					pm.close_menu()
+		)
+
+	# 16. BattleScene [Boss Encounter @ 1920x1080]
+	await _audit_packed_scene_single(
+		"BattleScene [Boss Encounter @ 1920x1080]",
+		"res://src/battle/BattleScene.tscn",
+		{
+			"enemies": ["boss_malakor_vanguard"],
+			"is_boss": true,
+			"return_map": "fortress_courtyard",
+			"backdrop": "bg_red_lantern_night",
+		},
+		Callable()
+	)
+
+	# 17. RaidBattleScene.tscn [18-Hero Raid @ 1920x1080]
+	await _audit_packed_scene_single(
+		"RaidBattleScene.tscn [18-Hero Raid @ 1920x1080]",
+		"res://src/battle/RaidBattleScene.tscn",
+		{
+			"boss_ids": ["boss_malakor_vanguard"],
+			"return_map": "fortress_courtyard",
+		},
+		Callable()
+	)
+
+	# 18. DuelScene.tscn [1v1 Duel @ 1920x1080]
+	await _audit_packed_scene_single(
+		"DuelScene.tscn [1v1 Duel @ 1920x1080]",
+		"res://src/battle/DuelScene.tscn",
+		{
+			"duel_id": "duel_01",
+			"return_map": "fortress_courtyard",
+		},
+		Callable()
+	)
+
+	# 19. ArmyBattleScene.tscn [War Grid @ 1920x1080]
+	await _audit_packed_scene_single(
+		"ArmyBattleScene.tscn [War Grid @ 1920x1080]",
+		"res://src/battle/ArmyBattleScene.tscn",
+		{
+			"war_id": "war_01",
+			"return_map": "fortress_great_hall",
+		},
+		Callable()
+	)
+
+	# 20. EpilogueScene [True Ending: Roll Call @ 1920x1080]
+	await _audit_packed_scene_single(
+		"EpilogueScene [True Ending: Roll Call @ 1920x1080]",
+		"res://src/ui/EpilogueScene.tscn",
+		{"ending_id": "ending_true_108"},
+		func(inst: Node) -> void:
+			if inst.has_method("_on_ending_dialogue_completed"):
+				inst.call("_on_ending_dialogue_completed", "dlg_ending_true_108", {})
+			if inst.has_method("begin_roll_call"):
+				inst.call("begin_roll_call"),
+		true
+	)
+
+	# 21-23. CastleFacilityUI [blacksmith / dice / region_atlas @ 1920x1080]
+	var wide_facilities: Array[String] = ["blacksmith", "dice", "region_atlas"]
+	for wfac_id in wide_facilities:
+		var cap_wfac: String = wfac_id
+		await _audit_script_overlay_single(
+			"CastleFacilityUI [%s @ 1920x1080]" % cap_wfac,
+			func() -> Node: return CastleFacilityUI.new(),
+			func(inst: Node) -> void:
+				var fac: CastleFacilityUI = inst as CastleFacilityUI
+				if fac != null:
+					fac.open_facility(cap_wfac),
+			func(inst: Node) -> void:
+				var fac: CastleFacilityUI = inst as CastleFacilityUI
+				if fac != null:
+					fac.visible = false
+		)
+
+	# Cleanly restore viewport/root size back to 1280x720
+	var restored_size: Vector2i = _set_viewport_size(int(VIEWPORT_W), int(VIEWPORT_H))
 	await _flush_frames(3)
+	var restored_ok: bool = (
+		restored_size == Vector2i(int(VIEWPORT_W), int(VIEWPORT_H))
+		and get_tree().root.content_scale_size == Vector2i(int(VIEWPORT_W), int(VIEWPORT_H))
+	)
+	if not restored_ok:
+		_all_findings.append("VIEWPORT_RESTORE_FAILED: expected 1280x720, got root.size=%s content_scale_size=%s" % [
+			str(restored_size), str(get_tree().root.content_scale_size)
+		])
+
 	var global_end_orphans: int = _orphan_count()
 	var global_delta: int = global_end_orphans - global_start_orphans
 
 	print("\n=====================================================================================================")
-	print("  UI LAYOUT GEOMETRY AUDIT SUMMARY")
+	print("  MULTI-RESOLUTION UI LAYOUT GEOMETRY AUDIT SUMMARY")
 	print("=====================================================================================================")
-	print("  Views audited             : %d (%d PASS, %d FAIL)" % [_view_reports.size(), _passed_views, _failed_views])
+	print("  Pass 1 (1280x720)         : %d (%d PASS, %d FAIL)" % [_passed_1280 + _failed_1280, _passed_1280, _failed_1280])
+	print("  Pass 2 (1920x1080)        : %d (%d PASS, %d FAIL)" % [_passed_1920 + _failed_1920, _passed_1920, _failed_1920])
+	print("  Total views audited       : %d (%d PASS, %d FAIL)" % [_view_reports.size(), _passed_views, _failed_views])
 	print("  Controls / Panels         : %d visible controls, %d panels" % [_total_controls, _total_panels])
 	print("  Buttons / TextureRects    : %d enabled buttons, %d assigned TextureRects" % [_total_buttons, _total_textures])
+	print("  Viewport restored         : %dx%d (%s)" % [restored_size.x, restored_size.y, "OK" if restored_ok else "FAIL"])
 	print("  Orphan nodes (start->end) : %d -> %d (delta = %d)" % [global_start_orphans, global_end_orphans, global_delta])
 	if not _all_findings.is_empty():
 		print("\n  LAYOUT FINDINGS (%d):" % _all_findings.size())
@@ -649,5 +813,5 @@ func _run_audit() -> void:
 		print("\n  [FAIL] Global orphan node delta != 0 (%d -> %d)" % [global_start_orphans, global_end_orphans])
 	print("=====================================================================================================")
 
-	var exit_code: int = 1 if (_failed_views > 0 or global_delta != 0 or global_end_orphans != 0) else 0
+	var exit_code: int = 1 if (_failed_views > 0 or not restored_ok or global_delta != 0 or global_end_orphans != 0) else 0
 	get_tree().quit(exit_code)

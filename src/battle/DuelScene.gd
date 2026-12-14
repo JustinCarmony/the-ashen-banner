@@ -16,6 +16,8 @@ var _clash_flash: ColorRect
 var _stage_shake_tween: Tween = null
 var _p_idle_tween: Tween = null
 var _e_idle_tween: Tween = null
+var _flash_tween: Tween = null
+var _active_tweens: Array[Tween] = []
 
 
 class DuelVFXLayer extends Control:
@@ -332,9 +334,98 @@ var _flawless_badge_panel: PanelContainer
 var _flawless_badge_lbl: Label
 var _flawless_badge_tween: Tween = null
 var _stance_banner: Label
+var _clash_banner_panel: PanelContainer
+var _clash_banner_lbl: Label
+var _clash_banner_tween: Tween = null
 
 var _clash_lbl: Label
 var _btn_box: HBoxContainer
+
+
+func _exit_tree() -> void:
+	_kill_tween(_stage_shake_tween)
+	_stage_shake_tween = null
+	_kill_tween(_p_idle_tween)
+	_p_idle_tween = null
+	_kill_tween(_e_idle_tween)
+	_e_idle_tween = null
+	_kill_tween(_mercy_pulse_tween)
+	_mercy_pulse_tween = null
+	_kill_tween(_flawless_badge_tween)
+	_flawless_badge_tween = null
+	_kill_tween(_clash_banner_tween)
+	_clash_banner_tween = null
+	_kill_tween(_flash_tween)
+	_flash_tween = null
+	for tw: Tween in _active_tweens:
+		_kill_tween(tw)
+	_active_tweens.clear()
+	_kill_bar_trail_tween(_p_bar)
+	_kill_bar_trail_tween(_e_bar)
+
+
+func _kill_tween(tw: Tween) -> void:
+	if tw != null and tw.is_valid():
+		tw.kill()
+
+
+func _track_tween(tw: Tween) -> Tween:
+	var pruned: Array[Tween] = []
+	for existing: Tween in _active_tweens:
+		if existing != null and existing.is_valid():
+			pruned.append(existing)
+	_active_tweens = pruned
+	if tw != null:
+		_active_tweens.append(tw)
+	return tw
+
+
+func _kill_bar_trail_tween(bar: ProgressBar) -> void:
+	if bar != null and is_instance_valid(bar) and bar.has_meta("trail_tween"):
+		var prev_tw_v: Variant = bar.get_meta("trail_tween")
+		if prev_tw_v is Tween:
+			_kill_tween(prev_tw_v as Tween)
+		bar.remove_meta("trail_tween")
+
+
+static func get_clash_callout_info(p_stance: String, e_stance: String, is_mercy_finale: bool = false) -> Dictionary:
+	if is_mercy_finale:
+		return {
+			"text": "✦ MERCY UNDER THE WILLOW ✦",
+			"accent": Color(1.0, 0.92, 0.44, 1.0),
+			"bg": Color(0.24, 0.16, 0.04, 0.95),
+		}
+	if (p_stance == "attack" and e_stance == "wild") or (e_stance == "attack" and p_stance == "wild"):
+		var p_won: bool = p_stance == "attack"
+		return {
+			"text": "⚡ STEEL COUNTER! ⚡",
+			"accent": Color(1.0, 0.88, 0.34, 1.0) if p_won else Color(1.0, 0.56, 0.34, 1.0),
+			"bg": Color(0.18, 0.13, 0.05, 0.94) if p_won else Color(0.22, 0.08, 0.08, 0.94),
+		}
+	if (p_stance == "defend" and e_stance == "attack") or (e_stance == "defend" and p_stance == "attack"):
+		var p_won: bool = p_stance == "defend"
+		return {
+			"text": "🛡 IRON PARRY! 🛡",
+			"accent": Color(0.46, 0.92, 1.0, 1.0) if p_won else Color(0.68, 0.80, 1.0, 1.0),
+			"bg": Color(0.06, 0.15, 0.22, 0.94) if p_won else Color(0.14, 0.10, 0.20, 0.94),
+		}
+	if (p_stance == "wild" and e_stance == "defend") or (e_stance == "wild" and p_stance == "defend"):
+		var p_won: bool = p_stance == "wild"
+		return {
+			"text": "🔥 GUARD BREAKER! 🔥",
+			"accent": Color(1.0, 0.54, 0.24, 1.0) if p_won else Color(1.0, 0.36, 0.32, 1.0),
+			"bg": Color(0.24, 0.09, 0.04, 0.95) if p_won else Color(0.26, 0.05, 0.07, 0.95),
+		}
+	return {
+		"text": "⚔ BLADE LOCK! ⚔",
+		"accent": Color(0.92, 0.88, 0.98, 1.0),
+		"bg": Color(0.12, 0.10, 0.18, 0.94),
+	}
+
+
+static func get_clash_callout_text(p_stance: String, e_stance: String, is_mercy_finale: bool = false) -> String:
+	var info: Dictionary = get_clash_callout_info(p_stance, e_stance, is_mercy_finale)
+	return str(info.get("text", "⚔ BLADE LOCK! ⚔"))
 
 
 func _ready() -> void:
@@ -478,6 +569,25 @@ func _build_ui() -> void:
 	_stance_banner.visible = false
 	_stance_banner.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_stance_banner)
+
+	# Bounded Floating Round Clash Callout Banner (centered cleanly inside 1280x720)
+	_clash_banner_panel = PanelContainer.new()
+	_clash_banner_panel.name = "RoundClashCalloutBanner"
+	_clash_banner_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.14, 0.10, 0.20, 0.94), UITheme.BORDER_GOLD, 12, 2, 18, 8))
+	_clash_banner_panel.set_anchors_preset(PRESET_TOP_WIDE)
+	_clash_banner_panel.offset_left = 350
+	_clash_banner_panel.offset_right = -350
+	_clash_banner_panel.offset_top = 390
+	_clash_banner_panel.offset_bottom = 442
+	_clash_banner_panel.visible = false
+	_clash_banner_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_clash_banner_panel)
+
+	_clash_banner_lbl = _make_outlined_label("", 20, UITheme.TEXT_GOLD, 4)
+	_clash_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_clash_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_clash_banner_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	_clash_banner_panel.add_child(_clash_banner_lbl)
 
 	# Floating FX Layer, Procedural Clash VFX Layer & Full-Screen Clash Flash
 	_fx_layer = Control.new()
@@ -761,6 +871,8 @@ func _show_opening_state(opening_text: String) -> void:
 
 func _enter_fighting_state() -> void:
 	_in_opening = false
+	if _clash_banner_panel != null:
+		_clash_banner_panel.visible = false
 	var opp_name: String = str(engine.duel_data.get("opponent_name", "Rival"))
 	UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
 	_tell_speaker_lbl.text = "%s speaks before striking:" % opp_name
@@ -807,8 +919,13 @@ func _choose_stance(stance: String) -> void:
 	var p_dmg: int = int(res.get("player_damage_taken", 0))
 	var e_dmg: int = int(res.get("enemy_damage_taken", 0))
 	var clash_text: String = str(res.get("clash_text", ""))
+	var is_mercy_finale: bool = engine.outcome == "mercy_true_ending"
+	var is_decisive_finisher: bool = engine.outcome != "ongoing"
 
-	if engine.outcome == "mercy_true_ending":
+	if is_decisive_finisher:
+		AudioManager.duck_bgm_briefly(1.2, -7.0)
+
+	if is_mercy_finale:
 		AudioManager.play_sfx("sfx_true_rune_ember")
 	elif stance == "wild" or enemy_stance == "wild":
 		AudioManager.play_sfx("sfx_duel_wild")
@@ -818,10 +935,13 @@ func _choose_stance(stance: String) -> void:
 		AudioManager.play_sfx("sfx_duel_clash")
 
 	_clash_lbl.text = clash_text
+	_show_clash_callout(stance, enemy_stance, is_mercy_finale)
 	_update_mercy_aura()
 
 	if not _headless:
-		await _play_clash_animation(stance, enemy_stance, p_dmg, e_dmg, engine.outcome == "mercy_true_ending")
+		await _play_clash_animation(stance, enemy_stance, p_dmg, e_dmg, is_mercy_finale)
+		if not is_inside_tree():
+			return
 	else:
 		_refresh_bars(false)
 
@@ -831,6 +951,41 @@ func _choose_stance(stance: String) -> void:
 		_refresh_tell()
 		_set_buttons_disabled(false)
 	_busy = false
+
+
+func _show_clash_callout(p_stance: String, e_stance: String, is_mercy_finale: bool) -> void:
+	if _clash_banner_panel == null or _clash_banner_lbl == null:
+		return
+	var info: Dictionary = get_clash_callout_info(p_stance, e_stance, is_mercy_finale)
+	var callout_text: String = str(info.get("text", "⚔ BLADE LOCK! ⚔"))
+	var accent_col: Color = info.get("accent", UITheme.BORDER_GOLD) as Color
+	var bg_col: Color = info.get("bg", Color(0.14, 0.10, 0.20, 0.94)) as Color
+
+	_clash_banner_lbl.text = callout_text
+	_clash_banner_lbl.add_theme_color_override("font_color", accent_col)
+	_clash_banner_panel.add_theme_stylebox_override("panel", _make_compact_style(bg_col, accent_col, 12, 2, 18, 8))
+	_clash_banner_panel.visible = true
+	_clash_banner_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_clash_banner_panel.scale = Vector2(1.0, 1.0)
+
+	_kill_tween(_clash_banner_tween)
+	_clash_banner_tween = null
+	if _headless or not is_inside_tree():
+		return
+
+	_clash_banner_panel.pivot_offset = _clash_banner_panel.size * 0.5
+	_clash_banner_panel.scale = Vector2(0.78, 0.78)
+	var hold_sec: float = 1.15 if is_mercy_finale else 0.72
+	var tw: Tween = create_tween()
+	tw.tween_property(_clash_banner_panel, "scale", Vector2(1.0, 1.0), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(hold_sec)
+	tw.tween_property(_clash_banner_panel, "modulate:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		if _clash_banner_panel != null and is_instance_valid(_clash_banner_panel):
+			_clash_banner_panel.visible = false
+			_clash_banner_panel.modulate.a = 1.0
+	)
+	_clash_banner_tween = tw
 
 
 func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg: int, is_mercy_finale: bool) -> void:
@@ -845,6 +1000,8 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 		_shake_stage(9.0, 0.40)
 		_refresh_bars(true)
 		await get_tree().create_timer(0.85).timeout
+		if not is_inside_tree():
+			return
 		_stance_banner.visible = false
 		return
 
@@ -858,11 +1015,13 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 	var p_lunge: float = 42.0 if p_stance == "defend" else (150.0 if p_stance == "wild" else 112.0)
 	var e_lunge: float = -42.0 if e_stance == "defend" else (-150.0 if e_stance == "wild" else -112.0)
 
-	var tw_in: Tween = create_tween()
+	var tw_in: Tween = _track_tween(create_tween())
 	tw_in.set_parallel(true)
 	tw_in.tween_property(_p_sprite_box, "position:x", _p_base_pos.x + p_lunge, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw_in.tween_property(_e_sprite_box, "position:x", _e_base_pos.x + e_lunge, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw_in.finished
+	if not is_inside_tree():
+		return
 
 	var is_wild_impact: bool = p_stance == "wild" or e_stance == "wild"
 	var is_p_counter: bool = p_stance == "defend" and e_stance == "attack"
@@ -889,6 +1048,8 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 	# Crisp hit-freeze pause on heavy clashes for unmistakable impact weight
 	if is_heavy_clash:
 		await get_tree().create_timer(0.065).timeout
+		if not is_inside_tree():
+			return
 
 	# Impact Clash Flash & Screen Shake!
 	var flash_col: Color = Color(1.0, 0.52, 0.28, 0.55) if is_wild_impact else (Color(0.58, 0.94, 1.0, 0.46) if (is_p_counter or is_e_counter) else Color(1.0, 0.96, 0.82, 0.50))
@@ -916,7 +1077,7 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 	_refresh_bars(true)
 
 	# Recoil back to stance
-	var tw_out: Tween = create_tween()
+	var tw_out: Tween = _track_tween(create_tween())
 	tw_out.set_parallel(true)
 	tw_out.tween_property(_p_sprite_box, "position:x", _p_base_pos.x - (24.0 if p_dmg > 0 else 0.0), 0.12)
 	tw_out.tween_property(_e_sprite_box, "position:x", _e_base_pos.x + (24.0 if e_dmg > 0 else 0.0), 0.12)
@@ -924,8 +1085,12 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 	tw_out.tween_property(_p_sprite_box, "position:x", _p_base_pos.x, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw_out.tween_property(_e_sprite_box, "position:x", _e_base_pos.x, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await tw_out.finished
+	if not is_inside_tree():
+		return
 
 	await get_tree().create_timer(0.18).timeout
+	if not is_inside_tree():
+		return
 	_stance_banner.visible = false
 
 
@@ -944,7 +1109,7 @@ func _update_mercy_aura() -> void:
 		if _headless:
 			_mercy_aura_root.modulate.a = 0.0
 		else:
-			var tw_fade: Tween = create_tween()
+			var tw_fade: Tween = _track_tween(create_tween())
 			tw_fade.tween_property(_mercy_aura_root, "modulate:a", 0.0, 0.25)
 		return
 
@@ -1015,6 +1180,7 @@ func _show_conclusion() -> void:
 
 	if engine.outcome == "mercy_true_ending":
 		_round_lbl.text = "★ FLAWLESS DUEL!"
+		AudioManager.duck_bgm_briefly(1.2, -7.0)
 		UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.42, 1.0))
 		_tell_speaker_lbl.text = "THE TWIN SEALS — TRUE ENDING  •  ★ FLAWLESS VICTORY ★"
 		_tell_lbl.text = str(engine.duel_data.get("mercy_dialogue", _clash_lbl.text))
@@ -1024,6 +1190,7 @@ func _show_conclusion() -> void:
 		_round_lbl.text = "★ FLAWLESS DUEL!" if flawless else "VICTORY"
 		AudioManager.play_bgm("bgm_victory", 0.25)
 		if flawless:
+			AudioManager.duck_bgm_briefly(1.2, -7.0)
 			AudioManager.play_sfx("sfx_level_up")
 		UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.34, 1.0) if flawless else UITheme.BORDER_GOLD)
 		var opp_name_v: String = str(engine.duel_data.get("opponent_name", "Rival"))
@@ -1173,15 +1340,16 @@ func _load_opponent_sprite(opp_id: String) -> Dictionary:
 func _flash_screen(col: Color, duration: float) -> void:
 	if _headless or _clash_flash == null:
 		return
+	_kill_tween(_flash_tween)
 	_clash_flash.color = col
-	var tw: Tween = create_tween()
-	tw.tween_property(_clash_flash, "color:a", 0.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_clash_flash, "color:a", 0.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _flash_sprite(sp: CanvasItem, flash_col: Color, tint_col: Color) -> void:
 	if _headless or sp == null:
 		return
-	var tw: Tween = create_tween()
+	var tw: Tween = _track_tween(create_tween())
 	tw.tween_property(sp, "modulate", flash_col, 0.05)
 	tw.tween_property(sp, "modulate", tint_col, 0.09)
 	tw.tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.12)
@@ -1217,7 +1385,7 @@ func _spawn_duel_popup(pos: Vector2, text: String, col: Color, font_size: int, i
 		lbl.queue_free()
 		return
 
-	var tw: Tween = create_tween()
+	var tw: Tween = _track_tween(create_tween())
 	if is_big:
 		lbl.scale = Vector2(1.45, 1.45)
 		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

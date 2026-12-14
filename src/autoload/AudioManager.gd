@@ -5,6 +5,7 @@ const SETTINGS_PATH: String = "user://audio_settings.json"
 const DEFAULT_MASTER_VOLUME_DB: float = 0.0
 const DEFAULT_BGM_VOLUME_DB: float = -4.0
 const DEFAULT_SFX_VOLUME_DB: float = -2.0
+const DEFAULT_BGM_CROSSFADE_SEC: float = 0.65
 const MIN_VOLUME_DB: float = -40.0
 const MAX_VOLUME_DB: float = 6.0
 
@@ -22,8 +23,13 @@ const BGM_ALIASES: Dictionary = {
 }
 
 var _bgm_a: AudioStreamPlayer
+var _bgm_fade_player: AudioStreamPlayer
 var _bgm_b: AudioStreamPlayer
 var _active_bgm: AudioStreamPlayer
+var _crossfade_tween: Tween = null
+var _duck_tween: Tween = null
+var _crossfade_in_offset_db: float = 0.0
+var _duck_offset_db: float = 0.0
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var current_bgm_id: String = ""
 var _is_loading_settings: bool = false
@@ -42,15 +48,48 @@ var muted: bool = false:
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
 	_bgm_a = AudioStreamPlayer.new()
-	_bgm_b = AudioStreamPlayer.new()
+	_bgm_fade_player = AudioStreamPlayer.new()
+	_bgm_b = _bgm_fade_player
 	add_child(_bgm_a)
-	add_child(_bgm_b)
+	add_child(_bgm_fade_player)
 	_active_bgm = _bgm_a
 	for _i in range(8):
 		var sp: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(sp)
 		_sfx_pool.append(sp)
 	load_audio_settings()
+
+
+func _exit_tree() -> void:
+	_kill_crossfade_tween()
+	_kill_duck_tween()
+
+
+func _kill_crossfade_tween() -> void:
+	if _crossfade_tween != null and _crossfade_tween.is_valid():
+		_crossfade_tween.kill()
+	_crossfade_tween = null
+
+
+func _kill_duck_tween() -> void:
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+	_duck_tween = null
+
+
+func _set_crossfade_in_offset_db(offset_db: float) -> void:
+	_crossfade_in_offset_db = offset_db
+	_sync_active_bgm_volume()
+
+
+func _set_duck_offset_db(offset_db: float) -> void:
+	_duck_offset_db = offset_db
+	_sync_active_bgm_volume()
+
+
+func _sync_active_bgm_volume() -> void:
+	if _active_bgm != null and is_instance_valid(_active_bgm) and _active_bgm.playing:
+		_active_bgm.volume_db = clampf(bgm_volume_db + _crossfade_in_offset_db + _duck_offset_db, -60.0, MAX_VOLUME_DB)
 
 
 func set_master_volume_db(value: float) -> void:
@@ -87,8 +126,7 @@ func _apply_audio_settings() -> void:
 		if master_idx >= 0 and master_idx < AudioServer.bus_count:
 			AudioServer.set_bus_volume_db(master_idx, master_volume_db)
 			AudioServer.set_bus_mute(master_idx, muted)
-	if _active_bgm != null and is_instance_valid(_active_bgm) and _active_bgm.playing:
-		_active_bgm.volume_db = bgm_volume_db
+	_sync_active_bgm_volume()
 
 
 func save_audio_settings(path: String = SETTINGS_PATH) -> bool:
@@ -139,12 +177,21 @@ func load_audio_settings(path: String = SETTINGS_PATH) -> bool:
 	return loaded_ok
 
 
-func play_bgm(bgm_id: String, fade_seconds: float = 0.75) -> void:
+func play_bgm(bgm_id: String, fade_seconds: float = DEFAULT_BGM_CROSSFADE_SEC) -> void:
 	bgm_id = str(BGM_ALIASES.get(bgm_id, bgm_id))
 	if bgm_id == "" or bgm_id == current_bgm_id:
 		return
 	current_bgm_id = bgm_id
-	if _headless or muted:
+	var is_headless_now: bool = _headless or DisplayServer.get_name() == "headless"
+	if is_headless_now or muted:
+		_kill_crossfade_tween()
+		_kill_duck_tween()
+		_crossfade_in_offset_db = 0.0
+		_duck_offset_db = 0.0
+		if _bgm_a != null and is_instance_valid(_bgm_a):
+			_bgm_a.stop()
+		if _bgm_fade_player != null and is_instance_valid(_bgm_fade_player):
+			_bgm_fade_player.stop()
 		return
 	var path: String = "res://assets/audio/bgm/%s.ogg" % bgm_id
 	if not ResourceLoader.exists(path):
@@ -155,26 +202,73 @@ func play_bgm(bgm_id: String, fade_seconds: float = 0.75) -> void:
 	if stream is AudioStreamOggVorbis:
 		var ogg: AudioStreamOggVorbis = stream as AudioStreamOggVorbis
 		ogg.loop = bgm_id not in ["bgm_victory", "bgm_gameover"]
-	var next_player: AudioStreamPlayer = _bgm_b if _active_bgm == _bgm_a else _bgm_a
+
+	_kill_crossfade_tween()
+	var next_player: AudioStreamPlayer = _bgm_fade_player if _active_bgm == _bgm_a else _bgm_a
 	var prev_player: AudioStreamPlayer = _active_bgm
+	if next_player == null or not is_instance_valid(next_player):
+		return
+	if next_player.playing:
+		next_player.stop()
+
 	_active_bgm = next_player
 	next_player.stream = stream
-	next_player.volume_db = -36.0
+
+	var safe_fade: float = maxf(0.0, fade_seconds)
+	if safe_fade <= 0.001 or not is_inside_tree():
+		if prev_player != null and is_instance_valid(prev_player) and prev_player.playing:
+			prev_player.stop()
+		_crossfade_in_offset_db = 0.0
+		next_player.play()
+		_sync_active_bgm_volume()
+		return
+
+	_crossfade_in_offset_db = -36.0
+	next_player.volume_db = clampf(bgm_volume_db + _crossfade_in_offset_db + _duck_offset_db, -60.0, MAX_VOLUME_DB)
 	next_player.play()
+
 	var tw: Tween = create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(next_player, "volume_db", bgm_volume_db, fade_seconds)
-	if prev_player.playing:
-		tw.tween_property(prev_player, "volume_db", -40.0, fade_seconds)
-		tw.chain().tween_callback(prev_player.stop)
+	tw.tween_method(_set_crossfade_in_offset_db, -36.0, 0.0, safe_fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if prev_player != null and is_instance_valid(prev_player) and prev_player.playing:
+		tw.tween_property(prev_player, "volume_db", -40.0, safe_fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		var out_player: AudioStreamPlayer = prev_player
+		tw.chain().tween_callback(func() -> void:
+			if out_player != null and is_instance_valid(out_player) and out_player != _active_bgm:
+				out_player.stop()
+		)
+	_crossfade_tween = tw
+
+
+func duck_bgm_briefly(duration_sec: float = 1.1, db_drop: float = -7.5) -> void:
+	if _headless or DisplayServer.get_name() == "headless" or muted or not is_inside_tree():
+		return
+	if _active_bgm == null or not is_instance_valid(_active_bgm) or not _active_bgm.playing:
+		return
+	var safe_duration: float = clampf(duration_sec, 0.15, 6.0)
+	var safe_drop: float = clampf(-absf(db_drop), -24.0, 0.0)
+	var attack_sec: float = minf(0.08, safe_duration * 0.20)
+	var release_sec: float = minf(0.32, safe_duration * 0.35)
+	var hold_sec: float = maxf(0.05, safe_duration - attack_sec - release_sec)
+
+	_kill_duck_tween()
+	var tw: Tween = create_tween()
+	tw.tween_method(_set_duck_offset_db, _duck_offset_db, safe_drop, attack_sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(hold_sec)
+	tw.tween_method(_set_duck_offset_db, safe_drop, 0.0, release_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_duck_tween = tw
 
 
 func stop_bgm() -> void:
 	current_bgm_id = ""
-	if _bgm_a != null:
+	_kill_crossfade_tween()
+	_kill_duck_tween()
+	_crossfade_in_offset_db = 0.0
+	_duck_offset_db = 0.0
+	if _bgm_a != null and is_instance_valid(_bgm_a):
 		_bgm_a.stop()
-	if _bgm_b != null:
-		_bgm_b.stop()
+	if _bgm_fade_player != null and is_instance_valid(_bgm_fade_player):
+		_bgm_fade_player.stop()
 
 
 func play_sfx(sfx_id: String, volume_offset_db: float = 0.0) -> void:

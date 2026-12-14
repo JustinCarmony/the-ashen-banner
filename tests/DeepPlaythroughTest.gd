@@ -113,6 +113,7 @@ func run_all() -> Dictionary:
 	_test_suite_31_wave27_tactics_atlas_emblems()
 	_test_suite_32_wave28_emblems_dice_jukebox_atmosphere()
 	_test_suite_33_wave31_scouting_barks_seals_dragon()
+	_test_suite_34_wave32_elemental_seals_ui()
 
 	return {
 		"passed": passed,
@@ -10528,3 +10529,368 @@ func _test_suite_33_wave31_scouting_barks_seals_dragon() -> void:
 	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_assert(suite_orphans_end == suite_orphans_start, "Suite 33 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
 	print("  -> Verified Wave 31 Live Weakness Scouting (4 Scout Stars, per-battle discovery, 0 String flags), 3-Phase Lv 60 Covenant Dragon (65%/30% phase_name & phase_dialogue events), enriched Unite Attack banners (bond_bonus & total_damage), all 228/228 Fortress Alabaster living whispers + live MapScene mount/clear, and all 8 bespoke 64x64 Elemental Seal pixel icons (0 orphan leaks).")
+
+
+# ==============================================================================
+# 34. WAVE 32 ELEMENTAL SEAL REGISTRY & LIVE UI PIXEL SEALS
+# ==============================================================================
+func _filter_elemental_seal_rects(rects: Array[TextureRect]) -> Array[TextureRect]:
+	var out: Array[TextureRect] = []
+	for tr in rects:
+		if tr == null or tr.is_queued_for_deletion() or tr.texture == null:
+			continue
+		if tr.texture.resource_path.contains("icon_elem_"):
+			out.append(tr)
+	return out
+
+
+func _test_suite_34_wave32_elemental_seals_ui() -> void:
+	var sname: String = "34_Wave32_Elemental_Seals_UI"
+	print("\n[Suite 34] Wave 32 UITheme Elemental Seal Registry & Live BattleScene / CastleFacilityUI Pixel Seals...")
+
+	var stree: SceneTree = Engine.get_main_loop() as SceneTree
+	var tree_root: Window = stree.root if stree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var suite_orphans_start: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	# --------------------------------------------------------------------------
+	# 1. UITheme Elemental Seal Registry, Normalization, Textures & TextureRects
+	# --------------------------------------------------------------------------
+	var canonical_elements: Array[String] = [
+		"fire", "ice", "lightning", "wind", "earth", "water", "radiant", "shadow",
+	]
+	_assert(UITheme.ELEMENT_ICON_PATHS.size() == 8, "UITheme.ELEMENT_ICON_PATHS has exact 8 canonical elements (got %d)" % UITheme.ELEMENT_ICON_PATHS.size(), sname)
+
+	for elem in canonical_elements:
+		var exp_path: String = "res://assets/art/ui/icon_elem_" + elem + ".png"
+		_assert(UITheme.ELEMENT_ICON_PATHS.has(elem), "UITheme.ELEMENT_ICON_PATHS contains canonical key '%s'" % elem, sname)
+		_assert(str(UITheme.ELEMENT_ICON_PATHS.get(elem, "")) == exp_path, "UITheme.ELEMENT_ICON_PATHS['%s'] == '%s'" % [elem, exp_path], sname)
+		_assert(UITheme.normalize_element_key(elem) == elem, "UITheme.normalize_element_key('%s') == '%s'" % [elem, elem], sname)
+		var padded_upper: String = "  " + elem.to_upper() + "\t"
+		var padded_cap: String = "\n " + elem.capitalize() + "  "
+		_assert(UITheme.normalize_element_key(padded_upper) == elem, "UITheme.normalize_element_key('%s') normalizes mixed-case/whitespace to '%s'" % [padded_upper.strip_edges(), elem], sname)
+		_assert(UITheme.normalize_element_key(padded_cap) == elem, "UITheme.normalize_element_key('%s') normalizes capitalized/whitespace to '%s'" % [padded_cap.strip_edges(), elem], sname)
+		_assert(UITheme.get_element_icon_path(elem) == exp_path, "UITheme.get_element_icon_path('%s') == '%s'" % [elem, exp_path], sname)
+
+	# All 26 elemental aliases across all 8 canonical keys
+	var alias_pairs: Array[Array] = [
+		["flame", "fire"],
+		["ember", "fire"],
+		["inferno", "fire"],
+		["frost", "ice"],
+		["cold", "ice"],
+		["glacier", "ice"],
+		["thunder", "lightning"],
+		["bolt", "lightning"],
+		["storm", "lightning"],
+		["volt", "lightning"],
+		["gale", "wind"],
+		["air", "wind"],
+		["cyclone", "wind"],
+		["stone", "earth"],
+		["rock", "earth"],
+		["terra", "earth"],
+		["tide", "water"],
+		["aqua", "water"],
+		["holy", "radiant"],
+		["light", "radiant"],
+		["sun", "radiant"],
+		["solar", "radiant"],
+		["starlight", "radiant"],
+		["dark", "shadow"],
+		["void", "shadow"],
+		["abyss", "shadow"],
+	]
+	_assert(alias_pairs.size() == 26, "Auditing all 26 documented elemental aliases (got %d)" % alias_pairs.size(), sname)
+	for ap in alias_pairs:
+		var raw_alias: String = str(ap[0])
+		var exp_canon: String = str(ap[1])
+		var exp_ap_path: String = str(UITheme.ELEMENT_ICON_PATHS.get(exp_canon, ""))
+		_assert(UITheme.normalize_element_key(raw_alias) == exp_canon, "Alias '%s' normalizes to '%s'" % [raw_alias, exp_canon], sname)
+		_assert(UITheme.normalize_element_key("  " + raw_alias.to_upper() + " ") == exp_canon, "Padded uppercase alias '%s' normalizes to '%s'" % [raw_alias.to_upper(), exp_canon], sname)
+		_assert(UITheme.get_element_icon_path(raw_alias) == exp_ap_path, "Alias '%s' resolves to '%s'" % [raw_alias, exp_ap_path], sname)
+
+	# Non-elemental strings must normalize to "" and resolve to null textures
+	var non_elements: Array[String] = ["physical", "PHYSICAL", "none", "None", "", "   ", "neutral", "arcane_unknown"]
+	for ne in non_elements:
+		_assert(UITheme.normalize_element_key(ne) == "", "Non-elemental string '%s' normalizes to ''" % ne, sname)
+		_assert(UITheme.get_element_icon_path(ne) == "", "Non-elemental string '%s' icon path is ''" % ne, sname)
+		_assert(UITheme.get_element_icon(ne) == null, "Non-elemental string '%s' get_element_icon() returns null" % ne, sname)
+
+	# Verify UITheme.get_element_icon() returns valid 64x64 Texture2D for all 8 elements + key aliases
+	for elem in canonical_elements:
+		var tex: Texture2D = UITheme.get_element_icon(elem)
+		_assert(tex != null, "UITheme.get_element_icon('%s') loads valid Texture2D" % elem, sname)
+		if tex != null:
+			_assert(tex.get_width() == 64 and tex.get_height() == 64, "UITheme.get_element_icon('%s') is 64x64 (got %dx%d)" % [elem, tex.get_width(), tex.get_height()], sname)
+			_assert(tex.resource_path == str(UITheme.ELEMENT_ICON_PATHS.get(elem, "")), "UITheme.get_element_icon('%s') resource_path matches registry" % elem, sname)
+
+	var sample_alias_icons: Array[Array] = [
+		["thunder", "lightning"],
+		["frost", "ice"],
+		["holy", "radiant"],
+		["dark", "shadow"],
+	]
+	for sa in sample_alias_icons:
+		var sa_raw: String = str(sa[0])
+		var sa_canon: String = str(sa[1])
+		var sa_tex: Texture2D = UITheme.get_element_icon(sa_raw)
+		_assert(sa_tex != null and sa_tex.get_width() == 64 and sa_tex.get_height() == 64 and sa_tex.resource_path == str(UITheme.ELEMENT_ICON_PATHS.get(sa_canon, "")), "UITheme.get_element_icon('%s') resolves 64x64 '%s' texture" % [sa_raw, sa_canon], sname)
+
+	# Verify UITheme.make_element_icon_rect() properties, null guard, and 0 orphan leaks
+	var orphans_before_rects: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for elem in canonical_elements:
+		var tr: TextureRect = UITheme.make_element_icon_rect(elem, 20)
+		_assert(tr != null, "UITheme.make_element_icon_rect('%s', 20) creates TextureRect" % elem, sname)
+		if tr != null:
+			_assert(tr.texture != null and tr.texture.resource_path == str(UITheme.ELEMENT_ICON_PATHS.get(elem, "")), "make_element_icon_rect('%s', 20) assigns expected texture" % elem, sname)
+			_assert(tr.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "make_element_icon_rect('%s', 20) uses TEXTURE_FILTER_NEAREST" % elem, sname)
+			_assert(tr.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "make_element_icon_rect('%s', 20) uses STRETCH_KEEP_ASPECT_CENTERED" % elem, sname)
+			_assert(tr.expand_mode == TextureRect.EXPAND_IGNORE_SIZE, "make_element_icon_rect('%s', 20) uses EXPAND_IGNORE_SIZE" % elem, sname)
+			_assert(tr.custom_minimum_size == Vector2(20.0, 20.0), "make_element_icon_rect('%s', 20) has custom_minimum_size == Vector2(20, 20)" % elem, sname)
+			_assert(tr.mouse_filter == Control.MOUSE_FILTER_IGNORE, "make_element_icon_rect('%s', 20) sets MOUSE_FILTER_IGNORE" % elem, sname)
+			tr.free()
+
+	var alias_tr_18: TextureRect = UITheme.make_element_icon_rect("  ThUnDeR ", 18)
+	_assert(alias_tr_18 != null and alias_tr_18.custom_minimum_size == Vector2(18.0, 18.0) and alias_tr_18.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "make_element_icon_rect('  ThUnDeR ', 18) produces 18x18 nearest-filtered lightning seal", sname)
+	if alias_tr_18 != null:
+		_assert(alias_tr_18.texture != null and alias_tr_18.texture.resource_path == str(UITheme.ELEMENT_ICON_PATHS.get("lightning", "")), "make_element_icon_rect('  ThUnDeR ', 18) maps to icon_elem_lightning.png", sname)
+		alias_tr_18.free()
+
+	var alias_tr_22: TextureRect = UITheme.make_element_icon_rect("starlight", 22)
+	_assert(alias_tr_22 != null and alias_tr_22.custom_minimum_size == Vector2(22.0, 22.0) and alias_tr_22.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "make_element_icon_rect('starlight', 22) produces 22x22 nearest-filtered radiant seal", sname)
+	if alias_tr_22 != null:
+		_assert(alias_tr_22.texture != null and alias_tr_22.texture.resource_path == str(UITheme.ELEMENT_ICON_PATHS.get("radiant", "")), "make_element_icon_rect('starlight', 22) maps to icon_elem_radiant.png", sname)
+		alias_tr_22.free()
+
+	_assert(UITheme.make_element_icon_rect("physical", 20) == null, "make_element_icon_rect('physical', 20) returns null", sname)
+	_assert(UITheme.make_element_icon_rect("none", 20) == null, "make_element_icon_rect('none', 20) returns null", sname)
+	_assert(UITheme.make_element_icon_rect("", 20) == null, "make_element_icon_rect('', 20) returns null", sname)
+
+	var orphans_after_rects: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_rects == orphans_before_rects, "UITheme.make_element_icon_rect() create+free leaves 0 orphan leaks (before=%d, after=%d)" % [orphans_before_rects, orphans_after_rects], sname)
+
+	# --------------------------------------------------------------------------
+	# 2. Live BattleScene Enemy Intel Strip Pixel Seals & Repeat Refresh Cleanup
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	for seed_b in ["garrick", "mireille"]:
+		GameState.recruit_star(seed_b, false)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "garrick")
+	GameState.set_formation_slot(3, "liora")
+	GameState.set_formation_slot(4, "mireille")
+
+	var battle_packed: PackedScene = load("res://src/battle/BattleScene.tscn") as PackedScene
+	_assert(battle_packed != null, "BattleScene.tscn loads cleanly for Enemy Intel Strip pixel seal test", sname)
+	if battle_packed != null:
+		var orphans_before_battle: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {
+			"enemies": ["boss_malakor_vanguard"],
+			"is_boss": true,
+			"return_map": "fortress_courtyard",
+		}
+		var b_inst: Control = battle_packed.instantiate() as Control
+		_assert(b_inst != null, "BattleScene.tscn instantiates cleanly for Enemy Intel Strip test", sname)
+		if b_inst != null:
+			if tree_root != null:
+				tree_root.add_child(b_inst)
+
+			var intel_strip: Control = b_inst.get("_intel_strip") as Control
+			var weak_icons: HBoxContainer = b_inst.get("_intel_weak_icons") as HBoxContainer
+			var resist_icons: HBoxContainer = b_inst.get("_intel_resist_icons") as HBoxContainer
+			var b_engine: CombatEngine = b_inst.get("engine") as CombatEngine
+			_assert(intel_strip != null and weak_icons != null and resist_icons != null and b_engine != null, "BattleScene exposes _intel_strip, _intel_weak_icons, _intel_resist_icons, and engine", sname)
+
+			if intel_strip != null and weak_icons != null and resist_icons != null and b_engine != null and b_engine.enemies.size() >= 1:
+				var boss_dict: Dictionary = b_engine.enemies[0] as Dictionary
+
+				# Unscouted first -> hidden affinities render 0 elemental seal icons
+				b_inst.call("show_enemy_intel", boss_dict)
+				_assert(weak_icons.get_child_count() == 0 and not weak_icons.visible, "Unscouted boss_malakor_vanguard renders 0 weakness seal icons", sname)
+				_assert(resist_icons.get_child_count() == 0 and not resist_icons.visible, "Unscouted boss_malakor_vanguard renders 0 resistance seal icons", sname)
+
+				# Mark boss_malakor_vanguard scouted (weak: light, water; resist: fire, dark) -> Call #1
+				GameState.set_flag("defeated_enemy_boss_malakor_vanguard", true)
+				b_inst.call("show_enemy_intel", boss_dict)
+				_assert(intel_strip.visible, "show_enemy_intel() displays _intel_strip for scouted enemy", sname)
+				_assert(weak_icons.visible and weak_icons.get_child_count() == 2, "Scouted boss_malakor_vanguard renders 2 weakness pixel seals in _intel_weak_icons (got %d)" % weak_icons.get_child_count(), sname)
+				_assert(resist_icons.visible and resist_icons.get_child_count() == 2, "Scouted boss_malakor_vanguard renders 2 resistance pixel seals in _intel_resist_icons (got %d)" % resist_icons.get_child_count(), sname)
+
+				var weak_paths: Array[String] = []
+				for wc in weak_icons.get_children():
+					_assert(wc is TextureRect, "_intel_weak_icons child is TextureRect", sname)
+					if wc is TextureRect:
+						var wtr: TextureRect = wc as TextureRect
+						_assert(wtr.texture != null and wtr.texture.get_width() == 64 and wtr.texture.get_height() == 64, "Weakness seal TextureRect has valid 64x64 texture", sname)
+						_assert(wtr.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Weakness seal TextureRect uses TEXTURE_FILTER_NEAREST", sname)
+						_assert(wtr.custom_minimum_size == Vector2(18.0, 18.0), "Weakness seal TextureRect size == 18x18", sname)
+						if wtr.texture != null:
+							weak_paths.append(wtr.texture.resource_path)
+				_assert(weak_paths.has(str(UITheme.ELEMENT_ICON_PATHS.get("radiant", ""))), "Weakness 'light' resolves to icon_elem_radiant.png in _intel_weak_icons", sname)
+				_assert(weak_paths.has(str(UITheme.ELEMENT_ICON_PATHS.get("water", ""))), "Weakness 'water' resolves to icon_elem_water.png in _intel_weak_icons", sname)
+
+				var resist_paths: Array[String] = []
+				for rc in resist_icons.get_children():
+					_assert(rc is TextureRect, "_intel_resist_icons child is TextureRect", sname)
+					if rc is TextureRect:
+						var rtr: TextureRect = rc as TextureRect
+						_assert(rtr.texture != null and rtr.texture.get_width() == 64 and rtr.texture.get_height() == 64, "Resistance seal TextureRect has valid 64x64 texture", sname)
+						_assert(rtr.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Resistance seal TextureRect uses TEXTURE_FILTER_NEAREST", sname)
+						_assert(rtr.custom_minimum_size == Vector2(18.0, 18.0), "Resistance seal TextureRect size == 18x18", sname)
+						if rtr.texture != null:
+							resist_paths.append(rtr.texture.resource_path)
+				_assert(resist_paths.has(str(UITheme.ELEMENT_ICON_PATHS.get("fire", ""))), "Resistance 'fire' resolves to icon_elem_fire.png in _intel_resist_icons", sname)
+				_assert(resist_paths.has(str(UITheme.ELEMENT_ICON_PATHS.get("shadow", ""))), "Resistance 'dark' resolves to icon_elem_shadow.png in _intel_resist_icons", sname)
+
+				# Repeat refresh cleanup test -> Call #2 must free previous icons immediately with 0 orphans & no stacking
+				var orphans_before_refresh: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+				b_inst.call("show_enemy_intel", boss_dict)
+				var orphans_after_refresh: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+				_assert(orphans_after_refresh == orphans_before_refresh, "Repeat show_enemy_intel() refresh leaves 0 orphan leaks (before=%d, after=%d)" % [orphans_before_refresh, orphans_after_refresh], sname)
+				_assert(weak_icons.get_child_count() == 2 and resist_icons.get_child_count() == 2, "Repeat show_enemy_intel() preserves exact seal counts without stacking (weak=%d, resist=%d)" % [weak_icons.get_child_count(), resist_icons.get_child_count()], sname)
+
+				# Ad-hoc enemy deduplication & non-elemental filtering
+				var adhoc_enemy: Dictionary = {
+					"id": "adhoc_wave32_seal_probe",
+					"name": "Seal Probe",
+					"level": 24,
+					"hp": 420,
+					"max_hp": 420,
+					"weaknesses": ["fire", "flame", "physical", "ice"],
+					"resistances": ["shadow", "void", "none"],
+				}
+				var orphans_before_adhoc: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+				b_inst.call("show_enemy_intel", adhoc_enemy)
+				var orphans_after_adhoc: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+				_assert(orphans_after_adhoc == orphans_before_adhoc, "Ad-hoc show_enemy_intel() swap leaves 0 orphan leaks", sname)
+				_assert(weak_icons.get_child_count() == 2, "show_enemy_intel() deduplicates ['fire','flame'] & skips 'physical' -> 2 weak seals (got %d)" % weak_icons.get_child_count(), sname)
+				_assert(resist_icons.get_child_count() == 1, "show_enemy_intel() deduplicates ['shadow','void'] & skips 'none' -> 1 resist seal (got %d)" % resist_icons.get_child_count(), sname)
+
+			if tree_root != null and b_inst.get_parent() == tree_root:
+				tree_root.remove_child(b_inst)
+			b_inst.free()
+
+		var orphans_after_battle: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_battle == orphans_before_battle, "BattleScene Enemy Intel Strip mount/refresh/free leaves 0 orphan leaks (before=%d, after=%d)" % [orphans_before_battle, orphans_after_battle], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Live CastleFacilityUI Rune Master, Blacksmith Tempers & Bestiary Seals
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	GameState.set_flag("flag_fortress_claimed", true)
+	GameState.castle_tier = 4
+	GameState.potch = 50000
+	for seed_c in ["garrick", "mireille", "talia", "seraphina"]:
+		GameState.recruit_star(seed_c, false)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "liora")
+	GameState.set_formation_slot(2, "garrick")
+	GameState.set_formation_slot(3, "mireille")
+	GameState._ensure_roster_entry("kaelen")
+	var k_state: Dictionary = GameState.roster_state["kaelen"] as Dictionary
+	k_state["weapon_level"] = 6
+	GameState.roster_state["kaelen"] = k_state
+	GameState.set_flag("defeated_enemy_boss_malakor_vanguard", true)
+
+	# 3A. Rune Master ("rune_master")
+	var orphans_before_rm: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var fac_rm: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(fac_rm)
+	fac_rm.open_facility("rune_master")
+	_assert(fac_rm.visible, "CastleFacilityUI opens 'rune_master' visibly", sname)
+	var rm_all_rects: Array[TextureRect] = []
+	_collect_active_texture_rects(fac_rm, rm_all_rects)
+	var rm_seals: Array[TextureRect] = _filter_elemental_seal_rects(rm_all_rects)
+	_assert(rm_seals.size() >= 12, "Rune Master mounts crisp elemental seal TextureRects across party rune cards (got %d)" % rm_seals.size(), sname)
+	var rm_paths: Dictionary = {}
+	var rm_all_crisp: bool = true
+	for tr in rm_seals:
+		rm_paths[tr.texture.resource_path] = true
+		if tr.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or tr.texture.get_width() != 64 or tr.texture.get_height() != 64:
+			rm_all_crisp = false
+	_assert(rm_all_crisp, "Every Rune Master elemental seal uses TEXTURE_FILTER_NEAREST & 64x64 texture", sname)
+	for rm_req_elem in ["fire", "water", "lightning", "earth", "wind", "radiant"]:
+		var req_p: String = str(UITheme.ELEMENT_ICON_PATHS.get(rm_req_elem, ""))
+		_assert(rm_paths.has(req_p), "Rune Master displays elemental seal '%s' (%s)" % [rm_req_elem, req_p], sname)
+	fac_rm.visible = false
+	if tree_root != null and fac_rm.get_parent() == tree_root:
+		tree_root.remove_child(fac_rm)
+	fac_rm.free()
+	var orphans_after_rm: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_rm == orphans_before_rm, "CastleFacilityUI 'rune_master' frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_rm, orphans_after_rm], sname)
+
+	# 3B. Blacksmith ("blacksmith") — active temper pill + 5 elemental temper buttons
+	var orphans_before_bs: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var fac_bs: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(fac_bs)
+	if fac_bs.castle_engine != null and fac_bs.castle_engine.has_method("temper_weapon"):
+		fac_bs.castle_engine.temper_weapon("kaelen", "ember")
+	fac_bs.open_facility("blacksmith")
+	_assert(fac_bs.visible, "CastleFacilityUI opens 'blacksmith' visibly", sname)
+	var bs_all_rects: Array[TextureRect] = []
+	_collect_active_texture_rects(fac_bs, bs_all_rects)
+	var bs_seals: Array[TextureRect] = _filter_elemental_seal_rects(bs_all_rects)
+	_assert(bs_seals.size() >= 20, "Blacksmith mounts elemental seal TextureRects for all 5 tempers + active temper pill (got %d)" % bs_seals.size(), sname)
+	var bs_paths: Dictionary = {}
+	var bs_all_crisp: bool = true
+	var bs_has_pill_18: bool = false
+	var bs_has_btn_22: bool = false
+	for tr in bs_seals:
+		bs_paths[tr.texture.resource_path] = true
+		if tr.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or tr.texture.get_width() != 64 or tr.texture.get_height() != 64:
+			bs_all_crisp = false
+		if tr.custom_minimum_size == Vector2(18.0, 18.0):
+			bs_has_pill_18 = true
+		if tr.custom_minimum_size == Vector2(22.0, 22.0):
+			bs_has_btn_22 = true
+	_assert(bs_all_crisp, "Every Blacksmith temper seal uses TEXTURE_FILTER_NEAREST & 64x64 texture", sname)
+	_assert(bs_has_pill_18 and bs_has_btn_22, "Blacksmith renders both 18x18 active temper badge & 22x22 temper grid seals", sname)
+	for bs_req_elem in ["fire", "ice", "wind", "earth", "radiant"]:
+		var req_bp: String = str(UITheme.ELEMENT_ICON_PATHS.get(bs_req_elem, ""))
+		_assert(bs_paths.has(req_bp), "Blacksmith temper strip displays elemental seal '%s' (%s)" % [bs_req_elem, req_bp], sname)
+	fac_bs.visible = false
+	if tree_root != null and fac_bs.get_parent() == tree_root:
+		tree_root.remove_child(fac_bs)
+	fac_bs.free()
+	var orphans_after_bs: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_bs == orphans_before_bs, "CastleFacilityUI 'blacksmith' frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_bs, orphans_after_bs], sname)
+
+	# 3C. Gallery -> Bestiary Tab ("gallery" switched to "bestiary")
+	var orphans_before_gal: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var fac_gal: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(fac_gal)
+	fac_gal.open_facility("gallery")
+	_assert(fac_gal.visible, "CastleFacilityUI opens 'gallery' visibly", sname)
+	fac_gal.call("_open_gallery", "bestiary")
+	var gal_all_rects: Array[TextureRect] = []
+	_collect_active_texture_rects(fac_gal, gal_all_rects)
+	var gal_seals: Array[TextureRect] = _filter_elemental_seal_rects(gal_all_rects)
+	_assert(gal_seals.size() >= 40, "Gallery Bestiary tab mounts elemental seal TextureRects across enemy affinity strips (got %d)" % gal_seals.size(), sname)
+	var gal_paths: Dictionary = {}
+	var gal_all_crisp: bool = true
+	for tr in gal_seals:
+		gal_paths[tr.texture.resource_path] = true
+		if tr.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or tr.texture.get_width() != 64 or tr.texture.get_height() != 64:
+			gal_all_crisp = false
+	_assert(gal_all_crisp, "Every Bestiary elemental seal uses TEXTURE_FILTER_NEAREST & 64x64 texture", sname)
+	for best_req_elem in ["fire", "water", "lightning", "wind", "earth", "radiant", "shadow"]:
+		var req_gp: String = str(UITheme.ELEMENT_ICON_PATHS.get(best_req_elem, ""))
+		_assert(gal_paths.has(req_gp), "Bestiary displays elemental seal '%s' (%s)" % [best_req_elem, req_gp], sname)
+	fac_gal.visible = false
+	if tree_root != null and fac_gal.get_parent() == tree_root:
+		tree_root.remove_child(fac_gal)
+	fac_gal.free()
+	var orphans_after_gal: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_gal == orphans_before_gal, "CastleFacilityUI 'gallery' (Bestiary tab) frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_gal, orphans_after_gal], sname)
+
+	# Final Suite 34 cleanup & global 0-orphan-leak assertion
+	SceneRouter.pending_context = prev_pending_ctx
+	GameState.new_game()
+	AudioManager.stop_bgm()
+	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(suite_orphans_end == suite_orphans_start, "Suite 34 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
+	print("  -> Verified Wave 32 UITheme Elemental Seal Registry (8 canonical keys, 26 aliases, 64x64 textures, nearest-filtered TextureRects), Live BattleScene Enemy Intel Strip pixel seals (scouted + repeat refresh cleanup + deduplication), and Live CastleFacilityUI Rune Master / Blacksmith Tempers / Bestiary pixel seals (0 orphan leaks).")
