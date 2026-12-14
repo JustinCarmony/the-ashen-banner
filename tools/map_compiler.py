@@ -672,6 +672,9 @@ class MapCanvas:
         shop_id: str = "",
         prop_at: int | None = None,
         prop_behind: int | None = None,
+        facility_id: str = "",
+        name: str = "",
+        prop: int | None = None,
     ) -> tuple[int, int]:
         fx, fy = self._find_free_walkable_near(x, y, avoid_portals=True)
         self.clear_walkable(fx, fy, T_PLAZA)
@@ -689,6 +692,12 @@ class MapCanvas:
             "x": fx,
             "y": fy,
         }
+        if facility_id:
+            entry["id"] = facility_id
+        if name:
+            entry["name"] = name
+        if prop is not None:
+            entry["prop"] = prop
         if npc_id:
             entry["npc_id"] = npc_id
         if shop_id:
@@ -1160,6 +1169,15 @@ def build_fortress_great_hall(meta: dict[str, Any], loot: dict) -> MapCanvas:
         "Elena's War Council Table",
         16, 10,
         npc_id="elena",
+    )
+    c.add_facility(
+        "suggestion_box",
+        "Fortress Suggestion Box",
+        19, 10,
+        prop_behind=T_STALL,
+        facility_id="fac_suggestion_box",
+        name="Fortress Suggestion Box",
+        prop=T_STALL,
     )
     c.add_facility(
         "tablet",
@@ -4039,6 +4057,7 @@ def verify_all() -> int:
     required_castle_facs = {
         "tablet", "inn", "war_room", "blacksmith", "rune_master", "cooking",
         "dice", "shop", "detective", "arena", "gallery", "trade", "bathhouse",
+        "suggestion_box",
     }
     missing_facs = sorted(required_castle_facs - fortress_facilities_found)
     if missing_facs:

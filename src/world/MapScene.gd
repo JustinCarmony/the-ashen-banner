@@ -63,6 +63,13 @@ const WAR_FRONTLINE_MAPS: Array[String] = [
 	"ironcrown_outskirts",
 	"emerald_bridge",
 ]
+const FISHING_MAPS: Array[String] = [
+	"fortress_docks_garden",
+	"sunhaven_docks",
+	"silverweir_ferry_crossing",
+	"corsair_cove",
+]
+const FishingMiniGameScript = preload("res://src/castle/FishingMiniGame.gd")
 
 const MAX_FOLLOWERS: int = 3
 const TRAIL_SAMPLE_DIST: float = 4.0
@@ -198,8 +205,10 @@ var _chatter_body_lbl: RichTextLabel
 var _dialogue_box: DialogueBox
 var _pause_menu: PauseMenu
 var _facility_ui: CastleFacilityUI
+var _fishing_ui: FishingMiniGameScript = null
 var _particles_node: CPUParticles2D
 var _hearth_btn: Button
+var _fish_btn: Button = null
 var _map_btn: Button
 
 # Cinematic Chapter Title Card
@@ -843,6 +852,8 @@ func _has_blocking_overlay_open() -> bool:
 	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
 		return true
 	if _facility_ui != null and is_instance_valid(_facility_ui) and _facility_ui.visible:
+		return true
+	if _fishing_ui != null and is_instance_valid(_fishing_ui) and _fishing_ui.visible:
 		return true
 	if _pause_menu != null and is_instance_valid(_pause_menu) and _pause_menu.visible:
 		return true
@@ -2255,6 +2266,15 @@ func _build_hud() -> void:
 	_hearth_btn.pressed.connect(_trigger_chapter_campfire_scene)
 	hb.add_child(_hearth_btn)
 
+	_fish_btn = Button.new()
+	_fish_btn.text = "🎣 Fish [F]"
+	UITheme.style_button(_fish_btn, Color(0.38, 0.88, 0.96, 1.0))
+	_fish_btn.visible = false
+	_fish_btn.pressed.connect(func() -> void:
+		open_fishing_mini_game()
+	)
+	hb.add_child(_fish_btn)
+
 	_map_btn = Button.new()
 	_map_btn.text = "Map [M]"
 	UITheme.style_button(_map_btn, UITheme.BORDER_GOLD)
@@ -2310,6 +2330,10 @@ func _build_hud() -> void:
 	_facility_ui.closed.connect(_on_sub_overlay_closed)
 	_facility_ui.campfire_scene_requested.connect(_on_campfire_scene_requested)
 	add_child(_facility_ui)
+
+	_fishing_ui = FishingMiniGameScript.new()
+	_fishing_ui.fishing_closed.connect(_on_fishing_closed)
+	add_child(_fishing_ui)
 
 	_build_chapter_title_card()
 	_build_world_map_overlay()
@@ -2520,6 +2544,8 @@ func _refresh_hud() -> void:
 	_refresh_quest_tracker_pill()
 	if _hearth_btn != null:
 		_hearth_btn.visible = _has_unplayed_chapter_campfire()
+	if _fish_btn != null:
+		_fish_btn.visible = is_fishing_map()
 
 
 func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
@@ -2713,24 +2739,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	# Check [M] for Illustrated World Map and [H] for Hearthside Campfire Talk before generic menu action
+	# Check [M] for Illustrated World Map, [H] for Hearthside Campfire Talk, and [F] for Dock Fishing
 	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo:
 			if ke.keycode == KEY_M or ke.physical_keycode == KEY_M:
-				if not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible:
+				if not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible and not is_fishing_open():
 					_toggle_world_map()
 					get_viewport().set_input_as_handled()
 					return
 			if ke.keycode == KEY_H or ke.physical_keycode == KEY_H:
-				if not _ui_locked and not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible:
+				if not _ui_locked and not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible and not is_fishing_open():
 					if _get_current_chapter_campfire_scene() != "":
 						_trigger_chapter_campfire_scene()
 						get_viewport().set_input_as_handled()
 						return
+			if ke.keycode == KEY_F or ke.physical_keycode == KEY_F:
+				if is_fishing_map() and not _ui_locked and not _has_blocking_overlay_open():
+					open_fishing_mini_game()
+					get_viewport().set_input_as_handled()
+					return
 
 	if event.is_action_pressed("menu"):
-		if not _dialogue_box.visible and not _facility_ui.visible:
+		if not _dialogue_box.visible and not _facility_ui.visible and not is_fishing_open():
 			_toggle_pause_menu()
 			get_viewport().set_input_as_handled()
 			return
@@ -2795,17 +2826,82 @@ func _find_nearby_interactable() -> Dictionary:
 		if d < best_d:
 			best_d = d
 			best = {"kind": "side_quest", "data": qm}
+	if best.is_empty() and _is_near_water_edge():
+		best = {"kind": "fishing_spot", "data": {"spot_id": map_id, "name": str(map_meta.get("name", "Silver-Weir Dock Pier"))}}
 	return best
+
+
+func is_fishing_map(target_map_id: String = "") -> bool:
+	var mid: String = target_map_id if target_map_id != "" else map_id
+	return mid in FISHING_MAPS
+
+
+func is_fishing_open() -> bool:
+	return _fishing_ui != null and is_instance_valid(_fishing_ui) and _fishing_ui.visible
+
+
+func _is_near_water_edge() -> bool:
+	if not is_fishing_map() or ground_grid.is_empty():
+		return false
+	var ptx: int = int(_player_pos.x / float(TILE_SIZE))
+	var pty: int = int(_player_pos.y / float(TILE_SIZE))
+	var offsets: Array[Vector2i] = [
+		Vector2i(0, -1),
+		Vector2i(0, 1),
+		Vector2i(-1, 0),
+		Vector2i(1, 0),
+	]
+	for off in offsets:
+		var nx: int = ptx + off.x
+		var ny: int = pty + off.y
+		if ny >= 0 and ny < ground_grid.size():
+			var grow: Array = ground_grid[ny]
+			if nx >= 0 and nx < grow.size() and int(grow[nx]) == 4:
+				return true
+	return false
+
+
+func open_fishing_mini_game(spot_override: String = "") -> bool:
+	var target_spot: String = spot_override if spot_override != "" else map_id
+	if not is_fishing_map(target_spot):
+		return false
+	if _fishing_ui == null or not is_instance_valid(_fishing_ui):
+		return false
+	if _has_blocking_overlay_open():
+		return false
+	_ui_locked = true
+	_fishing_ui.start_fishing(target_spot)
+	return true
+
+
+func close_fishing_mini_game() -> void:
+	if _fishing_ui != null and is_instance_valid(_fishing_ui) and _fishing_ui.visible:
+		_fishing_ui.close_fishing()
+
+
+func _on_fishing_closed() -> void:
+	_ui_locked = false
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var fo: Control = vp.gui_get_focus_owner()
+		if fo != null:
+			fo.release_focus()
+	_refresh_hud()
+	_update_interact_hint()
 
 
 func _update_interact_hint() -> void:
 	var near: Dictionary = _find_nearby_interactable()
+	var fish_hint: String = "  •  🎣 [F] Fish" if is_fishing_map() else ""
 	var hearth_hint: String = "  •  🔥 [H] Hearthside Talk!" if _has_unplayed_chapter_campfire() else ""
 	if near.is_empty():
-		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M: World Map  •  Esc: Menu" + hearth_hint
+		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M: World Map  •  Esc: Menu" + fish_hint + hearth_hint
 	else:
 		var kind: String = str(near.get("kind", ""))
 		var d: Dictionary = near["data"]
+		if kind == "fishing_spot":
+			_interact_hint.text = "[SPACE / ENTER / F] 🎣 Cast Fishing Line at %s" % str(d.get("name", "the Silver-Weir")) + hearth_hint
+			return
 		if kind == "side_quest":
 			var qtitle: String = str(d.get("title", "Side Quest"))
 			var s_idx: int = int(d.get("stage_index", 0)) + 1
@@ -2867,6 +2963,8 @@ func _try_interact() -> void:
 			var fac: Dictionary = near["data"]
 			_ui_locked = true
 			_facility_ui.open_facility(str(fac.get("facility_type", "inn")), fac)
+		"fishing_spot":
+			open_fishing_mini_game()
 		"side_quest":
 			var qm: Dictionary = near["data"]
 			var qid: String = str(qm.get("quest_id", ""))

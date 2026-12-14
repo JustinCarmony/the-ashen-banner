@@ -169,6 +169,16 @@
       "findings": 4,
       "fixed": 4,
       "summary": "Wave 10 complete: DialogueBox Dual-Speaker Suikoden II portrait stage + flash-free CG crossfade + [L] 40-line Conversation Backlog + BBCode typewriter blip; MapScene layer-90 silky portal fade curtain + terrain-aware footsteps + flickering torch/brazier glow halos + unrecruited Star floor shimmer; AudioManager persistent user://audio_settings.json; authored 18 new Heaven Star Companion Bonds (#19-#36 -> 36/36 Heaven Bonds, 109,420 words across 261/261 wired scenes, 0 errors/warnings/orphans); upgraded Garrick's Training Arena with 4-Tier Boss Rush Gauntlet (Bronze/Silver/Gold/Sovereign)"
+    },
+    {
+      "cycle": 18,
+      "ts": 1797211590,
+      "domain": "visual_art_catalog",
+      "reviewer": "visual_critic",
+      "score": 9.8,
+      "findings": 15,
+      "fixed": 15,
+      "summary": "Exhaustive visual audit across all 5 art catalogs (12 CGs, 15 Backdrops, 108 Star + 5 Antagonist Portraits, 20 Bosses, 58 Enemies); created sheet_12_cgs.png & sheet_15_backdrops.png; verified 15/15 Backdrops & 113/113 Portraits genuinely clean; regenerated 2 canon-mismatched CGs via Nano Banana 3 (cg_red_lantern_leap, cg_final_duel \u2014 replacing female stand-in with Kaelen & Soren) and 13 defective sprites via Retro Diffusion (bash.78 total: 5 bosses [boss_marsh_leviathan, boss_undercroft_inquisitor, boss_cassian_falk, boss_whispering_stag, boss_glacier_archon + white-halo cleanup] and 8 enemies [en_pass_cannon, en_imperial_dragoon, en_plague_ghoul, en_iron_garrison, en_marsh_drake, en_vaelor_scout, en_obsidian_assassin, en_harbor_harpy]); re-rendered & visually verified all updated contact sheets."
     }
   ]
 }

@@ -1085,7 +1085,7 @@
       -1,
       25,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -1554,6 +1554,15 @@
       "x": 16,
       "y": 10,
       "npc_id": "elena"
+    },
+    {
+      "facility_type": "suggestion_box",
+      "label": "Fortress Suggestion Box",
+      "x": 19,
+      "y": 10,
+      "id": "fac_suggestion_box",
+      "name": "Fortress Suggestion Box",
+      "prop": 24
     },
     {
       "facility_type": "tablet",

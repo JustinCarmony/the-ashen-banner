@@ -144,6 +144,8 @@ var _detective_region_filter: String = "ALL"
 var _library_tab: String = "cg"
 var _bestiary_filter: String = "all"
 var _music_filter: String = "all"
+var _letter_filter: String = "all" # all | unread | comedy | hearth | tactics | clue | heartbreak
+var _selected_letter_id: String = ""
 var _audio_manifest_tracks: Array[Dictionary] = []
 var _audio_manifest_loaded: bool = false
 
@@ -260,6 +262,7 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"tablet": _open_tablet()
 		"war_room": _open_war_room()
 		"arena": _open_arena()
+		"suggestion_box": _open_suggestion_box()
 		_: _open_inn()
 	_focus_first_control()
 
@@ -330,6 +333,17 @@ func _open_inn() -> void:
 		UITheme.style_button(b_gal)
 		b_gal.pressed.connect(func() -> void: _open_gallery("cg"))
 		_body.add_child(b_gal)
+		var unlocked_letters: Array[Dictionary] = get_unlocked_letters()
+		var unread_letters: int = count_unread_letters()
+		var total_letters: int = get_suggestion_box_letters().size()
+		var b_sbox: Button = Button.new()
+		b_sbox.text = "✉ Open Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [unlocked_letters.size(), total_letters, unread_letters]
+		UITheme.style_button(b_sbox, UITheme.BORDER_GOLD if unread_letters > 0 else UITheme.BORDER_CRIMSON)
+		b_sbox.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			_open_suggestion_box()
+		)
+		_body.add_child(b_sbox)
 
 
 func _get_current_chapter_campfire_id() -> String:
@@ -1443,6 +1457,19 @@ func _open_gallery(tab: String = "") -> void:
 		)
 		tab_bar.add_child(btn)
 	_body.add_child(tab_bar)
+
+	var lib_unlocked_letters: Array[Dictionary] = get_unlocked_letters()
+	var lib_unread_letters: int = count_unread_letters()
+	var lib_total_letters: int = get_suggestion_box_letters().size()
+	var b_lib_sbox: Button = Button.new()
+	b_lib_sbox.text = "✉ Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [lib_unlocked_letters.size(), lib_total_letters, lib_unread_letters]
+	UITheme.style_button(b_lib_sbox, UITheme.BORDER_GOLD if lib_unread_letters > 0 else Color(0.56, 0.34, 0.28, 0.96))
+	b_lib_sbox.add_theme_font_size_override("font_size", 13)
+	b_lib_sbox.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_suggestion_box()
+	)
+	_body.add_child(b_lib_sbox)
 
 	match _library_tab:
 		"bestiary":
@@ -2729,6 +2756,17 @@ func _open_tablet() -> void:
 func _open_war_room() -> void:
 	_clear()
 	_title.text = "Elena's War Council — All 8 Tactical Army Campaigns"
+	var wr_unlocked_letters: Array[Dictionary] = get_unlocked_letters()
+	var wr_unread_letters: int = count_unread_letters()
+	var wr_total_letters: int = get_suggestion_box_letters().size()
+	var b_wr_sbox: Button = Button.new()
+	b_wr_sbox.text = "✉ Check Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [wr_unlocked_letters.size(), wr_total_letters, wr_unread_letters]
+	UITheme.style_button(b_wr_sbox, UITheme.BORDER_GOLD if wr_unread_letters > 0 else UITheme.BORDER_CRIMSON)
+	b_wr_sbox.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_suggestion_box()
+	)
+	_body.add_child(b_wr_sbox)
 	_body.add_child(UITheme.make_label("Command Orenthia's coalition across 8 major grid-based War Battles:", 15))
 	for wid in DataRegistry.war_battles.keys():
 		var wb: Dictionary = DataRegistry.war_battles[wid]
@@ -3001,3 +3039,561 @@ func _open_arena() -> void:
 			SceneRouter.goto_duel(target_did, GameState.current_map)
 		)
 		_body.add_child(bd)
+
+
+# ==============================================================================
+# Fortress Alabaster Suggestion Box — Wax-Seal Letter Reader UI
+# ==============================================================================
+
+func get_suggestion_box_letters() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item_v in DataRegistry.suggestion_box:
+		if typeof(item_v) == TYPE_DICTIONARY:
+			out.append(item_v as Dictionary)
+	return out
+
+
+func is_letter_read(letter_id: String) -> bool:
+	if letter_id == "":
+		return false
+	return GameState.has_flag("flag_letter_read_" + letter_id)
+
+
+func is_letter_unlocked(letter: Dictionary) -> bool:
+	var lid: String = str(letter.get("id", ""))
+	if lid != "" and is_letter_read(lid):
+		return true
+
+	var cur_ch_data: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var cur_ch_num: int = int(cur_ch_data.get("chapter_number", 0))
+	var min_ch_id: String = str(letter.get("min_chapter", ""))
+	if min_ch_id != "":
+		var req_ch_data: Dictionary = DataRegistry.chapters.get(min_ch_id, {})
+		var req_ch_num: int = int(req_ch_data.get("chapter_number", 0))
+		if cur_ch_num < req_ch_num:
+			return false
+
+	var req_v: Variant = letter.get("required_stars", [])
+	if typeof(req_v) == TYPE_ARRAY:
+		var req_arr: Array = req_v as Array
+		for sid_v in req_arr:
+			var sid: String = str(sid_v)
+			if sid != "" and not GameState.recruited_stars.has(sid):
+				return false
+	return true
+
+
+func get_unlocked_letters() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for letter in get_suggestion_box_letters():
+		if is_letter_unlocked(letter):
+			out.append(letter)
+	return out
+
+
+func count_unread_letters() -> int:
+	var unread: int = 0
+	for letter in get_unlocked_letters():
+		var lid: String = str(letter.get("id", ""))
+		if not is_letter_read(lid):
+			unread += 1
+	return unread
+
+
+func acknowledge_letter(letter_id: String) -> bool:
+	if letter_id == "":
+		return false
+	GameState.set_flag("flag_letter_read_" + letter_id, true)
+	AudioManager.play_sfx("sfx_confirm")
+	return true
+
+
+func _letter_category_color(cat: String) -> Color:
+	match cat.to_lower():
+		"comedy": return Color(0.96, 0.72, 0.24, 1.0)
+		"hearth": return Color(0.36, 0.78, 0.50, 1.0)
+		"tactics": return Color(0.34, 0.70, 0.96, 1.0)
+		"clue": return Color(0.72, 0.52, 0.96, 1.0)
+		"heartbreak": return Color(0.88, 0.30, 0.38, 1.0)
+		_: return UITheme.TEXT_GOLD
+
+
+func _letter_category_badge_bg(cat: String) -> Color:
+	match cat.to_lower():
+		"comedy": return Color(0.36, 0.24, 0.06, 0.96)
+		"hearth": return Color(0.11, 0.28, 0.16, 0.96)
+		"tactics": return Color(0.10, 0.22, 0.34, 0.96)
+		"clue": return Color(0.24, 0.14, 0.36, 0.96)
+		"heartbreak": return Color(0.36, 0.09, 0.14, 0.96)
+		_: return Color(0.22, 0.18, 0.14, 0.96)
+
+
+func _letter_category_label(cat: String) -> String:
+	match cat.to_lower():
+		"comedy": return "COMEDY"
+		"hearth": return "HEARTH"
+		"tactics": return "TACTICS"
+		"clue": return "CLUE"
+		"heartbreak": return "HEARTBREAK"
+		_: return cat.to_upper()
+
+
+func _open_suggestion_box() -> void:
+	_clear()
+	var all_letters: Array[Dictionary] = get_suggestion_box_letters()
+	var unlocked_letters: Array[Dictionary] = get_unlocked_letters()
+	var total_cnt: int = all_letters.size()
+	var unlocked_cnt: int = unlocked_letters.size()
+	var unread_cnt: int = count_unread_letters()
+
+	_title.text = "Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [
+		unlocked_cnt, total_cnt, unread_cnt
+	]
+
+	# Wooden Box Header Banner
+	var hdr_card: PanelContainer = PanelContainer.new()
+	hdr_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.20, 0.12, 0.08, 0.96), Color(0.76, 0.22, 0.22, 1.0), 8, 2))
+	var hdr_vb: VBoxContainer = VBoxContainer.new()
+	hdr_vb.add_theme_constant_override("separation", 4)
+	hdr_card.add_child(hdr_vb)
+	hdr_vb.add_child(UITheme.make_label(
+		"✉ Wooden Suggestion Box of Fortress Alabaster  •  %d / %d Unlocked  •  %d Unread" % [unlocked_cnt, total_cnt, unread_cnt],
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var hdr_desc: Label = UITheme.make_label(
+		"Signed and anonymous letters dropped by the 108 Stars of Destiny as the Silver-Weir war unfolds. Break each wax seal, read the note, and stamp Kaelen's reply!",
+		13,
+		UITheme.TEXT_CREAM
+	)
+	hdr_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr_vb.add_child(hdr_desc)
+	_body.add_child(hdr_card)
+
+	# Category counts among unlocked letters
+	var cnt_comedy: int = 0
+	var cnt_hearth: int = 0
+	var cnt_tactics: int = 0
+	var cnt_clue: int = 0
+	var cnt_heartbreak: int = 0
+	for ul in unlocked_letters:
+		var ucat: String = str(ul.get("category", "")).to_lower()
+		match ucat:
+			"comedy": cnt_comedy += 1
+			"hearth": cnt_hearth += 1
+			"tactics": cnt_tactics += 1
+			"clue": cnt_clue += 1
+			"heartbreak": cnt_heartbreak += 1
+
+	# Filter Pills Bar: All | Unread | Comedy | Hearth | Tactics | Clues | Heartbreak
+	var fbar: HBoxContainer = HBoxContainer.new()
+	fbar.add_theme_constant_override("separation", 6)
+	var filter_defs: Array[Dictionary] = [
+		{"id": "all", "label": "All (%d)" % unlocked_cnt},
+		{"id": "unread", "label": "Unread (%d)" % unread_cnt},
+		{"id": "comedy", "label": "Comedy (%d)" % cnt_comedy},
+		{"id": "hearth", "label": "Hearth (%d)" % cnt_hearth},
+		{"id": "tactics", "label": "Tactics (%d)" % cnt_tactics},
+		{"id": "clue", "label": "Clues (%d)" % cnt_clue},
+		{"id": "heartbreak", "label": "Heartbreak (%d)" % cnt_heartbreak},
+	]
+	for fdef in filter_defs:
+		var fid: String = str(fdef["id"])
+		var fb: Button = Button.new()
+		fb.text = str(fdef["label"])
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var is_sel: bool = (_letter_filter == fid)
+		UITheme.style_button(fb, UITheme.BORDER_GOLD if is_sel else UITheme.BORDER_CRIMSON)
+		fb.add_theme_font_size_override("font_size", 12)
+		if is_sel:
+			fb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		var pick_f: String = fid
+		fb.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_letter_filter = pick_f
+			_open_suggestion_box()
+		)
+		fbar.add_child(fb)
+	_body.add_child(fbar)
+
+	# Build filtered list
+	var filtered: Array[Dictionary] = []
+	for ul in unlocked_letters:
+		var ul_id: String = str(ul.get("id", ""))
+		var ul_cat: String = str(ul.get("category", "")).to_lower()
+		if _letter_filter == "unread" and is_letter_read(ul_id):
+			continue
+		elif _letter_filter in ["comedy", "hearth", "tactics", "clue", "heartbreak"] and ul_cat != _letter_filter:
+			continue
+		filtered.append(ul)
+
+	if unlocked_letters.is_empty():
+		var empty_card: PanelContainer = PanelContainer.new()
+		empty_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.95, 0.90, 0.79, 0.98), Color(0.58, 0.14, 0.16, 1.0), 8, 2))
+		var evb: VBoxContainer = VBoxContainer.new()
+		evb.add_theme_constant_override("separation", 6)
+		empty_card.add_child(evb)
+		evb.add_child(UITheme.make_label("✉ The Suggestion Box Is Empty (For Now!)", 18, Color(0.22, 0.12, 0.08, 1.0)))
+		var edesc: Label = UITheme.make_label(
+			"Once Fortress Alabaster is claimed in Chapter 4 and companions rally to The Ashen Banner, your Stars will begin tucking signed and anonymous notes beneath the lid.",
+			14,
+			Color(0.26, 0.18, 0.12, 1.0)
+		)
+		edesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		evb.add_child(edesc)
+		_body.add_child(empty_card)
+		return
+
+	if filtered.is_empty():
+		var none_msg: String = "All unlocked letters have been stamped and acknowledged! Switch to 'All' to re-read Kaelen's replies." if _letter_filter == "unread" else "No unlocked letters match this category filter yet."
+		_body.add_child(UITheme.make_label(none_msg, 15, UITheme.TEXT_MUTED))
+	else:
+		# Resolve active selected letter
+		var active_idx: int = -1
+		for idx in range(filtered.size()):
+			var fl: Dictionary = filtered[idx]
+			if str(fl.get("id", "")) == _selected_letter_id:
+				active_idx = idx
+				break
+		if active_idx < 0:
+			active_idx = 0
+			for idx in range(filtered.size()):
+				var fl: Dictionary = filtered[idx]
+				if not is_letter_read(str(fl.get("id", ""))):
+					active_idx = idx
+					break
+			_selected_letter_id = str(filtered[active_idx].get("id", ""))
+
+		var active_letter: Dictionary = filtered[active_idx]
+		_body.add_child(_build_parchment_letter_viewer(active_letter, filtered, active_idx))
+
+		# Scrollable Inbox of Envelopes
+		_body.add_child(UITheme.make_label(
+			"Wooden Box Inbox — %d Letter%s Shown (Click any envelope to break the seal)" % [filtered.size(), "" if filtered.size() == 1 else "s"],
+			14,
+			UITheme.TEXT_GOLD
+		))
+		for idx in range(filtered.size()):
+			var fl: Dictionary = filtered[idx]
+			var is_active: bool = (idx == active_idx)
+			_body.add_child(_build_letter_inbox_card(fl, is_active))
+
+	var locked_cnt: int = maxi(0, total_cnt - unlocked_cnt)
+	if locked_cnt > 0:
+		_body.add_child(UITheme.make_label(
+			"🔒 %d more letter%s will arrive in the Suggestion Box as your campaign advances and new Stars join Fortress Alabaster." % [
+				locked_cnt, "" if locked_cnt == 1 else "s"
+			],
+			13,
+			UITheme.TEXT_MUTED
+		))
+
+
+func _build_parchment_letter_viewer(letter: Dictionary, filtered: Array[Dictionary], active_idx: int) -> PanelContainer:
+	var lid: String = str(letter.get("id", ""))
+	var ltitle: String = str(letter.get("title", "Untitled Letter"))
+	var sender_id: String = str(letter.get("sender_id", "kaelen"))
+	var sender_display: String = str(letter.get("sender_display", "Unknown Companion"))
+	var is_anon: bool = bool(letter.get("anonymous", false))
+	var cat: String = str(letter.get("category", "hearth")).to_lower()
+	var body_txt: String = str(letter.get("body", ""))
+	var reply_note: String = str(letter.get("kaelen_reply_note", ""))
+	var min_ch_id: String = str(letter.get("min_chapter", ""))
+	var ch_meta: Dictionary = DataRegistry.chapters.get(min_ch_id, {})
+	var ch_num: int = int(ch_meta.get("chapter_number", 4))
+	var ch_title: String = str(ch_meta.get("title", min_ch_id))
+	var read_done: bool = is_letter_read(lid)
+
+	# Antique Parchment + Crimson Wax-Seal Border
+	var parch: PanelContainer = PanelContainer.new()
+	var parch_sb: StyleBoxFlat = UITheme.make_panel_style(
+		Color(0.95, 0.90, 0.79, 0.99),
+		Color(0.60, 0.14, 0.16, 1.0) if not read_done else Color(0.72, 0.50, 0.18, 1.0),
+		8,
+		3
+	)
+	parch_sb.content_margin_left = 18
+	parch_sb.content_margin_right = 18
+	parch_sb.content_margin_top = 14
+	parch_sb.content_margin_bottom = 14
+	parch.add_theme_stylebox_override("panel", parch_sb)
+
+	var pvb: VBoxContainer = VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 10)
+	parch.add_child(pvb)
+
+	# Top Header: Portrait (or "?" silhouette) + Title/Sender/Category + Wax Seal Crest
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 14)
+	pvb.add_child(head_hb)
+
+	var portrait_frame: PanelContainer = PanelContainer.new()
+	portrait_frame.custom_minimum_size = Vector2(74, 74)
+	portrait_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.09, 0.08, 0.13, 0.98) if is_anon else Color(0.22, 0.15, 0.10, 0.98),
+		Color(0.60, 0.14, 0.16, 1.0) if is_anon else Color(0.76, 0.54, 0.20, 1.0),
+		6,
+		2
+	))
+	if is_anon:
+		var q_box: CenterContainer = CenterContainer.new()
+		q_box.custom_minimum_size = Vector2(66, 66)
+		var q_lbl: Label = UITheme.make_label("?", 38, UITheme.TEXT_GOLD)
+		q_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		q_box.add_child(q_lbl)
+		portrait_frame.add_child(q_box)
+	else:
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(66, 66)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(sender_id)
+		portrait_frame.add_child(pt)
+	head_hb.add_child(portrait_frame)
+
+	var meta_vb: VBoxContainer = VBoxContainer.new()
+	meta_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meta_vb.add_theme_constant_override("separation", 4)
+	head_hb.add_child(meta_vb)
+
+	var title_lbl: Label = UITheme.make_label(ltitle, 19, Color(0.18, 0.10, 0.06, 1.0))
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	meta_vb.add_child(title_lbl)
+
+	var from_suffix: String = "  [ANONYMOUS SEAL]" if is_anon else ""
+	meta_vb.add_child(UITheme.make_label(
+		"From: %s%s" % [sender_display, from_suffix],
+		14,
+		Color(0.36, 0.22, 0.14, 1.0)
+	))
+
+	var badge_row: HBoxContainer = HBoxContainer.new()
+	badge_row.add_theme_constant_override("separation", 8)
+	meta_vb.add_child(badge_row)
+
+	var cat_pill: PanelContainer = PanelContainer.new()
+	var cat_sb: StyleBoxFlat = UITheme.make_panel_style(_letter_category_badge_bg(cat), _letter_category_color(cat), 4, 1)
+	cat_sb.content_margin_left = 8
+	cat_sb.content_margin_right = 8
+	cat_sb.content_margin_top = 2
+	cat_sb.content_margin_bottom = 2
+	cat_pill.add_theme_stylebox_override("panel", cat_sb)
+	cat_pill.add_child(UITheme.make_label(_letter_category_label(cat), 11, _letter_category_color(cat)))
+	badge_row.add_child(cat_pill)
+
+	badge_row.add_child(UITheme.make_label(
+		"Ch.%02d — %s" % [ch_num, ch_title],
+		12,
+		Color(0.42, 0.30, 0.20, 1.0)
+	))
+
+	# Wax Seal Crest Medallion
+	var seal_box: PanelContainer = PanelContainer.new()
+	seal_box.custom_minimum_size = Vector2(120, 62)
+	var seal_sb: StyleBoxFlat = UITheme.make_panel_style(
+		Color(0.56, 0.10, 0.14, 0.98) if not read_done else Color(0.32, 0.16, 0.08, 0.98),
+		Color(0.96, 0.78, 0.34, 1.0),
+		24,
+		2
+	)
+	seal_sb.content_margin_left = 10
+	seal_sb.content_margin_right = 10
+	seal_sb.content_margin_top = 6
+	seal_sb.content_margin_bottom = 6
+	seal_box.add_theme_stylebox_override("panel", seal_sb)
+	var seal_vb: VBoxContainer = VBoxContainer.new()
+	seal_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	seal_vb.add_theme_constant_override("separation", 1)
+	seal_box.add_child(seal_vb)
+	var s_top: Label = UITheme.make_label("★ STAMPED ✓" if read_done else "● WAX SEAL", 12, Color(1.0, 0.90, 0.54, 1.0))
+	s_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seal_vb.add_child(s_top)
+	var s_bot: Label = UITheme.make_label("ACKNOWLEDGED" if read_done else "UNREAD LETTER", 10, Color(0.98, 0.88, 0.78, 1.0))
+	s_bot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seal_vb.add_child(s_bot)
+	head_hb.add_child(seal_box)
+
+	# Sepia Ink Rule
+	var rule: ColorRect = ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.color = Color(0.58, 0.44, 0.30, 0.55)
+	pvb.add_child(rule)
+
+	# Full Letter Prose (BBCode enabled, dark sepia ink on warm parchment)
+	var body_rtl: RichTextLabel = RichTextLabel.new()
+	body_rtl.bbcode_enabled = true
+	body_rtl.fit_content = true
+	body_rtl.scroll_active = false
+	body_rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_rtl.add_theme_font_size_override("normal_font_size", 15)
+	body_rtl.add_theme_font_size_override("italics_font_size", 15)
+	body_rtl.add_theme_font_size_override("bold_font_size", 15)
+	body_rtl.add_theme_color_override("default_color", Color(0.18, 0.12, 0.08, 1.0))
+	body_rtl.text = body_txt
+	pvb.add_child(body_rtl)
+
+	# Stamp & Acknowledge Button OR Kaelen's Margin Reply Note
+	if not read_done:
+		var ack_b: Button = Button.new()
+		ack_b.text = "🔴 Stamp & Acknowledge Letter (Break Wax Seal & Write Margin Note)"
+		UITheme.style_button(ack_b, UITheme.BORDER_GOLD)
+		ack_b.add_theme_font_size_override("font_size", 15)
+		var cap_lid: String = lid
+		ack_b.pressed.connect(func() -> void:
+			acknowledge_letter(cap_lid)
+			_open_suggestion_box()
+		)
+		pvb.add_child(ack_b)
+	else:
+		var reply_card: PanelContainer = PanelContainer.new()
+		var reply_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.88, 0.81, 0.67, 0.98), Color(0.58, 0.36, 0.16, 0.95), 6, 2)
+		reply_sb.content_margin_left = 12
+		reply_sb.content_margin_right = 12
+		reply_sb.content_margin_top = 8
+		reply_sb.content_margin_bottom = 8
+		reply_card.add_theme_stylebox_override("panel", reply_sb)
+		var rvb: VBoxContainer = VBoxContainer.new()
+		rvb.add_theme_constant_override("separation", 3)
+		reply_card.add_child(rvb)
+		rvb.add_child(UITheme.make_label("✒ Kaelen's Margin Note  •  Stamped & Acknowledged ✓", 13, Color(0.46, 0.14, 0.12, 1.0)))
+		var r_rtl: RichTextLabel = RichTextLabel.new()
+		r_rtl.bbcode_enabled = true
+		r_rtl.fit_content = true
+		r_rtl.scroll_active = false
+		r_rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r_rtl.add_theme_font_size_override("normal_font_size", 14)
+		r_rtl.add_theme_font_size_override("italics_font_size", 14)
+		r_rtl.add_theme_color_override("default_color", Color(0.20, 0.13, 0.08, 1.0))
+		r_rtl.text = "\"%s\"" % reply_note
+		rvb.add_child(r_rtl)
+		pvb.add_child(reply_card)
+
+	# Prev / Next Letter Controls
+	if filtered.size() > 1:
+		var nav_row: HBoxContainer = HBoxContainer.new()
+		nav_row.add_theme_constant_override("separation", 8)
+		var prev_idx: int = (active_idx - 1 + filtered.size()) % filtered.size()
+		var next_idx: int = (active_idx + 1) % filtered.size()
+		var prev_id: String = str(filtered[prev_idx].get("id", ""))
+		var next_id: String = str(filtered[next_idx].get("id", ""))
+
+		var prev_b: Button = Button.new()
+		prev_b.text = "← Previous Letter"
+		UITheme.style_button(prev_b)
+		prev_b.add_theme_font_size_override("font_size", 13)
+		prev_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			_selected_letter_id = prev_id
+			_open_suggestion_box()
+		)
+		nav_row.add_child(prev_b)
+
+		var pos_lbl: Label = UITheme.make_label("Letter %d of %d" % [active_idx + 1, filtered.size()], 13, Color(0.36, 0.24, 0.14, 1.0))
+		pos_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pos_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nav_row.add_child(pos_lbl)
+
+		var next_b: Button = Button.new()
+		next_b.text = "Next Letter →"
+		UITheme.style_button(next_b)
+		next_b.add_theme_font_size_override("font_size", 13)
+		next_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			_selected_letter_id = next_id
+			_open_suggestion_box()
+		)
+		nav_row.add_child(next_b)
+		pvb.add_child(nav_row)
+
+	return parch
+
+
+func _build_letter_inbox_card(letter: Dictionary, is_active: bool) -> PanelContainer:
+	var lid: String = str(letter.get("id", ""))
+	var ltitle: String = str(letter.get("title", lid))
+	var sender_id: String = str(letter.get("sender_id", "kaelen"))
+	var sender_display: String = str(letter.get("sender_display", "Unknown"))
+	var is_anon: bool = bool(letter.get("anonymous", false))
+	var cat: String = str(letter.get("category", "hearth")).to_lower()
+	var read_done: bool = is_letter_read(lid)
+
+	var card: PanelContainer = PanelContainer.new()
+	var border_col: Color = UITheme.BORDER_GOLD if is_active else (Color(0.76, 0.24, 0.26, 0.95) if not read_done else Color(0.38, 0.34, 0.42, 0.88))
+	var bg_col: Color = Color(0.20, 0.15, 0.12, 0.98) if is_active else (Color(0.15, 0.11, 0.13, 0.95) if not read_done else Color(0.10, 0.09, 0.13, 0.90))
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(bg_col, border_col, 6, 2 if is_active else 1))
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	card.add_child(hb)
+
+	# Small portrait or "?" silhouette
+	var mini_frame: PanelContainer = PanelContainer.new()
+	mini_frame.custom_minimum_size = Vector2(44, 44)
+	mini_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.08, 0.07, 0.12, 0.98),
+		border_col,
+		4,
+		1
+	))
+	if is_anon:
+		var mq_box: CenterContainer = CenterContainer.new()
+		mq_box.custom_minimum_size = Vector2(38, 38)
+		var mq_lbl: Label = UITheme.make_label("?", 22, UITheme.TEXT_GOLD)
+		mq_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mq_box.add_child(mq_lbl)
+		mini_frame.add_child(mq_box)
+	else:
+		var mpt: TextureRect = TextureRect.new()
+		mpt.custom_minimum_size = Vector2(38, 38)
+		mpt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mpt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		mpt.texture = DataRegistry.get_portrait_texture(sender_id)
+		mini_frame.add_child(mpt)
+	hb.add_child(mini_frame)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 2)
+	hb.add_child(vb)
+
+	var top_row: HBoxContainer = HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 8)
+	vb.add_child(top_row)
+	var status_prefix: String = "✓ " if read_done else "● NEW! "
+	var t_col: Color = UITheme.TEXT_GOLD if is_active else (Color(1.0, 0.88, 0.62, 1.0) if not read_done else UITheme.TEXT_CREAM)
+	var t_lbl: Label = UITheme.make_label(status_prefix + ltitle, 14, t_col)
+	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(t_lbl)
+
+	var c_pill: PanelContainer = PanelContainer.new()
+	var c_sb: StyleBoxFlat = UITheme.make_panel_style(_letter_category_badge_bg(cat), _letter_category_color(cat), 4, 1)
+	c_sb.content_margin_left = 6
+	c_sb.content_margin_right = 6
+	c_sb.content_margin_top = 1
+	c_sb.content_margin_bottom = 1
+	c_pill.add_theme_stylebox_override("panel", c_sb)
+	c_pill.add_child(UITheme.make_label(_letter_category_label(cat), 10, _letter_category_color(cat)))
+	top_row.add_child(c_pill)
+
+	vb.add_child(UITheme.make_label(
+		"From: %s%s" % [sender_display, "  (Anonymous)" if is_anon else ""],
+		12,
+		UITheme.TEXT_MUTED
+	))
+
+	var open_b: Button = Button.new()
+	open_b.text = "Reading" if is_active else ("Re-read" if read_done else "Open Seal")
+	open_b.disabled = is_active
+	UITheme.style_button(open_b, UITheme.BORDER_GOLD if not read_done else UITheme.BORDER_CRIMSON)
+	open_b.add_theme_font_size_override("font_size", 13)
+	var cap_id: String = lid
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_selected_letter_id = cap_id
+		_open_suggestion_box()
+	)
+	hb.add_child(open_b)
+	return card

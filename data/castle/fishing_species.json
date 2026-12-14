@@ -1,0 +1,356 @@
+{
+  "spots": {
+    "fortress_docks_garden": {
+      "name": "Fortress Alabaster Docks",
+      "subtitle": "Calm lantern-lit waters beneath the castle's lakeside garden piers.",
+      "water_top": "#1c6b82",
+      "water_bottom": "#0c2f44",
+      "accent": "#4ee2ec"
+    },
+    "sunhaven_docks": {
+      "name": "Sunhaven Harbor Piers",
+      "subtitle": "Sun-warmed tidal slips where Silver-Weir currents meet the open sea.",
+      "water_top": "#217c96",
+      "water_bottom": "#0d3952",
+      "accent": "#6ce7f0"
+    },
+    "silverweir_ferry_crossing": {
+      "name": "Silver-Weir Ferry Crossing",
+      "subtitle": "Swift silvered rapids swirling between mossy bridge pilings.",
+      "water_top": "#1f747a",
+      "water_bottom": "#0b323d",
+      "accent": "#58e0c8"
+    },
+    "corsair_cove": {
+      "name": "Corsair Cove Reefs",
+      "subtitle": "Deep sapphire smuggler coves teeming with darting reef fish and sunken salvage.",
+      "water_top": "#195a88",
+      "water_bottom": "#08223d",
+      "accent": "#56c8ff"
+    }
+  },
+  "species": [
+    {
+      "id": "silverweir_carp",
+      "name": "Silver-Weir Carp",
+      "rarity": "common",
+      "spots": [
+        "fortress_docks_garden",
+        "silverweir_ferry_crossing",
+        "sunhaven_docks"
+      ],
+      "min_cm": 24,
+      "max_cm": 56,
+      "potch_value": 110,
+      "difficulty": 0.20,
+      "tension_speed": 0.90,
+      "item_drop": "",
+      "kind": "fish",
+      "body_color": "#b8c7d4",
+      "fin_color": "#d4a65a",
+      "description": "A plump, mirror-scaled river carp common along every dock from Fortress Alabaster to Sunhaven.",
+      "chef_note": "Score the flanks, glaze with aged soy and river ginger, and roast until the scales crisp like lantern paper!"
+    },
+    {
+      "id": "sunhaven_gilt_bream",
+      "name": "Sunhaven Gilt-Bream",
+      "rarity": "common",
+      "spots": [
+        "sunhaven_docks",
+        "corsair_cove"
+      ],
+      "min_cm": 18,
+      "max_cm": 40,
+      "potch_value": 135,
+      "difficulty": 0.24,
+      "tension_speed": 0.96,
+      "item_drop": "",
+      "kind": "fish",
+      "body_color": "#e5be5c",
+      "fin_color": "#f4884a",
+      "description": "A bright brass-cheeked harbor fish that schools around Sunhaven spice barges at high tide.",
+      "chef_note": "Pan-sear whole in sweet meadow butter with cracked Sunhaven pepper—every sailor in port begs for seconds."
+    },
+    {
+      "id": "greenhollow_brook_trout",
+      "name": "Greenhollow Brook Trout",
+      "rarity": "common",
+      "spots": [
+        "silverweir_ferry_crossing",
+        "fortress_docks_garden"
+      ],
+      "min_cm": 20,
+      "max_cm": 46,
+      "potch_value": 150,
+      "difficulty": 0.26,
+      "tension_speed": 1.00,
+      "item_drop": "ing_trout",
+      "kind": "fish",
+      "body_color": "#649e84",
+      "fin_color": "#d96c52",
+      "description": "Speckled emerald-and-coral trout swept downriver from Greenhollow's cold willow-shaded streams.",
+      "chef_note": "Pack the belly with wild river herbs and smoke it gently over applewood embers. Simple, clean, unbeatable."
+    },
+    {
+      "id": "alabaster_white_perch",
+      "name": "Alabaster White-Perch",
+      "rarity": "common",
+      "spots": [
+        "fortress_docks_garden",
+        "sunhaven_docks"
+      ],
+      "min_cm": 16,
+      "max_cm": 36,
+      "potch_value": 125,
+      "difficulty": 0.22,
+      "tension_speed": 0.92,
+      "item_drop": "item_herb",
+      "kind": "fish",
+      "body_color": "#dce6ee",
+      "fin_color": "#7aa8c2",
+      "description": "A pale, pearl-flanked perch that shelters beneath Fortress Alabaster's limestone dock arches.",
+      "chef_note": "Delicate white flesh that melts into dawn chowder. Toss in two pinches of saffron and the whole garrison wakes smiling!"
+    },
+    {
+      "id": "ferry_reed_dace",
+      "name": "Ferry Reed-Dace",
+      "rarity": "common",
+      "spots": [
+        "silverweir_ferry_crossing",
+        "corsair_cove"
+      ],
+      "min_cm": 14,
+      "max_cm": 30,
+      "potch_value": 95,
+      "difficulty": 0.18,
+      "tension_speed": 0.88,
+      "item_drop": "",
+      "kind": "fish",
+      "body_color": "#8cb28f",
+      "fin_color": "#c9d48b",
+      "description": "Quick, darting minnow-kin prized by ferrymen as a lucky omen before crossing high rapids.",
+      "chef_note": "Dust lightly in golden wheat flour, flash-fry crisp, and serve in paper cones with pickled shallots!"
+    },
+    {
+      "id": "mirefen_lantern_eel",
+      "name": "Mirefen Lantern-Eel",
+      "rarity": "uncommon",
+      "spots": [
+        "silverweir_ferry_crossing",
+        "fortress_docks_garden"
+      ],
+      "min_cm": 48,
+      "max_cm": 98,
+      "potch_value": 290,
+      "difficulty": 0.44,
+      "tension_speed": 1.18,
+      "item_drop": "ing_eel",
+      "kind": "eel",
+      "body_color": "#3d5e52",
+      "fin_color": "#7ef0b8",
+      "description": "A sinuous marsh eel whose pale-green lateral spots glow softly beneath twilight river fog.",
+      "chef_note": "Char over white oak coals and baste three times with honey-soy lacquer—makes even a tired scout march ten extra miles!"
+    },
+    {
+      "id": "corsair_reef_snapper",
+      "name": "Corsair Reef Snapper",
+      "rarity": "uncommon",
+      "spots": [
+        "corsair_cove",
+        "sunhaven_docks"
+      ],
+      "min_cm": 32,
+      "max_cm": 68,
+      "potch_value": 330,
+      "difficulty": 0.48,
+      "tension_speed": 1.24,
+      "item_drop": "ing_pepper",
+      "kind": "fish",
+      "body_color": "#d45348",
+      "fin_color": "#f2b857",
+      "description": "A fierce vermilion reef predator with razor dorsal spines that patrols sunken hulls off Corsair Cove.",
+      "chef_note": "Bold, meaty fillets that stand right up to fiery Cinderpeak salt and spiced pepper broth. Satsuki hates how well I sear these!"
+    },
+    {
+      "id": "glacier_ghost_trout",
+      "name": "Glacier Ghost-Trout",
+      "rarity": "uncommon",
+      "spots": [
+        "fortress_docks_garden",
+        "silverweir_ferry_crossing"
+      ],
+      "min_cm": 36,
+      "max_cm": 74,
+      "potch_value": 370,
+      "difficulty": 0.52,
+      "tension_speed": 1.28,
+      "item_drop": "ing_frostberry",
+      "kind": "fish",
+      "body_color": "#a8def4",
+      "fin_color": "#e8f8ff",
+      "description": "A translucent, ice-silver trout carried south whenever Frostwatch snowmelt swells the Silver-Weir.",
+      "chef_note": "Never overcook a Ghost-Trout! Cure thin slices in frostberry vinegar and cold cream—chilled perfection on a summer campaign."
+    },
+    {
+      "id": "crimson_barbel",
+      "name": "Orenthian Crimson Barbel",
+      "rarity": "uncommon",
+      "spots": [
+        "sunhaven_docks",
+        "fortress_docks_garden"
+      ],
+      "min_cm": 30,
+      "max_cm": 64,
+      "potch_value": 310,
+      "difficulty": 0.45,
+      "tension_speed": 1.16,
+      "item_drop": "item_medicine",
+      "kind": "fish",
+      "body_color": "#b84048",
+      "fin_color": "#e5a654",
+      "description": "A whiskered bottom-feeder named for its banner-red tail fin, prized by Orenthian apothecaries and cooks alike.",
+      "chef_note": "Simmer the head and bones for four hours with garlic and wine—the richest ruby fish stock this side of the Senate!"
+    },
+    {
+      "id": "salt_crest_mackerel",
+      "name": "Salt-Crest Mackerel",
+      "rarity": "uncommon",
+      "spots": [
+        "corsair_cove",
+        "sunhaven_docks"
+      ],
+      "min_cm": 28,
+      "max_cm": 58,
+      "potch_value": 295,
+      "difficulty": 0.46,
+      "tension_speed": 1.25,
+      "item_drop": "item_tidal_scroll",
+      "kind": "fish",
+      "body_color": "#3d7ea8",
+      "fin_color": "#b4e0f5",
+      "description": "A streamlined turquoise-striped runner that leaps through whitecaps ahead of coastal squalls.",
+      "chef_note": "Salt heavily for an hour, rinse in cold cider, and grill skin-side down until the fat crackles. Pure coastal magic!"
+    },
+    {
+      "id": "storm_fin_sturgeon",
+      "name": "Storm-Fin Sturgeon",
+      "rarity": "rare",
+      "spots": [
+        "silverweir_ferry_crossing",
+        "fortress_docks_garden"
+      ],
+      "min_cm": 96,
+      "max_cm": 188,
+      "potch_value": 780,
+      "difficulty": 0.68,
+      "tension_speed": 1.48,
+      "item_drop": "ing_caviar",
+      "kind": "fish",
+      "body_color": "#586b82",
+      "fin_color": "#6cc6e8",
+      "description": "An armored silver-blue giant whose ridged dorsal plates slice through the Silver-Weir's fiercest whirlpools.",
+      "chef_note": "Look at that black roe—Imperial-grade caviar! Keep the steaks for slow-braising in Highspire vintage and butter."
+    },
+    {
+      "id": "sunken_imperial_amphora",
+      "name": "Sunken Imperial Amphora",
+      "rarity": "rare",
+      "spots": [
+        "fortress_docks_garden",
+        "sunhaven_docks"
+      ],
+      "min_cm": 38,
+      "max_cm": 64,
+      "potch_value": 920,
+      "difficulty": 0.62,
+      "tension_speed": 1.32,
+      "item_drop": "trade_vase",
+      "kind": "treasure",
+      "body_color": "#c89d54",
+      "fin_color": "#50b8a8",
+      "description": "A wax-sealed celadon-and-gold Orenthian trade vessel lost from an antique river galley centuries ago.",
+      "chef_note": "Hah! Don't crack it open in my kitchen—wait, unless there's hundred-year-old plum vinegar sealed inside!"
+    },
+    {
+      "id": "tide_watchers_compass",
+      "name": "Tide-Watcher's Brass Compass",
+      "rarity": "rare",
+      "spots": [
+        "corsair_cove",
+        "sunhaven_docks"
+      ],
+      "min_cm": 12,
+      "max_cm": 22,
+      "potch_value": 860,
+      "difficulty": 0.60,
+      "tension_speed": 1.36,
+      "item_drop": "acc_water_amulet",
+      "kind": "treasure",
+      "body_color": "#d8a848",
+      "fin_color": "#4ce4f2",
+      "description": "An heirloom navigator's astrolabe inlaid with glowing water-rune sapphires, snagged from deep reef kelp.",
+      "chef_note": "I can't stew brass, Commander, though if its needle points toward the freshest spice barges, I'll borrow it!"
+    },
+    {
+      "id": "velvet_moon_ray",
+      "name": "Velvet Moon-Ray",
+      "rarity": "rare",
+      "spots": [
+        "corsair_cove",
+        "silverweir_ferry_crossing"
+      ],
+      "min_cm": 76,
+      "max_cm": 144,
+      "potch_value": 820,
+      "difficulty": 0.70,
+      "tension_speed": 1.52,
+      "item_drop": "trade_pearls",
+      "kind": "ray",
+      "body_color": "#5a4b8c",
+      "fin_color": "#b49cf5",
+      "description": "A wide-winged indigo ray that glides silently over pearl beds when moonlight touches the water.",
+      "chef_note": "Poach the wing fillets gently in brown butter and capers—tender as cloud-silk, and worth a duke's ransom!"
+    },
+    {
+      "id": "golden_covenant_koi",
+      "name": "Golden Covenant Koi",
+      "rarity": "legendary",
+      "spots": [
+        "fortress_docks_garden",
+        "sunhaven_docks"
+      ],
+      "min_cm": 88,
+      "max_cm": 152,
+      "potch_value": 2200,
+      "difficulty": 0.84,
+      "tension_speed": 1.72,
+      "item_drop": "item_silver_elixir",
+      "kind": "fish",
+      "body_color": "#f6c945",
+      "fin_color": "#fff2b2",
+      "description": "A mythical gilded koi said to bless armies that unite beneath the 108 Stars with unbreakable fortune.",
+      "chef_note": "Put down the cleaver! You don't cook a Covenant Koi—you admire its scales, claim its blessing, and celebrate with a banquet!"
+    },
+    {
+      "id": "abyssal_river_king",
+      "name": "Abyssal River King",
+      "rarity": "legendary",
+      "spots": [
+        "corsair_cove",
+        "silverweir_ferry_crossing",
+        "fortress_docks_garden"
+      ],
+      "min_cm": 162,
+      "max_cm": 295,
+      "potch_value": 3200,
+      "difficulty": 0.92,
+      "tension_speed": 1.88,
+      "item_drop": "item_ashen_nectar",
+      "kind": "fish",
+      "body_color": "#24486b",
+      "fin_color": "#f5be4f",
+      "description": "The ancient sovereign leviathan of the Silver-Weir—scarred by a century of hooks, crowned with twin gold barbels.",
+      "chef_note": "By the kettle! You actually landed the River King?! Gather all 108 Stars—tonight Fortress Alabaster feasts until sunrise!"
+    }
+  ]
+}
