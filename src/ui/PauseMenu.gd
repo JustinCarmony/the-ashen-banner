@@ -378,16 +378,393 @@ func _format_playtime(seconds: float) -> String:
 	return "%02d:%02d:%02d" % [hrs, mins, secs]
 
 
+func _load_portrait_texture_safe(star_id: String) -> Texture2D:
+	var clean_id: String = star_id.strip_edges()
+	if clean_id != "":
+		var direct_path: String = "res://assets/art/portraits/portrait_%s.png" % clean_id
+		if ResourceLoader.exists(direct_path):
+			var res: Resource = load(direct_path)
+			if res is Texture2D:
+				return res as Texture2D
+		return DataRegistry.get_portrait_texture(clean_id)
+	return null
+
+
 func _make_portrait(star_id: String, sz: int = 56, silhouette: bool = false) -> TextureRect:
-	var pt := TextureRect.new()
+	var pt: TextureRect = TextureRect.new()
 	pt.custom_minimum_size = Vector2(sz, sz)
 	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	pt.texture = DataRegistry.get_portrait_texture(star_id)
+	pt.texture = _load_portrait_texture_safe(star_id)
 	if silhouette:
 		pt.modulate = Color(0.16, 0.14, 0.22, 0.78)
 	return pt
+
+
+func _make_mini_portrait_badge(star_id: String, sz: int = 30) -> PanelContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.09, 0.16, 0.96)
+	sb.border_color = UITheme.BORDER_GOLD
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 1
+	sb.content_margin_right = 1
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	frame.add_theme_stylebox_override("panel", sb)
+	frame.custom_minimum_size = Vector2(sz + 2, sz + 2)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var sdef_v: Variant = DataRegistry.stars.get(star_id, {})
+	var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+	var star_name: String = str(sdef.get("name", star_id))
+	frame.tooltip_text = star_name
+
+	var tex: Texture2D = _load_portrait_texture_safe(star_id)
+	if tex != null:
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(sz, sz)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pt.texture = tex
+		frame.add_child(pt)
+	else:
+		var initial: String = star_name.substr(0, 1).to_upper() if not star_name.is_empty() else "?"
+		var fallback_lbl: Label = UITheme.make_label(initial, 12, UITheme.TEXT_GOLD)
+		fallback_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fallback_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		fallback_lbl.custom_minimum_size = Vector2(sz, sz)
+		frame.add_child(fallback_lbl)
+	return frame
+
+
+func _difficulty_badge_color(diff_label: String) -> Color:
+	match diff_label.strip_edges().to_lower():
+		"story":
+			return UITheme.HP_GREEN
+		"tactician":
+			return Color(1.0, 0.44, 0.38, 1.0)
+		_:
+			return UITheme.BORDER_GOLD
+
+
+func _is_star_bonded(star_id: String) -> bool:
+	if star_id == "":
+		return false
+	if GameState.get_bond_bonus(star_id) > 0.0:
+		return true
+	if (
+		GameState.has_flag("flag_bond_" + star_id + "_max")
+		or GameState.has_flag("played_bond_bond_" + star_id)
+		or GameState.has_flag("played_scene_bond_" + star_id)
+	):
+		return true
+	if star_id == "kaelen" and (
+		GameState.has_flag("flag_bond_kaelen_willow_max")
+		or GameState.has_flag("played_bond_bond_kaelen_willow")
+		or GameState.has_flag("played_scene_bond_kaelen_willow")
+	):
+		return true
+	return false
+
+
+func _count_compatible_unites_for_star(star_id: String, active_ids: Array[String]) -> int:
+	if star_id == "" or active_ids.is_empty():
+		return 0
+	var count: int = 0
+	for u_v in DataRegistry.unite_attacks:
+		if typeof(u_v) != TYPE_DICTIONARY:
+			continue
+		var u: Dictionary = u_v as Dictionary
+		var reqs_v: Variant = u.get("required_stars", [])
+		if typeof(reqs_v) != TYPE_ARRAY:
+			continue
+		var reqs: Array = reqs_v as Array
+		if reqs.is_empty():
+			continue
+		var includes_star: bool = false
+		var all_active: bool = true
+		for rs_v in reqs:
+			var rsid: String = str(rs_v)
+			if rsid == star_id:
+				includes_star = true
+			if not active_ids.has(rsid):
+				all_active = false
+				break
+		if includes_star and all_active:
+			count += 1
+	return count
+
+
+func _collect_field_hp_healers() -> Dictionary:
+	var single_healers: Array = []
+	var party_healers: Array = []
+	var full_healers: Array = []
+
+	for iid_v in GameState.inventory.keys():
+		var iid: String = str(iid_v)
+		var qty: int = int(GameState.inventory.get(iid, 0))
+		if qty <= 0:
+			continue
+		var it_v: Variant = DataRegistry.items.get(iid, {})
+		if typeof(it_v) != TYPE_DICTIONARY:
+			continue
+		var it: Dictionary = it_v as Dictionary
+		if str(it.get("category", "")) != "consumable":
+			continue
+		if not bool(it.get("usable_in_field", false)):
+			continue
+		var eff_v: Variant = it.get("effect", {})
+		if typeof(eff_v) != TYPE_DICTIONARY:
+			continue
+		var eff: Dictionary = eff_v as Dictionary
+		var etype: String = str(eff.get("type", ""))
+		var target: String = str(eff.get("target", "single_ally"))
+		var buy_price: int = int(it.get("buy_price", 0))
+		var item_name: String = str(it.get("name", iid))
+
+		if etype == "heal_hp":
+			var amt: int = int(eff.get("amount", 0))
+			if amt <= 0:
+				continue
+			var entry: Dictionary = {
+				"id": iid,
+				"name": item_name,
+				"amount": amt,
+				"buy_price": buy_price,
+				"target": target,
+				"is_full": false,
+			}
+			if target == "all_allies":
+				party_healers.append(entry)
+			else:
+				single_healers.append(entry)
+		elif etype == "full_heal_and_cleanse":
+			full_healers.append({
+				"id": iid,
+				"name": item_name,
+				"amount": 999999,
+				"buy_price": buy_price,
+				"target": target,
+				"is_full": true,
+			})
+
+	var sort_by_power: Callable = func(a: Dictionary, b: Dictionary) -> bool:
+		var aa: int = int(a.get("amount", 0))
+		var ba: int = int(b.get("amount", 0))
+		if aa != ba:
+			return aa < ba
+		var ap: int = int(a.get("buy_price", 0))
+		var bp: int = int(b.get("buy_price", 0))
+		if ap != bp:
+			return ap < bp
+		return str(a.get("id", "")) < str(b.get("id", ""))
+
+	single_healers.sort_custom(sort_by_power)
+	party_healers.sort_custom(sort_by_power)
+	full_healers.sort_custom(sort_by_power)
+
+	return {
+		"single": single_healers,
+		"party": party_healers,
+		"full": full_healers,
+	}
+
+
+func field_heal_party_smart() -> Dictionary:
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	var wounded_any: bool = false
+	for sid in active_ids:
+		GameState._ensure_roster_entry(sid)
+		var st: Dictionary = GameState.roster_state[sid]
+		var calc: Dictionary = GameState.get_character_stats(sid)
+		var max_hp: int = int(calc.get("max_hp", st.get("max_hp", 1)))
+		st["max_hp"] = max_hp
+		var cur_hp: int = int(st.get("hp", max_hp))
+		if cur_hp > 0 and cur_hp < max_hp:
+			wounded_any = true
+			break
+
+	if not wounded_any:
+		return {
+			"healed_hp": 0,
+			"allies_healed": 0,
+			"items_used": 0,
+			"summary": "Party already at full HP!",
+		}
+
+	var initial_healers: Dictionary = _collect_field_hp_healers()
+	var has_any_healer: bool = (
+		not (initial_healers["single"] as Array).is_empty()
+		or not (initial_healers["party"] as Array).is_empty()
+		or not (initial_healers["full"] as Array).is_empty()
+	)
+	if not has_any_healer:
+		return {
+			"healed_hp": 0,
+			"allies_healed": 0,
+			"items_used": 0,
+			"summary": "No healing items in Bag.",
+		}
+
+	var total_healed_hp: int = 0
+	var items_used: int = 0
+	var allies_healed_map: Dictionary = {}
+	var used_item_counts: Dictionary = {}
+	var used_item_names: Dictionary = {}
+
+	for _step: int in range(200):
+		var wounded: Array = []
+		for sid in active_ids:
+			var st: Dictionary = GameState.roster_state[sid]
+			var max_hp: int = int(st.get("max_hp", 1))
+			var cur_hp: int = int(st.get("hp", max_hp))
+			if cur_hp > 0 and cur_hp < max_hp:
+				wounded.append({
+					"id": sid,
+					"missing": max_hp - cur_hp,
+				})
+		if wounded.is_empty():
+			break
+
+		var healers: Dictionary = _collect_field_hp_healers()
+		var singles: Array = healers["single"] as Array
+		var parties: Array = healers["party"] as Array
+		var fulls: Array = healers["full"] as Array
+		if singles.is_empty() and parties.is_empty() and fulls.is_empty():
+			break
+
+		# 1. Check if a party-wide restorative is genuinely efficient (3+ wounded & strong total value, or no single-target healers remain)
+		var picked_party: Dictionary = {}
+		if not parties.is_empty():
+			if singles.is_empty():
+				picked_party = parties[0] as Dictionary
+			elif wounded.size() >= 3:
+				for p_v in parties:
+					var p_item: Dictionary = p_v as Dictionary
+					var p_amt: int = int(p_item.get("amount", 0))
+					var eff_total: int = 0
+					for w_v in wounded:
+						var wd: Dictionary = w_v as Dictionary
+						eff_total += mini(int(wd.get("missing", 0)), p_amt)
+					if float(eff_total) >= float(p_amt) * 2.5:
+						picked_party = p_item
+						break
+
+		if not picked_party.is_empty():
+			var pid: String = str(picked_party.get("id", ""))
+			var pamt: int = int(picked_party.get("amount", 0))
+			if not GameState.remove_item(pid, 1):
+				break
+			var step_healed: int = 0
+			for w_v in wounded:
+				var wd: Dictionary = w_v as Dictionary
+				var wsid: String = str(wd.get("id", ""))
+				var wst: Dictionary = GameState.roster_state[wsid]
+				var wmax: int = int(wst.get("max_hp", 1))
+				var wcur: int = int(wst.get("hp", wmax))
+				var wnew: int = mini(wmax, wcur + pamt)
+				var gain: int = wnew - wcur
+				if gain > 0:
+					wst["hp"] = wnew
+					step_healed += gain
+					allies_healed_map[wsid] = true
+			total_healed_hp += step_healed
+			items_used += 1
+			used_item_counts[pid] = int(used_item_counts.get(pid, 0)) + 1
+			used_item_names[pid] = str(picked_party.get("name", pid))
+			continue
+
+		# 2. Pick the most-wounded living ally and match the lowest-power item without wasting high-tier consumables
+		wounded.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ma: int = int(a.get("missing", 0))
+			var mb: int = int(b.get("missing", 0))
+			if ma != mb:
+				return ma > mb
+			return str(a.get("id", "")) < str(b.get("id", ""))
+		)
+		var target_w: Dictionary = wounded[0] as Dictionary
+		var target_sid: String = str(target_w.get("id", ""))
+		var missing_hp: int = int(target_w.get("missing", 0))
+
+		var chosen_item: Dictionary = {}
+		if not singles.is_empty():
+			# Prefer lowest-power single-target healer whose heal covers the wound without big overheal (>= 65% utilized)
+			for s_v in singles:
+				var s_item: Dictionary = s_v as Dictionary
+				var samt: int = int(s_item.get("amount", 0))
+				if samt >= missing_hp and float(missing_hp) >= float(samt) * 0.65:
+					chosen_item = s_item
+					break
+			# Otherwise choose the largest non-elixir healer whose power <= missing_hp (or at least 65% utilized)
+			if chosen_item.is_empty():
+				for idx: int in range(singles.size() - 1, -1, -1):
+					var s_item: Dictionary = singles[idx] as Dictionary
+					var samt: int = int(s_item.get("amount", 0))
+					if float(missing_hp) >= float(samt) * 0.65:
+						chosen_item = s_item
+						break
+			# Fallback for light scratches: always use the cheapest/lowest-power herb!
+			if chosen_item.is_empty():
+				chosen_item = singles[0] as Dictionary
+		elif not fulls.is_empty():
+			# Last resort only when no lower-tier single/party healers remain
+			chosen_item = fulls[0] as Dictionary
+		else:
+			break
+
+		var cid: String = str(chosen_item.get("id", ""))
+		if not GameState.remove_item(cid, 1):
+			break
+		var tst: Dictionary = GameState.roster_state[target_sid]
+		var tmax: int = int(tst.get("max_hp", 1))
+		var tcur: int = int(tst.get("hp", tmax))
+		var tnew: int = tmax if bool(chosen_item.get("is_full", false)) else mini(tmax, tcur + int(chosen_item.get("amount", 0)))
+		var tgain: int = tnew - tcur
+		if tgain > 0:
+			tst["hp"] = tnew
+			total_healed_hp += tgain
+			allies_healed_map[target_sid] = true
+		items_used += 1
+		used_item_counts[cid] = int(used_item_counts.get(cid, 0)) + 1
+		used_item_names[cid] = str(chosen_item.get("name", cid))
+
+	var allies_healed: int = allies_healed_map.size()
+	if items_used == 0 or total_healed_hp == 0:
+		return {
+			"healed_hp": 0,
+			"allies_healed": 0,
+			"items_used": 0,
+			"summary": "No healing items in Bag.",
+		}
+
+	var breakdown_parts: Array[String] = []
+	var used_keys: Array = used_item_counts.keys()
+	used_keys.sort()
+	for uk_v in used_keys:
+		var uk: String = str(uk_v)
+		breakdown_parts.append("%d× %s" % [int(used_item_counts.get(uk, 0)), str(used_item_names.get(uk, uk))])
+
+	var ally_word: String = "ally" if allies_healed == 1 else "allies"
+	var item_word: String = "item" if items_used == 1 else "items"
+	var summary_txt: String = "✦ Field Heal: +%d HP across %d %s (%d %s: %s)." % [
+		total_healed_hp,
+		allies_healed,
+		ally_word,
+		items_used,
+		item_word,
+		", ".join(breakdown_parts),
+	]
+	return {
+		"healed_hp": total_healed_hp,
+		"allies_healed": allies_healed,
+		"items_used": items_used,
+		"summary": summary_txt,
+	}
 
 
 func _hp_color(cur_hp: int, max_hp: int) -> Color:
@@ -492,8 +869,11 @@ func _show_party() -> void:
 
 	_content.add_child(aura_banner)
 
-	# Squad Presets (I / II / III) & 1-Click Auto-Build Balanced Squad Bar
+	# Squad Presets (I / II / III), 1-Click Field Heal & Auto-Build Balanced Squad Bar
 	_append_squad_presets_bar()
+
+	var ce_party: CastleEngine = CastleEngine.new()
+	var active_party_ids: Array[String] = GameState.get_active_party_ids()
 
 	var row_headers: Array[Array] = [
 		["FRONT ROW (Vanguard — Slots 1 to 3)", 0, 3],
@@ -522,12 +902,19 @@ func _show_party() -> void:
 				var max_hp: int = int(calc["max_hp"])
 				var cur_mp: Array = st.get("mp", [0, 0, 0, 0])
 				var rng_str: String = str(sdef.get("weapon_range", "S"))
+				var wpn_lv: int = int(st.get("weapon_level", 1))
+				var temper_info: Dictionary = ce_party.get_weapon_temper_info(sid)
+				var star_num: int = int(sdef.get("star_number", 0))
+				var constellation: String = str(sdef.get("constellation", ""))
+				var star_title: String = str(sdef.get("title", ""))
+				var is_bonded: bool = _is_star_bonded(sid)
+				var unite_cnt: int = _count_compatible_unites_for_star(sid, active_party_ids)
 
 				hb.add_child(_make_portrait(sid, 58, false))
 
 				var info_vb := VBoxContainer.new()
 				info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				info_vb.add_theme_constant_override("separation", 2)
+				info_vb.add_theme_constant_override("separation", 3)
 				hb.add_child(info_vb)
 
 				var role_lbl: String = str(sdef.get("role", "")).capitalize()
@@ -537,16 +924,19 @@ func _show_party() -> void:
 					int(st.get("level", 1)),
 					role_lbl if role_lbl != "" else "Hero",
 					str(sdef.get("weapon_name", "Weapon")),
-					int(st.get("weapon_level", 1)),
+					wpn_lv,
 					rng_str,
 				]
-				info_vb.add_child(UITheme.make_label(head_txt, 16, UITheme.TEXT_GOLD))
+				var head_lbl: Label = UITheme.make_label(head_txt, 15, UITheme.TEXT_GOLD)
+				head_lbl.clip_text = true
+				head_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				info_vb.add_child(head_lbl)
 
 				var stat_hb := HBoxContainer.new()
-				stat_hb.add_theme_constant_override("separation", 14)
+				stat_hb.add_theme_constant_override("separation", 12)
 				info_vb.add_child(stat_hb)
 				stat_hb.add_child(UITheme.make_label("HP %d/%d" % [cur_hp, max_hp], 14, _hp_color(cur_hp, max_hp)))
-				stat_hb.add_child(UITheme.make_label(
+				var stat_detail_lbl: Label = UITheme.make_label(
 					"STR %d  DEF %d  MAG %d  SPD %d  |  Rune MP %d/%d/%d/%d" % [
 						int(calc["str"]), int(calc["def"]), int(calc["mag"]), int(calc["spd"]),
 						int(cur_mp[0]) if cur_mp.size() > 0 else 0,
@@ -555,6 +945,46 @@ func _show_party() -> void:
 						int(cur_mp[3]) if cur_mp.size() > 3 else 0,
 					],
 					13, UITheme.TEXT_CREAM
+				)
+				stat_detail_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				stat_detail_lbl.clip_text = true
+				stat_detail_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				stat_hb.add_child(stat_detail_lbl)
+
+				# Compact Star Bio & Bond Quick-Peek Strip
+				var bio_hb: HBoxContainer = HBoxContainer.new()
+				bio_hb.add_theme_constant_override("separation", 6)
+				info_vb.add_child(bio_hb)
+
+				var bio_text: String = "#%03d %s" % [star_num, constellation if constellation != "" else "Star of Destiny"]
+				if star_title != "":
+					bio_text += " — %s" % star_title
+				var bio_lbl: Label = UITheme.make_label(bio_text, 12, Color(0.74, 0.86, 0.98, 0.95))
+				bio_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				bio_lbl.clip_text = true
+				bio_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				bio_lbl.tooltip_text = bio_text
+				bio_hb.add_child(bio_lbl)
+
+				var bond_pill: PanelContainer = _make_legend_pill(
+					"★ Bonded" if is_bonded else "Unbonded",
+					UITheme.TEXT_GOLD if is_bonded else Color(0.54, 0.52, 0.62, 1.0)
+				)
+				bio_hb.add_child(bond_pill)
+
+				var wpn_tag: String = "Wpn Lv.%d" % wpn_lv
+				var wpn_col: Color = Color(0.68, 0.78, 0.92, 1.0)
+				if not temper_info.is_empty():
+					var t_icon: String = str(temper_info.get("icon", "✦"))
+					var t_name: String = str(temper_info.get("name", "")).split(" ")[0]
+					wpn_tag = "Wpn Lv.%d %s %s" % [wpn_lv, t_icon, t_name]
+					wpn_col = Color(1.0, 0.68, 0.34, 1.0)
+				bio_hb.add_child(_make_legend_pill(wpn_tag, wpn_col))
+
+				var unite_tag: String = "⚔ %d Unite%s" % [unite_cnt, "" if unite_cnt == 1 else "s"]
+				bio_hb.add_child(_make_legend_pill(
+					unite_tag,
+					UITheme.HP_GREEN if unite_cnt > 0 else Color(0.50, 0.48, 0.58, 1.0)
 				))
 
 				var btn_box := HBoxContainer.new()
@@ -764,17 +1194,43 @@ func _append_squad_presets_bar() -> void:
 	presets_panel.add_child(p_vb)
 
 	var hdr_hb: HBoxContainer = HBoxContainer.new()
-	hdr_hb.add_theme_constant_override("separation", 10)
+	hdr_hb.add_theme_constant_override("separation", 8)
 	p_vb.add_child(hdr_hb)
 
 	var hdr_lbl: Label = UITheme.make_label("⚑ SQUAD PRESETS & QUICK-SORT", 14, UITheme.TEXT_GOLD)
 	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_lbl.clip_text = true
+	hdr_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hdr_hb.add_child(hdr_lbl)
+
+	var heal_b: Button = Button.new()
+	heal_b.name = "FieldHealPartyBtn"
+	heal_b.text = "✦ Field Heal Party"
+	heal_b.tooltip_text = "Smartly heals living wounded party members using the lowest-tier healing items in your Bag."
+	_style_compact_nav_button(heal_b, UITheme.HP_GREEN, 14, 10, 5)
+	heal_b.add_theme_color_override("font_color", Color(0.64, 0.98, 0.72, 1.0))
+	heal_b.pressed.connect(func() -> void:
+		var res: Dictionary = field_heal_party_smart()
+		var used_n: int = int(res.get("items_used", 0))
+		var sum_txt: String = str(res.get("summary", ""))
+		if used_n > 0:
+			AudioManager.play_sfx("sfx_magic_heal")
+			_formation_feedback_color = UITheme.HP_GREEN
+		elif sum_txt.contains("full HP"):
+			AudioManager.play_sfx("sfx_cursor")
+			_formation_feedback_color = UITheme.TEXT_GOLD
+		else:
+			AudioManager.play_sfx("sfx_cancel")
+			_formation_feedback_color = UITheme.HP_WARN
+		_formation_feedback_text = sum_txt
+		_show_party()
+	)
+	hdr_hb.add_child(heal_b)
 
 	var auto_b: Button = Button.new()
 	auto_b.text = "★ Auto-Build Balanced Squad"
 	auto_b.tooltip_text = "Automatically builds an optimal 3-Front / 3-Back party maximizing Synergy Auras."
-	UITheme.style_button(auto_b, Color(1.0, 0.88, 0.42, 1.0))
+	_style_compact_nav_button(auto_b, Color(1.0, 0.88, 0.42, 1.0), 14, 10, 5)
 	auto_b.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
 	auto_b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_confirm")
@@ -2787,75 +3243,134 @@ func _show_save() -> void:
 	_title_lbl.text = "Save & Load Chronicle (Autosave + 12 Slots)"
 
 	var saves_by_slot: Dictionary = {}
-	for meta in SaveManager.list_saves():
+	for meta in SaveManager.list_save_slots():
 		saves_by_slot[int(meta.get("slot", -1))] = meta
 
 	# Slot 0: Autosave (Load only)
-	_add_save_slot_row(0, saves_by_slot.get(0, {}), false)
+	_add_save_slot_row(0, saves_by_slot.get(0, {}) as Dictionary, false)
 
 	# Slots 1..12: Save & Load
-	for slot in range(1, SaveManager.MAX_SLOTS + 1):
-		_add_save_slot_row(slot, saves_by_slot.get(slot, {}), true)
+	for slot: int in range(1, SaveManager.MAX_SLOTS + 1):
+		_add_save_slot_row(slot, saves_by_slot.get(slot, {}) as Dictionary, true)
 
 
 func _add_save_slot_row(slot: int, meta: Dictionary, can_save: bool) -> void:
 	var has_data: bool = not meta.is_empty()
-	var card := PanelContainer.new()
-	UITheme.style_panel(card, UITheme.BORDER_GOLD if has_data else Color(0.34, 0.31, 0.40, 0.85))
-	var hb := HBoxContainer.new()
+	var ng_cycle: int = int(meta.get("ng_plus_cycle", 0)) if has_data else 0
+	var card_border: Color = Color(1.0, 0.86, 0.36, 1.0) if (has_data and ng_cycle >= 1) else (UITheme.BORDER_GOLD if has_data else Color(0.34, 0.31, 0.40, 0.85))
+	var card: PanelContainer = PanelContainer.new()
+	UITheme.style_panel(card, card_border)
+	var hb: HBoxContainer = HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	card.add_child(hb)
 
 	var slot_name: String = "AUTOSAVE" if slot == 0 else ("SLOT %02d" % slot)
-	var vb := VBoxContainer.new()
+	var vb: VBoxContainer = VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 2)
+	vb.add_theme_constant_override("separation", 4)
 	hb.add_child(vb)
 
 	if has_data:
-		vb.add_child(UITheme.make_label(
+		var head_hb: HBoxContainer = HBoxContainer.new()
+		head_hb.add_theme_constant_override("separation", 6)
+		vb.add_child(head_hb)
+
+		var title_lbl: Label = UITheme.make_label(
 			"[%s]  %s  —  %s" % [
 				slot_name,
 				str(meta.get("chapter_title", "Chronicle")),
 				str(meta.get("map_name", "Orenthia")),
 			],
-			15, UITheme.TEXT_GOLD
-		))
-		vb.add_child(UITheme.make_label(
-			"Stars: %d/108  •  Castle T%d  •  %d Potch  •  Time %s  •  %s" % [
-				int(meta.get("stars", 0)),
-				int(meta.get("castle_tier", 0)),
-				int(meta.get("potch", 0)),
-				_format_playtime(float(meta.get("playtime_seconds", 0.0))),
-				str(meta.get("saved_at", "")),
-			],
-			12, UITheme.TEXT_CREAM
-		))
+			14, UITheme.TEXT_GOLD
+		)
+		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_lbl.clip_text = true
+		title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		head_hb.add_child(title_lbl)
+
+		var diff_label: String = str(meta.get("difficulty_label", SaveManager.format_difficulty_label(str(meta.get("difficulty", "classic")))))
+		head_hb.add_child(_make_legend_pill(diff_label, _difficulty_badge_color(diff_label)))
+
+		if ng_cycle >= 1:
+			var ng_txt: String = "♛ NG+" if ng_cycle == 1 else "♛ NG+%d" % ng_cycle
+			head_hb.add_child(_make_legend_pill(ng_txt, Color(1.0, 0.86, 0.34, 1.0)))
+
+		var body_hb: HBoxContainer = HBoxContainer.new()
+		body_hb.add_theme_constant_override("separation", 10)
+		vb.add_child(body_hb)
+
+		var party_v: Variant = meta.get("party_ids", [])
+		var party_ids: Array = party_v as Array if typeof(party_v) == TYPE_ARRAY else []
+		var portraits_hb: HBoxContainer = HBoxContainer.new()
+		portraits_hb.name = "PartyPortraitStrip_%02d" % slot
+		portraits_hb.add_theme_constant_override("separation", 4)
+		body_hb.add_child(portraits_hb)
+
+		if party_ids.is_empty():
+			var legacy_lbl: Label = UITheme.make_label("(Legacy Save)", 11, UITheme.TEXT_MUTED)
+			legacy_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			portraits_hb.add_child(legacy_lbl)
+		else:
+			var shown_p: int = 0
+			for sid_v in party_ids:
+				if shown_p >= 6:
+					break
+				var sid: String = str(sid_v).strip_edges()
+				if sid == "":
+					continue
+				portraits_hb.add_child(_make_mini_portrait_badge(sid, 30))
+				shown_p += 1
+
+		var stars_count: int = int(meta.get("stars_count", meta.get("stars", 0)))
+		var castle_tier: int = int(meta.get("castle_tier", 0))
+		var playtime_str: String = str(meta.get("playtime_str", ""))
+		if playtime_str.strip_edges().is_empty():
+			playtime_str = SaveManager.format_playtime_hm(float(meta.get("playtime_seconds", 0.0)))
+		var saved_at: String = str(meta.get("saved_at", ""))
+		var stats_txt: String = "Stars %d/108  •  Fortress T%d  •  %d Potch  •  %s" % [
+			stars_count,
+			castle_tier,
+			int(meta.get("potch", 0)),
+			playtime_str,
+		]
+		if saved_at != "":
+			stats_txt += "  •  %s" % saved_at
+		var stats_lbl: Label = UITheme.make_label(stats_txt, 12, UITheme.TEXT_CREAM)
+		stats_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stats_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		stats_lbl.clip_text = true
+		stats_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		body_hb.add_child(stats_lbl)
 	else:
 		vb.add_child(UITheme.make_label("[%s]  — Empty Chronicle Slot —" % slot_name, 14, UITheme.TEXT_MUTED))
 
+	var btn_hb: HBoxContainer = HBoxContainer.new()
+	btn_hb.add_theme_constant_override("separation", 6)
+	btn_hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(btn_hb)
+
 	var sl: int = slot
 	if can_save:
-		var save_b := Button.new()
+		var save_b: Button = Button.new()
 		save_b.text = "Overwrite" if has_data else "Save"
-		UITheme.style_button(save_b)
-		save_b.pressed.connect(func():
+		_style_compact_nav_button(save_b, UITheme.BORDER_GOLD, 14, 10, 5)
+		save_b.pressed.connect(func() -> void:
 			if SaveManager.save_game(sl):
 				_show_save()
 		)
-		hb.add_child(save_b)
+		btn_hb.add_child(save_b)
 
-	var load_b := Button.new()
+	var load_b: Button = Button.new()
 	load_b.text = "Load"
 	load_b.disabled = not has_data
-	UITheme.style_button(load_b, Color(0.45, 0.82, 1.0))
-	load_b.pressed.connect(func():
+	_style_compact_nav_button(load_b, Color(0.45, 0.82, 1.0), 14, 10, 5)
+	load_b.pressed.connect(func() -> void:
 		if SaveManager.load_game(sl):
 			AudioManager.play_sfx("sfx_confirm")
 			close_menu()
 			SceneRouter.goto_map(GameState.current_map, "load")
 	)
-	hb.add_child(load_b)
+	btn_hb.add_child(load_b)
 
 	_content.add_child(card)
 

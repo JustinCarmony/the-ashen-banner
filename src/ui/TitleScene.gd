@@ -566,6 +566,86 @@ func _close_load_panel() -> void:
 		_btn_new.call_deferred("grab_focus")
 
 
+func _load_portrait_texture_safe(star_id: String) -> Texture2D:
+	var clean_id: String = star_id.strip_edges()
+	if clean_id != "":
+		var direct_path: String = "res://assets/art/portraits/portrait_%s.png" % clean_id
+		if ResourceLoader.exists(direct_path):
+			var res: Resource = load(direct_path)
+			if res is Texture2D:
+				return res as Texture2D
+		return DataRegistry.get_portrait_texture(clean_id)
+	return null
+
+
+func _make_save_badge_pill(tag_text: String, accent: Color) -> PanelContainer:
+	var pill: PanelContainer = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = accent.darkened(0.68)
+	sb.border_color = accent
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	pill.add_theme_stylebox_override("panel", sb)
+	var plbl: Label = UITheme.make_label(tag_text, 11, accent.lightened(0.28))
+	plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.add_child(plbl)
+	return pill
+
+
+func _make_mini_portrait_badge(star_id: String, sz: int = 28) -> PanelContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.09, 0.16, 0.96)
+	sb.border_color = UITheme.BORDER_GOLD
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 1
+	sb.content_margin_right = 1
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	frame.add_theme_stylebox_override("panel", sb)
+	frame.custom_minimum_size = Vector2(sz + 2, sz + 2)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var sdef_v: Variant = DataRegistry.stars.get(star_id, {})
+	var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+	var star_name: String = str(sdef.get("name", star_id))
+	frame.tooltip_text = star_name
+
+	var tex: Texture2D = _load_portrait_texture_safe(star_id)
+	if tex != null:
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(sz, sz)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pt.texture = tex
+		frame.add_child(pt)
+	else:
+		var initial: String = star_name.substr(0, 1).to_upper() if not star_name.is_empty() else "?"
+		var fallback_lbl: Label = UITheme.make_label(initial, 11, UITheme.TEXT_GOLD)
+		fallback_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fallback_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		fallback_lbl.custom_minimum_size = Vector2(sz, sz)
+		frame.add_child(fallback_lbl)
+	return frame
+
+
+func _difficulty_badge_color(diff_label: String) -> Color:
+	match diff_label.strip_edges().to_lower():
+		"story":
+			return UITheme.HP_GREEN
+		"tactician":
+			return Color(1.0, 0.44, 0.38, 1.0)
+		_:
+			return UITheme.BORDER_GOLD
+
+
 func _open_load_panel() -> void:
 	AudioManager.play_sfx("sfx_menu_open")
 	if _load_panel != null and is_instance_valid(_load_panel):
@@ -573,48 +653,141 @@ func _open_load_panel() -> void:
 	_load_panel = PanelContainer.new()
 	UITheme.style_panel(_load_panel)
 	_load_panel.set_anchors_preset(PRESET_CENTER)
-	_load_panel.offset_left = -320
-	_load_panel.offset_right = 320
-	_load_panel.offset_top = -220
-	_load_panel.offset_bottom = 220
+	_load_panel.offset_left = -410
+	_load_panel.offset_right = 410
+	_load_panel.offset_top = -240
+	_load_panel.offset_bottom = 240
 	add_child(_load_panel)
 
-	var vb := VBoxContainer.new()
+	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	_load_panel.add_child(vb)
 	vb.add_child(UITheme.make_label("Select Saved Chronicle", 22, UITheme.TEXT_GOLD))
 
-	var scroll := ScrollContainer.new()
+	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	vb.add_child(scroll)
-	var list := VBoxContainer.new()
+	var list: VBoxContainer = VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 
 	var first_save_btn: Button = null
-	for meta_v in SaveManager.list_saves():
+	var slots: Array[Dictionary] = SaveManager.list_save_slots()
+	for meta_v in slots:
 		if typeof(meta_v) != TYPE_DICTIONARY:
 			continue
-		var meta: Dictionary = meta_v
+		var meta: Dictionary = meta_v as Dictionary
 		var slot: int = int(meta.get("slot", 0))
-		var b := Button.new()
-		var lbl_slot: String = "Autosave" if slot == 0 else "Slot %02d" % slot
-		b.text = "%s — %s (%s) | Stars: %d/108 | Tier %d" % [
-			lbl_slot, str(meta.get("map_name", "")), str(meta.get("chapter_title", "")),
-			int(meta.get("stars", 0)), int(meta.get("castle_tier", 0))
-		]
-		UITheme.style_button(b)
-		b.pressed.connect(func() -> void:
-			if SaveManager.load_game(slot):
+		var lbl_slot: String = "AUTOSAVE" if slot == 0 else "SLOT %02d" % slot
+		var ng_cycle: int = int(meta.get("ng_plus_cycle", 0))
+		var diff_label: String = str(meta.get("difficulty_label", SaveManager.format_difficulty_label(str(meta.get("difficulty", "classic")))))
+		var stars_count: int = int(meta.get("stars_count", meta.get("stars", 0)))
+		var castle_tier: int = int(meta.get("castle_tier", 0))
+		var playtime_str: String = str(meta.get("playtime_str", ""))
+		if playtime_str.strip_edges().is_empty():
+			playtime_str = SaveManager.format_playtime_hm(float(meta.get("playtime_seconds", 0.0)))
+
+		var slot_card: PanelContainer = PanelContainer.new()
+		slot_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var border_col: Color = Color(1.0, 0.86, 0.36, 1.0) if ng_cycle >= 1 else UITheme.BORDER_GOLD
+		UITheme.style_panel(slot_card, border_col)
+
+		var row_hb: HBoxContainer = HBoxContainer.new()
+		row_hb.add_theme_constant_override("separation", 10)
+		slot_card.add_child(row_hb)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 4)
+		row_hb.add_child(info_vb)
+
+		var head_hb: HBoxContainer = HBoxContainer.new()
+		head_hb.add_theme_constant_override("separation", 6)
+		info_vb.add_child(head_hb)
+
+		var head_lbl: Label = UITheme.make_label(
+			"[%s]  %s  —  %s" % [
+				lbl_slot,
+				str(meta.get("chapter_title", "Chronicle")),
+				str(meta.get("map_name", "Orenthia")),
+			],
+			14, UITheme.TEXT_GOLD
+		)
+		head_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head_lbl.clip_text = true
+		head_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		head_hb.add_child(head_lbl)
+
+		head_hb.add_child(_make_save_badge_pill(diff_label, _difficulty_badge_color(diff_label)))
+		if ng_cycle >= 1:
+			var ng_txt: String = "♛ NG+" if ng_cycle == 1 else "♛ NG+%d" % ng_cycle
+			head_hb.add_child(_make_save_badge_pill(ng_txt, Color(1.0, 0.86, 0.34, 1.0)))
+
+		var body_hb: HBoxContainer = HBoxContainer.new()
+		body_hb.add_theme_constant_override("separation", 8)
+		info_vb.add_child(body_hb)
+
+		var portraits_hb: HBoxContainer = HBoxContainer.new()
+		portraits_hb.name = "TitleSavePortraitStrip_%02d" % slot
+		portraits_hb.add_theme_constant_override("separation", 3)
+		body_hb.add_child(portraits_hb)
+
+		var party_v: Variant = meta.get("party_ids", [])
+		var party_ids: Array = party_v as Array if typeof(party_v) == TYPE_ARRAY else []
+		if party_ids.is_empty():
+			var legacy_lbl: Label = UITheme.make_label("(Legacy Save)", 11, UITheme.TEXT_MUTED)
+			legacy_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			portraits_hb.add_child(legacy_lbl)
+		else:
+			var shown_p: int = 0
+			for sid_v in party_ids:
+				if shown_p >= 6:
+					break
+				var sid: String = str(sid_v).strip_edges()
+				if sid == "":
+					continue
+				portraits_hb.add_child(_make_mini_portrait_badge(sid, 28))
+				shown_p += 1
+
+		var summary_lbl: Label = UITheme.make_label(
+			"Stars %d/108  •  Fortress T%d  •  %s  •  %d Potch" % [
+				stars_count,
+				castle_tier,
+				playtime_str,
+				int(meta.get("potch", 0)),
+			],
+			12, UITheme.TEXT_CREAM
+		)
+		summary_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		summary_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		summary_lbl.clip_text = true
+		summary_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		body_hb.add_child(summary_lbl)
+
+		var load_b: Button = Button.new()
+		load_b.text = "Load"
+		load_b.custom_minimum_size = Vector2(88, 34)
+		load_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_compact_button(load_b, Color(0.45, 0.82, 1.0), true)
+		var target_slot: int = slot
+		load_b.pressed.connect(func() -> void:
+			if SaveManager.load_game(target_slot):
 				AudioManager.play_sfx("sfx_confirm")
 				SceneRouter.goto_map(GameState.current_map, "load")
 		)
-		list.add_child(b)
-		if first_save_btn == null:
-			first_save_btn = b
+		row_hb.add_child(load_b)
 
-	var close_btn := Button.new()
+		list.add_child(slot_card)
+		if first_save_btn == null:
+			first_save_btn = load_b
+
+	if slots.is_empty():
+		var empty_lbl: Label = UITheme.make_label("No saved Chronicles found yet.", 14, UITheme.TEXT_MUTED)
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		list.add_child(empty_lbl)
+
+	var close_btn: Button = Button.new()
 	close_btn.text = "Close [Esc]"
 	UITheme.style_button(close_btn, UITheme.BORDER_CRIMSON)
 	close_btn.pressed.connect(_close_load_panel)
