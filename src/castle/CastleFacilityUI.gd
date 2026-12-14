@@ -268,6 +268,8 @@ var _audio_manifest_tracks: Array[Dictionary] = []
 var _audio_manifest_loaded: bool = false
 var _blacksmith_feedback: String = ""
 var _blacksmith_feedback_color: Color = UITheme.TEXT_GOLD
+var _shop_feedback: String = ""
+var _shop_feedback_color: Color = UITheme.TEXT_GOLD
 var _harvest_feedback: String = ""
 var _harvest_feedback_color: Color = UITheme.HP_GREEN
 var _theater_mode: String = "lobby" # lobby | casting | performance | review
@@ -552,6 +554,15 @@ func _handle_facility_input(event: InputEvent) -> bool:
 			_cycle_library_tab(1)
 			get_viewport().set_input_as_handled()
 			return true
+	if not _in_library and _scroll != null and is_instance_valid(_scroll):
+		if event.is_action_pressed("ui_page_up"):
+			_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical - 240)
+			get_viewport().set_input_as_handled()
+			return true
+		if event.is_action_pressed("ui_page_down"):
+			_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical + 240)
+			get_viewport().set_input_as_handled()
+			return true
 	var is_cancel: bool = event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel")
 	if not is_cancel and event is InputEventKey:
 		var ke_esc: InputEventKey = event as InputEventKey
@@ -570,6 +581,25 @@ func _handle_facility_input(event: InputEvent) -> bool:
 		var vp: Viewport = get_viewport()
 		if vp != null:
 			var cur: Control = vp.gui_get_focus_owner()
+			var has_body_focus: bool = (
+				cur != null
+				and is_instance_valid(cur)
+				and not cur.is_queued_for_deletion()
+				and cur.is_visible_in_tree()
+				and _body != null
+				and _body.is_ancestor_of(cur)
+			)
+			if (
+				not has_body_focus
+				and _scroll != null
+				and is_instance_valid(_scroll)
+				and _find_first_enabled_button(_body) == null
+				and (event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"))
+			):
+				var delta_y: int = 90 if event.is_action_pressed("ui_down") else -90
+				_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical + delta_y)
+				vp.set_input_as_handled()
+				return true
 			if cur == null or not is_instance_valid(cur) or not cur.is_visible_in_tree():
 				_apply_focus_first_control()
 				vp.set_input_as_handled()
@@ -634,6 +664,22 @@ func _close() -> void:
 	closed.emit()
 
 
+func _disable_subtree_buttons(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node is BaseButton:
+		var btn: BaseButton = node as BaseButton
+		btn.disabled = true
+		btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.focus_mode = Control.FOCUS_NONE
+		for conn: Dictionary in btn.pressed.get_connections():
+			var cb: Callable = conn.get("callable", Callable())
+			if cb.is_valid() and btn.pressed.is_connected(cb):
+				btn.pressed.disconnect(cb)
+	for child in node.get_children():
+		_disable_subtree_buttons(child)
+
+
 func _clear() -> void:
 	_cook_reveal_token += 1
 	_cook_rival_box = null
@@ -642,6 +688,9 @@ func _clear() -> void:
 	_library_tab_buttons.clear()
 	_set_header_emblem("")
 	for c in _body.get_children():
+		_disable_subtree_buttons(c)
+		if c is Control:
+			(c as Control).visible = false
 		c.queue_free()
 	if not _suppress_clear_refocus and visible and is_inside_tree():
 		call_deferred("_ensure_focus_valid")
@@ -760,7 +809,9 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 			_dispatch_feedback = ""
 			_dispatch_last_report = ""
 			_open_dispatches()
-		"shop": _open_shop(str(meta.get("shop_id", "")))
+		"shop":
+			_shop_feedback = ""
+			_open_shop(str(meta.get("shop_id", "")))
 		"tablet": _open_tablet()
 		"war_room": _open_war_room()
 		"atlas", "region_atlas":
@@ -789,6 +840,37 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 	_focus_first_control()
 
 
+func _is_active_party_fully_rested() -> bool:
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	if active_ids.is_empty():
+		return false
+	var expected_temp_hp: int = int(GameState.get_castle_morale_bonuses().get("rest_temp_hp_bonus", 0))
+	for sid: String in active_ids:
+		GameState._ensure_roster_entry(sid)
+		var st: Dictionary = GameState.roster_state[sid]
+		var calc: Dictionary = GameState.get_character_stats(sid)
+		var max_hp: int = int(calc.get("max_hp", st.get("max_hp", 1)))
+		var cur_hp: int = int(st.get("hp", max_hp))
+		if cur_hp <= 0 or cur_hp < max_hp:
+			return false
+		var cur_mp_v: Variant = st.get("mp", [0, 0, 0, 0])
+		var max_mp_v: Variant = calc.get("max_mp", st.get("max_mp", [0, 0, 0, 0]))
+		if cur_mp_v is Array and max_mp_v is Array:
+			var cur_mp: Array = cur_mp_v as Array
+			var max_mp: Array = max_mp_v as Array
+			for t: int in range(mini(cur_mp.size(), max_mp.size())):
+				if int(cur_mp[t]) < int(max_mp[t]):
+					return false
+		var statuses_v: Variant = st.get("statuses", [])
+		if statuses_v is Array and not (statuses_v as Array).is_empty():
+			return false
+		elif statuses_v is Dictionary and not (statuses_v as Dictionary).is_empty():
+			return false
+		if expected_temp_hp > 0 and int(st.get("rest_temp_hp", 0)) < expected_temp_hp:
+			return false
+	return true
+
+
 func _open_inn() -> void:
 	_clear()
 	_title.text = "Inn & Rest Quarters  •  %d Potch" % GameState.potch
@@ -811,7 +893,23 @@ func _open_inn() -> void:
 	rest_status_banner.add_child(rest_status_lbl)
 	rest_status_banner.visible = false
 	b.pressed.connect(func() -> void:
+		if not visible:
+			return
 		var cost: int = 0 if GameState.current_map.begins_with("fortress_") else 50
+		if cost > 0 and GameState.potch < cost:
+			AudioManager.play_sfx("sfx_error")
+			rest_status_lbl.add_theme_color_override("font_color", UITheme.HP_DANGER)
+			rest_status_sb.border_color = UITheme.HP_DANGER
+			rest_status_lbl.text = "Not enough Potch (%d Potch required to rest outside Fortress Alabaster)." % cost
+			rest_status_banner.visible = true
+			return
+		if cost > 0 and _is_active_party_fully_rested():
+			AudioManager.play_sfx("sfx_cursor")
+			rest_status_lbl.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+			rest_status_sb.border_color = UITheme.BORDER_GOLD
+			rest_status_lbl.text = "Party is already fully rested!"
+			rest_status_banner.visible = true
+			return
 		if GameState.add_potch(-cost):
 			var temp_hp: int = GameState.apply_rest_morale_bonus()
 			SaveManager.save_game(0, true)
@@ -828,6 +926,7 @@ func _open_inn() -> void:
 			rest_status_lbl.text = "✓ All allies restored to peak strength!%s Chronicle autosaved." % bonus_txt
 			rest_status_banner.visible = true
 		else:
+			AudioManager.play_sfx("sfx_error")
 			rest_status_lbl.add_theme_color_override("font_color", UITheme.HP_DANGER)
 			rest_status_sb.border_color = UITheme.HP_DANGER
 			rest_status_lbl.text = "Not enough Potch (%d Potch required to rest outside Fortress Alabaster)." % cost
@@ -5241,6 +5340,20 @@ func _open_shop(shop_id: String) -> void:
 	b_trade.pressed.connect(_open_trade_post)
 	_body.add_child(b_trade)
 
+	var shop_status_banner: PanelContainer = PanelContainer.new()
+	shop_status_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var shop_status_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.09, 0.15, 0.96), _shop_feedback_color, 5, 2)
+	shop_status_sb.content_margin_left = 12
+	shop_status_sb.content_margin_right = 12
+	shop_status_sb.content_margin_top = 6
+	shop_status_sb.content_margin_bottom = 6
+	shop_status_banner.add_theme_stylebox_override("panel", shop_status_sb)
+	var shop_status_lbl: Label = UITheme.make_label(_shop_feedback, 14, _shop_feedback_color)
+	shop_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shop_status_banner.add_child(shop_status_lbl)
+	shop_status_banner.visible = _shop_feedback != ""
+	_body.add_child(shop_status_banner)
+
 	var entries: Array = sh.get("inventory", sh.get("stock", sh.get("items", [])))
 	for entry in entries:
 		var iid: String = ""
@@ -5261,21 +5374,32 @@ func _open_shop(shop_id: String) -> void:
 		var base_price: int = int(data_obj.get("buy_price", data_obj.get("price", 150)))
 		var final_price: int = castle_engine.get_discounted_shop_price(base_price)
 		var price_txt: String = "%d Potch (was %d, -%d%%)" % [final_price, base_price, disc_int] if (disc_int > 0 and final_price < base_price) else "%d Potch" % final_price
+		var item_display_name: String = str(data_obj.get("name", iid))
 		var b := Button.new()
-		b.text = "Buy %s — %s (%s)" % [data_obj.get("name", iid), price_txt, data_obj.get("description", data_obj.get("desc", ""))]
+		b.text = "Buy %s — %s (%s)" % [item_display_name, price_txt, data_obj.get("description", data_obj.get("desc", ""))]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UITheme.style_button(b)
 		var buy_id: String = iid
 		var cap_base_price: int = base_price
+		var cap_final_price: int = final_price
+		var cap_item_name: String = item_display_name
 		b.pressed.connect(func():
 			var buy_res: Dictionary = castle_engine.buy_item(buy_id, cap_base_price, 1)
 			if bool(buy_res.get("ok", false)):
 				AudioManager.play_sfx("sfx_coin")
+				_shop_feedback = "Purchased %s for %d Potch!" % [cap_item_name, cap_final_price]
+				_shop_feedback_color = UITheme.HP_GREEN
 				_open_shop(shop_id)
 			else:
 				AudioManager.play_sfx("sfx_error")
+				_shop_feedback = "Not enough Potch for %s! (Need %dP, have %dP)" % [cap_item_name, cap_final_price, GameState.potch]
+				_shop_feedback_color = UITheme.HP_DANGER
+				shop_status_lbl.text = _shop_feedback
+				shop_status_lbl.add_theme_color_override("font_color", _shop_feedback_color)
+				shop_status_sb.border_color = _shop_feedback_color
+				shop_status_banner.visible = true
 		)
 		_body.add_child(b)
 

@@ -62,6 +62,8 @@ var _sq_status_filter: String = "all"     # all | in_progress | available | comp
 var _sq_region_filter: String = "ALL"     # ALL | region name
 var _stars_filter: String = "all"         # all | recruited | missing
 var _items_filter: String = "all"         # all | consumable | armor | other
+var _items_feedback_text: String = ""
+var _items_feedback_color: Color = UITheme.HP_GREEN
 var _heal_target_id: String = ""
 var _save_feedback_text: String = ""
 
@@ -296,6 +298,8 @@ func _switch_tab(tab_key: String, focus_nav: bool = false) -> void:
 		_formation_feedback_text = ""
 	if tab_key != "equipment":
 		_equip_feedback_text = ""
+	if tab_key != "items":
+		_items_feedback_text = ""
 	if tab_key != "save":
 		_save_feedback_text = ""
 	_set_active_nav(tab_key)
@@ -408,6 +412,7 @@ func open_menu() -> void:
 	visible = true
 	_equip_slot_open = ""
 	_equip_feedback_text = ""
+	_items_feedback_text = ""
 	_formation_feedback_text = ""
 	_save_feedback_text = ""
 	_refresh_nav_summary()
@@ -448,8 +453,27 @@ func _refresh_nav_summary() -> void:
 	]
 
 
+func _disable_subtree_buttons(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node is BaseButton:
+		var btn: BaseButton = node as BaseButton
+		btn.disabled = true
+		btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.focus_mode = Control.FOCUS_NONE
+		for conn: Dictionary in btn.pressed.get_connections():
+			var cb: Callable = conn.get("callable", Callable())
+			if cb.is_valid() and btn.pressed.is_connected(cb):
+				btn.pressed.disconnect(cb)
+	for child in node.get_children():
+		_disable_subtree_buttons(child)
+
+
 func _clear() -> void:
 	for c in _content.get_children():
+		_disable_subtree_buttons(c)
+		if c is Control:
+			(c as Control).visible = false
 		c.queue_free()
 	if not _suppress_clear_refocus and visible:
 		call_deferred("_ensure_focus_valid")
@@ -663,6 +687,7 @@ func _collect_field_hp_healers() -> Dictionary:
 func field_heal_party_smart() -> Dictionary:
 	var active_ids: Array[String] = GameState.get_active_party_ids()
 	var wounded_any: bool = false
+	var ko_count: int = 0
 	for sid in active_ids:
 		GameState._ensure_roster_entry(sid)
 		var st: Dictionary = GameState.roster_state[sid]
@@ -670,11 +695,20 @@ func field_heal_party_smart() -> Dictionary:
 		var max_hp: int = int(calc.get("max_hp", st.get("max_hp", 1)))
 		st["max_hp"] = max_hp
 		var cur_hp: int = int(st.get("hp", max_hp))
-		if cur_hp > 0 and cur_hp < max_hp:
+		if cur_hp <= 0:
+			ko_count += 1
+		elif cur_hp < max_hp:
 			wounded_any = true
-			break
 
 	if not wounded_any:
+		if ko_count > 0:
+			var ally_word: String = "ally is" if ko_count == 1 else "allies are"
+			return {
+				"healed_hp": 0,
+				"allies_healed": 0,
+				"items_used": 0,
+				"summary": "%d %s KO'd — Revive KO'd allies with a Revival Herb or at an Inn!" % [ko_count, ally_word],
+			}
 		return {
 			"healed_hp": 0,
 			"allies_healed": 0,
@@ -3257,10 +3291,27 @@ func _show_stars() -> void:
 func _get_item_heal_amount(it: Dictionary) -> int:
 	if int(it.get("heal_hp", 0)) > 0:
 		return int(it.get("heal_hp", 0))
-	var eff: Dictionary = it.get("effect", {})
+	var eff_v: Variant = it.get("effect", {})
+	if typeof(eff_v) != TYPE_DICTIONARY:
+		return 0
+	var eff: Dictionary = eff_v as Dictionary
 	var etype: String = str(eff.get("type", ""))
-	if etype in ["heal_hp", "heal_all", "revive"]:
+	if etype in ["heal_hp", "heal_all"]:
 		return int(eff.get("amount", 0))
+	if etype in ["revive", "revive_all"]:
+		var flat_amt: int = int(eff.get("amount", 0))
+		if flat_amt > 0:
+			return flat_amt
+		var hp_pct: float = float(eff.get("hp_pct", 0.0))
+		if hp_pct > 0.0:
+			var ref_max: int = 100
+			if _heal_target_id != "" and GameState.roster_state.has(_heal_target_id):
+				ref_max = maxi(1, int(GameState.roster_state[_heal_target_id].get("max_hp", 100)))
+			return maxi(1, int(float(ref_max) * hp_pct))
+	if etype == "full_heal_and_cleanse":
+		if _heal_target_id != "" and GameState.roster_state.has(_heal_target_id):
+			return maxi(1, int(GameState.roster_state[_heal_target_id].get("max_hp", 999)))
+		return 999
 	return 0
 
 
@@ -3282,6 +3333,7 @@ func _show_items() -> void:
 		fb.pressed.connect(func():
 			AudioManager.play_sfx("sfx_cursor")
 			_items_filter = fk
+			_items_feedback_text = ""
 			_show_items()
 		)
 		fbar.add_child(fb)
@@ -3308,7 +3360,9 @@ func _show_items() -> void:
 			var st: Dictionary = GameState.roster_state[a_id]
 			var sname: String = str(DataRegistry.stars.get(a_id, {}).get("name", a_id)).split(" ")[0]
 			var tb := Button.new()
-			tb.text = "%s (%d/%d)" % [sname, int(st.get("hp", 1)), int(st.get("max_hp", 1))]
+			var cur_hp_val: int = int(st.get("hp", 1))
+			var max_hp_val: int = int(st.get("max_hp", 1))
+			tb.text = "%s (KO 0/%d)" % [sname, max_hp_val] if cur_hp_val <= 0 else "%s (%d/%d)" % [sname, cur_hp_val, max_hp_val]
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tb.clip_text = true
 			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -3317,9 +3371,19 @@ func _show_items() -> void:
 			tb.pressed.connect(func():
 				AudioManager.play_sfx("sfx_cursor")
 				_heal_target_id = a_id
+				_items_feedback_text = ""
 				_show_items()
 			)
 			tgt_grid.add_child(tb)
+
+	if _items_feedback_text != "":
+		var item_toast := PanelContainer.new()
+		item_toast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.style_panel(item_toast, _items_feedback_color)
+		var item_toast_lbl: Label = UITheme.make_label(_items_feedback_text, 13, _items_feedback_color)
+		item_toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		item_toast.add_child(item_toast_lbl)
+		_content.add_child(item_toast)
 
 	var keys: Array = GameState.inventory.keys()
 	keys.sort()
@@ -3363,27 +3427,159 @@ func _show_items() -> void:
 
 		var heal_amt: int = _get_item_heal_amount(it)
 		if heal_amt > 0 and _heal_target_id != "":
-			var eff: Dictionary = it.get("effect", {})
-			var is_party_heal: bool = str(eff.get("target", "")) == "all_allies"
+			var eff: Dictionary = it.get("effect", {}) if typeof(it.get("effect", {})) == TYPE_DICTIONARY else {}
+			var etype: String = str(eff.get("type", ""))
+			var hp_pct: float = float(eff.get("hp_pct", 0.0))
+			var is_revive: bool = etype == "revive"
+			var is_revive_all: bool = etype == "revive_all"
+			var is_full_heal: bool = etype == "full_heal_and_cleanse"
+			var is_party_heal: bool = (not is_revive and not is_revive_all and not is_full_heal) and (str(eff.get("target", "")) == "all_allies" or etype == "heal_all")
 			var use_b := Button.new()
-			use_b.text = "Heal Party (+%d)" % heal_amt if is_party_heal else "Heal (+%d HP)" % heal_amt
+			if is_revive:
+				var pct_i: int = int(round(hp_pct * 100.0)) if hp_pct > 0.0 else 0
+				use_b.text = "Revive (%d%% HP)" % pct_i if pct_i > 0 else "Revive (+%d HP)" % heal_amt
+			elif is_revive_all:
+				var pct_all_i: int = int(round(hp_pct * 100.0)) if hp_pct > 0.0 else 50
+				use_b.text = "Revive All (%d%%)" % pct_all_i
+			elif is_full_heal:
+				use_b.text = "Full Heal"
+			elif is_party_heal:
+				use_b.text = "Heal Party (+%d)" % heal_amt
+			else:
+				use_b.text = "Heal (+%d HP)" % heal_amt
 			UITheme.style_button(use_b)
 			use_b.add_theme_font_size_override("font_size", 13)
-			use_b.custom_minimum_size = Vector2(164.0 if is_party_heal else 148.0, 34.0)
+			use_b.custom_minimum_size = Vector2(164.0 if (is_party_heal or is_revive or is_revive_all) else 148.0, 34.0)
 			var use_iid: String = iid
 			use_b.pressed.connect(func():
-				if GameState.remove_item(use_iid, 1):
-					AudioManager.play_sfx("sfx_potion_drink")
-					if is_party_heal:
-						for pid in GameState.get_active_party_ids():
-							GameState._ensure_roster_entry(pid)
-							var pst: Dictionary = GameState.roster_state[pid]
-							pst["hp"] = mini(int(pst["max_hp"]), int(pst["hp"]) + heal_amt)
-					elif _heal_target_id != "":
-						GameState._ensure_roster_entry(_heal_target_id)
-						var tst: Dictionary = GameState.roster_state[_heal_target_id]
-						tst["hp"] = mini(int(tst["max_hp"]), int(tst["hp"]) + heal_amt)
-					_show_items()
+				var tgt_name: String = str(DataRegistry.stars.get(_heal_target_id, {}).get("name", _heal_target_id)).split(" ")[0]
+				if is_revive:
+					GameState._ensure_roster_entry(_heal_target_id)
+					var tst: Dictionary = GameState.roster_state[_heal_target_id]
+					var cur_hp: int = int(tst.get("hp", 0))
+					var max_hp: int = maxi(1, int(tst.get("max_hp", 1)))
+					if cur_hp > 0:
+						AudioManager.play_sfx("sfx_error")
+						_items_feedback_text = "%s is not KO'd!" % tgt_name
+						_items_feedback_color = UITheme.HP_DANGER
+						_show_items()
+						return
+					if GameState.remove_item(use_iid, 1):
+						AudioManager.play_sfx("sfx_magic_heal")
+						var rev_hp: int = mini(max_hp, maxi(1, int(float(max_hp) * hp_pct))) if hp_pct > 0.0 else mini(max_hp, maxi(1, heal_amt))
+						tst["hp"] = rev_hp
+						_items_feedback_text = "Revived %s with %d/%d HP!" % [tgt_name, rev_hp, max_hp]
+						_items_feedback_color = UITheme.HP_GREEN
+						_show_items()
+				elif is_revive_all:
+					var ko_ids: Array[String] = []
+					for pid: String in GameState.get_active_party_ids():
+						GameState._ensure_roster_entry(pid)
+						var pst: Dictionary = GameState.roster_state[pid]
+						if int(pst.get("hp", 0)) <= 0:
+							ko_ids.append(pid)
+					if ko_ids.is_empty():
+						AudioManager.play_sfx("sfx_error")
+						_items_feedback_text = "No KO'd allies in the active party!"
+						_items_feedback_color = UITheme.HP_DANGER
+						_show_items()
+						return
+					if GameState.remove_item(use_iid, 1):
+						AudioManager.play_sfx("sfx_magic_heal")
+						for kpid: String in ko_ids:
+							var kpst: Dictionary = GameState.roster_state[kpid]
+							var kmax: int = maxi(1, int(kpst.get("max_hp", 1)))
+							var krev: int = mini(kmax, maxi(1, int(float(kmax) * hp_pct))) if hp_pct > 0.0 else mini(kmax, maxi(1, heal_amt))
+							kpst["hp"] = krev
+						_items_feedback_text = "Revived %d fallen %s!" % [ko_ids.size(), "ally" if ko_ids.size() == 1 else "allies"]
+						_items_feedback_color = UITheme.HP_GREEN
+						_show_items()
+				elif is_full_heal:
+					GameState._ensure_roster_entry(_heal_target_id)
+					var tst: Dictionary = GameState.roster_state[_heal_target_id]
+					var cur_hp: int = int(tst.get("hp", 0))
+					var max_hp: int = maxi(1, int(tst.get("max_hp", 1)))
+					if cur_hp <= 0:
+						AudioManager.play_sfx("sfx_error")
+						_items_feedback_text = "%s is KO'd — revive with a Revival Herb first!" % tgt_name
+						_items_feedback_color = UITheme.HP_DANGER
+						_show_items()
+						return
+					var has_ailments: bool = false
+					var st_val: Variant = tst.get("statuses", [])
+					if st_val is Array and not (st_val as Array).is_empty():
+						has_ailments = true
+					elif st_val is Dictionary and not (st_val as Dictionary).is_empty():
+						has_ailments = true
+					if cur_hp >= max_hp and not has_ailments:
+						AudioManager.play_sfx("sfx_error")
+						_items_feedback_text = "%s is already at full HP!" % tgt_name
+						_items_feedback_color = UITheme.TEXT_GOLD
+						_show_items()
+						return
+					if GameState.remove_item(use_iid, 1):
+						AudioManager.play_sfx("sfx_potion_drink")
+						tst["hp"] = max_hp
+						if st_val is Array:
+							(st_val as Array).clear()
+						elif st_val is Dictionary:
+							(st_val as Dictionary).clear()
+						_items_feedback_text = "Fully restored %s (%d/%d HP) and cleansed ailments!" % [tgt_name, max_hp, max_hp]
+						_items_feedback_color = UITheme.HP_GREEN
+						_show_items()
+				elif is_party_heal:
+					var wounded_ids: Array[String] = []
+					var ko_cnt: int = 0
+					for pid: String in GameState.get_active_party_ids():
+						GameState._ensure_roster_entry(pid)
+						var pst: Dictionary = GameState.roster_state[pid]
+						var php: int = int(pst.get("hp", 0))
+						var pmax: int = maxi(1, int(pst.get("max_hp", 1)))
+						if php <= 0:
+							ko_cnt += 1
+						elif php < pmax:
+							wounded_ids.append(pid)
+					if wounded_ids.is_empty():
+						AudioManager.play_sfx("sfx_error")
+						if ko_cnt > 0:
+							_items_feedback_text = "Living allies are at full HP (%d KO'd — use a Revival Herb!)." % ko_cnt
+						else:
+							_items_feedback_text = "Party is already at full HP!"
+						_items_feedback_color = UITheme.TEXT_GOLD
+						_show_items()
+						return
+					if GameState.remove_item(use_iid, 1):
+						AudioManager.play_sfx("sfx_potion_drink")
+						for wpid: String in wounded_ids:
+							var wpst: Dictionary = GameState.roster_state[wpid]
+							wpst["hp"] = mini(int(wpst["max_hp"]), int(wpst["hp"]) + heal_amt)
+						_items_feedback_text = "Restored up to +%d HP to %d wounded %s!" % [heal_amt, wounded_ids.size(), "ally" if wounded_ids.size() == 1 else "allies"]
+						_items_feedback_color = UITheme.HP_GREEN
+						_show_items()
+				elif _heal_target_id != "":
+					GameState._ensure_roster_entry(_heal_target_id)
+					var tst: Dictionary = GameState.roster_state[_heal_target_id]
+					var cur_hp: int = int(tst.get("hp", 0))
+					var max_hp: int = maxi(1, int(tst.get("max_hp", 1)))
+					if cur_hp <= 0:
+						AudioManager.play_sfx("sfx_error")
+						_items_feedback_text = "%s is KO'd — use a Revival Herb instead!" % tgt_name
+						_items_feedback_color = UITheme.HP_DANGER
+						_show_items()
+						return
+					if cur_hp >= max_hp:
+						AudioManager.play_sfx("sfx_error")
+						_items_feedback_text = "%s is already at full HP!" % tgt_name
+						_items_feedback_color = UITheme.TEXT_GOLD
+						_show_items()
+						return
+					if GameState.remove_item(use_iid, 1):
+						AudioManager.play_sfx("sfx_potion_drink")
+						var new_hp: int = mini(max_hp, cur_hp + heal_amt)
+						tst["hp"] = new_hp
+						_items_feedback_text = "Healed %s (+%d HP -> %d/%d)!" % [tgt_name, new_hp - cur_hp, new_hp, max_hp]
+						_items_feedback_color = UITheme.HP_GREEN
+						_show_items()
 			)
 			row.add_child(use_b)
 		elif cat == "armor":

@@ -6,7 +6,8 @@ const NG_PLUS_META_PATH: String = "user://ng_plus_meta.json"
 const NG_PLUS_VETERAN_POTCH: int = 5000
 const AUTO_SCROLL_INTERVAL: float = 5.5
 const STARS_PER_SPREAD: int = 2
-const ROLL_HINT_TEXT: String = "Space/→/RB: Next  •  ←/LB: Prev  •  [A]: Auto-Scroll"
+const ROLL_HINT_TEXT: String = "LB/RB: Pages  •  Key [A] / Pad [Y]: Auto-Scroll  •  [B/Esc]: Chronicle"
+const ROLL_HINT_TEXT_GAMEPAD: String = "LB/RB: Pages  •  D-Pad: Footer  •  [Y]: Auto-Scroll  •  [B]: Chronicle"
 
 var _ending_id: String = "ending_normal"
 var _ending_scene_id: String = "dlg_ending_normal"
@@ -202,18 +203,62 @@ func _is_cancel_press(event: InputEvent) -> bool:
 	return false
 
 
-func _is_page_next_press(event: InputEvent) -> bool:
+func _get_roll_hint_text() -> String:
+	if GamepadBinder.is_gamepad_connected():
+		return ROLL_HINT_TEXT_GAMEPAD
+	return ROLL_HINT_TEXT
+
+
+func _is_roll_footer_button(ctrl: Control) -> bool:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return false
+	return ctrl == _prev_spread_btn or ctrl == _auto_scroll_btn or ctrl == _next_spread_btn or ctrl == _skip_chronicle_btn
+
+
+func _is_shoulder_page_next(event: InputEvent) -> bool:
 	if event.is_echo():
 		return false
-	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_page_down"):
+	if event.is_action_pressed("ui_page_down"):
 		return true
 	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and (kev.keycode == KEY_RIGHT or kev.keycode == KEY_PAGEDOWN):
+		if kev.pressed and kev.keycode == KEY_PAGEDOWN:
 			return true
 	if event is InputEventJoypadButton:
 		var jv: InputEventJoypadButton = event as InputEventJoypadButton
-		if jv.pressed and (jv.button_index == JOY_BUTTON_RIGHT_SHOULDER or jv.button_index == JOY_BUTTON_DPAD_RIGHT):
+		if jv.pressed and jv.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			return true
+	return false
+
+
+func _is_shoulder_page_prev(event: InputEvent) -> bool:
+	if event.is_echo():
+		return false
+	if event.is_action_pressed("ui_page_up"):
+		return true
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and kev.keycode == KEY_PAGEUP:
+			return true
+	if event is InputEventJoypadButton:
+		var jv: InputEventJoypadButton = event as InputEventJoypadButton
+		if jv.pressed and jv.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			return true
+	return false
+
+
+func _is_page_next_press(event: InputEvent) -> bool:
+	if event.is_echo():
+		return false
+	if event.is_action_pressed("ui_right"):
+		return true
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and kev.keycode == KEY_RIGHT:
+			return true
+	if event is InputEventJoypadButton:
+		var jv: InputEventJoypadButton = event as InputEventJoypadButton
+		if jv.pressed and jv.button_index == JOY_BUTTON_DPAD_RIGHT:
 			return true
 	return false
 
@@ -221,15 +266,15 @@ func _is_page_next_press(event: InputEvent) -> bool:
 func _is_page_prev_press(event: InputEvent) -> bool:
 	if event.is_echo():
 		return false
-	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_page_up"):
+	if event.is_action_pressed("ui_left"):
 		return true
 	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and (kev.keycode == KEY_LEFT or kev.keycode == KEY_PAGEUP):
+		if kev.pressed and kev.keycode == KEY_LEFT:
 			return true
 	if event is InputEventJoypadButton:
 		var jv: InputEventJoypadButton = event as InputEventJoypadButton
-		if jv.pressed and (jv.button_index == JOY_BUTTON_LEFT_SHOULDER or jv.button_index == JOY_BUTTON_DPAD_LEFT):
+		if jv.pressed and jv.button_index == JOY_BUTTON_DPAD_LEFT:
 			return true
 	return false
 
@@ -242,26 +287,13 @@ func _input(event: InputEvent) -> void:
 	var vp: Viewport = get_viewport()
 
 	if _stage == "roll":
-		if _is_page_next_press(event):
+		if _is_shoulder_page_next(event):
 			next_spread()
 			if vp != null:
 				vp.set_input_as_handled()
 			return
-		if _is_page_prev_press(event):
+		if _is_shoulder_page_prev(event):
 			prev_spread()
-			if vp != null:
-				vp.set_input_as_handled()
-			return
-		if _is_accept_press(event):
-			if _skip_chronicle_btn != null and _skip_chronicle_btn.has_focus():
-				show_campaign_chronicle()
-			else:
-				next_spread()
-			if vp != null:
-				vp.set_input_as_handled()
-			return
-		if _is_cancel_press(event):
-			show_campaign_chronicle()
 			if vp != null:
 				vp.set_input_as_handled()
 			return
@@ -279,6 +311,49 @@ func _input(event: InputEvent) -> void:
 				if vp != null:
 					vp.set_input_as_handled()
 				return
+		var focused_r: Control = vp.gui_get_focus_owner() if vp != null else null
+		var on_footer: bool = _is_roll_footer_button(focused_r)
+		if event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up"):
+			if not on_footer:
+				_grab_focus_safe(_next_spread_btn)
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_page_next_press(event):
+			if on_footer:
+				return
+			next_spread()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_page_prev_press(event):
+			if on_footer:
+				return
+			prev_spread()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_accept_press(event):
+			if on_footer:
+				if focused_r == _prev_spread_btn and _prev_spread_btn != null and not _prev_spread_btn.disabled:
+					prev_spread()
+				elif focused_r == _auto_scroll_btn:
+					AudioManager.play_sfx("sfx_confirm")
+					set_auto_scroll(not _auto_scroll)
+				elif focused_r == _skip_chronicle_btn:
+					show_campaign_chronicle()
+				else:
+					next_spread()
+			else:
+				next_spread()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_cancel_press(event):
+			show_campaign_chronicle()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
 		return
 
 	if _stage == "chronicle":
@@ -677,7 +752,7 @@ func _build_roll_call_layer() -> void:
 	_auto_scroll_btn.toggled.connect(_on_auto_scroll_toggled)
 	foot_hb.add_child(_auto_scroll_btn)
 
-	_auto_hint_lbl = UITheme.make_label(ROLL_HINT_TEXT, 13, UITheme.TEXT_MUTED)
+	_auto_hint_lbl = UITheme.make_label(_get_roll_hint_text(), 13, UITheme.TEXT_MUTED)
 	_auto_hint_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	_auto_hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_auto_hint_lbl.clip_text = true
@@ -1163,6 +1238,8 @@ func begin_roll_call() -> void:
 		_chronicle_layer.visible = false
 	if _roll_layer != null:
 		_roll_layer.visible = true
+	if _auto_hint_lbl != null and not _auto_scroll:
+		_auto_hint_lbl.text = _get_roll_hint_text()
 	_render_spread(true)
 	_request_stage_focus(_next_spread_btn)
 
@@ -1211,7 +1288,7 @@ func set_auto_scroll(enabled: bool) -> void:
 			_auto_hint_lbl.text = "Auto-Scroll active • Next spread in %.1fs" % AUTO_SCROLL_INTERVAL
 			_auto_hint_lbl.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
 		else:
-			_auto_hint_lbl.text = ROLL_HINT_TEXT
+			_auto_hint_lbl.text = _get_roll_hint_text()
 			_auto_hint_lbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
 
 

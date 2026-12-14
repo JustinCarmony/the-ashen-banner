@@ -76,7 +76,7 @@ const BUTTON_BINDINGS: Dictionary = {
 	"ui_cancel": [JOY_BUTTON_B],
 	"sprint": [JOY_BUTTON_B],
 	"menu": [JOY_BUTTON_START, JOY_BUTTON_Y],
-	"map_toggle": [JOY_BUTTON_X],
+	"map_toggle": [JOY_BUTTON_X, JOY_BUTTON_BACK],
 	"quick_speed": [JOY_BUTTON_RIGHT_SHOULDER],
 	"ui_page_up": [JOY_BUTTON_LEFT_SHOULDER],
 	"ui_page_down": [JOY_BUTTON_RIGHT_SHOULDER],

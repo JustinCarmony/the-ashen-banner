@@ -14,6 +14,7 @@ var _queued_commands: Array[Dictionary] = []
 var _last_round_commands: Dictionary = {} # star_id -> {type, rune_id, spell_id, unite_id, item_id, target_uid}
 var _busy: bool = false
 var _in_end_screen: bool = false
+var _end_triggered: bool = false
 var _headless: bool = false
 var _suppress_focus_sfx: bool = false
 
@@ -748,6 +749,8 @@ class ElementalSpellVFX extends Control:
 
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
+	_in_end_screen = false
+	_end_triggered = false
 	_initial_ctx = SceneRouter.pending_context.duplicate(true)
 	var ctx: Dictionary = _initial_ctx
 	_return_map = str(ctx.get("return_map", GameState.current_map))
@@ -980,7 +983,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_battle_input(event: InputEvent) -> bool:
 	if _in_end_screen:
-		return false
+		return _handle_end_screen_input(event)
 
 	# Always-available Battle Speed ([Tab] / RB) & Auto-Battle Tactic ([T] / LB)
 	if event is InputEventKey:
@@ -1033,6 +1036,8 @@ func _handle_battle_input(event: InputEvent) -> bool:
 					AudioManager.play_sfx("sfx_confirm")
 					(cb_v as Callable).call()
 					return true
+			if kc in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_S, KEY_D]:
+				return _recover_main_cmd_focus()
 			return false
 		if _cmd_menu_mode in ["target", "rune", "unite", "item"]:
 			if kc == KEY_UP or kc == KEY_W:
@@ -1061,6 +1066,15 @@ func _handle_battle_input(event: InputEvent) -> bool:
 			_back_action.call()
 			return true
 		return false
+	if _cmd_menu_mode == "main":
+		if (
+			event.is_action_pressed("ui_up")
+			or event.is_action_pressed("ui_down")
+			or event.is_action_pressed("ui_left")
+			or event.is_action_pressed("ui_right")
+		):
+			return _recover_main_cmd_focus()
+		return false
 	if _cmd_menu_mode in ["target", "rune", "unite", "item"]:
 		if event.is_action_pressed("ui_up"):
 			_step_submenu_focus(-1)
@@ -1071,6 +1085,87 @@ func _handle_battle_input(event: InputEvent) -> bool:
 		if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
 			_confirm_submenu_focus()
 			return true
+	return false
+
+
+func _get_end_screen_buttons() -> Array[Button]:
+	var enabled: Array[Button] = []
+	for b in _active_cmd_buttons:
+		if is_instance_valid(b) and b.is_inside_tree() and b.is_visible_in_tree() and not b.disabled:
+			enabled.append(b)
+	return enabled
+
+
+func _recover_main_cmd_focus() -> bool:
+	var enabled: Array[Button] = _get_enabled_cmd_buttons()
+	if enabled.is_empty():
+		return false
+	var vp: Viewport = get_viewport()
+	var focused: Control = vp.gui_get_focus_owner() if vp != null else null
+	if focused == null or not (focused is Button) or not enabled.has(focused as Button):
+		enabled[0].grab_focus()
+		return true
+	return false
+
+
+func _handle_end_screen_input(event: InputEvent) -> bool:
+	if _end_triggered:
+		return false
+	var end_btns: Array[Button] = _get_end_screen_buttons()
+	if end_btns.is_empty():
+		return false
+	var vp: Viewport = get_viewport()
+	var focused: Control = vp.gui_get_focus_owner() if vp != null else null
+	var cur_idx: int = end_btns.find(focused as Button) if focused is Button else -1
+
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if not kev.pressed or kev.echo or kev.ctrl_pressed or kev.meta_pressed or kev.alt_pressed:
+			return false
+		var kc: Key = kev.keycode if kev.keycode != KEY_NONE else kev.physical_keycode
+		if kc in [KEY_UP, KEY_W, KEY_LEFT, KEY_A]:
+			if cur_idx < 0:
+				end_btns[0].grab_focus()
+				return true
+			if end_btns.size() > 1:
+				end_btns[(cur_idx - 1 + end_btns.size()) % end_btns.size()].grab_focus()
+				return true
+			return false
+		if kc in [KEY_DOWN, KEY_S, KEY_RIGHT, KEY_D]:
+			if cur_idx < 0:
+				end_btns[0].grab_focus()
+				return true
+			if end_btns.size() > 1:
+				end_btns[(cur_idx + 1) % end_btns.size()].grab_focus()
+				return true
+			return false
+		if kc in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			var target_k: Button = end_btns[cur_idx] if cur_idx >= 0 else end_btns[0]
+			if cur_idx < 0:
+				target_k.grab_focus()
+			target_k.pressed.emit()
+			return true
+		return false
+
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_left") or event.is_action_pressed("move_up") or event.is_action_pressed("move_left"):
+		if cur_idx < 0:
+			end_btns[0].grab_focus()
+		elif end_btns.size() > 1:
+			end_btns[(cur_idx - 1 + end_btns.size()) % end_btns.size()].grab_focus()
+		return true
+	if event.is_action_pressed("ui_down") or event.is_action_pressed("ui_right") or event.is_action_pressed("move_down") or event.is_action_pressed("move_right"):
+		if cur_idx < 0:
+			end_btns[0].grab_focus()
+		elif end_btns.size() > 1:
+			end_btns[(cur_idx + 1) % end_btns.size()].grab_focus()
+		return true
+	var is_pad_a: bool = (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_A)
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact") or is_pad_a:
+		var target_g: Button = end_btns[cur_idx] if cur_idx >= 0 else end_btns[0]
+		if cur_idx < 0:
+			target_g.grab_focus()
+		target_g.pressed.emit()
+		return true
 	return false
 
 
@@ -2386,10 +2481,27 @@ func _step_back_to_prev_ally() -> void:
 		_show_main_commands(engine.allies[_selected_ally_idx])
 
 
+func _disable_controls_recursive(node: Node) -> void:
+	if node is BaseButton:
+		var btn: BaseButton = node as BaseButton
+		btn.disabled = true
+		btn.focus_mode = Control.FOCUS_NONE
+	for ch in node.get_children():
+		_disable_controls_recursive(ch)
+
+
 func _clear_cmd_list() -> void:
+	for b in _active_cmd_buttons:
+		if is_instance_valid(b):
+			b.disabled = true
+			b.focus_mode = Control.FOCUS_NONE
 	_active_cmd_buttons.clear()
 	_main_cmd_actions.clear()
 	for c in _cmd_list.get_children():
+		_disable_controls_recursive(c)
+		if c is CanvasItem:
+			(c as CanvasItem).visible = false
+		_cmd_list.remove_child(c)
 		c.queue_free()
 
 
@@ -2711,6 +2823,8 @@ func _add_cmd_btn(parent: Container, text: String, cb: Callable) -> Button:
 			AudioManager.play_sfx("sfx_cursor")
 	)
 	b.pressed.connect(func() -> void:
+		if b.disabled or b.is_queued_for_deletion() or not b.is_inside_tree():
+			return
 		AudioManager.play_sfx("sfx_confirm")
 		cb.call()
 	)
@@ -4204,6 +4318,7 @@ func _pick_victory_quip_hero() -> Dictionary:
 
 
 func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
+	_end_triggered = false
 	_hide_enemy_intel()
 	_hide_battle_banner()
 	var potch_gained: int = int(rewards.get("potch", 0))
@@ -4218,6 +4333,8 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 	]
 
 	for c in _victory_content.get_children():
+		_disable_controls_recursive(c)
+		_victory_content.remove_child(c)
 		c.queue_free()
 
 	var hdr: Label = _make_outlined_label("★  VICTORY  ★", 28, UITheme.TEXT_GOLD, 5)
@@ -4382,10 +4499,15 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 	cont_btn.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(cont_btn, UITheme.BORDER_GOLD)
 	cont_btn.pressed.connect(func() -> void:
+		if _end_triggered or cont_btn.disabled or cont_btn.is_queued_for_deletion() or not cont_btn.is_inside_tree():
+			return
+		_end_triggered = true
+		cont_btn.disabled = true
 		AudioManager.play_sfx("sfx_confirm")
 		cb.call()
 	)
 	_victory_content.add_child(cont_btn)
+	_active_cmd_buttons = [cont_btn]
 
 	_victory_overlay.visible = true
 	if not _headless:
@@ -4400,6 +4522,7 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 
 
 func _show_boss_defeat_panel() -> void:
+	_end_triggered = false
 	_hide_enemy_intel()
 	_hide_battle_banner()
 	_clear_cmd_list()
@@ -4407,12 +4530,18 @@ func _show_boss_defeat_panel() -> void:
 	_log_lbl.text = "Your banner has fallen. Rally for an immediate rematch, or retreat to prepare."
 	var btns: Array[Button] = []
 	var retry_btn: Button = _add_cmd_btn(_cmd_list, "⚔ Retry Battle", func() -> void:
+		if _end_triggered:
+			return
+		_end_triggered = true
 		GameState.heal_party_full()
 		SceneRouter.goto_battle(_initial_ctx.duplicate(true))
 	)
 	UITheme.style_button(retry_btn, UITheme.BORDER_GOLD)
 	btns.append(retry_btn)
 	var retreat_btn: Button = _add_cmd_btn(_cmd_list, "↩ Return to Map", func() -> void:
+		if _end_triggered:
+			return
+		_end_triggered = true
 		GameState.heal_party_full()
 		if _trigger_scene_id != "":
 			GameState.flags.erase("played_scene_" + _trigger_scene_id)
@@ -4425,11 +4554,17 @@ func _show_boss_defeat_panel() -> void:
 
 
 func _show_end_panel(title: String, desc: String, cb: Callable) -> void:
+	_end_triggered = false
 	_hide_enemy_intel()
 	_hide_battle_banner()
 	_clear_cmd_list()
 	_cmd_title.text = title
 	_log_lbl.text = desc
-	var b: Button = _add_cmd_btn(_cmd_list, "Continue →", cb)
+	var b: Button = _add_cmd_btn(_cmd_list, "Continue →", func() -> void:
+		if _end_triggered:
+			return
+		_end_triggered = true
+		cb.call()
+	)
 	_active_cmd_buttons = [b]
 	_focus_first_enabled(_active_cmd_buttons)

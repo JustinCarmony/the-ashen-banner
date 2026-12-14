@@ -19,9 +19,12 @@ var _btn_quit: Button = null
 var _diff_sub_lbl: Label = null
 var _ng_plus_banner: PanelContainer = null
 var _menu_buttons: Array[Button] = []
+var _sound_primary_btn: Button = null
+var _launching: bool = false
 
 
 func _ready() -> void:
+	_launching = false
 	GamepadBinder.bind_defaults()
 	AudioManager.play_bgm("bgm_title")
 	_build_ui()
@@ -71,6 +74,20 @@ func _input(event: InputEvent) -> void:
 		if _try_close_top_modal():
 			get_viewport().set_input_as_handled()
 			return
+	if _sound_panel != null and is_instance_valid(_sound_panel) and _sound_panel.visible and (
+		event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+	):
+		var vp_s: Viewport = get_viewport()
+		if vp_s != null:
+			var cur_s: Control = vp_s.gui_get_focus_owner()
+			if cur_s == null or not is_instance_valid(cur_s) or not _sound_panel.is_ancestor_of(cur_s):
+				if _sound_primary_btn != null and is_instance_valid(_sound_primary_btn):
+					_grab_focus_safe(_sound_primary_btn)
+					vp_s.set_input_as_handled()
+					return
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -536,6 +553,9 @@ func apply_ng_plus_legacy_state() -> Dictionary:
 
 
 func _on_new_game_plus() -> void:
+	if _launching:
+		return
+	_launching = true
 	AudioManager.play_sfx("sfx_star_recruited")
 	var chosen_diff: String = GameState.difficulty
 	GameState.new_game()
@@ -545,6 +565,9 @@ func _on_new_game_plus() -> void:
 
 
 func _on_new_game() -> void:
+	if _launching:
+		return
+	_launching = true
 	AudioManager.play_sfx("sfx_confirm")
 	var chosen_diff: String = GameState.difficulty
 	GameState.new_game()
@@ -919,7 +942,10 @@ func _open_load_panel() -> void:
 		_style_compact_button(load_b, Color(0.45, 0.82, 1.0), true)
 		var target_slot: int = slot
 		load_b.pressed.connect(func() -> void:
+			if _launching:
+				return
 			if SaveManager.load_game(target_slot):
+				_launching = true
 				AudioManager.play_sfx("sfx_confirm")
 				SceneRouter.goto_map(GameState.current_map, "load")
 		)
@@ -964,15 +990,25 @@ func _open_load_panel() -> void:
 func _close_sound_panel() -> void:
 	AudioManager.play_sfx("sfx_cancel")
 	AudioManager.play_bgm("bgm_title", 0.5)
+	_sound_primary_btn = null
 	if _sound_panel != null and is_instance_valid(_sound_panel):
+		_sound_panel.visible = false
+		if _sound_panel.get_parent() == self:
+			remove_child(_sound_panel)
 		_sound_panel.queue_free()
 	_sound_panel = null
 	call_deferred("_restore_title_focus", _btn_sound)
 
 
 func _open_sound_panel() -> void:
+	if _launching:
+		return
 	AudioManager.play_sfx("sfx_menu_open")
+	_sound_primary_btn = null
 	if _sound_panel != null and is_instance_valid(_sound_panel):
+		_sound_panel.visible = false
+		if _sound_panel.get_parent() == self:
+			remove_child(_sound_panel)
 		_sound_panel.queue_free()
 	_sound_panel = PanelContainer.new()
 	UITheme.style_panel(_sound_panel)
@@ -990,6 +1026,7 @@ func _open_sound_panel() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	vb.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -1021,6 +1058,7 @@ func _open_sound_panel() -> void:
 					bgm_list.append(item_v as Dictionary)
 
 	var first_track_btn: Button = null
+	var track_buttons: Array[Button] = []
 	for entry in bgm_list:
 		var tid: String = str(entry.get("id", ""))
 		var b := Button.new()
@@ -1030,6 +1068,7 @@ func _open_sound_panel() -> void:
 		var play_tid: String = tid
 		b.pressed.connect(func() -> void: AudioManager.play_bgm(play_tid, 0.35))
 		grid.add_child(b)
+		track_buttons.append(b)
 		if first_track_btn == null:
 			first_track_btn = b
 
@@ -1039,10 +1078,32 @@ func _open_sound_panel() -> void:
 	close_btn.pressed.connect(_close_sound_panel)
 	vb.add_child(close_btn)
 
-	if first_track_btn != null:
-		call_deferred("_grab_focus_safe", first_track_btn)
+	# Wire modal focus trap inside _sound_panel (loop top/bottom, block left/right escape)
+	var tb_cnt: int = track_buttons.size()
+	if tb_cnt == 0:
+		close_btn.focus_neighbor_top = close_btn.get_path_to(close_btn)
+		close_btn.focus_neighbor_bottom = close_btn.get_path_to(close_btn)
+		close_btn.focus_neighbor_left = close_btn.get_path_to(close_btn)
+		close_btn.focus_neighbor_right = close_btn.get_path_to(close_btn)
 	else:
-		call_deferred("_grab_focus_safe", close_btn)
+		for i in range(tb_cnt):
+			var cur_b: Button = track_buttons[i]
+			var col: int = i % 2
+			var left_b: Button = track_buttons[i - 1] if col == 1 else cur_b
+			var right_b: Button = track_buttons[i + 1] if (col == 0 and i + 1 < tb_cnt) else cur_b
+			var top_b: Button = track_buttons[i - 2] if i >= 2 else close_btn
+			var bot_b: Button = track_buttons[i + 2] if i + 2 < tb_cnt else close_btn
+			cur_b.focus_neighbor_left = cur_b.get_path_to(left_b)
+			cur_b.focus_neighbor_right = cur_b.get_path_to(right_b)
+			cur_b.focus_neighbor_top = cur_b.get_path_to(top_b)
+			cur_b.focus_neighbor_bottom = cur_b.get_path_to(bot_b)
+		close_btn.focus_neighbor_top = close_btn.get_path_to(track_buttons[tb_cnt - 1])
+		close_btn.focus_neighbor_bottom = close_btn.get_path_to(track_buttons[0])
+		close_btn.focus_neighbor_left = close_btn.get_path_to(close_btn)
+		close_btn.focus_neighbor_right = close_btn.get_path_to(close_btn)
+
+	_sound_primary_btn = first_track_btn if first_track_btn != null else close_btn
+	call_deferred("_grab_focus_safe", _sound_primary_btn)
 
 
 func is_controls_panel_open() -> bool:

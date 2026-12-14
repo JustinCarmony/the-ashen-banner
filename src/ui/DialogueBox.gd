@@ -1185,6 +1185,17 @@ func _render_current_line() -> void:
 	# Rebuild branching choices
 	_choice_buttons.clear()
 	for c: Node in _choices_box.get_children():
+		if c is BaseButton:
+			var old_btn: BaseButton = c as BaseButton
+			old_btn.disabled = true
+			old_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			old_btn.focus_mode = Control.FOCUS_NONE
+			for conn: Dictionary in old_btn.pressed.get_connections():
+				var cb: Callable = conn.get("callable", Callable())
+				if cb.is_valid() and old_btn.pressed.is_connected(cb):
+					old_btn.pressed.disconnect(cb)
+		if c is Control:
+			(c as Control).visible = false
 		c.queue_free()
 	var choices: Array = ln.get("choices", [])
 	_waiting_choice = choices.size() > 0
@@ -1208,10 +1219,15 @@ func _render_current_line() -> void:
 				btn.add_theme_stylebox_override(st_name, flat)
 		var c_idx: int = idx
 		btn.pressed.connect(func() -> void:
-			if _backlog_open:
+			if _backlog_open or not _waiting_choice or btn.disabled:
 				return
-			AudioManager.play_sfx("sfx_confirm")
 			_waiting_choice = false
+			for cb: Button in _choice_buttons:
+				if is_instance_valid(cb):
+					cb.disabled = true
+					cb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					cb.focus_mode = Control.FOCUS_NONE
+			AudioManager.play_sfx("sfx_confirm")
 			_advance(c_idx)
 		)
 		_choices_box.add_child(btn)
