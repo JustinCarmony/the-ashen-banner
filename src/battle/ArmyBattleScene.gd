@@ -597,6 +597,7 @@ func _build_ui() -> void:
 	_skill_btn.text = "Rune [R]: OFF"
 	_skill_btn.tooltip_text = "Toggle War Rune (+50% Strike) [R / Gamepad X]"
 	_skill_btn.focus_mode = Control.FOCUS_NONE
+	_skill_btn.custom_minimum_size = Vector2(140, 0)
 	_style_top_action_button(_skill_btn)
 	_skill_btn.pressed.connect(_toggle_war_rune)
 	top_hb.add_child(_skill_btn)
@@ -655,6 +656,7 @@ func _build_ui() -> void:
 	_unit_lbl.custom_minimum_size = Vector2(0, 0)
 	bvb.add_child(_unit_lbl)
 	_log_lbl = RichTextLabel.new()
+	_log_lbl.bbcode_enabled = false
 	_log_lbl.size_flags_vertical = SIZE_EXPAND_FILL
 	_log_lbl.add_theme_font_size_override("normal_font_size", 14)
 	_log_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
@@ -1478,7 +1480,10 @@ func _on_end_turn() -> void:
 		if _end_triggered:
 			return
 		_end_triggered = true
-		SceneRouter.goto_map(_return_map, "return")
+		if engine.outcome == "defeat" and not _sand_table_replay:
+			SceneRouter.goto_war_battle(engine.war_id, _return_map)
+		else:
+			SceneRouter.goto_map(_return_map, "return")
 		return
 	_turn_busy = true
 	AudioManager.play_sfx("sfx_war_horn")
@@ -1518,6 +1523,6 @@ func _check_end() -> void:
 		_pending_move_undo.clear()
 		_update_undo_button()
 		AudioManager.play_bgm("bgm_gameover", 0.25)
-		_end_btn.text = "Retreat & Regroup →"
+		_end_btn.text = "SAND-TABLE DEFEAT — Return →" if _sand_table_replay else "⚔ Retry War Battle"
 		_end_btn.focus_mode = Control.FOCUS_ALL
 		_end_btn.call_deferred("grab_focus")

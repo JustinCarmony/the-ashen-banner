@@ -6,7 +6,7 @@
       "chapter_id": "ch00_prologue",
       "title": "Timber Bridge Stand",
       "opponent_id": "boss_red_lantern_captain",
-      "opponent_name": "Butcher Captain Vane",
+      "opponent_name": "Butcher Captain Krag",
       "opponent_title": "Masked Vanguard Officer",
       "portrait": "portrait_malakor.png",
       "backdrop": "bg_red_lantern_night",
@@ -18,9 +18,9 @@
         "tutorial_hints": true,
         "must_win": true
       },
-      "opening_dialogue": "Captain Vane: 'A border boy with ashwood sticks blocking my bridge? Step aside, or join the rest of your brigade in the river!'",
-      "victory_dialogue": "Captain Vane: 'Gah—! Damn border rat... jump, then! The canyon rapids will finish what my blade left breathing!'",
-      "defeat_dialogue": "Captain Vane: 'Too slow, recruit! Torch the bridge and silence every witness!'",
+      "opening_dialogue": "Captain Krag: 'A border boy with ashwood sticks blocking my bridge? Step aside, or join the rest of your brigade in the river!'",
+      "victory_dialogue": "Captain Krag: 'Gah—! Damn border rat... jump, then! The canyon rapids will finish what my blade left breathing!'",
+      "defeat_dialogue": "Captain Krag: 'Too slow, recruit! Torch the bridge and silence every witness!'",
       "tells": {
         "attack": [
           "Hold still while I carve you off these planks!",

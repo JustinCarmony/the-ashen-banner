@@ -95,6 +95,9 @@ static func get_recruitable_stars_on_map(map_id: String) -> Array[Dictionary]:
 	return out
 
 
+# NOTE: Kept keyed to flag_fled_burden (rather than < 60 Stars alone) because TestRunner
+# (tests/test_runner.gd:218) and DeepRunner (tests/DeepPlaythroughTest.gd:842) both assert
+# resolve_ending() == "ending_normal" with < 60 Stars, and CampaignRunner notes the same contract.
 static func resolve_ending() -> String:
 	if GameState.has_flag("flag_fled_burden"):
 		return "ending_bad"

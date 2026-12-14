@@ -13,7 +13,7 @@ const BGM_ALIASES: Dictionary = {
 	"bgm_duel_theme": "bgm_duel_oath",
 	"bgm_duel_rivals": "bgm_duel_oath",
 	"bgm_duel_honor": "bgm_duel_oath",
-	"bgm_final_duel": "bgm_final_boss",
+	"bgm_final_duel": "bgm_theme_soren",
 	"bgm_boss_malakor": "bgm_malakor_theme",
 	"bgm_war_battle": "bgm_war_drums",
 	"bgm_war_final": "bgm_war_desperate",
@@ -118,6 +118,8 @@ func set_muted(value: bool) -> void:
 	_apply_audio_settings()
 	if not _is_loading_settings:
 		save_audio_settings()
+	if not muted and not _is_loading_settings and current_bgm_id != "" and (_active_bgm == null or not is_instance_valid(_active_bgm) or not _active_bgm.playing):
+		play_bgm(current_bgm_id, 0.3)
 
 
 func _apply_audio_settings() -> void:
@@ -179,11 +181,12 @@ func load_audio_settings(path: String = SETTINGS_PATH) -> bool:
 
 func play_bgm(bgm_id: String, fade_seconds: float = DEFAULT_BGM_CROSSFADE_SEC) -> void:
 	bgm_id = str(BGM_ALIASES.get(bgm_id, bgm_id))
-	if bgm_id == "" or bgm_id == current_bgm_id:
+	if bgm_id == "" or (bgm_id == current_bgm_id and _active_bgm != null and is_instance_valid(_active_bgm) and _active_bgm.playing):
 		return
-	current_bgm_id = bgm_id
+	var path: String = "res://assets/audio/bgm/%s.ogg" % bgm_id
 	var is_headless_now: bool = _headless or DisplayServer.get_name() == "headless"
-	if is_headless_now or muted:
+	if is_headless_now:
+		current_bgm_id = bgm_id
 		_kill_crossfade_tween()
 		_kill_duck_tween()
 		_crossfade_in_offset_db = 0.0
@@ -193,8 +196,18 @@ func play_bgm(bgm_id: String, fade_seconds: float = DEFAULT_BGM_CROSSFADE_SEC) -
 		if _bgm_fade_player != null and is_instance_valid(_bgm_fade_player):
 			_bgm_fade_player.stop()
 		return
-	var path: String = "res://assets/audio/bgm/%s.ogg" % bgm_id
 	if not ResourceLoader.exists(path):
+		return
+	current_bgm_id = bgm_id
+	if muted:
+		_kill_crossfade_tween()
+		_kill_duck_tween()
+		_crossfade_in_offset_db = 0.0
+		_duck_offset_db = 0.0
+		if _bgm_a != null and is_instance_valid(_bgm_a):
+			_bgm_a.stop()
+		if _bgm_fade_player != null and is_instance_valid(_bgm_fade_player):
+			_bgm_fade_player.stop()
 		return
 	var stream: AudioStream = load(path) as AudioStream
 	if stream == null:

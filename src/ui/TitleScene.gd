@@ -193,22 +193,22 @@ func get_focusable_menu_buttons() -> Array[Button]:
 
 func _style_compact_button(btn: Button, accent: Color = UITheme.BORDER_GOLD, compact: bool = false) -> void:
 	UITheme.style_button(btn, accent)
-	if compact:
-		btn.add_theme_font_size_override("font_size", 16)
-		for st_name in ["normal", "hover", "focus", "pressed", "disabled"]:
-			var sb: StyleBox = btn.get_theme_stylebox(st_name)
-			if sb is StyleBoxFlat:
-				var flat: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
-				flat.content_margin_top = 6
-				flat.content_margin_bottom = 6
-				btn.add_theme_stylebox_override(st_name, flat)
+	btn.add_theme_font_size_override("font_size", 15 if compact else 16)
+	var v_margin: int = 5 if compact else 7
+	for st_name in ["normal", "hover", "focus", "pressed", "disabled"]:
+		var sb: StyleBox = btn.get_theme_stylebox(st_name)
+		if sb is StyleBoxFlat:
+			var flat: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			flat.content_margin_top = v_margin
+			flat.content_margin_bottom = v_margin
+			btn.add_theme_stylebox_override(st_name, flat)
 
 
 func _style_ng_plus_button(btn: Button, compact: bool = true) -> void:
 	var n_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.24, 0.16, 0.05, 0.96), Color(1.0, 0.85, 0.34, 1.0), 6, 2)
 	var h_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.36, 0.24, 0.07, 0.99), Color(1.0, 0.94, 0.56, 1.0), 6, 2)
 	var p_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.46, 0.30, 0.09, 1.0), Color(1.0, 0.97, 0.72, 1.0), 6, 2)
-	var v_margin: int = 6 if compact else 9
+	var v_margin: int = 5 if compact else 8
 	for sb in [n_sb, h_sb, p_sb]:
 		sb.content_margin_left = 14
 		sb.content_margin_right = 14
@@ -221,7 +221,7 @@ func _style_ng_plus_button(btn: Button, compact: bool = true) -> void:
 	btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.54, 1.0))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.78, 1.0))
 	btn.add_theme_color_override("font_focus_color", Color(1.0, 0.98, 0.78, 1.0))
-	btn.add_theme_font_size_override("font_size", 16 if compact else 17)
+	btn.add_theme_font_size_override("font_size", 15 if compact else 16)
 
 
 func _wire_menu_focus_chain() -> void:
@@ -368,18 +368,32 @@ func _build_ui() -> void:
 		ng_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ng_vb.add_child(ng_sub)
 
-	# Menu Card (Bottom Center)
+	# Menu Card (Bottom Center — anchored cleanly with >=30px breathing room above version footer at 720p & 1080p)
 	var card: PanelContainer = PanelContainer.new()
 	UITheme.style_panel(card, UITheme.BORDER_GOLD)
-	card.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	card.offset_left = 380 if ng_ready else 410
-	card.offset_right = -380 if ng_ready else -410
-	card.offset_top = -418 if ng_ready else -348
-	card.offset_bottom = -34 if ng_ready else -38
+	var card_sb: StyleBox = card.get_theme_stylebox("panel")
+	if card_sb is StyleBoxFlat:
+		var flat_card: StyleBoxFlat = (card_sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+		flat_card.content_margin_top = 10 if ng_ready else 12
+		flat_card.content_margin_bottom = 10 if ng_ready else 12
+		flat_card.content_margin_left = 18
+		flat_card.content_margin_right = 18
+		card.add_theme_stylebox_override("panel", flat_card)
+	card.anchor_left = 0.5
+	card.anchor_right = 0.5
+	card.anchor_top = 1.0
+	card.anchor_bottom = 1.0
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var half_w: float = 280.0 if ng_ready else 265.0
+	card.offset_left = -half_w
+	card.offset_right = half_w
+	card.offset_top = -396.0 if ng_ready else -356.0
+	card.offset_bottom = -56.0
 	add_child(card)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 5 if ng_ready else 6)
+	vb.add_theme_constant_override("separation", 4 if ng_ready else 5)
 	card.add_child(vb)
 
 	_menu_buttons.clear()

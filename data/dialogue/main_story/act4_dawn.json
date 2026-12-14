@@ -17,7 +17,7 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "text": "Rain taps softly against the high arched windows of Fortress Alabaster's infirmary. Outside, the Silver-Weir River runs black beneath a veiled moon, dotted with the amber lanterns of allied barges waiting for dawn.",
-          "bgm": "bgm_tragedy"
+          "bgm": "bgm_theme_liora"
         },
         {
           "speaker_id": "narrator",
@@ -208,7 +208,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Elena turns from the wet stone parapet. For the first time since the attic loft in Sunhaven, the razor-sharp naval scholar looks terribly, achingly tired—her voice dropping barely above the rush of the dark river below."
+          "text": "Elena turns from the wet stone parapet, her voice dropping barely above the rush of the river below."
         },
         {
           "speaker_id": "elena",
@@ -309,13 +309,14 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Yet even as Kaelen turns away from the parapet, a cold shiver runs through the Seal of Ember. The war-horns of Ironcrown will not wait for a boy who lays down his banner; fate drags both brothers relentlessly northward into the coming storm, hollow and unmoored from the light of the Stars.",
+          "text": "Before first light, Kaelen steps down to the south cove and pushes the cedar skiff into the dark river fog. Behind him, the Seal of Ember dims to cold ash against his palm as Fortress Alabaster's dawn horns sound without their commander.",
           "require_flag": "flag_fled_burden"
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Across the Silver-Weir River, the last stars fade into a pale crimson dawn. The Point of No Return has been crossed. Ahead lies Ironcrown—and the final reckoning of the Twin Covenants."
+          "text": "Across the Silver-Weir River, the last stars fade into a pale crimson dawn. The Point of No Return has been crossed. Ahead lies Ironcrown—and the final reckoning of the Twin Covenants.",
+          "require_flag": "flag_banner_raised_final"
         }
       ]
     },
@@ -728,53 +729,33 @@
       ],
       "on_complete_recruit": [],
       "trigger_duel": "duel_07",
-      "trigger_boss": "boss_covenant_shade",
       "lines": [
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Deep beneath Ironcrown Palace lies the Vault of Covenants—a celestial sanctum suspended in twilight starlight, ringed by fractured runes of amber and gold. As Kaelen and Soren step onto the central ring, both Twin Seals erupt in blinding resonance.",
+          "text": "Cracks of blinding amber and silver spiderweb across the Shattered Covenant's spectral frame as the final blow lands. Broken monoliths spin wildly through the twilight void of the Vault.",
           "bgm": "bgm_final_boss"
-        },
-        {
-          "speaker_id": "covenant_shade",
-          "speaker": "The Shattered Covenant",
-          "text": "Rejoice, bearers of Ember and Crown! Eight campaigns, a thousand burnt fields, a sister's blood upon the snow—every footstep has brought you home to the Altar of Collision!"
-        },
-        {
-          "speaker_id": "garrick",
-          "speaker": "Garrick Thorne",
-          "text": "So that's the bastard that's been poisoning both sides of this river for centuries! Look at the size of it—wings made of broken swords and ash!"
-        },
-        {
-          "speaker_id": "covenant_shade",
-          "speaker": "The Shattered Covenant",
-          "text": "Do not blame me for what mortals cherish in their hearts! I merely whispered what you already feared—that your neighbor would lock the granary, that your senate would sell your sons, that your brother would betray your vow!"
-        },
-        {
-          "speaker_id": "soren",
-          "speaker": "Soren Halstead",
-          "text": "Quiet—QUIET! I took that throne so no child in Vaelor would shiver behind a bolted bridge again, and you poisoned every ledger I signed into another chain!"
-        },
-        {
-          "speaker_id": "covenant_shade",
-          "speaker": "The Shattered Covenant",
-          "text": "And you listened eagerly, young Emperor! Now let us end the farce! Strike down the Bearer of Ember—or let him carve the Crown from your chest—so the Twin Seals may fuse once more in crimson perfection!"
-        },
-        {
-          "speaker_id": "elena",
-          "speaker": "Elena Maris",
-          "text": "Don't let a ghost of old winters write our ending, Kaelen! Every smith, healer, fisher, and exile who climbed this stair chose trust over fear—break it together!"
         },
         {
           "speaker_id": "aeliana",
           "speaker": "Aeliana Voss",
-          "text": "My crystal blade is yours, Kaelen! Burn away a thousand years of manufactured hatred!"
+          "portrait": "aeliana",
+          "emotion": "fierce",
+          "text": "Hold the ring—my Voss-Crest glaive just severed its anchor runes! The Vault's ward is collapsing!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "portrait": "elena",
+          "emotion": "fierce",
+          "text": "One last push, Kaelen! Don't let it cling to Soren's Seal—break its core now!"
         },
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "The stars of the Silver-Weir answer your call! Strike its heart, Kaelen—and free your brother from its shadow!"
+          "portrait": "orion",
+          "emotion": "serious",
+          "text": "The stars of the Silver-Weir answer your call! Strike its heart and free your brother from its shadow!"
         },
         {
           "speaker_id": "narrator",
@@ -850,7 +831,7 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "text": "Days later, at the hushed golden rim of sunset, Kaelen climbs the familiar orchard meadow above Greenhollow Village alone. The wind smells of crushed wild clover, wet cedar, and cold Silver-Weir water—untouched at last by pitch or smoke.",
-          "bgm": "bgm_theme_soren",
+          "bgm": "bgm_willow_shrine_memory",
           "cg": "cg_final_duel"
         },
         {
@@ -916,7 +897,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "With a soft, trembling hiss of steel, Soren draws his scarred longsword. Tears cut bright tracks through the travel dust on his cheeks, yet his stance settles with terrible, heartbreaking quiet—a brother asking for mercy in the only harsh language he has left."
+          "text": "With a soft hiss of steel, Soren draws his scarred longsword. Tears cut tracks through the road dust on his cheeks as his stance settles."
         },
         {
           "speaker_id": "soren",

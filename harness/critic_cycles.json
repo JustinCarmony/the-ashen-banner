@@ -449,6 +449,26 @@
       "findings": 31,
       "fixed": 31,
       "summary": "Wave 48: Audited 10 biome tilesets, 39 props, and 35 UI icons; regenerated 7 P0/P1 assets (bash.42 RD, .19 reserve left: tavern_table, market_stall, forge_anvil, red_lantern, marsh_tree1, war_unit_mage, war_unit_cavalry), applied bash Pillow fixes (Save Crystal halo, locked compass star, 5 biome roofs, 10 rocky cliffs, water/wood seams, 3 corrupted disk props) and re-composited all 10 tilesets; added 100% mouse-free keyboard+gamepad controls to DuelScene, ArmyBattleScene (tactical grid cursor), and RaidBattleScene."
+    },
+    {
+      "cycle": 46,
+      "ts": 1797268181,
+      "domain": "live_dom_visual_audit",
+      "reviewer": "Neon Live Godot DOM Compositor + UI Layout Fixer",
+      "score": 9.8,
+      "findings": 11,
+      "fixed": 11,
+      "summary": "Wave 50 (Phase 2): Built live Godot 4.7.2 headless DOM exporter + compositor across 27 full-screen views (1280x720 & 1920x1080) and fixed all 6 P0 + 5 P1 live visual bugs (TitleScene footer overlap, DialogueBox choice slicing, BattleScene sprite-badge overlaps & Boss label clip, Blacksmith right-edge overflow, Banner & Crown card name spillovers, Epilogue intro stats/button clips, MapScene medal toast/HUD/world-label WCAG outlines, Raid header/pills, Library/Music Hall fold, Fishing header/reel button) -> 0 overlaps across 27/27 live views."
+    },
+    {
+      "cycle": 47,
+      "ts": 1797268181,
+      "domain": "opening_hour_and_narrative_audit",
+      "reviewer": "Neon Opening-Hour UX Auditor + Cross-Act Narrative Critic + Fixers",
+      "score": 9.9,
+      "findings": 25,
+      "fixed": 25,
+      "summary": "Wave 50 (Phase 2): Fixed 5 P0 gameplay/flow defects (story boss defeat softlock, war/raid defeat retry, ch14 double-advance, party-wide Rune targeting, 16-24 tile dungeon encounter cadence + hub safe zones), 5 P0 narrative/ending defects (Mireille Halstead sibling canon, ch16 flee/ending_bad, ch18 boss deduplication, ending-aware Star epilogues, solemn duel_07 tragedy conclusion), 25 missing innate_rune IDs, Captain Vane collision, 5 custom BGM tracks wired, BGM restore/unmute fixes, GameState smart row slotting + formation swap, CG Gallery spoiler/unlock hooks, and 20 Suikoden II prose trims -> 18/18 CI gates PASS."
     }
   ]
 }

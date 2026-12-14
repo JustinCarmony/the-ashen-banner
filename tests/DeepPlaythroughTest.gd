@@ -7428,7 +7428,11 @@ func test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus() -> void:
 			d_inst.call("_show_conclusion")
 			_assert(not GameState.has_flag(flag_key), "Duel '%s' 79%% HP conclusion does NOT set %s" % [did, flag_key], sname)
 			_assert(badge_panel != null and not badge_panel.visible, "Duel '%s' hides flawless badge at 79%% HP" % did, sname)
-			_assert(round_lbl != null and round_lbl.text == "VICTORY", "Duel '%s' 79%% HP conclusion shows standard 'VICTORY' header" % did, sname)
+			if did == "duel_07":
+				_assert(round_lbl != null and round_lbl.text == "DUEL ENDED", "Duel 'duel_07' solemn steel victory shows 'DUEL ENDED' header", sname)
+				_assert(AudioManager.current_bgm_id == "bgm_tragedy", "Duel 'duel_07' solemn steel victory plays bgm_tragedy", sname)
+			else:
+				_assert(round_lbl != null and round_lbl.text == "VICTORY", "Duel '%s' 79%% HP conclusion shows standard 'VICTORY' header" % did, sname)
 			_assert(tell_spk_lbl != null and not tell_spk_lbl.text.contains("FLAWLESS"), "Duel '%s' 79%% HP speaker header omits FLAWLESS tag" % did, sname)
 
 			# Victory at 1% HP -> false
@@ -7442,16 +7446,22 @@ func test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus() -> void:
 			d_eng.player_hp = 100
 			_assert(bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ 100/125 (exact 80.0%%) -> true" % did, sname)
 
-			# Victory at exact 80% HP (80/100) -> true + conclusion UI + flag
+			# Victory at exact 80% HP (80/100) -> true + conclusion UI + flag (duel_07 steel victory stays solemn)
 			d_eng.player_max_hp = 100
 			d_eng.player_hp = 80
 			_assert(bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ exact 80%% HP (80/100) -> is_flawless_victory() == true" % did, sname)
 			d_inst.call("_show_conclusion")
-			_assert(GameState.has_flag(flag_key), "Duel '%s' exact 80%% HP victory sets %s" % [did, flag_key], sname)
-			_assert(badge_panel != null and badge_panel.visible, "Duel '%s' reveals flawless badge at 80%% HP" % did, sname)
-			_assert(badge_lbl != null and badge_lbl.text.contains("FLAWLESS VICTORY") and badge_lbl.text.contains("80% HP"), "Duel '%s' badge text shows 'FLAWLESS VICTORY' & '80%% HP' (got '%s')" % [did, badge_lbl.text if badge_lbl != null else ""], sname)
-			_assert(round_lbl != null and round_lbl.text == "★ FLAWLESS DUEL!", "Duel '%s' round label shows '★ FLAWLESS DUEL!'" % did, sname)
-			_assert(tell_spk_lbl != null and tell_spk_lbl.text.contains("FLAWLESS VICTORY"), "Duel '%s' speaker header appends FLAWLESS VICTORY" % did, sname)
+			if did == "duel_07":
+				_assert(not GameState.has_flag(flag_key), "Duel 'duel_07' solemn steel victory omits celebratory flawless flag", sname)
+				_assert(badge_panel != null and not badge_panel.visible, "Duel 'duel_07' solemn steel victory keeps flawless badge hidden", sname)
+				_assert(round_lbl != null and round_lbl.text == "DUEL ENDED", "Duel 'duel_07' solemn steel victory keeps 'DUEL ENDED' header", sname)
+				_assert(tell_spk_lbl != null and not tell_spk_lbl.text.contains("FLAWLESS"), "Duel 'duel_07' solemn steel victory omits FLAWLESS tag", sname)
+			else:
+				_assert(GameState.has_flag(flag_key), "Duel '%s' exact 80%% HP victory sets %s" % [did, flag_key], sname)
+				_assert(badge_panel != null and badge_panel.visible, "Duel '%s' reveals flawless badge at 80%% HP" % did, sname)
+				_assert(badge_lbl != null and badge_lbl.text.contains("FLAWLESS VICTORY") and badge_lbl.text.contains("80% HP"), "Duel '%s' badge text shows 'FLAWLESS VICTORY' & '80%% HP' (got '%s')" % [did, badge_lbl.text if badge_lbl != null else ""], sname)
+				_assert(round_lbl != null and round_lbl.text == "★ FLAWLESS DUEL!", "Duel '%s' round label shows '★ FLAWLESS DUEL!'" % did, sname)
+				_assert(tell_spk_lbl != null and tell_spk_lbl.text.contains("FLAWLESS VICTORY"), "Duel '%s' speaker header appends FLAWLESS VICTORY" % did, sname)
 
 			# Victory at 100% HP -> true & badge updates to 100% HP
 			d_eng.player_hp = 100
@@ -10977,7 +10987,7 @@ func _test_suite_35_wave33_audio_duel_dialogue_ux() -> void:
 	var crossfade_cases: Array[Array] = [
 		["bgm_castle_t1", "bgm_castle_t1", 0.65],
 		["bgm_castle_t4", "bgm_castle_t4", 0.65],
-		[duel07_raw_bgm, "bgm_final_boss", 0.30],
+		[duel07_raw_bgm, "bgm_theme_soren", 0.30],
 		[war08_raw_bgm, "bgm_war_desperate", 0.45],
 		["bgm_boss_final", "bgm_final_boss", 0.50],
 		["bgm_duel_theme", "bgm_duel_oath", 0.35],

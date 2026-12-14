@@ -187,7 +187,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Peace endures—bittersweet as autumn woodsmoke, carried onward by the Stars of the Ashen Banner who held fast when crowns crumbled into ash."
+          "text": "Peace endures—carried onward by the Stars of the Ashen Banner long after crowns crumbled into ash."
         }
       ]
     },
@@ -236,7 +236,8 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Beneath the weeping willow above Greenhollow, the final clash ended not in forgiveness, nor even in clean peace, but in exhausted silence. One Seal drank the other in a flare of dying crimson, leaving the survivor hollow-eyed and motionless amidst the wet fallen leaves."
+          "text": "Beneath the weeping willow above Greenhollow, the final clash ended not in forgiveness, nor even in clean peace, but in exhausted silence. Both Seals dimmed into cold ash beneath the rain, leaving the two brothers estranged and hollow amidst the wet fallen leaves.",
+          "require_flag": "flag_banner_raised_final"
         },
         {
           "speaker_id": "isolde",
@@ -276,12 +277,12 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "...Look at what we bought with all my iron and all our running, Kaelen. A hollow palace. A frightened river. An empty throne nobody wants and nobody dares leave unguarded."
+          "text": "[i]Somewhere in the dark north, Soren's quiet voice echoes through an empty hall.[/i] ...Look at what we bought with all my iron and all our running, Kaelen. A hollow palace. A frightened river. An empty throne nobody wants and nobody dares leave unguarded."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "...We swore under the willow we'd go home when the snow melted. Instead, winter never left the valley."
+          "text": "[i]Far down the grey Silver-Weir, Kaelen stares into the winter fog.[/i] ...We swore under the willow we'd go home when the snow melted. Instead, winter never left the valley."
         },
         {
           "speaker_id": "covenant_shade",

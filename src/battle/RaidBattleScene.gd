@@ -5,6 +5,7 @@ extends Control
 ## floating damage/crit/heal popups, and Boss Phase transition banners.
 
 var engine: CombatEngine = CombatEngine.new()
+var _initial_ctx: Dictionary = {}
 var _return_map: String = "fortress_courtyard"
 var _busy: bool = false
 var _in_end_screen: bool = false
@@ -525,7 +526,8 @@ class ElementalSpellVFX extends Control:
 
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
-	var ctx: Dictionary = SceneRouter.pending_context
+	_initial_ctx = SceneRouter.pending_context.duplicate(true)
+	var ctx: Dictionary = _initial_ctx
 	_return_map = str(ctx.get("return_map", GameState.current_map))
 	var squads: Array = ctx.get("squads", _build_default_three_squads())
 	var boss_ids: Array = ctx.get("boss_ids", ["boss_malakor_vanguard"])
@@ -864,11 +866,21 @@ func _handle_raid_input(event: InputEvent) -> bool:
 				return false
 			var kc_end: Key = kev_end.keycode if kev_end.keycode != KEY_NONE else kev_end.physical_keycode
 			if kc_end == KEY_ENTER or kc_end == KEY_KP_ENTER or kc_end == KEY_SPACE:
+				var vp_end: Viewport = get_viewport()
+				var foc_end: Control = vp_end.gui_get_focus_owner() if vp_end != null else null
+				if foc_end is Button and foc_end.get_parent() == _actions and not (foc_end as Button).disabled:
+					(foc_end as Button).pressed.emit()
+					return true
 				if _end_action_btn != null and is_instance_valid(_end_action_btn) and not _end_action_btn.disabled:
 					_end_action_btn.pressed.emit()
 					return true
 			return false
 		if _is_confirm_action(event):
+			var vp_end2: Viewport = get_viewport()
+			var foc_end2: Control = vp_end2.gui_get_focus_owner() if vp_end2 != null else null
+			if foc_end2 is Button and foc_end2.get_parent() == _actions and not (foc_end2 as Button).disabled:
+				(foc_end2 as Button).pressed.emit()
+				return true
 			if _end_action_btn != null and is_instance_valid(_end_action_btn) and not _end_action_btn.disabled:
 				_end_action_btn.pressed.emit()
 				return true
@@ -1012,32 +1024,49 @@ func _build_ui() -> void:
 	top.add_child(tvb)
 
 	var header_hb: HBoxContainer = HBoxContainer.new()
-	header_hb.add_theme_constant_override("separation", 12)
+	header_hb.add_theme_constant_override("separation", 14)
+	header_hb.alignment = BoxContainer.ALIGNMENT_BEGIN
 	tvb.add_child(header_hb)
 
-	_boss_name_lbl = _make_outlined_label("PRINCE MALAKOR & THE IRON VANGUARD", 21, UITheme.TEXT_GOLD, 4)
+	_boss_name_lbl = _make_outlined_label("PRINCE MALAKOR & THE IRON VANGUARD", 19, UITheme.TEXT_GOLD, 4)
 	_boss_name_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	_boss_name_lbl.size_flags_vertical = SIZE_SHRINK_CENTER
+	_boss_name_lbl.custom_minimum_size = Vector2(0, 0)
+	_boss_name_lbl.clip_text = true
+	_boss_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	header_hb.add_child(_boss_name_lbl)
 
-	_boss_hp_lbl = _make_outlined_label("HP 0 / 0", 17, Color(1.0, 0.72, 0.70, 1.0), 3)
-	header_hb.add_child(_boss_hp_lbl)
+	var header_right: HBoxContainer = HBoxContainer.new()
+	header_right.size_flags_horizontal = SIZE_SHRINK_END
+	header_right.size_flags_vertical = SIZE_SHRINK_CENTER
+	header_right.add_theme_constant_override("separation", 12)
+	header_hb.add_child(header_right)
+
+	_boss_hp_lbl = _make_outlined_label("HP 0 / 0", 16, Color(1.0, 0.72, 0.70, 1.0), 3)
+	_boss_hp_lbl.size_flags_horizontal = SIZE_SHRINK_END
+	_boss_hp_lbl.size_flags_vertical = SIZE_SHRINK_CENTER
+	_boss_hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_boss_hp_lbl.custom_minimum_size = Vector2(180, 0)
+	header_right.add_child(_boss_hp_lbl)
 
 	_tactic_btn = Button.new()
 	_tactic_btn.focus_mode = Control.FOCUS_NONE
-	_tactic_btn.custom_minimum_size = Vector2(166, 26)
+	_tactic_btn.size_flags_horizontal = SIZE_SHRINK_END
+	_tactic_btn.custom_minimum_size = Vector2(168, 26)
 	_tactic_btn.add_theme_font_size_override("font_size", 12)
 	_tactic_btn.tooltip_text = "Cycle Auto-Battle Tactic: Balanced / All-Out / Conserve MP / Heal First [T]"
 	_tactic_btn.pressed.connect(func() -> void: cycle_auto_tactic())
-	header_hb.add_child(_tactic_btn)
+	header_right.add_child(_tactic_btn)
 	_refresh_tactic_button()
 
 	_speed_btn = Button.new()
 	_speed_btn.focus_mode = Control.FOCUS_NONE
+	_speed_btn.size_flags_horizontal = SIZE_SHRINK_END
 	_speed_btn.custom_minimum_size = Vector2(118, 26)
 	_speed_btn.add_theme_font_size_override("font_size", 12)
 	_speed_btn.tooltip_text = "Toggle Battle Speed 1× / 2× [Tab]"
 	_speed_btn.pressed.connect(func() -> void: toggle_battle_speed())
-	header_hb.add_child(_speed_btn)
+	header_right.add_child(_speed_btn)
 	_refresh_speed_button()
 
 	_boss_bar = _make_hp_bar(100, 100, true)
@@ -1763,17 +1792,30 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 		_clear_button_bar_safe(_actions)
 		_main_action_buttons.clear()
 		var retry: Button = Button.new()
-		retry.text = "Regroup & Retry Night Raid"
+		retry.text = "⚔ Regroup & Retry Night Raid"
 		retry.size_flags_horizontal = SIZE_EXPAND_FILL
-		UITheme.style_button(retry, UITheme.BORDER_CRIMSON)
+		UITheme.style_button(retry, UITheme.BORDER_GOLD)
 		retry.pressed.connect(func() -> void:
 			if _end_triggered:
 				return
 			_end_triggered = true
 			GameState.heal_party_full()
-			SceneRouter.goto_map(_return_map, "return")
+			SceneRouter.goto_raid_battle(_initial_ctx.duplicate(true))
 		)
 		_actions.add_child(retry)
+		var retreat: Button = Button.new()
+		retreat.text = "↩ Return to Camp"
+		retreat.size_flags_horizontal = SIZE_EXPAND_FILL
+		UITheme.style_button(retreat, UITheme.BORDER_CRIMSON)
+		retreat.pressed.connect(func() -> void:
+			if _end_triggered:
+				return
+			_end_triggered = true
+			GameState.heal_party_full()
+			GameState.flags.erase("played_scene_dlg_ch11_night_raid_vanguard")
+			SceneRouter.goto_map(_return_map, "default")
+		)
+		_actions.add_child(retreat)
 		_end_action_btn = retry
 		retry.call_deferred("grab_focus")
 	else:
@@ -2631,33 +2673,39 @@ func _refresh_squad_tabs() -> void:
 		var bg: Color = Color(0.08, 0.07, 0.11, 0.75)
 		var col: Color = UITheme.TEXT_MUTED
 		if is_active:
-			status_str = "ACTIVE  •  %d/%d Alive" % [alive_cnt, total_members]
+			status_str = "ACTIVE • %d/%d Alive" % [alive_cnt, total_members]
 			bdr = Color(1.0, 0.88, 0.42, 1.0)
 			bg = Color(0.28, 0.10, 0.14, 0.96)
 			col = UITheme.TEXT_GOLD
 		elif is_past:
-			status_str = ("FALLEN  •  0/%d" % total_members) if alive_cnt == 0 else ("RELIEVED  •  %d/%d Alive" % [alive_cnt, total_members])
+			status_str = ("FALLEN • 0/%d" % total_members) if alive_cnt == 0 else ("RELIEVED • %d/%d Alive" % [alive_cnt, total_members])
 			bdr = UITheme.BORDER_CRIMSON
 			bg = Color(0.14, 0.06, 0.08, 0.82)
 			col = Color(0.85, 0.56, 0.56)
 		elif exists:
-			status_str = "STANDBY  •  %d/%d Ready" % [alive_cnt, total_members]
+			status_str = "STANDBY • %d/%d Ready" % [alive_cnt, total_members]
 			bdr = UITheme.BORDER_GOLD
 			bg = Color(0.11, 0.10, 0.16, 0.90)
 			col = UITheme.TEXT_CREAM
 
 		var tab: PanelContainer = PanelContainer.new()
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
-		tab.add_theme_stylebox_override("panel", _make_compact_style(bg, bdr, 5, 2 if is_active else 1, 10, 5))
+		tab.clip_contents = true
+		tab.add_theme_stylebox_override("panel", _make_compact_style(bg, bdr, 5, 2 if is_active else 1, 8, 5))
 		var hb: HBoxContainer = HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 8)
+		hb.add_theme_constant_override("separation", 6)
 		tab.add_child(hb)
 
 		var label_title: String = squad_titles[idx] if idx < squad_titles.size() else ("SQUAD %d" % (idx + 1))
-		var t_lbl: Label = UITheme.make_label(label_title, 13, col)
+		var t_lbl: Label = UITheme.make_label(label_title, 12, col)
 		t_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		t_lbl.custom_minimum_size = Vector2(0, 0)
+		t_lbl.clip_text = true
+		t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		hb.add_child(t_lbl)
-		var st_lbl: Label = UITheme.make_label(status_str, 13, col)
+		var st_lbl: Label = UITheme.make_label(status_str, 11, col)
+		st_lbl.size_flags_horizontal = SIZE_SHRINK_END
+		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hb.add_child(st_lbl)
 		_squad_tabs_row.add_child(tab)
 

@@ -121,10 +121,10 @@ const LIBRARY_CG_ENTRIES: Array[Dictionary] = [
 	{"id": "cg_red_lantern_leap", "title": "Night of the Red Lanterns", "unlock_act": 0},
 	{"id": "cg_twin_seals", "title": "Awakening of the Twin Covenant Seals", "unlock_act": 1},
 	{"id": "cg_raising_banner", "title": "Raising the Ashen Banner", "unlock_act": 1},
-	{"id": "cg_night_raid_vanguard", "title": "Night Raid of the Iron Vanguard", "unlock_act": 2},
-	{"id": "cg_soren_coronation", "title": "Soren's Iron Coronation", "unlock_act": 2},
-	{"id": "cg_siege_ironcrown", "title": "The Siege of Ironcrown", "unlock_act": 4},
-	{"id": "cg_final_duel", "title": "The Final Oath at Willow Shrine", "unlock_act": 4},
+	{"id": "cg_night_raid_vanguard", "title": "Night Raid of the Iron Vanguard", "unlock_act": 3, "unlock_flag": "flag_night_raid_completed"},
+	{"id": "cg_soren_coronation", "title": "Soren's Iron Coronation", "unlock_act": 2, "unlock_flag": "flag_soren_crowned_emperor"},
+	{"id": "cg_siege_ironcrown", "title": "The Siege of Ironcrown", "unlock_act": 4, "unlock_flag": "flag_war_08_completed"},
+	{"id": "cg_final_duel", "title": "The Final Oath at Willow Shrine", "unlock_act": 4, "unlock_flag": "flag_duel_07_resolved"},
 	{"id": "cg_world_map", "title": "Map of the Silver-Weir Basin", "unlock_act": 0},
 	{"id": "cg_ending_true_108", "title": "True Ending: Where 108 Stars Gather", "unlock_ending": "ending_true_108"},
 	{"id": "cg_ending_normal", "title": "Ending: Dawn Over Orenthia", "unlock_ending": "ending_normal"},
@@ -490,8 +490,10 @@ func _build_ui() -> void:
 	_title_emblem = _make_emblem_icon("", 34)
 	_title_emblem.visible = false
 	top.add_child(_title_emblem)
-	_title = UITheme.make_label("Facility", 23, UITheme.TEXT_GOLD)
+	_title = UITheme.make_label("Facility", 22, UITheme.TEXT_GOLD)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.clip_text = true
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(_title)
 
 	_close_btn = Button.new()
@@ -502,6 +504,7 @@ func _build_ui() -> void:
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -792,7 +795,7 @@ func _open_inn() -> void:
 		var cost: int = 0 if GameState.current_map.begins_with("fortress_") else 50
 		if GameState.add_potch(-cost):
 			GameState.heal_party_full()
-			SaveManager.save_game(0)
+			SaveManager.save_game(0, true)
 			AudioManager.play_sfx("sfx_magic_heal")
 			var cf_id: String = _get_current_chapter_campfire_id()
 			if cf_id != "" and not GameState.has_flag("played_scene_" + cf_id) and DataRegistry.dialogues.has(cf_id):
@@ -975,30 +978,36 @@ func _open_blacksmith() -> void:
 	head_hb.add_child(head_vb)
 
 	var title_row: HBoxContainer = HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 10)
-	title_row.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["blacksmith"]), 30))
-	var smith_lbl: Label = UITheme.make_label("Master Smith Torin Ironbrow — Alabaster Master Forge", 16, UITheme.TEXT_GOLD)
+	title_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_theme_constant_override("separation", 8)
+	title_row.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["blacksmith"]), 28))
+	var smith_lbl: Label = UITheme.make_label("Master Smith Torin Ironbrow — Master Forge", 15, UITheme.TEXT_GOLD)
 	smith_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	smith_lbl.clip_text = true
+	smith_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_row.add_child(smith_lbl)
 
 	var active_pill: PanelContainer = PanelContainer.new()
 	var active_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.12, 0.08, 0.98), hammer_accent, 5, 2)
-	active_sb.content_margin_left = 10
-	active_sb.content_margin_right = 10
+	active_sb.content_margin_left = 8
+	active_sb.content_margin_right = 8
 	active_sb.content_margin_top = 3
 	active_sb.content_margin_bottom = 3
 	active_pill.add_theme_stylebox_override("panel", active_sb)
-	active_pill.add_child(UITheme.make_label("⚔ %s  •  Cap Lv.%d" % [hammer_badge_txt, max_lv], 12, hammer_accent))
+	active_pill.add_child(UITheme.make_label("⚔ %s" % hammer_badge_txt, 12, hammer_accent))
 	title_row.add_child(active_pill)
 	head_vb.add_child(title_row)
 
-	var lore_lbl: Label = UITheme.make_label(hammer_lore, 13, UITheme.TEXT_CREAM)
+	var lore_lbl: Label = UITheme.make_label(hammer_lore, 12, UITheme.TEXT_CREAM)
+	lore_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head_vb.add_child(lore_lbl)
 
 	# 4-Hammer Progression Tier Strip
-	var tier_row: HBoxContainer = HBoxContainer.new()
-	tier_row.add_theme_constant_override("separation", 6)
+	var tier_row: HFlowContainer = HFlowContainer.new()
+	tier_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tier_row.add_theme_constant_override("h_separation", 6)
+	tier_row.add_theme_constant_override("v_separation", 4)
 	var active_hid: String = str(active_hammer.get("id", "hammer_bronze"))
 	for h_dict in castle_engine.get_forge_hammers():
 		var hid: String = str(h_dict.get("id", ""))
@@ -1014,27 +1023,31 @@ func _open_blacksmith() -> void:
 			4,
 			2 if is_cur else 1
 		)
-		psb.content_margin_left = 8
-		psb.content_margin_right = 8
-		psb.content_margin_top = 3
-		psb.content_margin_bottom = 3
+		psb.content_margin_left = 7
+		psb.content_margin_right = 7
+		psb.content_margin_top = 2
+		psb.content_margin_bottom = 2
 		pill.add_theme_stylebox_override("panel", psb)
 		var prefix: String = "★ " if is_cur else ("✓ " if unlocked else "× ")
-		pill.add_child(UITheme.make_label("%s%s (Lv.%d)" % [prefix, h_short, h_cap], 12, h_acc if unlocked else UITheme.TEXT_MUTED))
+		pill.add_child(UITheme.make_label("%s%s (Lv.%d)" % [prefix, h_short, h_cap], 11, h_acc if unlocked else UITheme.TEXT_MUTED))
 		tier_row.add_child(pill)
 	head_vb.add_child(tier_row)
 
+	var hammer_foot_lbl: Label = null
 	if next_hammer.is_empty():
-		head_vb.add_child(UITheme.make_label("★ MASTERWORK PEAK ACTIVE — Starlight Hammer unlocks Weapon Lv.16 across Fortress Alabaster!", 12, UITheme.TEXT_GOLD))
+		hammer_foot_lbl = UITheme.make_label("★ MASTERWORK PEAK ACTIVE — Starlight Hammer unlocks Weapon Lv.16 across Fortress Alabaster!", 12, UITheme.TEXT_GOLD)
 	else:
-		head_vb.add_child(UITheme.make_label(
+		hammer_foot_lbl = UITheme.make_label(
 			"Next Forge Hammer: %s (Cap Lv.%d) — Unlocks via %s" % [
 				str(next_hammer.get("name", "Next Hammer")),
 				int(next_hammer.get("max_level", 16)),
 				str(next_hammer.get("unlock_hint", "Fortress Upgrade")),
 			],
 			12, UITheme.TEXT_MUTED
-		))
+		)
+	hammer_foot_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hammer_foot_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(hammer_foot_lbl)
 	_body.add_child(head_card)
 	_body.add_child(_build_crafting_quick_card("armory"))
 
@@ -1071,20 +1084,24 @@ func _open_blacksmith() -> void:
 
 		var card_border: Color = (temper_info.get("color", UITheme.BORDER_GOLD) as Color) if not temper_info.is_empty() else UITheme.BORDER_GOLD
 		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.08, 0.14, 0.96), card_border, 6, 2))
 		var card_vb: VBoxContainer = VBoxContainer.new()
-		card_vb.add_theme_constant_override("separation", 8)
+		card_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_vb.add_theme_constant_override("separation", 7)
 		card.add_child(card_vb)
 
 		var top_hb: HBoxContainer = HBoxContainer.new()
-		top_hb.add_theme_constant_override("separation", 12)
+		top_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_hb.add_theme_constant_override("separation", 10)
 		card_vb.add_child(top_hb)
 
 		var pt_frame: PanelContainer = PanelContainer.new()
 		pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), card_border, 4, 1))
-		pt_frame.custom_minimum_size = Vector2(62, 62)
+		pt_frame.custom_minimum_size = Vector2(60, 60)
+		pt_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var pt: TextureRect = TextureRect.new()
-		pt.custom_minimum_size = Vector2(54, 54)
+		pt.custom_minimum_size = Vector2(52, 52)
 		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -1098,9 +1115,12 @@ func _open_blacksmith() -> void:
 		top_hb.add_child(info_vb)
 
 		var name_row: HBoxContainer = HBoxContainer.new()
-		name_row.add_theme_constant_override("separation", 8)
-		var w_lbl: Label = UITheme.make_label("%s — %s (%s)" % [hero_name, weapon_name, cur_tier_title], 15, UITheme.TEXT_GOLD)
+		name_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_row.add_theme_constant_override("separation", 6)
+		var w_lbl: Label = UITheme.make_label("%s — %s (%s)" % [hero_name, weapon_name, cur_tier_title], 14, UITheme.TEXT_GOLD)
 		w_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		w_lbl.clip_text = true
+		w_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_row.add_child(w_lbl)
 
 		if not temper_info.is_empty():
@@ -1108,20 +1128,22 @@ func _open_blacksmith() -> void:
 			var t_bg: Color = temper_info.get("bg_color", Color(0.18, 0.14, 0.22, 0.96)) as Color
 			var t_pill: PanelContainer = PanelContainer.new()
 			var t_sb: StyleBoxFlat = UITheme.make_panel_style(t_bg, t_col, 4, 2)
-			t_sb.content_margin_left = 8
-			t_sb.content_margin_right = 8
+			t_sb.content_margin_left = 6
+			t_sb.content_margin_right = 6
 			t_sb.content_margin_top = 2
 			t_sb.content_margin_bottom = 2
 			t_pill.add_theme_stylebox_override("panel", t_sb)
 			var t_pill_hb: HBoxContainer = HBoxContainer.new()
-			t_pill_hb.add_theme_constant_override("separation", 5)
+			t_pill_hb.add_theme_constant_override("separation", 4)
 			var active_t_elem: String = _resolve_temper_element_key(temper_info)
 			var active_t_crest: TextureRect = UITheme.make_element_icon_rect(active_t_elem, 18)
 			if active_t_crest != null:
 				t_pill_hb.add_child(active_t_crest)
+			var active_t_short: String = str(temper_info.get("short_name", temper_info.get("name", "")))
+			var active_t_bonus: String = "+4 All" if temper_id == "starlight" else str(temper_info.get("bonus_label", ""))
 			t_pill_hb.add_child(UITheme.make_label(
-				"%s (%s)" % [str(temper_info.get("name", "")), str(temper_info.get("bonus_label", ""))] if active_t_crest != null else "%s %s (%s)" % [str(temper_info.get("icon", "✦")), str(temper_info.get("name", "")), str(temper_info.get("bonus_label", ""))],
-				12,
+				"%s (%s)" % [active_t_short, active_t_bonus] if active_t_crest != null else "%s %s (%s)" % [str(temper_info.get("icon", "✦")), active_t_short, active_t_bonus],
+				11,
 				t_col
 			))
 			t_pill.add_child(t_pill_hb)
@@ -1130,9 +1152,10 @@ func _open_blacksmith() -> void:
 
 		# Weapon Level Progress Bar (Lv X / 16)
 		var bar_row: HBoxContainer = HBoxContainer.new()
-		bar_row.add_theme_constant_override("separation", 10)
+		bar_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar_row.add_theme_constant_override("separation", 8)
 		var wbar: ProgressBar = ProgressBar.new()
-		wbar.custom_minimum_size = Vector2(220, 16)
+		wbar.custom_minimum_size = Vector2(180, 16)
 		wbar.min_value = 0.0
 		wbar.max_value = float(GameState.MAX_WEAPON_LEVEL)
 		wbar.value = float(wlv)
@@ -1156,23 +1179,28 @@ func _open_blacksmith() -> void:
 		info_vb.add_child(bar_row)
 
 		# Exact Next-Level ATK Preview & Potch Cost
+		var atk_preview_lbl: Label = null
 		if wlv >= GameState.MAX_WEAPON_LEVEL:
-			info_vb.add_child(UITheme.make_label("★ MASTERWORK PEAK (Lv.16 / 16)  •  Total ATK: %d" % cur_atk, 13, UITheme.TEXT_GOLD))
+			atk_preview_lbl = UITheme.make_label("★ MASTERWORK PEAK (Lv.16 / 16)  •  Total ATK: %d" % cur_atk, 12, UITheme.TEXT_GOLD)
 		elif wlv >= max_lv:
 			var req_h_name: String = str(next_hammer.get("name", "a higher Forge Hammer"))
-			info_vb.add_child(UITheme.make_label(
+			atk_preview_lbl = UITheme.make_label(
 				"Current ATK: %d  •  Hammer Cap Reached (Lv.%d) — Unlock %s to forge Lv.%d" % [cur_atk, max_lv, req_h_name, wlv + 1],
-				13, Color(1.0, 0.78, 0.42, 1.0)
-			))
+				12, Color(1.0, 0.78, 0.42, 1.0)
+			)
 		else:
 			var can_afford: bool = GameState.potch >= cost
-			info_vb.add_child(UITheme.make_label(
-				"Next Level Preview: ATK %d → %d (+%d ATK)  •  %s  •  Cost: %d Potch" % [cur_atk, next_atk, atk_delta, next_tier_title, cost],
-				13, UITheme.HP_GREEN if can_afford else Color(1.0, 0.56, 0.52, 1.0)
-			))
+			atk_preview_lbl = UITheme.make_label(
+				"Next: ATK %d → %d (+%d ATK)  •  %s  •  %dP" % [cur_atk, next_atk, atk_delta, next_tier_title, cost],
+				12, UITheme.HP_GREEN if can_afford else Color(1.0, 0.56, 0.52, 1.0)
+			)
+		atk_preview_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		atk_preview_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(atk_preview_lbl)
 
 		var sharpen_b: Button = Button.new()
-		sharpen_b.custom_minimum_size = Vector2(180, 56)
+		sharpen_b.custom_minimum_size = Vector2(146, 52)
+		sharpen_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if wlv >= GameState.MAX_WEAPON_LEVEL:
 			sharpen_b.text = "★ MAX Lv.16"
 			sharpen_b.disabled = true
@@ -1182,7 +1210,7 @@ func _open_blacksmith() -> void:
 			sharpen_b.disabled = true
 			UITheme.style_button(sharpen_b, Color(0.45, 0.40, 0.50, 0.90))
 		else:
-			sharpen_b.text = "⚔ Sharpen → Lv.%d\n%d Potch" % [wlv + 1, cost]
+			sharpen_b.text = "⚔ Sharpen → Lv.%d\n%dP" % [wlv + 1, cost]
 			UITheme.style_button(sharpen_b, UITheme.BORDER_GOLD if GameState.potch >= cost else UITheme.BORDER_CRIMSON)
 			var cap_sid: String = sid
 			var cap_hero: String = hero_name
@@ -1201,34 +1229,49 @@ func _open_blacksmith() -> void:
 					_blacksmith_feedback_color = UITheme.HP_DANGER
 				_open_blacksmith()
 			)
+		sharpen_b.add_theme_font_size_override("font_size", 13)
+		for sb_st in ["normal", "hover", "focus", "pressed", "disabled"]:
+			var sh_sb: StyleBox = sharpen_b.get_theme_stylebox(sb_st)
+			if sh_sb is StyleBoxFlat:
+				var sh_flat: StyleBoxFlat = (sh_sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				sh_flat.content_margin_left = 8
+				sh_flat.content_margin_right = 8
+				sh_flat.content_margin_top = 5
+				sh_flat.content_margin_bottom = 5
+				sharpen_b.add_theme_stylebox_override(sb_st, sh_flat)
 		top_hb.add_child(sharpen_b)
 
 		# Elemental Weapon Tempering Strip (5 Infusions)
 		var sep: HSeparator = HSeparator.new()
 		card_vb.add_child(sep)
 
+		var temper_hdr: Label = null
 		if wlv < 5:
-			card_vb.add_child(UITheme.make_label(
-				"Elemental Weapon Tempering: Unlocks at Weapon Lv.5 (Currently Lv.%d) — 800 Potch | Starlight-Gilded at Lv.12+ (2,400 Potch)" % wlv,
+			temper_hdr = UITheme.make_label(
+				"Elemental Weapon Tempering: Unlocks at Weapon Lv.5 (Currently Lv.%d) — 800P | Starlight at Lv.12+ (2,400P)" % wlv,
 				12, UITheme.TEXT_MUTED
-			))
+			)
 		else:
-			card_vb.add_child(UITheme.make_label(
-				"Elemental Weapon Tempering (Lv.5+ • 800 Potch  |  Starlight-Gilded Lv.12+ • 2,400 Potch):",
+			temper_hdr = UITheme.make_label(
+				"Elemental Weapon Tempering (Lv.5+ • 800P  |  Starlight Lv.12+ • 2,400P):",
 				12, UITheme.TEXT_GOLD
-			))
+			)
+		temper_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		temper_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card_vb.add_child(temper_hdr)
 
 		var tgrid: GridContainer = GridContainer.new()
 		tgrid.columns = 5
 		tgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tgrid.add_theme_constant_override("h_separation", 6)
-		tgrid.add_theme_constant_override("v_separation", 6)
+		tgrid.add_theme_constant_override("h_separation", 4)
+		tgrid.add_theme_constant_override("v_separation", 4)
 		for tdef in all_tempers:
 			var tid: String = str(tdef.get("id", ""))
 			var t_short: String = str(tdef.get("short_name", tid))
 			var t_name: String = str(tdef.get("name", tid))
 			var t_icon: String = str(tdef.get("icon", "✦"))
 			var t_bonus: String = str(tdef.get("bonus_label", ""))
+			var t_bonus_short: String = "+4 All" if tid == "starlight" else t_bonus
 			var t_req: int = int(tdef.get("min_weapon_level", 5))
 			var t_cost: int = int(tdef.get("cost", 800))
 			var t_col: Color = tdef.get("color", UITheme.TEXT_GOLD) as Color
@@ -1238,7 +1281,7 @@ func _open_blacksmith() -> void:
 
 			var t_cell: HBoxContainer = HBoxContainer.new()
 			t_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			t_cell.add_theme_constant_override("separation", 4)
+			t_cell.add_theme_constant_override("separation", 3)
 			var t_crest: TextureRect = UITheme.make_element_icon_rect(t_elem, 22)
 			if t_crest != null:
 				if lv_locked and not is_active:
@@ -1247,19 +1290,20 @@ func _open_blacksmith() -> void:
 
 			var tb: Button = Button.new()
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tb.add_theme_font_size_override("font_size", 11)
+			tb.clip_text = true
+			tb.tooltip_text = "%s (%s) — Weapon Lv.%d+ • %d Potch" % [t_name, t_bonus, t_req, t_cost]
 			var label_prefix: String = "" if t_crest != null else (t_icon + " ")
 			if is_active:
-				tb.text = "✓ %s%s\n%s" % [label_prefix, t_short, t_bonus]
+				tb.text = "✓ %s%s\n%s" % [label_prefix, t_short, t_bonus_short]
 				tb.disabled = true
 				UITheme.style_button(tb, t_col)
 				tb.add_theme_color_override("font_disabled_color", t_col)
 			elif lv_locked:
-				tb.text = "× %s%s\nLv.%d+ • %dP" % [label_prefix, t_short, t_req, t_cost]
+				tb.text = "%s%s\nLv.%d+ • %dP" % [label_prefix, t_short, t_req, t_cost]
 				tb.disabled = true
 				UITheme.style_button(tb, Color(0.34, 0.32, 0.42, 0.80))
 			else:
-				tb.text = "%s%s\n%s • %dP" % [label_prefix, t_short, t_bonus, t_cost]
+				tb.text = "%s%s\n%s • %dP" % [label_prefix, t_short, t_bonus_short, t_cost]
 				UITheme.style_button(tb, t_col if GameState.potch >= t_cost else UITheme.BORDER_CRIMSON)
 				tb.add_theme_color_override("font_color", t_col)
 				var cap_sid_t: String = sid
@@ -1282,6 +1326,16 @@ func _open_blacksmith() -> void:
 						_blacksmith_feedback_color = UITheme.HP_DANGER
 					_open_blacksmith()
 				)
+			tb.add_theme_font_size_override("font_size", 11)
+			for tb_st in ["normal", "hover", "focus", "pressed", "disabled"]:
+				var t_sb_item: StyleBox = tb.get_theme_stylebox(tb_st)
+				if t_sb_item is StyleBoxFlat:
+					var t_flat: StyleBoxFlat = (t_sb_item as StyleBoxFlat).duplicate() as StyleBoxFlat
+					t_flat.content_margin_left = 5
+					t_flat.content_margin_right = 5
+					t_flat.content_margin_top = 4
+					t_flat.content_margin_bottom = 4
+					tb.add_theme_stylebox_override(tb_st, t_flat)
 			t_cell.add_child(tb)
 			tgrid.add_child(t_cell)
 		card_vb.add_child(tgrid)
@@ -2794,6 +2848,9 @@ func _is_cg_unlocked(entry: Dictionary) -> bool:
 	if entry.has("unlock_ending"):
 		var req_end: String = str(entry.get("unlock_ending", ""))
 		return req_end != "" and GameState.ending_unlocked == req_end
+	if entry.has("unlock_flag"):
+		var req_flag: String = str(entry.get("unlock_flag", ""))
+		return req_flag != "" and GameState.has_flag(req_flag)
 	var cur_act: int = int(QuestGraphEngine.get_current_chapter_data().get("act", 0))
 	var req_act: int = int(entry.get("unlock_act", 0))
 	return cur_act >= req_act
@@ -2946,7 +3003,7 @@ func _open_gallery(tab: String = "") -> void:
 		_set_header_emblem("medals")
 	else:
 		_set_header_emblem("fishing")
-	_title.text = "Fortress Alabaster Library — Archives, Bestiary, Music Hall & Hall of Embers"
+	_title.text = "Fortress Alabaster Library & Archives"
 
 	var bond_scenes: Array[Dictionary] = _load_companion_bond_scenes()
 	var tracks: Array[Dictionary] = _get_audio_manifest_tracks()
@@ -3002,46 +3059,88 @@ func _open_gallery(tab: String = "") -> void:
 		_library_tab_buttons[tid] = btn
 	_body.add_child(tab_bar)
 
+	# Compact 1-row quick-launch bar so every Library tab (especially Music Hall) stays cleanly above the fold!
 	var lib_unlocked_letters: Array[Dictionary] = get_unlocked_letters()
 	var lib_unread_letters: int = count_unread_letters()
 	var lib_total_letters: int = get_suggestion_box_letters().size()
+	var quick_bar: HBoxContainer = HBoxContainer.new()
+	quick_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quick_bar.add_theme_constant_override("separation", 6)
+	_body.add_child(quick_bar)
+
 	var b_lib_sbox: Button = Button.new()
-	b_lib_sbox.text = "❖ Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [lib_unlocked_letters.size(), lib_total_letters, lib_unread_letters]
+	b_lib_sbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var unread_suffix: String = " (%d New)" % lib_unread_letters if lib_unread_letters > 0 else ""
+	b_lib_sbox.text = "❖ Suggestion Box %d/%d%s" % [lib_unlocked_letters.size(), lib_total_letters, unread_suffix]
 	UITheme.style_button(b_lib_sbox, UITheme.BORDER_GOLD if lib_unread_letters > 0 else Color(0.56, 0.34, 0.28, 0.96))
-	b_lib_sbox.add_theme_font_size_override("font_size", 13)
+	b_lib_sbox.add_theme_font_size_override("font_size", 12)
 	b_lib_sbox.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_page_turn")
 		_open_suggestion_box()
 	)
-	_body.add_child(b_lib_sbox)
+	quick_bar.add_child(b_lib_sbox)
 
-	# Library Fishing & Campaign Mastery Emblem Ribbon
-	var fish_caught_cnt: int = _count_caught_fish_static()
-	var lib_mastery_card: PanelContainer = PanelContainer.new()
-	lib_mastery_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.08, 0.12, 0.17, 0.94), Color(0.36, 0.78, 0.92, 0.90), 6, 1))
-	var lm_hb: HBoxContainer = HBoxContainer.new()
-	lm_hb.add_theme_constant_override("separation", 10)
-	lib_mastery_card.add_child(lm_hb)
-	lm_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["fishing"]), 28))
-	var fish_lbl: Label = UITheme.make_label(
-		"Silver-Weir Angler's Log: %d / 16 Species Caught" % fish_caught_cnt,
-		13,
-		Color(0.56, 0.94, 1.0, 1.0)
+	var b_lib_unite: Button = Button.new()
+	b_lib_unite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_lib_unite.text = "⚔ Unite Attack Codex"
+	UITheme.style_button(b_lib_unite, UITheme.BORDER_GOLD)
+	b_lib_unite.add_theme_font_size_override("font_size", 12)
+	b_lib_unite.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_unite_codex_filter = "all"
+		_unite_codex_feedback = ""
+		_unite_codex_return_to = "library"
+		_open_unite_codex()
 	)
-	fish_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lm_hb.add_child(fish_lbl)
-	lm_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["medals"]), 26))
-	lm_hb.add_child(UITheme.make_label(
-		"Hall of Embers: %d / %d Medals" % [medals_earned, medals_total],
-		13,
-		UITheme.TEXT_GOLD
-	))
-	_body.add_child(lib_mastery_card)
+	quick_bar.add_child(b_lib_unite)
 
-	_body.add_child(_build_unite_codex_quick_card("library"))
-	_body.add_child(_build_region_atlas_quick_card("library"))
+	var b_lib_atlas: Button = Button.new()
+	b_lib_atlas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_lib_atlas.text = "◈ Cartographer's Atlas"
+	UITheme.style_button(b_lib_atlas, Color(0.42, 0.80, 0.96, 1.0))
+	b_lib_atlas.add_theme_font_size_override("font_size", 12)
+	b_lib_atlas.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_atlas_return_to = "library"
+		_open_region_atlas()
+	)
+	quick_bar.add_child(b_lib_atlas)
+
 	if _is_fortress_theater_available():
-		_body.add_child(_build_theater_quick_card())
+		var b_lib_theater: Button = Button.new()
+		b_lib_theater.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b_lib_theater.text = "✦ Fortress Theater"
+		UITheme.style_button(b_lib_theater, Color(0.92, 0.62, 0.98, 1.0))
+		b_lib_theater.add_theme_font_size_override("font_size", 12)
+		b_lib_theater.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			_open_theater()
+		)
+		quick_bar.add_child(b_lib_theater)
+
+	# Keep the Angler's Log & Hall of Embers mastery emblem ribbon on the primary Library/CG overview tab
+	if _library_tab == "cg":
+		var fish_caught_cnt: int = _count_caught_fish_static()
+		var lib_mastery_card: PanelContainer = PanelContainer.new()
+		lib_mastery_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.08, 0.12, 0.17, 0.94), Color(0.36, 0.78, 0.92, 0.90), 6, 1))
+		var lm_hb: HBoxContainer = HBoxContainer.new()
+		lm_hb.add_theme_constant_override("separation", 10)
+		lib_mastery_card.add_child(lm_hb)
+		lm_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["fishing"]), 26))
+		var fish_lbl: Label = UITheme.make_label(
+			"Silver-Weir Angler's Log: %d / 16 Species Caught" % fish_caught_cnt,
+			13,
+			Color(0.56, 0.94, 1.0, 1.0)
+		)
+		fish_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lm_hb.add_child(fish_lbl)
+		lm_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["medals"]), 26))
+		lm_hb.add_child(UITheme.make_label(
+			"Hall of Embers: %d / %d Medals" % [medals_earned, medals_total],
+			13,
+			UITheme.TEXT_GOLD
+		))
+		_body.add_child(lib_mastery_card)
 
 	match _library_tab:
 		"bestiary":
@@ -3088,15 +3187,20 @@ func _render_library_cg_tab() -> void:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		if not is_unl:
+			tr.modulate = Color(0.08, 0.07, 0.12, 0.88)
 		vb.add_child(tr)
 		var row: HBoxContainer = HBoxContainer.new()
 		var badge: String = "  ✓" if is_unl else ""
-		var lbl: Label = UITheme.make_label(ctitle + badge, 14, UITheme.TEXT_GOLD if is_unl else UITheme.TEXT_CREAM)
+		var lbl: Label = UITheme.make_label((ctitle + badge) if is_unl else "Sealed Story Illustration", 14, UITheme.TEXT_GOLD if is_unl else UITheme.TEXT_MUTED)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.add_child(lbl)
 		var view_b: Button = Button.new()
-		view_b.text = "Inspect"
-		UITheme.style_button(view_b)
+		view_b.text = "Inspect" if is_unl else "Locked"
+		view_b.disabled = not is_unl
+		UITheme.style_button(view_b, UITheme.BORDER_GOLD if is_unl else Color(0.36, 0.34, 0.42, 0.85))
 		view_b.add_theme_font_size_override("font_size", 13)
 		var target_cid: String = cid
 		var target_title: String = ctitle
@@ -6748,29 +6852,38 @@ func _render_theater_lobby() -> void:
 	hdr_hb.add_child(hdr_vb)
 
 	var stage_title_hb: HBoxContainer = HBoxContainer.new()
+	stage_title_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_title_hb.add_theme_constant_override("separation", 8)
 	hdr_vb.add_child(stage_title_hb)
 	stage_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["theater"]), 30))
-	stage_title_hb.add_child(UITheme.make_label(
+	var stage_title_lbl: Label = UITheme.make_label(
 		"✦ Grand Velvet Stage of Fortress Alabaster  •  Plays Staged: %d / %d" % [staged_cnt, total_plays],
-		17,
+		16,
 		UITheme.TEXT_GOLD
-	))
+	)
+	stage_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_title_lbl.clip_text = true
+	stage_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	stage_title_hb.add_child(stage_title_lbl)
 	var dir_desc: Label = UITheme.make_label(
 		"Directed by Lysandre Lute & Maestro Orpheus Strings! Cast ANY recruited Star into any role — every hero performs in their own archetype (Heroic, Deadpan, Boisterous, or Gentle)!",
 		13,
 		UITheme.TEXT_CREAM
 	)
+	dir_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dir_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr_vb.add_child(dir_desc)
 
 	var lys_tag: String = "✓ Lysandre Lute (+3 Polish)" if has_lysandre else "○ Lysandre Lute (Guest Director)"
 	var orp_tag: String = "✓ Orpheus Strings (+3 Polish)" if has_orpheus else "○ Orpheus Strings (Guest Cellist)"
-	hdr_vb.add_child(UITheme.make_label(
+	var troupe_lbl: Label = UITheme.make_label(
 		"Directors' Troupe: %s   •   %s   •   Recruited Cast Pool: %d Stars" % [lys_tag, orp_tag, GameState.get_star_count()],
 		12,
 		Color(0.96, 0.84, 0.62, 0.95)
-	))
+	)
+	troupe_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	troupe_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr_vb.add_child(troupe_lbl)
 
 	var orp_frame: PanelContainer = PanelContainer.new()
 	orp_frame.custom_minimum_size = Vector2(68, 68)
@@ -6856,11 +6969,14 @@ func _render_theater_lobby() -> void:
 			for r_v in (roles_v as Array):
 				if typeof(r_v) == TYPE_DICTIONARY:
 					role_names.append(str((r_v as Dictionary).get("role_name", "")))
-		info.add_child(UITheme.make_label(
+		var roles_lbl: Label = UITheme.make_label(
 			"4 Cast Roles: %s   •   Base Box Office: %d Potch" % ["  |  ".join(role_names), base_potch],
 			12,
 			UITheme.TEXT_MUTED
-		))
+		)
+		roles_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		roles_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(roles_lbl)
 
 		var stage_b: Button = Button.new()
 		stage_b.text = "✦ Recast & Stage" if cleared else "✦ Cast Play"
@@ -8469,13 +8585,18 @@ func _build_crafting_quick_card(default_filter: String = "all") -> PanelContaine
 	info_vb.add_theme_constant_override("separation", 3)
 	hb.add_child(info_vb)
 
-	var ready_tag: String = ("  •  ✦ %d Craftable Now!" % ready_cnt) if ready_cnt > 0 else ""
-	var title_txt: String = "⚔ Fortress Workshop & Rune Synthesis (%d/%d Crafted)%s" % [crafted_cnt, total_cnt, ready_tag]
+	var ready_tag: String = ("  •  ✦ %d Ready!" % ready_cnt) if ready_cnt > 0 else ""
+	var title_txt: String = "⚔ Workshop & Synthesis (%d/%d)%s" % [crafted_cnt, total_cnt, ready_tag]
 	var cr_title_hb: HBoxContainer = HBoxContainer.new()
+	cr_title_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cr_title_hb.add_theme_constant_override("separation", 8)
 	info_vb.add_child(cr_title_hb)
-	cr_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["crafting"]), 26))
-	cr_title_hb.add_child(UITheme.make_label(title_txt, 15, UITheme.TEXT_GOLD))
+	cr_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["crafting"]), 24))
+	var cr_title_lbl: Label = UITheme.make_label(title_txt, 14, UITheme.TEXT_GOLD)
+	cr_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cr_title_lbl.clip_text = true
+	cr_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	cr_title_hb.add_child(cr_title_lbl)
 
 	var sub_txt: String = "Distill potent Apothecary elixirs with Soraya Al-Mansur & Mireille Halstead, forge masterwork Armory gear with Torin Ironbrow & Halvard Rivet, and synthesize rare Runes with Seraphina Dusk."
 	if default_filter == "armory":
@@ -8483,14 +8604,16 @@ func _build_crafting_quick_card(default_filter: String = "all") -> PanelContaine
 	elif default_filter == "rune_synthesis":
 		sub_txt = "Synthesize attachable Drain, Blinking, Resurrection, Double-Beat, Thunder, and Fury Runes directly from regional trade crystals & scrolls — immediately attachable here!"
 	var sub_lbl: Label = UITheme.make_label(sub_txt, 12, UITheme.TEXT_CREAM)
+	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = "✦ Rune Synthesis" if default_filter == "rune_synthesis" else ("⚔ Armory Workshop" if default_filter == "armory" else "⚔ Open Workshop")
-	open_b.custom_minimum_size = Vector2(174, 46)
+	open_b.text = "✦ Rune Synthesis" if default_filter == "rune_synthesis" else "⚔ Workshop"
+	open_b.custom_minimum_size = Vector2(142, 44)
+	open_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	UITheme.style_button(open_b, accent_col)
-	open_b.add_theme_font_size_override("font_size", 14)
+	open_b.add_theme_font_size_override("font_size", 13)
 	var cap_filter: String = default_filter
 	open_b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_page_turn")

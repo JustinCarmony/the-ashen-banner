@@ -84,6 +84,7 @@ var _log_btn: Button
 var _text_lbl: RichTextLabel
 var _choices_box: VBoxContainer
 var _choice_buttons: Array[Button] = []
+var _footer_hb: HBoxContainer
 var _prompt_lbl: Label
 var _caret_wrap: Control
 var _caret_lbl: Label
@@ -423,6 +424,7 @@ func _build_dialogue_panel() -> void:
 	_panel = PanelContainer.new()
 	UITheme.style_panel(_panel, UITheme.BORDER_GOLD)
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_left = 48
 	_panel.offset_right = -48
 	_panel.offset_top = -228
@@ -492,34 +494,38 @@ func _build_dialogue_panel() -> void:
 	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_text_lbl.bbcode_enabled = true
+	_text_lbl.fit_content = true
 	_text_lbl.scroll_active = false
+	_text_lbl.custom_minimum_size = Vector2(0.0, 68.0)
 	_text_lbl.add_theme_font_size_override("normal_font_size", 19)
 	_text_lbl.add_theme_font_size_override("italics_font_size", 19)
 	_text_lbl.add_theme_font_size_override("bold_font_size", 19)
 	_text_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
 	vb.add_child(_text_lbl)
 
-	# Branching choice container
+	# Branching choice container (hidden when no choices so zero wasted height)
 	_choices_box = VBoxContainer.new()
-	_choices_box.add_theme_constant_override("separation", 6)
+	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_choices_box.add_theme_constant_override("separation", 5)
+	_choices_box.visible = false
 	vb.add_child(_choices_box)
 
 	# Bottom prompt + animated bouncing continue caret
-	var footer_hb: HBoxContainer = HBoxContainer.new()
-	footer_hb.alignment = BoxContainer.ALIGNMENT_END
-	footer_hb.add_theme_constant_override("separation", 6)
-	footer_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(footer_hb)
+	_footer_hb = HBoxContainer.new()
+	_footer_hb.alignment = BoxContainer.ALIGNMENT_END
+	_footer_hb.add_theme_constant_override("separation", 6)
+	_footer_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_footer_hb)
 
 	_prompt_lbl = UITheme.make_label("Press SPACE / ENTER to continue", 13, UITheme.TEXT_MUTED)
 	_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer_hb.add_child(_prompt_lbl)
+	_footer_hb.add_child(_prompt_lbl)
 
 	_caret_wrap = Control.new()
 	_caret_wrap.custom_minimum_size = Vector2(20.0, 20.0)
 	_caret_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer_hb.add_child(_caret_wrap)
+	_footer_hb.add_child(_caret_wrap)
 
 	_caret_lbl = UITheme.make_label("▾", 18, COLOR_GOLD_GLOW)
 	_caret_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1106,10 +1112,14 @@ func _finish_typing() -> void:
 
 func _update_prompt_and_caret() -> void:
 	if _waiting_choice:
+		if _footer_hb != null:
+			_footer_hb.visible = false
 		_prompt_lbl.visible = false
 		_caret_lbl.visible = false
 		_caret_wrap.visible = false
 		return
+	if _footer_hb != null:
+		_footer_hb.visible = true
 	_prompt_lbl.visible = true
 	_caret_wrap.visible = true
 	if _typing:
@@ -1178,12 +1188,24 @@ func _render_current_line() -> void:
 		c.queue_free()
 	var choices: Array = ln.get("choices", [])
 	_waiting_choice = choices.size() > 0
+	_choices_box.visible = _waiting_choice
 	for idx: int in range(choices.size()):
 		var ch: Dictionary = choices[idx]
 		var btn: Button = Button.new()
 		btn.text = "> " + str(ch.get("text", "Continue"))
 		btn.focus_mode = Control.FOCUS_ALL
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		UITheme.style_button(btn)
+		btn.add_theme_font_size_override("font_size", 15)
+		for st_name in ["normal", "hover", "focus", "pressed", "disabled"]:
+			var sb: StyleBox = btn.get_theme_stylebox(st_name)
+			if sb is StyleBoxFlat:
+				var flat: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				flat.content_margin_top = 6
+				flat.content_margin_bottom = 6
+				flat.content_margin_left = 12
+				flat.content_margin_right = 12
+				btn.add_theme_stylebox_override(st_name, flat)
 		var c_idx: int = idx
 		btn.pressed.connect(func() -> void:
 			if _backlog_open:
@@ -1194,6 +1216,8 @@ func _render_current_line() -> void:
 		)
 		_choices_box.add_child(btn)
 		_choice_buttons.append(btn)
+
+	_update_dialogue_panel_layout(choices.size())
 
 	var choice_count: int = _choice_buttons.size()
 	for i: int in range(choice_count):
@@ -1373,10 +1397,24 @@ func _apply_slot_visual(slot: String, is_active: bool, is_entering: bool) -> voi
 		_right_tween = tw
 
 
+func _update_dialogue_panel_layout(choice_count: int) -> void:
+	var extra_h: int = clampi(choice_count * 40, 0, 160) if choice_count > 0 else 0
+	if _panel != null:
+		_panel.offset_top = -228 - extra_h
+		_panel.offset_bottom = -20
+	if _portrait_stage != null:
+		var portrait_bottom: int = -224 - extra_h
+		var portrait_top: int = maxi(-692, portrait_bottom - 242)
+		_portrait_stage.offset_bottom = portrait_bottom
+		_portrait_stage.offset_top = portrait_top
+
+
 func _show_cg(cg_id: String) -> void:
 	var cg_tex: Texture2D = DataRegistry.get_cg_texture(cg_id)
 	if cg_tex == null:
 		return
+	if cg_id != "":
+		GameState.set_flag("viewed_cg_" + cg_id, true)
 	if cg_id == _current_cg_id and _cg_layer.visible and _cg_rect.texture == cg_tex:
 		return
 

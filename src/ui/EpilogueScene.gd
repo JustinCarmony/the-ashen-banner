@@ -72,6 +72,8 @@ func _ready() -> void:
 	var ed: Dictionary = DataRegistry.endings.get(_ending_id, {})
 	if _ending_id == "ending_true_108":
 		AudioManager.play_bgm("bgm_true_ending")
+	elif _ending_id == "ending_bad":
+		AudioManager.play_bgm("bgm_tragedy")
 	else:
 		AudioManager.play_bgm("bgm_epilogue_108")
 
@@ -463,14 +465,16 @@ func _build_intro_card(ed: Dictionary) -> void:
 	_card = PanelContainer.new()
 	UITheme.style_panel(_card)
 	_card.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	_card.offset_left = 84
-	_card.offset_right = -84
-	_card.offset_top = -318
-	_card.offset_bottom = -26
+	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card.offset_left = 64
+	_card.offset_right = -64
+	_card.offset_top = -344
+	_card.offset_bottom = -24
 	add_child(_card)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.size_flags_horizontal = SIZE_EXPAND_FILL
+	vb.size_flags_vertical = SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 8)
 	_card.add_child(vb)
 
@@ -478,52 +482,69 @@ func _build_intro_card(ed: Dictionary) -> void:
 	vb.add_child(eyebrow)
 
 	var ending_title: String = _format_ending_title(_ending_id)
-	_title_lbl = UITheme.make_label(ending_title, 28, UITheme.TEXT_GOLD)
+	_title_lbl = UITheme.make_label(ending_title, 26, UITheme.TEXT_GOLD)
 	vb.add_child(_title_lbl)
 
 	_body_lbl = RichTextLabel.new()
+	_body_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	_body_lbl.size_flags_vertical = SIZE_EXPAND_FILL
-	_body_lbl.add_theme_font_size_override("normal_font_size", 18)
+	_body_lbl.fit_content = true
+	_body_lbl.scroll_active = false
+	_body_lbl.add_theme_font_size_override("normal_font_size", 17)
 	_body_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
-	_body_lbl.text = "%s\n\nStars Gathered: %d / 108  •  Difficulty: %s  •  Fortress Alabaster Tier %d  •  Playtime: %s" % [
-		str(ed.get("summary", "The war along the Silver-Weir River has ended, yet the oaths forged beneath The Ashen Banner will outlive empires.")),
-		GameState.get_star_count(),
-		_format_difficulty_label(),
-		GameState.castle_tier,
-		_format_playtime(GameState.playtime_seconds),
-	]
+	_body_lbl.text = str(ed.get("summary", "The war along the Silver-Weir River has ended, yet the oaths forged beneath The Ashen Banner will outlive empires."))
 	vb.add_child(_body_lbl)
 
-	_intro_status_lbl = UITheme.make_label("", 14, UITheme.HP_GREEN)
+	var stats_lbl: Label = UITheme.make_label(
+		"Stars Gathered: %d / 108  •  Difficulty: %s  •  Fortress Alabaster Tier %d  •  Playtime: %s" % [
+			GameState.get_star_count(),
+			_format_difficulty_label(),
+			GameState.castle_tier,
+			_format_playtime(GameState.playtime_seconds),
+		],
+		14,
+		UITheme.TEXT_GOLD
+	)
+	stats_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(stats_lbl)
+
+	_intro_status_lbl = UITheme.make_label("", 13, UITheme.HP_GREEN)
+	_intro_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_intro_status_lbl.visible = false
 	vb.add_child(_intro_status_lbl)
 
 	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.size_flags_horizontal = SIZE_EXPAND_FILL
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 10)
+	btn_row.add_theme_constant_override("separation", 8)
 	vb.add_child(btn_row)
 
 	_next_btn = Button.new()
-	_next_btn.text = "Begin 108 Stars Epilogue Roll →"
+	_next_btn.text = "Begin 108 Stars Roll →"
 	UITheme.style_button(_next_btn, UITheme.BORDER_GOLD)
+	_next_btn.add_theme_font_size_override("font_size", 14)
 	_next_btn.pressed.connect(begin_roll_call)
 	btn_row.add_child(_next_btn)
 
 	_intro_skip_btn = Button.new()
-	_intro_skip_btn.text = "Skip to Campaign Chronicle"
+	_intro_skip_btn.text = "Campaign Chronicle"
 	UITheme.style_button(_intro_skip_btn)
+	_intro_skip_btn.add_theme_font_size_override("font_size", 14)
 	_intro_skip_btn.pressed.connect(show_campaign_chronicle)
 	btn_row.add_child(_intro_skip_btn)
 
 	_intro_ng_plus_btn = Button.new()
-	_intro_ng_plus_btn.text = "★ Save New Game+ Clear Data"
+	_intro_ng_plus_btn.text = "★ Save NG+ Clear"
 	UITheme.style_button(_intro_ng_plus_btn, UITheme.BORDER_GOLD)
+	_intro_ng_plus_btn.add_theme_font_size_override("font_size", 14)
 	_intro_ng_plus_btn.pressed.connect(_on_save_ng_plus_pressed)
 	btn_row.add_child(_intro_ng_plus_btn)
 
 	_intro_title_btn = Button.new()
 	_intro_title_btn.text = "Return to Title"
 	UITheme.style_button(_intro_title_btn, UITheme.BORDER_CRIMSON)
+	_intro_title_btn.add_theme_font_size_override("font_size", 14)
 	_intro_title_btn.pressed.connect(_return_to_title)
 	btn_row.add_child(_intro_title_btn)
 
@@ -561,8 +582,13 @@ func _build_roll_call_layer() -> void:
 	var hdr_title: Label = UITheme.make_label("✦ 108 STARS OF DESTINY — WHERE ARE THEY NOW? ✦", 21, UITheme.TEXT_GOLD)
 	hdr_left.add_child(hdr_title)
 
+	var roll_sub_txt: String = (
+		"In Quiet Remembrance of %s  •  Ending: %s — Voices carried forward through ash and winter."
+		if _ending_id == "ending_bad"
+		else "Chronicle of %s  •  Ending: %s"
+	) % [GameState.army_name, _format_ending_title(_ending_id)]
 	_roll_subtitle_lbl = UITheme.make_label(
-		"Chronicle of %s  •  Ending: %s" % [GameState.army_name, _format_ending_title(_ending_id)],
+		roll_sub_txt,
 		13,
 		UITheme.TEXT_MUTED
 	)
@@ -913,8 +939,17 @@ func _populate_star_card(refs: Dictionary, star_data: Dictionary) -> void:
 		meta_parts.append("Armament: %s" % weapon_name)
 	weapon_lbl.text = "  •  ".join(meta_parts)
 
-	fate_eyebrow.text = "POST-WAR CHRONICLE"
 	var epilogue_txt: String = str(star_data.get("epilogue", "Lived on in peace beside the Silver-Weir.")).strip_edges()
+	if _ending_id == "ending_bad":
+		fate_eyebrow.text = "MEMORIAL CHRONICLE"
+		if star_data.has("epilogue_bad") and str(star_data.get("epilogue_bad", "")).strip_edges() != "":
+			epilogue_txt = str(star_data["epilogue_bad"]).strip_edges()
+	elif _ending_id == "ending_normal":
+		fate_eyebrow.text = "POST-WAR CHRONICLE"
+		if star_data.has("epilogue_normal") and str(star_data.get("epilogue_normal", "")).strip_edges() != "":
+			epilogue_txt = str(star_data["epilogue_normal"]).strip_edges()
+	else:
+		fate_eyebrow.text = "POST-WAR CHRONICLE"
 	epilogue_rtl.text = epilogue_txt
 
 
@@ -1090,7 +1125,12 @@ func get_current_spread_stars() -> Array:
 
 func begin_roll_call() -> void:
 	AudioManager.play_sfx("sfx_page_turn")
-	AudioManager.play_bgm("bgm_epilogue_108")
+	if _ending_id == "ending_true_108":
+		AudioManager.play_bgm("bgm_true_ending")
+	elif _ending_id == "ending_bad":
+		AudioManager.play_bgm("bgm_tragedy")
+	else:
+		AudioManager.play_bgm("bgm_epilogue_108")
 	if _stars_list.is_empty():
 		show_campaign_chronicle()
 		return
@@ -1444,7 +1484,7 @@ func _on_save_ng_plus_pressed() -> void:
 		if _ng_plus_btn != null:
 			_ng_plus_btn.text = "✓ New Game+ Clear Data Saved"
 		if _intro_ng_plus_btn != null:
-			_intro_ng_plus_btn.text = "✓ New Game+ Clear Data Saved"
+			_intro_ng_plus_btn.text = "✓ NG+ Clear Saved"
 		if _status_lbl != null:
 			_status_lbl.text = saved_txt
 			_status_lbl.add_theme_color_override("font_color", UITheme.HP_GREEN)

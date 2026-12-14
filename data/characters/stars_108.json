@@ -61,7 +61,8 @@
         "skin": "#F0C8A4",
         "accent": "#E8B94A"
       },
-      "portrait_prompt": "Young man age 19, tousled warm chestnut-brown hair with a red-and-gold woven headband, determined hazel eyes, wearing a crimson-and-slate Orenthian militia tunic with leather pauldrons and ash-grey scarf, faint soot mark on cheek, earnest heroic resolve."
+      "portrait_prompt": "Young man age 19, tousled warm chestnut-brown hair with a red-and-gold woven headband, determined hazel eyes, wearing a crimson-and-slate Orenthian militia tunic with leather pauldrons and ash-grey scarf, faint soot mark on cheek, earnest heroic resolve.",
+      "epilogue_bad": "Haunted by an unfinished oath and an empty hearth, Kaelen vanished into the river mists south of Sunhaven, his scarred right palm kept wrapped in grey linen."
     },
     {
       "star_number": 2,
@@ -77,7 +78,7 @@
       "weapon_name": "Compass-Headed Cane",
       "weapon_type": "staff",
       "weapon_range": "M",
-      "innate_rune": "rune_tactics",
+      "innate_rune": "rune_spark",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -113,7 +114,7 @@
         "commander_skill": "Grand Gambit",
         "skill_desc": "Grants an allied unit an immediate second action and increases tactical critical chance."
       },
-      "bio": "Once the youngest tactical lecturer at the Orenthian Senate War College until Lord Corvus expelled her for exposing supply embezzlement. Cool-headed under fire yet privately haunted by every casualty ledger she tallies, Elena sees in Kaelen a leader worth risking treason for.",
+      "bio": "Former naval strategist of the northern war academy who resigned after Malakor weaponized her siege charts, then lost her Orenthian commission when Lord Corvus silenced her audit of the Senate's grain manifests. Cool-headed under fire yet privately haunted by every casualty ledger she tallies, Elena sees in Kaelen a leader worth risking treason for.",
       "recruitment_hint": "Secluded in a Sunhaven bookshop studying river charts after fleeing Orenthia Senate City.",
       "epilogue": "Elena established the Silver-Weir Civic Academy on the grounds of Fortress Alabaster, teaching a new generation that diplomacy is the highest form of strategy.",
       "sprite_palette": {
@@ -123,7 +124,8 @@
         "skin": "#F2D2B8",
         "accent": "#D4A43C"
       },
-      "portrait_prompt": "Sharp-eyed woman age 27, sleek midnight-black hair pinned back with a brass astrolabe hairpin, calm penetrating slate-blue eyes, wearing a tailored navy-and-cream strategist coat with gold epaulets and folded map scroll, poised intellectual expression."
+      "portrait_prompt": "Sharp-eyed woman age 27, sleek midnight-black hair pinned back with a brass astrolabe hairpin, calm penetrating slate-blue eyes, wearing a tailored navy-and-cream strategist coat with gold epaulets and folded map scroll, poised intellectual expression.",
+      "epilogue_bad": "After furling the Ashen Banner in the rain-slick courtyard of Fortress Alabaster, Elena retired to a quiet coastal tower, burning her old siege treatises page by page."
     },
     {
       "star_number": 3,
@@ -185,7 +187,8 @@
         "skin": "#F2CCA8",
         "accent": "#4DA678"
       },
-      "portrait_prompt": "Spirited young woman age 20, bright auburn hair tied in a high sweeping ponytail with a forest-green ribbon, warm amber eyes, wearing a terracotta-and-ivory quilted tunic with leather bracers and willow-leaf brooch, bright fearless smile."
+      "portrait_prompt": "Spirited young woman age 20, bright auburn hair tied in a high sweeping ponytail with a forest-green ribbon, warm amber eyes, wearing a terracotta-and-ivory quilted tunic with leather bracers and willow-leaf brooch, bright fearless smile.",
+      "epilogue_bad": "Liora never woke from the frost of the Iron Pass bolt. Her folded red wool ribbon rests beside a small stone cairn overlooking Greenhollow's silent mill."
     },
     {
       "star_number": 4,
@@ -263,7 +266,7 @@
       "weapon_name": "Cedar-Horn Longbow",
       "weapon_type": "bow",
       "weapon_range": "L",
-      "innate_rune": "rune_hawk",
+      "innate_rune": "rune_falcon",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -433,7 +436,8 @@
         "skin": "#F4D4BC",
         "accent": "#76C7B7"
       },
-      "portrait_prompt": "Compassionate woman age 24, long raven-black hair half-braided with dried willow sprigs, sorrowful yet resilient steel-blue eyes resembling Soren, wearing an ivory-and-teal apothecary cloak with herb satchels and silver clasp, gentle resolute expression."
+      "portrait_prompt": "Compassionate woman age 24, long raven-black hair half-braided with dried willow sprigs, sorrowful yet resilient steel-blue eyes resembling Soren, wearing an ivory-and-teal apothecary cloak with herb satchels and silver clasp, gentle resolute expression.",
+      "epilogue_bad": "With both banks locked behind fresh tariffs and soldiers' pickets, Mireille kept her harbor infirmary open by candlelight alone, binding the wounds of a war that never truly ended."
     },
     {
       "star_number": 8,
@@ -511,7 +515,7 @@
       "weapon_name": "Codex of Quiet Stars",
       "weapon_type": "grimoire",
       "weapon_range": "L",
-      "innate_rune": "rune_shadow",
+      "innate_rune": "rune_dark",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -609,7 +613,7 @@
         "commander_skill": "Swift Crossing",
         "skill_desc": "Rapidly maneuvers naval and amphibious squads across river currents and deals bonus flanking damage."
       },
-      "bio": "Dashing river-boat captain who ran blockades between Sunhaven and Corsair Cove for ten years without ever losing a passenger. Vesper owes his life to Kaelen's father and ferries the Liberation Army across the Silver-Weir River—for free, though he never stops joking about the tab.",
+      "bio": "Dashing Sunhaven courier, lockpick, and river-boat captain who ran blockades and Senate secrets between Sunhaven and Corsair Cove for ten years without ever losing a passenger. Vesper owes his life to Kaelen's father and ferries the Ashen Banner across the Silver-Weir River—for free, though he never stops joking about the tab.",
       "recruitment_hint": "Moored at Silver-Weir Ferry Crossing waiting for passengers brave enough to cross to the white island castle.",
       "epilogue": "Vesper founded the Silver-Weir River Packet Line, sailing brightly painted passenger clippers from Sunhaven to the northern locks until his beard turned white as foam.",
       "sprite_palette": {
@@ -883,7 +887,7 @@
       "weapon_name": "Rimefang Bearded Axe",
       "weapon_type": "axe",
       "weapon_range": "S",
-      "innate_rune": "rune_frost",
+      "innate_rune": "rune_shield",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -945,7 +949,7 @@
       "weapon_name": "Star-Mirror Rod",
       "weapon_type": "staff",
       "weapon_range": "L",
-      "innate_rune": "rune_blinking",
+      "innate_rune": "rune_blink",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -1007,7 +1011,7 @@
       "weapon_name": "Ashen Knuckle-Claws",
       "weapon_type": "claws",
       "weapon_range": "S",
-      "innate_rune": "rune_wolf",
+      "innate_rune": "rune_shrike",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -1317,7 +1321,7 @@
       "weapon_name": "Silver-Capped Walking Staff",
       "weapon_type": "staff",
       "weapon_range": "M",
-      "innate_rune": "rune_barrier",
+      "innate_rune": "rune_earth",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -1813,7 +1817,7 @@
       "weapon_name": "Pale-Antler Bow",
       "weapon_type": "bow",
       "weapon_range": "L",
-      "innate_rune": "rune_frost",
+      "innate_rune": "rune_gale",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -1999,7 +2003,7 @@
       "weapon_name": "Night-Willow Twin Blades",
       "weapon_type": "daggers",
       "weapon_range": "M",
-      "innate_rune": "rune_shadow",
+      "innate_rune": "rune_killer",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -2185,7 +2189,7 @@
       "weapon_name": "Aurora-Crystal Staff",
       "weapon_type": "staff",
       "weapon_range": "L",
-      "innate_rune": "rune_frost",
+      "innate_rune": "rune_cyclone",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -2479,7 +2483,8 @@
         "skin": "#F0D0B8",
         "accent": "#C8A448"
       },
-      "portrait_prompt": "Scholarly archivist man age 42, neatly parted dark brown hair with silver temples, thoughtful hazel eyes behind half-moon spectacles, wearing a deep plum scholar's robe with parchment-colored shawl collar and ink-stained cuffs, mild earnest smile."
+      "portrait_prompt": "Scholarly archivist man age 42, neatly parted dark brown hair with silver temples, thoughtful hazel eyes behind half-moon spectacles, wearing a deep plum scholar's robe with parchment-colored shawl collar and ink-stained cuffs, mild earnest smile.",
+      "epilogue_bad": "Julian sealed his unfinished chronicle 'The Ashen Banner' inside an iron box beneath Sunhaven's archives, hoping a braver generation would one day write a kinder final chapter."
     },
     {
       "star_number": 41,
@@ -2851,7 +2856,8 @@
         "skin": "#F0CBA8",
         "accent": "#F2CE54"
       },
-      "portrait_prompt": "Charming wandering minstrel age 26, wavy chestnut-gold hair tumbling beneath a feathered teal beret, expressive bright blue eyes, wearing a peacock-blue doublet with vermilion capelet and silver lute-brooch, romantic theatrical smile."
+      "portrait_prompt": "Charming wandering minstrel age 26, wavy chestnut-gold hair tumbling beneath a feathered teal beret, expressive bright blue eyes, wearing a peacock-blue doublet with vermilion capelet and silver lute-brooch, romantic theatrical smile.",
+      "epilogue_bad": "Lysandre's unfinished lament 'Beneath the Weeping Willow' is hummed softly in border taverns on rainy nights, always stopping a verse short of spring."
     },
     {
       "star_number": 47,
@@ -2867,7 +2873,7 @@
       "weapon_name": "Bone-Saw & Lancet Staff",
       "weapon_type": "staff",
       "weapon_range": "M",
-      "innate_rune": "rune_healing",
+      "innate_rune": "rune_medicine",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -2929,7 +2935,7 @@
       "weapon_name": "Obsidian Gauntlet-Claws",
       "weapon_type": "claws",
       "weapon_range": "S",
-      "innate_rune": "rune_wolf",
+      "innate_rune": "rune_boar",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -3549,7 +3555,7 @@
       "weapon_name": "Bronze Chime-Censer",
       "weapon_type": "staff",
       "weapon_range": "L",
-      "innate_rune": "rune_healing",
+      "innate_rune": "rune_water",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -3657,7 +3663,8 @@
         "skin": "#D6A480",
         "accent": "#D8A444"
       },
-      "portrait_prompt": "Artistic stone sculptor man age 38, dusty curly dark-brown hair with chalk smudges on his cheek, focused passionate dark eyes, wearing a stone-dust-covered off-white smock over brown leather tool harness holding a silver chisel, proud creative intensity."
+      "portrait_prompt": "Artistic stone sculptor man age 38, dusty curly dark-brown hair with chalk smudges on his cheek, focused passionate dark eyes, wearing a stone-dust-covered off-white smock over brown leather tool harness holding a silver chisel, proud creative intensity.",
+      "epilogue_bad": "Mateo left his marble Peace Fountain half-carved in his Sunhaven workshop, draping canvas over the two stone hands that never quite met."
     },
     {
       "star_number": 60,
@@ -3673,7 +3680,7 @@
       "weapon_name": "Surveyor's Light Crossbow",
       "weapon_type": "bow",
       "weapon_range": "L",
-      "innate_rune": "rune_hawk",
+      "innate_rune": "rune_alert",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -3843,7 +3850,8 @@
         "skin": "#F0CCA8",
         "accent": "#E8A438"
       },
-      "portrait_prompt": "Dreamy Bohemian painter age 31, wavy chestnut hair flecked with cerulean paint, gentle artistic hazel eyes, wearing a cream linen artist's smock smudged with ochre and cobalt pigments and a dark blue neckerchief, serene creative smile."
+      "portrait_prompt": "Dreamy Bohemian painter age 31, wavy chestnut hair flecked with cerulean paint, gentle artistic hazel eyes, wearing a cream linen artist's smock smudged with ochre and cobalt pigments and a dark blue neckerchief, serene creative smile.",
+      "epilogue_bad": "Dorian painted a single quiet study of grey rain falling over Fortress Alabaster's empty courtyard, locking the canvas away in his attic."
     },
     {
       "star_number": 63,
@@ -4029,7 +4037,8 @@
         "skin": "#F2D2B6",
         "accent": "#76E0B8"
       },
-      "portrait_prompt": "Bookish young scholar mage age 22, tousled dark-brown hair, wide curious emerald eyes behind thin round glasses, wearing a forest-teal student mantle with parchment trim holding a brass-bound green grimoire, eager bright expression."
+      "portrait_prompt": "Bookish young scholar mage age 22, tousled dark-brown hair, wide curious emerald eyes behind thin round glasses, wearing a forest-teal student mantle with parchment trim holding a brass-bound green grimoire, eager bright expression.",
+      "epilogue_bad": "With no postwar academy to teach in, Emil returned to his solitary river laboratory, sealing away his Covenant notes lest another war-lord pry them open."
     },
     {
       "star_number": 66,
@@ -4045,7 +4054,7 @@
       "weapon_name": "Smoked-Steel Kunai",
       "weapon_type": "daggers",
       "weapon_range": "L",
-      "innate_rune": "rune_shadow",
+      "innate_rune": "rune_haze",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -4355,7 +4364,7 @@
       "weapon_name": "Shepherd's Sling-Staff",
       "weapon_type": "staff",
       "weapon_range": "L",
-      "innate_rune": "rune_healing",
+      "innate_rune": "rune_wind",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -4541,7 +4550,7 @@
       "weapon_name": "Brass-Fitted Slingshot Bow",
       "weapon_type": "bow",
       "weapon_range": "L",
-      "innate_rune": "rune_hawk",
+      "innate_rune": "rune_falcon",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -4851,7 +4860,7 @@
       "weapon_name": "Celestial Orrery Tome",
       "weapon_type": "grimoire",
       "weapon_range": "L",
-      "innate_rune": "rune_barrier",
+      "innate_rune": "rune_light",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -4913,7 +4922,7 @@
       "weapon_name": "Briar-Wood Hunting Bow",
       "weapon_type": "bow",
       "weapon_range": "L",
-      "innate_rune": "rune_hawk",
+      "innate_rune": "rune_alert",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -5269,7 +5278,8 @@
         "skin": "#F0CEB2",
         "accent": "#E8B058"
       },
-      "portrait_prompt": "Serene graceful tea-master woman age 37, sleek dark-brown hair coiled with a porcelain camellia pin, tranquil warm brown eyes, wearing a celadon-green linen wrap dress over ivory sleeves holding a clay teacup, gentle soothing smile."
+      "portrait_prompt": "Serene graceful tea-master woman age 37, sleek dark-brown hair coiled with a porcelain camellia pin, tranquil warm brown eyes, wearing a celadon-green linen wrap dress over ivory sleeves holding a clay teacup, gentle soothing smile.",
+      "epilogue_bad": "Sybil kept a single clay teapot warm in her quiet cottage near Greenhollow's road, pouring tea for weary travelers who spoke only in whispers of the war."
     },
     {
       "star_number": 86,
@@ -5347,7 +5357,7 @@
       "weapon_name": "Runed Birch Harp-Staff",
       "weapon_type": "staff",
       "weapon_range": "L",
-      "innate_rune": "rune_frost",
+      "innate_rune": "rune_water",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -5781,7 +5791,7 @@
       "weapon_name": "Twin Climbing Ice-Picks",
       "weapon_type": "axe",
       "weapon_range": "S",
-      "innate_rune": "rune_frost",
+      "innate_rune": "rune_gale",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -5905,7 +5915,7 @@
       "weapon_name": "Frost-Silver Claw Wraps",
       "weapon_type": "claws",
       "weapon_range": "S",
-      "innate_rune": "rune_healing",
+      "innate_rune": "rune_water_sealing",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -6339,7 +6349,7 @@
       "weapon_name": "Frost-Tempered Warmaul",
       "weapon_type": "hammer",
       "weapon_range": "S",
-      "innate_rune": "rune_frost",
+      "innate_rune": "rune_titan",
       "rune_slots": {
         "head": false,
         "right_hand": true,
@@ -6587,7 +6597,7 @@
       "weapon_name": "Ashen-Crest Banner Pike",
       "weapon_type": "spear",
       "weapon_range": "M",
-      "innate_rune": "rune_hearth",
+      "innate_rune": "rune_phoenix",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -6649,7 +6659,7 @@
       "weapon_name": "Willow-Blossom Bellstaff",
       "weapon_type": "staff",
       "weapon_range": "L",
-      "innate_rune": "rune_hearth",
+      "innate_rune": "rune_light",
       "rune_slots": {
         "head": true,
         "right_hand": true,
@@ -6695,7 +6705,9 @@
         "skin": "#F4D4BC",
         "accent": "#F4D258"
       },
-      "portrait_prompt": "Luminous gentle young shrine-maiden age 18, long dark-chestnut hair tied back with a crimson-and-gold willow ribbon, clear hopeful amber eyes, wearing crisp ivory-and-crimson shrine vestments holding a warm glowing paper lantern, serene heartfelt smile."
+      "portrait_prompt": "Luminous gentle young shrine-maiden age 18, long dark-chestnut hair tied back with a crimson-and-gold willow ribbon, clear hopeful amber eyes, wearing crisp ivory-and-crimson shrine vestments holding a warm glowing paper lantern, serene heartfelt smile.",
+      "epilogue_normal": "Sera remained Keeper of Willow Shrine, lighting an extra lantern each spring when Kaelen and Liora returned quietly to lay willow boughs in memory of Soren.",
+      "epilogue_bad": "Sera tended the moss-grown lanterns of Willow Shrine alone through long, grey autumns, waiting beneath the quiet boughs for three childhood friends who never returned."
     }
   ]
 }

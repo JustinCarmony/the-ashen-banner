@@ -63,6 +63,7 @@ var _sq_region_filter: String = "ALL"     # ALL | region name
 var _stars_filter: String = "all"         # all | recruited | missing
 var _items_filter: String = "all"         # all | consumable | armor | other
 var _heal_target_id: String = ""
+var _save_feedback_text: String = ""
 
 
 func _ready() -> void:
@@ -156,7 +157,8 @@ func _build_ui() -> void:
 	_title_btn.custom_minimum_size = Vector2(96, 34)
 	_style_compact_nav_button(_title_btn, UITheme.BORDER_CRIMSON, 13, 8, 5)
 	_title_btn.pressed.connect(func() -> void:
-		close_menu()
+		AudioManager.play_sfx("sfx_confirm")
+		close_menu(true)
 		SceneRouter.goto_title()
 	)
 	footer_hb.add_child(_title_btn)
@@ -294,6 +296,8 @@ func _switch_tab(tab_key: String, focus_nav: bool = false) -> void:
 		_formation_feedback_text = ""
 	if tab_key != "equipment":
 		_equip_feedback_text = ""
+	if tab_key != "save":
+		_save_feedback_text = ""
 	_set_active_nav(tab_key)
 	if _scroll != null:
 		_scroll.scroll_vertical = 0
@@ -405,12 +409,14 @@ func open_menu() -> void:
 	_equip_slot_open = ""
 	_equip_feedback_text = ""
 	_formation_feedback_text = ""
+	_save_feedback_text = ""
 	_refresh_nav_summary()
 	_switch_tab("party", true)
 
 
-func close_menu() -> void:
-	AudioManager.play_sfx("sfx_cancel")
+func close_menu(silent: bool = false) -> void:
+	if not silent:
+		AudioManager.play_sfx("sfx_cancel")
 	visible = false
 	closed.emit()
 
@@ -1308,8 +1314,9 @@ func _append_squad_presets_bar() -> void:
 
 	var auto_b: Button = Button.new()
 	auto_b.text = "★ Auto-Build Balanced Squad"
+	auto_b.custom_minimum_size = Vector2(238, 34)
 	auto_b.tooltip_text = "Automatically builds an optimal 3-Front / 3-Back party maximizing Synergy Auras."
-	_style_compact_nav_button(auto_b, Color(1.0, 0.88, 0.42, 1.0), 14, 10, 5)
+	_style_compact_nav_button(auto_b, Color(1.0, 0.88, 0.42, 1.0), 13, 14, 5)
 	auto_b.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
 	auto_b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_confirm")
@@ -2970,7 +2977,7 @@ func _show_side_quests() -> void:
 					tr_b.pressed.connect(func():
 						AudioManager.play_sfx("sfx_confirm")
 						SideQuestEngine.set_tracked_quest_id(t_qid)
-						close_menu()
+						close_menu(true)
 						SceneRouter.goto_map(go_mid, "default")
 					)
 					act_hb.add_child(tr_b)
@@ -3041,13 +3048,14 @@ func _show_stars() -> void:
 	for fdef in [
 		["all", "All (%d)" % DataRegistry.stars_ordered.size()],
 		["recruited", "Recruited (%d)" % rec_cnt],
-		["missing", "Missing + Nyx Hints (%d)" % miss_cnt],
+		["missing", "Missing + Hints (%d)" % miss_cnt],
 	]:
 		var fk: String = str(fdef[0])
 		var fl: String = str(fdef[1])
 		var fb := Button.new()
 		fb.text = fl
-		UITheme.style_button(fb, Color(1.0, 0.90, 0.45) if _stars_filter == fk else UITheme.BORDER_GOLD)
+		fb.custom_minimum_size = Vector2(146, 34)
+		_style_compact_nav_button(fb, Color(1.0, 0.90, 0.45) if _stars_filter == fk else UITheme.BORDER_GOLD, 14, 14, 5)
 		if _stars_filter == fk:
 			fb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
 		fb.pressed.connect(func():
@@ -3306,7 +3314,7 @@ func _show_world_map() -> void:
 		var target_mid: String = mid
 		b.pressed.connect(func():
 			AudioManager.play_sfx("sfx_confirm")
-			close_menu()
+			close_menu(true)
 			SceneRouter.goto_map(target_mid, "default")
 		)
 		grid.add_child(b)
@@ -3320,6 +3328,19 @@ func _show_save() -> void:
 	_clear()
 	_refresh_nav_summary()
 	_title_lbl.text = "Save & Load Chronicle (Autosave + 12 Slots)"
+
+	if _save_feedback_text != "":
+		var fb_card: PanelContainer = PanelContainer.new()
+		var fb_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.18, 0.12, 0.96), UITheme.HP_GREEN, 6, 2)
+		fb_sb.content_margin_left = 12
+		fb_sb.content_margin_right = 12
+		fb_sb.content_margin_top = 6
+		fb_sb.content_margin_bottom = 6
+		fb_card.add_theme_stylebox_override("panel", fb_sb)
+		var fb_lbl: Label = UITheme.make_label(_save_feedback_text, 14, UITheme.HP_GREEN)
+		fb_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb_card.add_child(fb_lbl)
+		_content.add_child(fb_card)
 
 	var saves_by_slot: Dictionary = {}
 	for meta in SaveManager.list_save_slots():
@@ -3435,6 +3456,7 @@ func _add_save_slot_row(slot: int, meta: Dictionary, can_save: bool) -> void:
 		_style_compact_nav_button(save_b, UITheme.BORDER_GOLD, 14, 10, 5)
 		save_b.pressed.connect(func() -> void:
 			if SaveManager.save_game(sl):
+				_save_feedback_text = "✓ Saved to Slot %02d!" % sl
 				_show_save()
 		)
 		btn_hb.add_child(save_b)
@@ -3446,7 +3468,7 @@ func _add_save_slot_row(slot: int, meta: Dictionary, can_save: bool) -> void:
 	load_b.pressed.connect(func() -> void:
 		if SaveManager.load_game(sl):
 			AudioManager.play_sfx("sfx_confirm")
-			close_menu()
+			close_menu(true)
 			SceneRouter.goto_map(GameState.current_map, "load")
 	)
 	btn_hb.add_child(load_b)

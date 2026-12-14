@@ -738,23 +738,32 @@ func _build_ui() -> void:
 	title_vb.add_theme_constant_override("separation", 2)
 	head_hb.add_child(title_vb)
 
-	_spot_title_lbl = UITheme.make_label("Silver-Weir Fishing", 22, UITheme.TEXT_GOLD)
-	title_vb.add_child(_spot_title_lbl)
+	var title_row: HBoxContainer = HBoxContainer.new()
+	title_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_theme_constant_override("separation", 8)
+	title_vb.add_child(title_row)
 
-	var sub_hb: HBoxContainer = HBoxContainer.new()
-	sub_hb.add_theme_constant_override("separation", 12)
-	title_vb.add_child(sub_hb)
+	_spot_title_lbl = UITheme.make_label("Silver-Weir Fishing", 19, UITheme.TEXT_GOLD)
+	_spot_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_spot_title_lbl.clip_text = true
+	_spot_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_row.add_child(_spot_title_lbl)
 
-	_spot_sub_lbl = UITheme.make_label("", 13, UITheme.TEXT_CREAM)
-	sub_hb.add_child(_spot_sub_lbl)
+	_spot_progress_lbl = UITheme.make_label("", 12, Color(0.48, 0.94, 1.0, 1.0))
+	_spot_progress_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_row.add_child(_spot_progress_lbl)
 
-	_spot_progress_lbl = UITheme.make_label("", 13, Color(0.48, 0.94, 1.0, 1.0))
-	sub_hb.add_child(_spot_progress_lbl)
+	_spot_sub_lbl = UITheme.make_label("", 12, UITheme.TEXT_CREAM)
+	_spot_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_spot_sub_lbl.clip_text = true
+	_spot_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_vb.add_child(_spot_sub_lbl)
 
 	_tab_fish_btn = Button.new()
 	_tab_fish_btn.text = "▶ Cast & Reel"
 	_tab_fish_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_tab_fish_btn, Color(0.38, 0.88, 0.96, 1.0))
+	_tab_fish_btn.add_theme_font_size_override("font_size", 13)
 	_tab_fish_btn.pressed.connect(func() -> void:
 		_switch_tab("fish")
 	)
@@ -764,6 +773,7 @@ func _build_ui() -> void:
 	_tab_log_btn.text = "◈ Angler's Log (0/16)"
 	_tab_log_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_tab_log_btn, UITheme.BORDER_GOLD)
+	_tab_log_btn.add_theme_font_size_override("font_size", 13)
 	_tab_log_btn.pressed.connect(func() -> void:
 		_switch_tab("log")
 	)
@@ -773,6 +783,7 @@ func _build_ui() -> void:
 	_close_btn.text = "Leave [ESC]"
 	_close_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+	_close_btn.add_theme_font_size_override("font_size", 13)
 	_close_btn.pressed.connect(close_fishing)
 	head_hb.add_child(_close_btn)
 
@@ -819,9 +830,10 @@ func _build_ui() -> void:
 	_fish_view.add_child(_action_bar)
 
 	_primary_btn = Button.new()
-	_primary_btn.custom_minimum_size = Vector2(280, 46)
+	_primary_btn.custom_minimum_size = Vector2(260, 46)
 	_primary_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_primary_btn, UITheme.BORDER_GOLD)
+	_primary_btn.add_theme_font_size_override("font_size", 15)
 	_primary_btn.pressed.connect(_on_primary_btn_pressed)
 	_primary_btn.button_down.connect(_on_primary_btn_down)
 	_primary_btn.button_up.connect(_on_primary_btn_up)
@@ -964,7 +976,7 @@ func _refresh_header() -> void:
 	for sp in spot_pool:
 		if GameState.has_flag("fish_caught_" + str(sp.get("id", ""))):
 			spot_caught += 1
-	_spot_progress_lbl.text = "•  Local Waters: %d/%d caught" % [spot_caught, spot_pool.size()]
+	_spot_progress_lbl.text = "Local: %d/%d" % [spot_caught, spot_pool.size()]
 	_tab_log_btn.text = "◈ Angler's Log (%d/%d)" % [get_caught_count(), _species_list.size()]
 
 
@@ -988,7 +1000,9 @@ func _refresh_tabs() -> void:
 	_fish_view.visible = not on_log
 	_log_view.visible = on_log
 	UITheme.style_button(_tab_fish_btn, Color(0.45, 0.96, 1.0, 1.0) if not on_log else Color(0.42, 0.44, 0.50, 0.85))
+	_tab_fish_btn.add_theme_font_size_override("font_size", 13)
 	UITheme.style_button(_tab_log_btn, UITheme.BORDER_GOLD if on_log else Color(0.42, 0.44, 0.50, 0.85))
+	_tab_log_btn.add_theme_font_size_override("font_size", 13)
 	if on_log:
 		_rebuild_anglers_log()
 	_refresh_header()
@@ -1247,8 +1261,9 @@ func _refresh_controls() -> void:
 			_secondary_btn.text = "Pull Back Line [ESC]"
 			_secondary_btn.visible = true
 		State.REELING:
-			_primary_btn.text = "▶ HOLD TO REEL [SPACE / Click]"
+			_primary_btn.text = "▶ HOLD TO REEL [SPACE]"
 			UITheme.style_button(_primary_btn, Color(0.32, 0.90, 0.62, 1.0))
+			_primary_btn.add_theme_font_size_override("font_size", 15)
 			_secondary_btn.text = "Cut Line [ESC]"
 			_secondary_btn.visible = true
 		State.RESULT:

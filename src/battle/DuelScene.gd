@@ -989,7 +989,12 @@ func _enter_fighting_state() -> void:
 	var opp_name: String = str(engine.duel_data.get("opponent_name", "Rival"))
 	UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
 	_tell_speaker_lbl.text = "%s speaks before striking:" % opp_name
-	_clash_lbl.text = "Read your opponent's tell and choose your stance!"
+	var special_v: Variant = engine.duel_data.get("special_flags", {})
+	var special_flags: Dictionary = special_v as Dictionary if typeof(special_v) == TYPE_DICTIONARY else {}
+	if bool(special_flags.get("tutorial_hints", false)):
+		_clash_lbl.text = "Tip: ALL-CAPS fury = WILD (use Attack) • Taunt/wait = DEFEND (use Wild) • Direct strike = ATTACK (use Defend)."
+	else:
+		_clash_lbl.text = "Read your opponent's tell and choose your stance!"
 	_build_stance_buttons()
 	_refresh_bars()
 	_refresh_tell()
@@ -1307,7 +1312,16 @@ func _show_conclusion() -> void:
 	cont.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(cont, UITheme.BORDER_GOLD)
 
-	var flawless: bool = _apply_flawless_honors()
+	var is_tragic_final_victory: bool = (engine.outcome == "victory" and engine.duel_id == "duel_07")
+	var flawless: bool = false
+	if is_tragic_final_victory:
+		if _flawless_badge_tween != null and _flawless_badge_tween.is_valid():
+			_flawless_badge_tween.kill()
+			_flawless_badge_tween = null
+		if _flawless_badge_panel != null:
+			_flawless_badge_panel.visible = false
+	else:
+		flawless = _apply_flawless_honors()
 
 	if engine.outcome == "mercy_true_ending":
 		_round_lbl.text = "★ FLAWLESS DUEL!"
@@ -1323,18 +1337,16 @@ func _show_conclusion() -> void:
 			SceneRouter.goto_epilogue("ending_true_108")
 		)
 	elif engine.outcome == "victory":
-		_round_lbl.text = "★ FLAWLESS DUEL!" if flawless else "VICTORY"
-		AudioManager.play_bgm("bgm_victory", 0.25)
-		if flawless:
-			AudioManager.duck_bgm_briefly(1.2, -7.0)
-			AudioManager.play_sfx("sfx_level_up")
-		UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.34, 1.0) if flawless else UITheme.BORDER_GOLD)
 		var opp_name_v: String = str(engine.duel_data.get("opponent_name", "Rival"))
-		_tell_speaker_lbl.text = ("%s yields  •  ★ FLAWLESS VICTORY ★" % opp_name_v) if flawless else ("%s yields:" % opp_name_v)
-		_tell_lbl.text = str(engine.duel_data.get("victory_dialogue", "Your opponent drops to one knee in defeat."))
-		if _e_sprite != null:
-			_e_sprite.modulate = Color(0.55, 0.50, 0.55, 0.65)
-		if engine.duel_id == "duel_07":
+		if is_tragic_final_victory:
+			_round_lbl.text = "DUEL ENDED"
+			AudioManager.play_bgm("bgm_tragedy", 0.9)
+			UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
+			_tell_speaker_lbl.text = "Beneath the Weeping Willow — The Duel Ends"
+			_tell_lbl.text = str(engine.duel_data.get("victory_dialogue", "Your opponent drops to one knee in defeat."))
+			if _e_sprite != null:
+				_e_sprite.modulate = Color(0.55, 0.50, 0.55, 0.65)
+			UITheme.style_button(cont, UITheme.BORDER_CRIMSON)
 			cont.text = "The Final Duel Ends — Enter Epilogue →"
 			cont.pressed.connect(func() -> void:
 				if _conclusion_triggered:
@@ -1343,6 +1355,16 @@ func _show_conclusion() -> void:
 				SceneRouter.goto_epilogue(QuestGraphEngine.resolve_ending())
 			)
 		else:
+			_round_lbl.text = "★ FLAWLESS DUEL!" if flawless else "VICTORY"
+			AudioManager.play_bgm("bgm_victory", 0.25)
+			if flawless:
+				AudioManager.duck_bgm_briefly(1.2, -7.0)
+				AudioManager.play_sfx("sfx_level_up")
+			UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.34, 1.0) if flawless else UITheme.BORDER_GOLD)
+			_tell_speaker_lbl.text = ("%s yields  •  ★ FLAWLESS VICTORY ★" % opp_name_v) if flawless else ("%s yields:" % opp_name_v)
+			_tell_lbl.text = str(engine.duel_data.get("victory_dialogue", "Your opponent drops to one knee in defeat."))
+			if _e_sprite != null:
+				_e_sprite.modulate = Color(0.55, 0.50, 0.55, 0.65)
 			cont.text = "★ Flawless Duel Won! Return →" if flawless else "Duel Won! Return →"
 			cont.pressed.connect(func() -> void:
 				if _conclusion_triggered:

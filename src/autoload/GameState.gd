@@ -97,15 +97,74 @@ func recruit_star(star_id: String, notify: bool = true) -> bool:
 			"%s — %s" % [s.get("constellation", ""), s.get("title", "")],
 			"star"
 		)
-	# Auto-place in party if open slot and battle playable
+	# Auto-place in party with smart Front/Back row slotting if open slot and battle playable
 	var star_def: Dictionary = DataRegistry.stars[star_id]
 	if star_def.get("playable_in_battle", true):
-		for i in range(MAX_PARTY_SIZE):
-			if party_formation[i] == "":
-				party_formation[i] = star_id
-				EventBus.party_changed.emit()
-				break
+		_auto_place_recruited_star(star_id, star_def)
 	return true
+
+
+func _auto_place_recruited_star(star_id: String, star_def: Dictionary) -> void:
+	if party_formation.has(star_id):
+		return
+	var open_front: int = -1
+	for fi in range(3):
+		if party_formation[fi] == "":
+			open_front = fi
+			break
+	var open_back: int = -1
+	for bi in range(3, MAX_PARTY_SIZE):
+		if party_formation[bi] == "":
+			open_back = bi
+			break
+	if open_front == -1 and open_back == -1:
+		return
+
+	var rng: String = str(star_def.get("weapon_range", "S")).to_upper()
+	var role: String = str(star_def.get("role", "")).to_lower()
+	var prefers_back: bool = (rng == "L") or (role in ["healer", "mage", "strategist", "archer"])
+
+	if prefers_back:
+		if open_back != -1:
+			party_formation[open_back] = star_id
+		else:
+			party_formation[open_front] = star_id
+	elif rng == "S":
+		if open_front != -1:
+			party_formation[open_front] = star_id
+		else:
+			# Front row (0..2) is full and back row (3..5) has space: swap an L/M-range frontliner
+			# (preferring L-range / caster / strategist, then any M-range hero, scanning 2..0)
+			# into Back Row so the S-range recruit can actually melee attack from Front Row!
+			var swap_idx: int = -1
+			for fi in range(2, -1, -1):
+				var fsid: String = party_formation[fi]
+				var fdef_v: Variant = DataRegistry.stars.get(fsid, {})
+				var fdef: Dictionary = fdef_v as Dictionary if typeof(fdef_v) == TYPE_DICTIONARY else {}
+				var frng: String = str(fdef.get("weapon_range", "S")).to_upper()
+				var frole: String = str(fdef.get("role", "")).to_lower()
+				if frng == "L" or (frng == "M" and frole in ["healer", "mage", "strategist", "archer"]):
+					swap_idx = fi
+					break
+			if swap_idx == -1:
+				for fi in range(2, -1, -1):
+					var fsid: String = party_formation[fi]
+					var fdef_v: Variant = DataRegistry.stars.get(fsid, {})
+					var fdef: Dictionary = fdef_v as Dictionary if typeof(fdef_v) == TYPE_DICTIONARY else {}
+					if str(fdef.get("weapon_range", "S")).to_upper() == "M":
+						swap_idx = fi
+						break
+			if swap_idx != -1:
+				party_formation[open_back] = party_formation[swap_idx]
+				party_formation[swap_idx] = star_id
+			else:
+				party_formation[open_back] = star_id
+	else:
+		if open_front != -1:
+			party_formation[open_front] = star_id
+		else:
+			party_formation[open_back] = star_id
+	EventBus.party_changed.emit()
 
 
 func _ensure_roster_entry(star_id: String) -> void:
@@ -267,10 +326,17 @@ func set_formation_slot(slot_idx: int, star_id: String) -> bool:
 			return false
 		if not DataRegistry.stars.get(star_id, {}).get("playable_in_battle", true):
 			return false
-		# Remove from previous slot if already in party
+		# Swap with displaced ally if already in party so no active ally is silently dropped
+		var prev_idx: int = -1
 		for i in range(MAX_PARTY_SIZE):
 			if party_formation[i] == star_id:
-				party_formation[i] = ""
+				prev_idx = i
+				break
+		if prev_idx != -1:
+			if prev_idx == slot_idx:
+				return true
+			var displaced: String = party_formation[slot_idx]
+			party_formation[prev_idx] = displaced
 	party_formation[slot_idx] = star_id
 	EventBus.party_changed.emit()
 	return true

@@ -154,9 +154,21 @@ func _check_mid_battle_triggers() -> void:
 		var t_turn := int(trig.get("turn", -1))
 		if t_turn == turn_number and not triggered_dialogue_turns.has(t_turn):
 			triggered_dialogue_turns[t_turn] = true
-			var cutin := {"speaker": str(trig.get("speaker", "elena")), "text": str(trig.get("text", ""))}
+			var speaker_id: String = str(trig.get("speaker", "")).strip_edges()
+			if speaker_id == "":
+				speaker_id = "elena"
+			var star_v: Variant = DataRegistry.stars.get(speaker_id, {})
+			var star_def: Dictionary = star_v as Dictionary if typeof(star_v) == TYPE_DICTIONARY else {}
+			var speaker_name: String = str(star_def.get("name", "")).strip_edges()
+			if speaker_name == "":
+				speaker_name = "Elena Maris" if speaker_id == "elena" else speaker_id.capitalize()
+			var cutin: Dictionary = {
+				"speaker": speaker_id,
+				"speaker_name": speaker_name,
+				"text": str(trig.get("text", "")),
+			}
 			pending_cutins.append(cutin)
-			battle_log.append("[%s]: \"%s\"" % [cutin["speaker"].capitalize(), cutin["text"]])
+			battle_log.append("%s: \"%s\"" % [speaker_name, cutin["text"]])
 
 
 func get_terrain_at(x: int, y: int) -> String:

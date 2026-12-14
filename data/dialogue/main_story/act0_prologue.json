@@ -46,7 +46,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "[i]He laughs softly, the sound warming the damp air between them.[/i] Remember the morning we marched out? She tried to tell us that terrible riddle about why Greenhollow russet apples never go to Senate City, got halfway through, and started crying so hard she forgot the answer."
+          "text": "[i]He laughs softly.[/i] Remember the morning we marched out? She tried to tell us that terrible riddle about why Greenhollow russet apples never go to Senate City, got halfway through, and started crying so hard she forgot the answer."
         },
         {
           "speaker_id": "soren",
@@ -88,12 +88,12 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Once they sign the parchment tomorrow, I'm taking the grain barge downriver to Sunhaven for a week. Mireille sent word—says the harbor clerks are trying to slap a fresh levy on widow-orchards, and she's about three inches from flinging an inkwell at a senior councilman."
+          "text": "Once they sign the parchment tomorrow, I'm taking the grain barge downriver to Sunhaven for a week. My sister Mireille sent word—the harbor clerks are trying to slap a fresh levy on her river-clinic's medicine crates, and she's about three inches from flinging an inkwell at a councilman."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "I told her I'd help balance her shipping ledgers once the armistice held. Funny, isn't it? She stares down merchant lords without blinking, and I still haven't figured out how to tell her I don't want to leave Sunhaven again."
+          "text": "I promised I'd help her balance the relief ledgers once the armistice held. Funny, isn't it? Abbess Magdalena trained her to stitch up broken ribs without flinching, yet she still writes me three-page lectures about wearing dry wool socks on border watch."
         },
         {
           "speaker_id": "narrator",
@@ -124,7 +124,7 @@
         {
           "speaker_id": "",
           "speaker": "Youth Brigade Recruit",
-          "text": "The truce was a trap! Where are our officers?! Captain Vane rode south an hour ago! Who gave the order to pull the south gate watch?!"
+          "text": "The truce was a trap! Where are our officers?! Captain Halvek rode south an hour ago! Who gave the order to pull the south gate watch?!"
         },
         {
           "speaker_id": "narrator",
@@ -139,7 +139,8 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Through the swirling ash steps a tall figure in a crimson-lined imperial mantle. He walks unhurriedly through the screaming camp, gloved fingers resting lightly on the pommel of a blackened greatsword, savoring the heat as calmly as a patron strolling through a theater gallery."
+          "text": "Through the swirling ash steps a tall figure in a crimson-lined imperial mantle. He walks unhurriedly through the screaming camp, gloved fingers resting lightly on the pommel of a blackened greatsword, savoring the heat as calmly as a patron strolling through a theater gallery.",
+          "bgm": "bgm_malakor_theme"
         },
         {
           "speaker_id": "malakor",
@@ -395,17 +396,17 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "That's why I fell for Mireille, you know. Last autumn, when our supply wagon snapped an axle outside Sunhaven, I watched her argue a guild magistrate into releasing tariff-held wheat for border families—and she never raised her voice once."
+          "text": "That's why I admire Mireille so much, you know. Last autumn, when our supply wagon snapped an axle outside Sunhaven, I watched my older sister argue a guild magistrate into releasing tariff-held wheat and willow-bark for border clinics—and she never raised her voice once."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "She just laid two shipping ledgers across his mahogany desk, folded her hands, and smiled until his collar went damp. I stood there thinking, 'Gods help me, I'm going to spend my whole life trying to earn that woman's patience.'"
+          "text": "She just laid her infirmary relief ledgers across his mahogany desk, folded her hands over her apothecary satchel, and smiled until his collar went damp. I stood there thinking, 'Gods help me, I'm going to spend my whole life trying to live up to her.'"
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "[i]He nudges Kaelen's boot with his own, grinning shyly.[/i] Hey—wipe that grin off your face! And if you breathe one word of this to Liora before I get to Sunhaven, I'll tell her who actually snapped her mother's paring knife carving those crooked letters into the willow bark."
+          "text": "[i]He nudges Kaelen's boot with his own, grinning wryly.[/i] Hey—wipe that grin off your face! You know what it's like having an older sister who can terrify a councilman before breakfast. If you breathe one word of this to Liora, I'll tell her who actually snapped her mother's paring knife on the willow bark."
         },
         {
           "speaker_id": "soren",
@@ -415,7 +416,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Soren claps a warm, soot-smudged hand onto Kaelen's shoulder. Overhead, two hundred red paper lanterns glow softly through the river mist—bright, fragile, and utterly unaware of midnight."
+          "text": "Soren claps a soot-smudged hand onto Kaelen's shoulder. Overhead, two hundred red paper lanterns glow softly through the river mist."
         }
       ]
     }

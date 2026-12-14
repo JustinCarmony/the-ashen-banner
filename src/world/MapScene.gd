@@ -178,6 +178,12 @@ const CHAPTER_CAMPFIRE_SCENES: Dictionary = {
 }
 
 const DUNGEON_LOW_HP_WARN_RATIO: float = 0.60
+const ENCOUNTER_SAFE_RADIUS_PX: float = 192.0  # 4 tiles around portals & Save Crystals
+const PEACEFUL_HUB_MAPS: Array[String] = [
+	"red_lantern_camp",
+	"corsair_cove",
+	"silverweir_ferry_crossing",
+]
 
 # Inner-chamber sanctum trigger bounds for boss dungeons so entering a dungeon lets Kaelen
 # explore the outer hall, loot chests, and touch the Save Crystal (◇) before the boss fires.
@@ -1893,8 +1899,8 @@ func _ready() -> void:
 		return
 
 	_show_current_map_location_ribbon()
-	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
+	_maybe_show_chapter_title_card(GameState.current_chapter)
 	check_and_show_new_medals()
 
 
@@ -1950,6 +1956,7 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	_fortress_lantern_tiles.clear()
 	_talk_counts.clear()
 	_step_counter = 0.0
+	_encounter_threshold = _roll_encounter_threshold()
 	_footstep_timer = 0.0
 	_npc_breath_t = 0.0
 	_dungeon_sanctum_notice_shown = false
@@ -1976,7 +1983,7 @@ func load_map(target_map_id: String, spawn_id: String = "default") -> void:
 		_loc_lbl.text = str(map_meta.get("name", map_id))
 	if _minimap_panel != null and is_instance_valid(_minimap_panel) and _minimap != null and is_instance_valid(_minimap):
 		var aspect: float = float(maxi(1, width)) / float(maxi(1, height))
-		var map_w: float = 204.0
+		var map_w: float = 220.0
 		var map_h: float = clampf(map_w / aspect, 100.0, 152.0)
 		_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 32.0)
 		_minimap.custom_minimum_size = Vector2(map_w, map_h)
@@ -1988,8 +1995,8 @@ func load_map(target_map_id: String, spawn_id: String = "default") -> void:
 	if _check_ending_transition():
 		return
 	_show_current_map_location_ribbon()
-	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
+	_maybe_show_chapter_title_card(GameState.current_chapter)
 	check_and_show_new_medals()
 
 
@@ -3140,6 +3147,7 @@ func _spawn_entities() -> void:
 		var pty: int = int(pd.get("y", 0))
 		occupied_tiles[Vector2i(ptx, pty)] = true
 		var lbl := UITheme.make_label("▸ " + str(pd.get("label", pd.get("target_map", ""))), 12, UITheme.TEXT_GOLD)
+		_style_world_label(lbl)
 		lbl.position = Vector2(ptx * TILE_SIZE - 12, pty * TILE_SIZE - 18)
 		_tile_layer.add_child(lbl)
 
@@ -3632,6 +3640,7 @@ func _create_side_quest_marker_node(tx: int, ty: int, title: String, stage_idx: 
 	var visual := QuestMarkerVisual.new()
 	n.add_child(visual)
 	var lbl := UITheme.make_label("! %s (%d/%d)" % [title, stage_idx + 1, total_stages], 12, Color(0.45, 0.96, 1.0, 1.0))
+	_style_world_label(lbl)
 	lbl.position = Vector2(-58, -42)
 	n.add_child(lbl)
 	_entity_layer.add_child(n)
@@ -3840,6 +3849,17 @@ func _find_nearest_walkable_tile(start_x: int, start_y: int, occupied: Dictionar
 	return Vector2i(clampi(int(width / 2), 1, width - 2), clampi(int(height / 2), 1, height - 2))
 
 
+func _style_world_label(lbl: Label) -> void:
+	if lbl == null:
+		return
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.08, 0.96))
+	lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.01, 0.05, 0.88))
+	lbl.add_theme_constant_override("shadow_offset_x", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 2)
+	lbl.add_theme_constant_override("shadow_outline_size", 2)
+
+
 func _create_marker_node(tx: int, ty: int, label_text: String, col: Color, sprite_id: String) -> Node2D:
 	var n := Node2D.new()
 	n.position = Vector2(tx * TILE_SIZE + TILE_SIZE * 0.5, ty * TILE_SIZE + TILE_SIZE * 0.5)
@@ -3851,6 +3871,7 @@ func _create_marker_node(tx: int, ty: int, label_text: String, col: Color, sprit
 		else:
 			sp.queue_free()
 	var lbl := UITheme.make_label(label_text, 12, col)
+	_style_world_label(lbl)
 	lbl.position = Vector2(-46, -38)
 	n.add_child(lbl)
 	_entity_layer.add_child(n)
@@ -4002,13 +4023,13 @@ func _build_hud() -> void:
 	_hud_layer.add_child(top_bar)
 
 	var hb: HBoxContainer = HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 6)
+	hb.add_theme_constant_override("separation", 8)
 	top_bar.add_child(hb)
 
 	var left_vb: VBoxContainer = VBoxContainer.new()
 	left_vb.clip_contents = true
 	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_vb.custom_minimum_size = Vector2(0, 0)
+	left_vb.custom_minimum_size = Vector2(200, 0)
 	left_vb.add_theme_constant_override("separation", 1)
 	hb.add_child(left_vb)
 	_loc_lbl = UITheme.make_label(str(map_meta.get("name", map_id)), 17, UITheme.TEXT_GOLD)
@@ -4018,15 +4039,22 @@ func _build_hud() -> void:
 	_loc_lbl.custom_minimum_size = Vector2(0, 0)
 	left_vb.add_child(_loc_lbl)
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
-	_obj_lbl = UITheme.make_label("Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))], 13, UITheme.TEXT_CREAM)
+	var ch_title: String = _resolve_chapter_display_title(GameState.current_chapter, ch)
+	_obj_lbl = UITheme.make_label("Chapter: %s — %s" % [ch_title, str(ch.get("objective", "Explore Orenthia"))], 13, UITheme.TEXT_CREAM)
 	_obj_lbl.clip_text = true
 	_obj_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_obj_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_obj_lbl.custom_minimum_size = Vector2(0, 0)
 	left_vb.add_child(_obj_lbl)
 
-	_stats_lbl = UITheme.make_label("", 14, UITheme.TEXT_GOLD)
+	_stats_lbl = UITheme.make_label("", 13, UITheme.TEXT_GOLD)
+	_stats_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_stats_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(_stats_lbl)
+	var stats_spacer: Control = Control.new()
+	stats_spacer.custom_minimum_size = Vector2(8, 0)
+	stats_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(stats_spacer)
 
 	_hearth_btn = Button.new()
 	_hearth_btn.text = "✦ Hearth [H]"
@@ -4168,6 +4196,7 @@ func _on_sub_overlay_closed() -> void:
 	_spawn_side_quest_markers()
 	_refresh_hud()
 	check_and_show_new_medals()
+	AudioManager.play_bgm(_resolve_map_bgm(), 0.5)
 
 
 func _build_top_right_hud_stack() -> void:
@@ -4252,7 +4281,7 @@ func _build_minimap() -> void:
 	_minimap_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 
 	var aspect: float = float(maxi(1, width)) / float(maxi(1, height))
-	var map_w: float = 204.0
+	var map_w: float = 220.0
 	var map_h: float = clampf(map_w / aspect, 100.0, 152.0)
 
 	_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 32.0)
@@ -4277,7 +4306,7 @@ func _build_minimap() -> void:
 	_minimap_legend_lbl.scroll_active = false
 	_minimap_legend_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_minimap_legend_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_minimap_legend_lbl.add_theme_font_size_override("normal_font_size", 10)
+	_minimap_legend_lbl.add_theme_font_size_override("normal_font_size", 11)
 	_minimap_legend_lbl.add_theme_color_override("default_color", UITheme.TEXT_MUTED)
 	_minimap_legend_lbl.text = "[center][color=#ffd138]●[/color]Portal [color=#6beeff]◆[/color]Quest [color=#fff284]★[/color]Star [color=#9eefff]◇[/color]Crystal[/center]"
 	mvb.add_child(_minimap_legend_lbl)
@@ -4294,9 +4323,11 @@ func get_minimap_legend_text() -> String:
 
 
 func _sync_top_right_hud_stack_visibility() -> void:
+	var dialogue_open: bool = _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible
+	if dialogue_open and _title_card_active:
+		_dismiss_chapter_title_card(true)
 	if _top_right_hud_stack == null or not is_instance_valid(_top_right_hud_stack):
 		return
-	var dialogue_open: bool = _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible
 	_top_right_hud_stack.visible = not dialogue_open
 	if not dialogue_open and _minimap_panel != null and is_instance_valid(_minimap_panel):
 		_minimap_panel.visible = _minimap_visible
@@ -4386,12 +4417,38 @@ func _close_chatter() -> void:
 	_ui_locked = false
 
 
+func _resolve_chapter_display_title(chapter_id: String, ch_data: Dictionary = {}) -> String:
+	var ch: Dictionary = ch_data
+	if ch.is_empty() and chapter_id != "":
+		var reg_v: Variant = DataRegistry.chapters.get(chapter_id, {})
+		if typeof(reg_v) == TYPE_DICTIONARY:
+			ch = reg_v as Dictionary
+	var raw_title: String = str(ch.get("title", "")).strip_edges()
+	if raw_title != "":
+		return raw_title
+	if chapter_id == "":
+		return "The Ashen Banner"
+	var parts: PackedStringArray = chapter_id.split("_", false)
+	var words: Array[String] = []
+	for idx in range(parts.size()):
+		var token: String = parts[idx].strip_edges()
+		if token == "":
+			continue
+		if idx == 0 and token.begins_with("ch") and token.length() >= 3 and token.substr(2).is_valid_int():
+			continue
+		words.append(token.capitalize())
+	if words.is_empty():
+		return chapter_id.capitalize()
+	return " ".join(words)
+
+
 func _refresh_hud() -> void:
 	if _stats_lbl == null or _obj_lbl == null:
 		return
-	_stats_lbl.text = "Stars: %d/108  •  Castle T%d  •  %d Potch" % [GameState.get_star_count(), GameState.castle_tier, GameState.potch]
+	_stats_lbl.text = "Stars: %d/108 • T%d • %dP" % [GameState.get_star_count(), GameState.castle_tier, GameState.potch]
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
-	_obj_lbl.text = "Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))]
+	var ch_title: String = _resolve_chapter_display_title(GameState.current_chapter, ch)
+	_obj_lbl.text = "Chapter: %s — %s" % [ch_title, str(ch.get("objective", "Explore Orenthia"))]
 	_refresh_quest_tracker_pill()
 	if _hearth_btn != null:
 		_hearth_btn.visible = _has_unplayed_chapter_campfire()
@@ -4499,7 +4556,8 @@ func _physics_process(delta: float) -> void:
 				_last_footstep_sfx = resolve_footstep_sfx(GameState.player_tile.x, GameState.player_tile.y)
 				AudioManager.play_sfx(_last_footstep_sfx, FOOTSTEP_VOLUME_OFFSET_DB)
 				_footstep_timer = step_interval
-			_check_step_portal_and_encounters(spd * delta)
+			var moved_dist: float = (_player_pos - prev_pos).length()
+			_check_step_portal_and_encounters(moved_dist)
 		else:
 			_footstep_timer = minf(_footstep_timer, 0.06)
 			_update_player_frame(0)
@@ -4561,21 +4619,83 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 			return
 
 	var zone: String = str(map_meta.get("encounter_zone", ""))
+	if zone != "" and not (map_id in PEACEFUL_HUB_MAPS) and DataRegistry.encounters.has(zone):
+		if dist > 0.0 and not _is_in_encounter_safe_zone(_player_pos):
+			_step_counter += dist
+			if _step_counter >= _encounter_threshold:
+				_step_counter = 0.0
+				_encounter_threshold = _roll_encounter_threshold()
+				var zdict: Dictionary = DataRegistry.encounters[zone]
+				var groups: Array = zdict.get("groups", [])
+				if groups.size() > 0:
+					var grp: Dictionary = _pick_weighted_encounter_group(groups)
+					if not grp.is_empty():
+						_ui_locked = true
+						SceneRouter.goto_battle({
+							"enemies": grp.get("enemies", []),
+							"is_boss": false,
+							"return_map": map_id,
+							"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
+						})
+
+
+func _roll_encounter_threshold() -> float:
+	var zone: String = str(map_meta.get("encounter_zone", ""))
+	var is_overworld: bool = map_id == "world_overworld" or str(map_meta.get("map_type", "")).to_lower() == "overworld"
+	var rate: float = 0.08 if is_overworld else 0.11
 	if zone != "" and DataRegistry.encounters.has(zone):
-		_step_counter += dist
-		if _step_counter >= _encounter_threshold:
-			_step_counter = 0.0
-			_encounter_threshold = randf_range(340.0, 620.0)
-			var zdict: Dictionary = DataRegistry.encounters[zone]
-			var groups: Array = zdict.get("groups", [])
-			if groups.size() > 0:
-				var grp: Dictionary = groups[randi() % groups.size()]
-				SceneRouter.goto_battle({
-					"enemies": grp.get("enemies", []),
-					"is_boss": false,
-					"return_map": map_id,
-					"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
-				})
+		var zdict_v: Variant = DataRegistry.encounters.get(zone, {})
+		if typeof(zdict_v) == TYPE_DICTIONARY:
+			var zdict: Dictionary = zdict_v as Dictionary
+			rate = clampf(float(zdict.get("encounter_rate", rate)), 0.04, 0.25)
+	if is_overworld:
+		var ow_scale: float = clampf(0.08 / rate, 0.75, 1.35)
+		return randf_range(22.0, 32.0) * float(TILE_SIZE) * ow_scale
+	var dgn_scale: float = clampf(0.11 / rate, 0.85, 1.25)
+	return randf_range(16.0, 24.0) * float(TILE_SIZE) * dgn_scale
+
+
+func _pick_weighted_encounter_group(groups: Array) -> Dictionary:
+	if groups.is_empty():
+		return {}
+	var total_weight: float = 0.0
+	for g_v in groups:
+		if typeof(g_v) == TYPE_DICTIONARY:
+			var gd: Dictionary = g_v as Dictionary
+			total_weight += maxf(1.0, float(gd.get("weight", 1.0)))
+	if total_weight <= 0.0:
+		var first_v: Variant = groups[0]
+		return first_v as Dictionary if typeof(first_v) == TYPE_DICTIONARY else {}
+	var roll: float = randf_range(0.0, total_weight)
+	var accum: float = 0.0
+	for g_v in groups:
+		if typeof(g_v) != TYPE_DICTIONARY:
+			continue
+		var gd: Dictionary = g_v as Dictionary
+		accum += maxf(1.0, float(gd.get("weight", 1.0)))
+		if roll <= accum:
+			return gd
+	var last_v: Variant = groups[groups.size() - 1]
+	return last_v as Dictionary if typeof(last_v) == TYPE_DICTIONARY else {}
+
+
+func _is_in_encounter_safe_zone(pos: Vector2) -> bool:
+	for p in _portals:
+		var p_center: Vector2 = Vector2(
+			(float(int(p.get("x", -100))) + 0.5) * float(TILE_SIZE),
+			(float(int(p.get("y", -100))) + 0.5) * float(TILE_SIZE)
+		)
+		if pos.distance_to(p_center) <= ENCOUNTER_SAFE_RADIUS_PX:
+			return true
+	for fac in _facilities:
+		if _is_save_crystal_facility(fac):
+			var f_center: Vector2 = Vector2(
+				(float(int(fac.get("x", -100))) + 0.5) * float(TILE_SIZE),
+				(float(int(fac.get("y", -100))) + 0.5) * float(TILE_SIZE)
+			)
+			if pos.distance_to(f_center) <= ENCOUNTER_SAFE_RADIUS_PX:
+				return true
+	return false
 
 
 func _bounce_player_off_locked_portal(portal_tile: Vector2i) -> void:
@@ -4895,6 +5015,7 @@ func _on_fishing_closed() -> void:
 			fo.release_focus()
 	_refresh_hud()
 	_update_interact_hint()
+	AudioManager.play_bgm(_resolve_map_bgm(), 0.5)
 
 
 func _hide_interact_pill() -> void:
@@ -5129,10 +5250,11 @@ func _is_save_crystal_facility(fac: Dictionary) -> bool:
 
 func _interact_with_save_crystal(_fac: Dictionary) -> void:
 	GameState.heal_party_full()
+	SaveManager.save_game(0, true)
 	AudioManager.play_sfx("sfx_magic_heal")
 	_ui_locked = true
 	trigger_save_crystal_restore_pulse(true)
-	_show_toast("✦ Sanctum Save Crystal", "Party HP & MP fully restored! Chronicle ready to save.", "info")
+	_show_toast("✦ Sanctum Save Crystal", "Party HP & MP fully restored! Autosaved & Chronicle ready.", "info")
 	_refresh_hud()
 
 
@@ -5292,18 +5414,14 @@ func _check_chapter_auto_scene() -> void:
 
 	# Ch.3 ordering guard: do not prematurely fire dlg_ch03_sunhaven_betrayal (which advances to Ch.4
 	# and launches war_01) before the player walks sunhaven_port -> sunhaven_docks -> corsair_cove
-	# and completes Brennan Oakhart's duel (duel_02).
+	# and completes Brennan Oakhart's duel (duel_02 from dlg_ch03_corsair_duel).
 	if map_id == "sunhaven_port" and GameState.current_chapter == "ch03_sunhaven_betrayal":
-		var corsair_duel_done: bool = GameState.completed_duels.has("duel_02") \
-			or GameState.has_flag("flag_brennan_duel_challenged") \
-			or GameState.has_flag("played_scene_dlg_ch03_corsair_duel") \
-			or GameState.has_flag("flag_duel_brennan_done") \
-			or GameState.has_flag("flag_ch03_corsair_duel_done")
+		var corsair_duel_done: bool = GameState.completed_duels.has("duel_02")
 		if not corsair_duel_done:
 			_show_toast("Sunhaven Port", "Head through Sunhaven Docks to Corsair Cove to duel Captain Brennan Oakhart and win the corsair fleet!", "info")
 			return
 
-	# Ch.16 Point-of-No-Return guard: let Kaelen check the Stone Tablet, watch the Stargazer's Vigil [C],
+	# Ch.16 Point-of-No-Return guard: let Kaelen check the Stone Tablet, watch the Stargazer's Vigil [H],
 	# and finish recruiting all 108 Stars before talking to the Ashen Banner Herald to order the dawn march.
 	if map_id == "fortress_courtyard" and GameState.current_chapter == "ch16_eve_of_ironcrown":
 		if not GameState.has_flag("played_scene_dlg_ch16_eve_of_ironcrown"):
@@ -5311,7 +5429,7 @@ func _check_chapter_auto_scene() -> void:
 				_dungeon_sanctum_notice_shown = true
 				_show_toast(
 					"⚠ Eve of Ironcrown — Point of No Return",
-					"Recruit remaining Stars (%d/108) & watch the Stargazer's Vigil [C], then speak to the Ashen Banner Herald to march!" % GameState.get_star_count(),
+					"Recruit remaining Stars (%d/108) & watch the Stargazer's Vigil [H], then speak to the Ashen Banner Herald to march!" % GameState.get_star_count(),
 					"warn"
 				)
 			return
@@ -5365,21 +5483,32 @@ func _on_dialogue_completed(scene_id: String, outcome: Dictionary) -> void:
 
 	# Trigger battle/duel/war/raid outcomes before checking epilogue
 	if outcome.has("trigger_raid") and bool(outcome["trigger_raid"]):
-		SceneRouter.goto_raid_battle({"return_map": map_id, "boss_ids": ["boss_malakor_vanguard"]})
+		_ui_locked = true
+		SceneRouter.goto_raid_battle({
+			"return_map": map_id,
+			"boss_ids": ["boss_malakor_vanguard"],
+			"scene_id": scene_id,
+		})
 		return
 	elif outcome.has("trigger_duel") and str(outcome["trigger_duel"]) != "":
-		SceneRouter.goto_duel(str(outcome["trigger_duel"]), map_id)
+		_ui_locked = true
+		var duel_id: String = str(outcome["trigger_duel"])
+		var duel_return_map: String = "willow_shrine" if duel_id == "duel_01" else map_id
+		SceneRouter.goto_duel(duel_id, duel_return_map, {"scene_id": scene_id})
 		return
 	elif outcome.has("trigger_war") and str(outcome["trigger_war"]) != "":
-		SceneRouter.goto_war_battle(str(outcome["trigger_war"]), map_id)
+		_ui_locked = true
+		SceneRouter.goto_war_battle(str(outcome["trigger_war"]), map_id, {"scene_id": scene_id})
 		return
 	elif outcome.has("trigger_boss") and str(outcome["trigger_boss"]) != "":
+		_ui_locked = true
 		SceneRouter.goto_battle({
 			"enemies": [str(outcome["trigger_boss"])],
 			"is_boss": true,
 			"return_map": map_id,
+			"scene_id": scene_id,
 			"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
-			"advance_chapter": scene_id != "dlg_ch18_covenant_confrontation",
+			"advance_chapter": str(outcome.get("next_chapter", "")) == "" and scene_id != "dlg_ch18_covenant_confrontation",
 		})
 		return
 
@@ -5393,6 +5522,10 @@ func _on_dialogue_completed(scene_id: String, outcome: Dictionary) -> void:
 	# If chapter advanced on the same map, auto-play its scene if present
 	if str(outcome.get("next_chapter", "")) != "":
 		_check_chapter_auto_scene()
+
+	# Restore map BGM after non-transition dialogues (unless a follow-up dialogue opened)
+	if _dialogue_box == null or not is_instance_valid(_dialogue_box) or not _dialogue_box.visible:
+		AudioManager.play_bgm(_resolve_map_bgm(), 0.5)
 
 
 # =============================================================================
@@ -5494,7 +5627,7 @@ func _roman_act_label(act_num: int) -> String:
 
 func _build_chapter_title_card() -> void:
 	_title_card_layer = CanvasLayer.new()
-	_title_card_layer.layer = 60
+	_title_card_layer.layer = 45
 	add_child(_title_card_layer)
 
 	var anchor_box: CenterContainer = CenterContainer.new()
@@ -5557,6 +5690,8 @@ func _build_chapter_title_card() -> void:
 func _maybe_show_chapter_title_card(chapter_id: String) -> void:
 	if chapter_id == "":
 		return
+	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
+		return
 	var seen_flag: String = "seen_title_card_" + chapter_id
 	if GameState.has_flag(seen_flag):
 		return
@@ -5567,12 +5702,16 @@ func _maybe_show_chapter_title_card(chapter_id: String) -> void:
 func _show_chapter_title_card(chapter_id: String) -> void:
 	if _title_card_panel == null or not is_instance_valid(_title_card_panel):
 		return
+	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
+		_title_card_panel.visible = false
+		_title_card_active = false
+		return
 	var ch: Dictionary = DataRegistry.chapters.get(chapter_id, {})
 	if ch.is_empty():
 		return
 	var act_num: int = int(ch.get("act", 0))
 	var ch_num: int = int(ch.get("chapter_number", 0))
-	var ch_title: String = str(ch.get("title", chapter_id)).to_upper()
+	var ch_title: String = _resolve_chapter_display_title(chapter_id, ch).to_upper()
 	var ch_sub: String = str(ch.get("subtitle", ""))
 
 	_title_card_act_lbl.text = "%s  ·  CHAPTER %d" % [_roman_act_label(act_num), ch_num]
@@ -5603,13 +5742,18 @@ func _show_chapter_title_card(chapter_id: String) -> void:
 	)
 
 
-func _dismiss_chapter_title_card() -> void:
+func _dismiss_chapter_title_card(immediate: bool = false) -> void:
 	if not _title_card_active:
 		return
 	_title_card_active = false
 	if _title_card_tween != null and _title_card_tween.is_running():
 		_title_card_tween.kill()
+	_title_card_tween = null
 	if _title_card_panel != null and is_instance_valid(_title_card_panel):
+		if immediate:
+			_title_card_panel.modulate.a = 0.0
+			_title_card_panel.visible = false
+			return
 		_title_card_tween = create_tween()
 		_title_card_tween.tween_property(_title_card_panel, "modulate:a", 0.0, 0.20)
 		_title_card_tween.tween_callback(func() -> void:
@@ -5951,8 +6095,8 @@ func _build_medal_toast_banner() -> void:
 
 	_medal_toast_anchor = CenterContainer.new()
 	_medal_toast_anchor.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_medal_toast_anchor.offset_top = 14.0
-	_medal_toast_anchor.offset_bottom = 122.0
+	_medal_toast_anchor.offset_top = 66.0
+	_medal_toast_anchor.offset_bottom = 174.0
 	_medal_toast_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_medal_toast_layer.add_child(_medal_toast_anchor)
 
@@ -6074,22 +6218,22 @@ func _drain_medal_toast_queue() -> void:
 	_medal_toast_panel.visible = true
 	_medal_toast_panel.modulate.a = 0.0
 	if _medal_toast_anchor != null and is_instance_valid(_medal_toast_anchor):
-		_medal_toast_anchor.offset_top = -78.0
-		_medal_toast_anchor.offset_bottom = 30.0
+		_medal_toast_anchor.offset_top = 42.0
+		_medal_toast_anchor.offset_bottom = 150.0
 
 	_medal_toast_tween = create_tween()
 	_medal_toast_tween.set_parallel(true)
 	_medal_toast_tween.tween_property(_medal_toast_panel, "modulate:a", 1.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if _medal_toast_anchor != null and is_instance_valid(_medal_toast_anchor):
-		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_top", 14.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_bottom", 122.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_top", 66.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_bottom", 174.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_medal_toast_tween.set_parallel(false)
 	_medal_toast_tween.tween_interval(MEDAL_TOAST_HOLD_SEC)
 	_medal_toast_tween.set_parallel(true)
 	_medal_toast_tween.tween_property(_medal_toast_panel, "modulate:a", 0.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	if _medal_toast_anchor != null and is_instance_valid(_medal_toast_anchor):
-		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_top", -24.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_bottom", 84.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_top", 48.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_bottom", 156.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_medal_toast_tween.set_parallel(false)
 	_medal_toast_tween.tween_callback(func() -> void:
 		if is_instance_valid(_medal_toast_panel):
@@ -6720,6 +6864,7 @@ func _spawn_dungeon_puzzles(occupied_tiles: Dictionary) -> void:
 
 				var lbl_col: Color = UITheme.TEXT_GOLD if is_lit else Color(0.45, 0.96, 1.0, 1.0)
 				var lbl: Label = UITheme.make_label(("✦ " if is_lit else "◈ ") + slabel, 11, lbl_col)
+				_style_world_label(lbl)
 				lbl.position = Vector2(-52, -34)
 				sw_node.add_child(lbl)
 
@@ -6780,6 +6925,7 @@ func _spawn_secret_vault_chest(puzzle: Dictionary) -> void:
 	node.add_child(vis)
 
 	var lbl: Label = UITheme.make_label("✦ Secret Vault Chest", 12, UITheme.TEXT_GOLD)
+	_style_world_label(lbl)
 	lbl.position = Vector2(-58, -38)
 	node.add_child(lbl)
 
@@ -6938,6 +7084,7 @@ func _spawn_lore_plaques(occupied_tiles: Dictionary) -> void:
 		node.add_child(vis)
 
 		var lbl: Label = UITheme.make_label("❖ Plaque", 11, Color(0.92, 0.80, 0.50, 0.94))
+		_style_world_label(lbl)
 		lbl.position = Vector2(-28, -32)
 		node.add_child(lbl)
 

@@ -96,7 +96,7 @@
           "speaker_id": "malakor",
           "speaker": "Prince Malakor",
           "text": "Well, well. Look what crawled out of the Senate sewers when the ceiling started to burn. Tell me, Corvus—did you truly imagine I still needed a fat merchant to unlock a bridge I can cross over corpses?",
-          "bgm": "bgm_war_desperate"
+          "bgm": "bgm_malakor_theme"
         },
         {
           "speaker_id": "corvus",
@@ -628,7 +628,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "[i]He does not shriek. He surveys the three converging rings of heroes around his burning camp—counting heads slowly, methodically—and begins to laugh, a low, chillingly lucid sound.[/i]"
+          "text": "[i]He surveys the three converging rings of heroes around his burning camp, counting heads slowly, and begins to laugh.[/i]"
         },
         {
           "speaker_id": "malakor",
@@ -698,7 +698,7 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "My tonfas are steady. The Seal of Ember is burning bright—not with your hatred, Malakor, with the names of every boy you tried to turn into smoke.",
+          "text": "My tonfas are steady. The Seal of Ember burns with the names of every boy you tried to turn into smoke, Malakor.",
           "choices": [
             {
               "text": "For every boy who never saw morning on this gorge—charge!",
@@ -1389,7 +1389,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Liora catches Kaelen's cold wrist in the pale blue glow. With her other hand she fusses over the half-mended red wool ribbon knotted around her own sleeve, pulling the frayed seam tight so he won't see her knuckles trembling."
+          "text": "Liora catches Kaelen's cold wrist in the pale blue glow. With her other hand she fusses over the frayed red ribbon knotted around her own sleeve, pulling the seam tight so he won't see her knuckles trembling."
         },
         {
           "speaker_id": "liora",
@@ -1409,7 +1409,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Her quiet laugh chimes softly off the frozen arches—a small, bright flicker of Greenhollow morning inside a sanctum of ancient ice. No one standing beneath the crystal dome knows how terribly soon that laughter will be cut short."
+          "text": "Her quiet laugh chimes off the frozen arches—a small, bright flicker of Greenhollow morning inside a sanctum of ancient ice."
         },
         {
           "speaker_id": "narrator",
@@ -1545,7 +1545,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "For one fragile, breathtaking heartbeat, the Emperor of Vaelor vanishes. Soren's shoulders drop, his sword point dips into the snow, and the nineteen-year-old boy from Greenhollow looks back at them with raw, unguarded grief."
+          "text": "Soren's shoulders drop and his sword point dips into the snow. For one heartbeat, the Emperor vanishes, and only the nineteen-year-old boy from Greenhollow looks back."
         },
         {
           "speaker_id": "narrator",
@@ -1571,7 +1571,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "No grand speech. No hesitation. Before Kaelen can even draw a breath, Liora simply steps in front of him—the way she stepped in front of older orchard boys when they were nine. A dull, sickening thud echoes over the frozen brook. Black frost blooms across her crimson wool, and her half-mended red ribbon snaps loose from her wrist, drifting silently onto the red-stained snow."
+          "text": "No grand speech. No hesitation. Before Kaelen can even draw a breath, Liora simply steps in front of him—the way she stepped in front of older orchard boys when they were nine. A dull, sickening thud echoes over the frozen brook. Black frost blooms across her crimson wool, and her scarlet ribbon snaps loose from her wrist, drifting onto the red-stained snow."
         },
         {
           "speaker_id": "kaelen",

@@ -4,6 +4,8 @@ extends Control
 ## turn order preview bar, and full keyboard/mouse controls.
 
 var engine: CombatEngine = CombatEngine.new()
+var _initial_ctx: Dictionary = {}
+var _trigger_scene_id: String = ""
 var _return_map: String = ""
 var _on_victory_flag: String = ""
 var _on_victory_chapter_advance: bool = false
@@ -13,6 +15,7 @@ var _last_round_commands: Dictionary = {} # star_id -> {type, rune_id, spell_id,
 var _busy: bool = false
 var _in_end_screen: bool = false
 var _headless: bool = false
+var _suppress_focus_sfx: bool = false
 
 var _bg_rect: TextureRect
 var _arena: Control
@@ -745,10 +748,12 @@ class ElementalSpellVFX extends Control:
 
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
-	var ctx: Dictionary = SceneRouter.pending_context
+	_initial_ctx = SceneRouter.pending_context.duplicate(true)
+	var ctx: Dictionary = _initial_ctx
 	_return_map = str(ctx.get("return_map", GameState.current_map))
 	_on_victory_flag = str(ctx.get("victory_flag", ""))
 	_on_victory_chapter_advance = bool(ctx.get("advance_chapter", false))
+	_trigger_scene_id = str(ctx.get("scene_id", ""))
 	var enemy_ids: Array = ctx.get("enemies", ["enemy_vaelor_footman", "enemy_vaelor_archer"])
 	var is_boss: bool = bool(ctx.get("is_boss", false))
 	var bgm: String = str(ctx.get("bgm", "bgm_battle_boss" if is_boss else "bgm_battle_normal"))
@@ -1780,17 +1785,20 @@ func _refresh_sprites() -> void:
 		var base_x: float = 128.0 + float(col) * 212.0 - float(row) * 20.0
 		var base_y: float = minf(152.0 + float(row) * 44.0, 240.0) if is_boss else (152.0 + float(row) * 76.0)
 		if is_boss and engine.enemies.size() == 1:
-			base_x = 220.0
+			base_x = 192.0
 			base_y = 196.0
+
+		var sz: int = 132 if is_boss else 72
+		var box_min_w: float = maxf(float(sz) + 116.0, 252.0) if is_boss else maxf(float(sz) + 72.0, 168.0)
 
 		var box: VBoxContainer = VBoxContainer.new()
 		box.position = Vector2(base_x, base_y)
+		box.custom_minimum_size = Vector2(box_min_w, 0.0)
 		box.z_index = row
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 1)
 
 		var sprite_wrap: Control = Control.new()
-		var sz: int = 132 if is_boss else 72
 		sprite_wrap.custom_minimum_size = Vector2(sz, sz)
 		sprite_wrap.size_flags_horizontal = SIZE_SHRINK_CENTER
 		box.add_child(sprite_wrap)
@@ -1812,10 +1820,14 @@ func _refresh_sprites() -> void:
 
 		var hp_bar: ProgressBar = _make_hp_bar(int(e["max_hp"]), int(e["hp"]), is_boss)
 		hp_bar.custom_minimum_size = Vector2(maxf(float(sz), 116.0), 10 if is_boss else 7)
+		hp_bar.size_flags_horizontal = SIZE_SHRINK_CENTER
 		box.add_child(hp_bar)
 
 		var hp_lbl: Label = _make_outlined_label("%s (%d/%d)" % [str(e["name"]), int(e["hp"]), int(e["max_hp"])], 12, Color(1.0, 0.92, 0.88, 1.0), 3)
 		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hp_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		hp_lbl.clip_text = false
+		hp_lbl.custom_minimum_size = Vector2(box_min_w, 0.0)
 		box.add_child(hp_lbl)
 
 		var enemy_badges: HBoxContainer = _make_status_badge_row(e, 14, 3)
@@ -1827,7 +1839,7 @@ func _refresh_sprites() -> void:
 			var weak_col: Color = Color(0.84, 0.78, 0.60, 0.95) if is_unknown_tag else Color(1.0, 0.78, 0.32, 1.0)
 			var weak_lbl: Label = _make_outlined_label(weak_text, 11, weak_col, 3)
 			weak_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			weak_lbl.custom_minimum_size = Vector2(maxf(float(sz), 132.0), 15.0)
+			weak_lbl.custom_minimum_size = Vector2(box_min_w, 16.0)
 			weak_lbl.clip_text = true
 			weak_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			box.add_child(weak_lbl)
@@ -1898,9 +1910,6 @@ func _refresh_sprites() -> void:
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(nm)
 
-		var ally_badges: HBoxContainer = _make_status_badge_row(a, 12, 3)
-		box.add_child(ally_badges)
-
 		_arena.add_child(box)
 		_ally_nodes[uid] = {
 			"uid": uid,
@@ -1908,7 +1917,6 @@ func _refresh_sprites() -> void:
 			"sprite": tex_rect,
 			"cursor_lbl": cursor_lbl,
 			"name_lbl": nm,
-			"badge_row": ally_badges,
 			"base_pos": box.position,
 			"breath_phase": float(i) * 0.85 + 0.40,
 			"side": "ally",
@@ -1995,7 +2003,7 @@ func _populate_status_badges(row: HBoxContainer, badges: Array, icon_px: int = 1
 		var pill: PanelContainer = PanelContainer.new()
 		pill.mouse_filter = MOUSE_FILTER_IGNORE
 		pill.add_theme_stylebox_override("panel", _make_compact_style(col.darkened(0.68), col, 5, 1, 4, 1))
-		var plbl: Label = _make_outlined_label(pill_text, 10, col.lightened(0.28), 2)
+		var plbl: Label = _make_outlined_label(pill_text, 11, col.lightened(0.28), 2)
 		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		plbl.mouse_filter = MOUSE_FILTER_IGNORE
 		var icon_rect: TextureRect = UITheme.make_status_icon_rect(status_id, icon_px)
@@ -2155,7 +2163,10 @@ func _refresh_party_hud() -> void:
 		vb.add_child(hp_lbl)
 
 		var mp_arr: Array = a["mp"]
-		vb.add_child(UITheme.make_label("MP %d/%d/%d/%d" % [int(mp_arr[0]), int(mp_arr[1]), int(mp_arr[2]), int(mp_arr[3])], 11, Color(0.68, 0.85, 1.0)))
+		var mp_lbl: Label = UITheme.make_label("MP %d/%d/%d/%d" % [int(mp_arr[0]), int(mp_arr[1]), int(mp_arr[2]), int(mp_arr[3])], 11, Color(0.68, 0.85, 1.0))
+		mp_lbl.tooltip_text = "Rune Spell Charges (Tier 1 / Tier 2 / Tier 3 / Tier 4)"
+		mp_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+		vb.add_child(mp_lbl)
 
 		var card_badges: HBoxContainer = _make_status_badge_row(a, 16, 3)
 		card_badges.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -2304,8 +2315,16 @@ func _clear_cmd_list() -> void:
 func _focus_first_enabled(buttons: Array[Button]) -> void:
 	for b in buttons:
 		if is_instance_valid(b) and not b.disabled:
-			b.call_deferred("grab_focus")
+			call_deferred("_grab_focus_silently", b)
 			return
+
+
+func _grab_focus_silently(btn: Button) -> void:
+	if btn == null or not is_instance_valid(btn) or not btn.is_inside_tree():
+		return
+	_suppress_focus_sfx = true
+	btn.grab_focus()
+	_suppress_focus_sfx = false
 
 
 func _show_main_commands(ally: Dictionary) -> void:
@@ -2528,7 +2547,7 @@ func build_repeat_commands() -> Array[Dictionary]:
 					var eff: String = str(found_sp.get("effect", ""))
 					var tmode: String = str(found_sp.get("target", ""))
 					var resolved_uid: String = ""
-					if tmode in ["all_allies", "all_enemies", "all", "self"] or eff in ["heal_all", "damage_all", "buff_all", "full_heal_and_revive_all", "party_damage_shield", "party_magic_barrier"]:
+					if tmode in ["all_allies", "all_enemies", "row_enemy", "all", "self"] or eff in ["heal_all", "damage_all", "buff_all", "full_heal_and_revive_all", "party_damage_shield", "party_magic_barrier"]:
 						resolved_uid = ""
 					elif tmode == "single_ally" or eff in ["heal", "revive", "revive_and_heal", "heal_and_cleanse", "full_heal_and_regen"]:
 						resolved_uid = _pick_living_ally_uid(prev_tgt, eff.contains("revive"))
@@ -2606,7 +2625,10 @@ func _add_cmd_btn(parent: Container, text: String, cb: Callable) -> Button:
 	b.text = text
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(b)
-	b.focus_entered.connect(func() -> void: AudioManager.play_sfx("sfx_cursor"))
+	b.focus_entered.connect(func() -> void:
+		if not _suppress_focus_sfx:
+			AudioManager.play_sfx("sfx_cursor")
+	)
 	b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_confirm")
 		cb.call()
@@ -2698,8 +2720,10 @@ func _show_rune_picker(ally: Dictionary) -> void:
 		_cmd_list.add_child(UITheme.make_label("No Runes inscribed on %s." % str(ally["name"]), 14, UITheme.TEXT_MUTED))
 	for sp in spells:
 		var sp_copy: Dictionary = sp
+		var eff: String = str(sp_copy.get("effect", ""))
+		var tmode: String = str(sp_copy.get("target", ""))
 		var b: Button = _add_cmd_btn(_cmd_list, "[T%d (%d)] %s — %s" % [int(sp["tier"]), int(sp["charges_left"]), str(sp["name"]), str(sp.get("desc", ""))], func() -> void:
-			if str(sp_copy.get("effect", "")) in ["heal_all", "damage_all", "buff_all"]:
+			if tmode in ["all_allies", "all_enemies", "row_enemy", "all", "self"] or eff in ["heal_all", "damage_all", "buff_all", "full_heal_and_revive_all", "party_damage_shield", "party_magic_barrier"]:
 				_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "rune", "spell": sp_copy, "target_uid": ""})
 				_selected_ally_idx += 1
 				_advance_to_next_ally()
@@ -2825,10 +2849,13 @@ func _run_round() -> void:
 	else:
 		_in_end_screen = true
 		AudioManager.play_bgm("bgm_gameover", 0.2)
-		_show_end_panel("DEFEAT", "Your banner has fallen. Regroup at the last safe haven.", func() -> void:
-			GameState.heal_party_full()
-			SceneRouter.goto_map(_return_map, "return")
-		)
+		if engine.is_boss_battle or _trigger_scene_id != "":
+			_show_boss_defeat_panel()
+		else:
+			_show_end_panel("DEFEAT", "Your banner has fallen. Regroup at the last safe haven.", func() -> void:
+				GameState.heal_party_full()
+				SceneRouter.goto_map(_return_map, "return")
+			)
 
 
 func _play_round_events(events: Array[Dictionary]) -> void:
@@ -4113,6 +4140,31 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 	cont_btn.call_deferred("grab_focus")
 
 
+func _show_boss_defeat_panel() -> void:
+	_hide_enemy_intel()
+	_hide_battle_banner()
+	_clear_cmd_list()
+	_cmd_title.text = "DEFEAT"
+	_log_lbl.text = "Your banner has fallen. Rally for an immediate rematch, or retreat to prepare."
+	var btns: Array[Button] = []
+	var retry_btn: Button = _add_cmd_btn(_cmd_list, "⚔ Retry Battle", func() -> void:
+		GameState.heal_party_full()
+		SceneRouter.goto_battle(_initial_ctx.duplicate(true))
+	)
+	UITheme.style_button(retry_btn, UITheme.BORDER_GOLD)
+	btns.append(retry_btn)
+	var retreat_btn: Button = _add_cmd_btn(_cmd_list, "↩ Return to Map", func() -> void:
+		GameState.heal_party_full()
+		if _trigger_scene_id != "":
+			GameState.flags.erase("played_scene_" + _trigger_scene_id)
+		SceneRouter.goto_map(_return_map, "default")
+	)
+	UITheme.style_button(retreat_btn, UITheme.BORDER_CRIMSON)
+	btns.append(retreat_btn)
+	_active_cmd_buttons = btns
+	_focus_first_enabled(btns)
+
+
 func _show_end_panel(title: String, desc: String, cb: Callable) -> void:
 	_hide_enemy_intel()
 	_hide_battle_banner()
@@ -4120,4 +4172,5 @@ func _show_end_panel(title: String, desc: String, cb: Callable) -> void:
 	_cmd_title.text = title
 	_log_lbl.text = desc
 	var b: Button = _add_cmd_btn(_cmd_list, "Continue →", cb)
-	b.call_deferred("grab_focus")
+	_active_cmd_buttons = [b]
+	_focus_first_enabled(_active_cmd_buttons)

@@ -481,7 +481,7 @@ func _normalize_slot_meta(slot: int, pdict: Dictionary) -> Dictionary:
 	}
 
 
-func save_game(slot: int) -> bool:
+func save_game(slot: int, silent: bool = false) -> bool:
 	if not _is_valid_slot(slot):
 		return false
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
@@ -516,7 +516,8 @@ func save_game(slot: int) -> bool:
 		return false
 	f.store_string(JSON.stringify(payload, "\t"))
 	f.close()
-	AudioManager.play_sfx("sfx_save_chime")
+	if not silent:
+		AudioManager.play_sfx("sfx_save_chime")
 	return true
 
 

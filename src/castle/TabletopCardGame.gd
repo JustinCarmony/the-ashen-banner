@@ -1154,7 +1154,7 @@ func _build_ui() -> void:
 
 	# --- Top Header Bar ---
 	var top_hb: HBoxContainer = HBoxContainer.new()
-	top_hb.add_theme_constant_override("separation", 10)
+	top_hb.add_theme_constant_override("separation", 12)
 	root_vb.add_child(top_hb)
 
 	var header_emblem: TextureRect = TextureRect.new()
@@ -1169,15 +1169,23 @@ func _build_ui() -> void:
 			header_emblem.texture = emb_res as Texture2D
 	top_hb.add_child(header_emblem)
 
-	_header_title_lbl = UITheme.make_label("Banner & Crown — Tavern Tabletop Duel", 21, UITheme.TEXT_GOLD)
+	_header_title_lbl = UITheme.make_label("Banner & Crown — Tavern Duel", 20, UITheme.TEXT_GOLD)
 	_header_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_title_lbl.clip_text = true
+	_header_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top_hb.add_child(_header_title_lbl)
 
-	_header_stats_lbl = UITheme.make_label("Rivals: 0/6  •  Cards: 8/24  •  0 Potch", 14, UITheme.TEXT_CREAM)
+	_header_stats_lbl = UITheme.make_label("Rivals: 0/6  •  Cards: 8/24  •  0 Potch", 13, UITheme.TEXT_CREAM)
+	_header_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_header_stats_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_header_stats_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_stats_lbl.clip_text = true
+	_header_stats_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top_hb.add_child(_header_stats_lbl)
 
 	_close_btn = Button.new()
 	_close_btn.text = "Close [Esc]"
+	_close_btn.custom_minimum_size = Vector2(114, 34)
 	UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
 	_close_btn.add_theme_font_size_override("font_size", 14)
 	_close_btn.pressed.connect(close_game)
@@ -1282,50 +1290,41 @@ func _build_lobby_view(parent: Control) -> void:
 	_lobby_view.add_child(deck_bar)
 
 
-func _build_card_slot_widget(parent: Node, min_size: Vector2, on_click: Callable) -> Dictionary:
+func _build_card_slot_widget(parent: Node, min_size: Vector2, on_click: Callable, compact_hand: bool = false) -> Dictionary:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = min_size
+	panel.clip_contents = true
 	var sb: StyleBoxFlat = UITheme.make_panel_style(EMPTY_CELL_BG, EMPTY_CELL_BORDER, 6, 2)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
-	sb.content_margin_top = 5
-	sb.content_margin_bottom = 5
+	sb.content_margin_top = 4 if compact_hand else 5
+	sb.content_margin_bottom = 4 if compact_hand else 5
 	panel.add_theme_stylebox_override("panel", sb)
 	parent.add_child(panel)
 
 	var stack: Control = Control.new()
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.clip_contents = true
 	panel.add_child(stack)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 2)
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(vb)
-
-	var top_hb: HBoxContainer = HBoxContainer.new()
-	top_hb.add_theme_constant_override("separation", 4)
-	top_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(top_hb)
 
 	# Compass ranks pill (N / W-E / S)
 	var compass_panel: PanelContainer = PanelContainer.new()
 	var csb: StyleBoxFlat = StyleBoxFlat.new()
-	csb.bg_color = Color(0.05, 0.04, 0.08, 0.88)
+	csb.bg_color = Color(0.05, 0.04, 0.08, 0.90)
 	csb.border_color = Color(0.76, 0.62, 0.30, 0.85)
 	csb.set_border_width_all(1)
 	csb.set_corner_radius_all(4)
 	csb.content_margin_left = 4
 	csb.content_margin_right = 4
-	csb.content_margin_top = 2
-	csb.content_margin_bottom = 2
+	csb.content_margin_top = 1 if compact_hand else 2
+	csb.content_margin_bottom = 1 if compact_hand else 2
 	compass_panel.add_theme_stylebox_override("panel", csb)
+	compass_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	compass_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_hb.add_child(compass_panel)
 
-	var compass_lbl: Label = UITheme.make_label("  5\n4   4\n  5", 12, UITheme.TEXT_GOLD)
+	var compass_lbl: Label = UITheme.make_label("  5\n4   4\n  5", 10 if compact_hand else 11, UITheme.TEXT_GOLD)
+	compass_lbl.add_theme_constant_override("line_spacing", -3 if compact_hand else -2)
 	compass_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	compass_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	compass_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1333,28 +1332,78 @@ func _build_card_slot_widget(parent: Node, min_size: Vector2, on_click: Callable
 
 	# Portrait or Relic icon
 	var portrait: TextureRect = TextureRect.new()
-	portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if compact_hand:
+		portrait.custom_minimum_size = Vector2(44, 44)
+		portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	else:
+		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_hb.add_child(portrait)
 
-	var relic_lbl: Label = UITheme.make_label("✦", 26, UITheme.TEXT_GOLD)
+	var relic_lbl: Label = UITheme.make_label("✦", 22 if compact_hand else 24, UITheme.TEXT_GOLD)
 	relic_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	relic_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	relic_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	relic_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if compact_hand:
+		relic_lbl.custom_minimum_size = Vector2(44, 44)
+		relic_lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		relic_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	else:
+		relic_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		relic_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	relic_lbl.visible = false
 	relic_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_hb.add_child(relic_lbl)
 
-	var name_lbl: Label = UITheme.make_label("Empty", 11, UITheme.TEXT_CREAM)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var name_lbl: Label = UITheme.make_label("Empty", 12 if compact_hand else 11, UITheme.TEXT_CREAM)
+	name_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.08, 0.92))
+	name_lbl.add_theme_constant_override("outline_size", 2)
 	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(name_lbl)
+
+	if compact_hand:
+		var row_hb: HBoxContainer = HBoxContainer.new()
+		row_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row_hb.add_theme_constant_override("separation", 6)
+		row_hb.alignment = BoxContainer.ALIGNMENT_BEGIN
+		row_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(row_hb)
+
+		row_hb.add_child(compass_panel)
+		row_hb.add_child(portrait)
+		row_hb.add_child(relic_lbl)
+
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		name_lbl.custom_minimum_size = Vector2(72, 44)
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_lbl.clip_text = false
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_lbl.max_lines_visible = 2
+		row_hb.add_child(name_lbl)
+	else:
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vb.add_theme_constant_override("separation", 2)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(vb)
+
+		var top_hb: HBoxContainer = HBoxContainer.new()
+		top_hb.add_theme_constant_override("separation", 4)
+		top_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		top_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(top_hb)
+
+		top_hb.add_child(compass_panel)
+		top_hb.add_child(portrait)
+		top_hb.add_child(relic_lbl)
+
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(name_lbl)
 
 	var btn: Button = Button.new()
 	btn.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1384,6 +1433,7 @@ func _build_card_slot_widget(parent: Node, min_size: Vector2, on_click: Callable
 		"relic_lbl": relic_lbl,
 		"name_lbl": name_lbl,
 		"btn": btn,
+		"compact_hand": compact_hand,
 	}
 
 
@@ -1433,17 +1483,17 @@ func _build_match_view(parent: Control) -> void:
 
 	# Left Column: Player 5-Card Hand
 	var left_vb: VBoxContainer = VBoxContainer.new()
-	left_vb.custom_minimum_size = Vector2(238, 0)
-	left_vb.add_theme_constant_override("separation", 5)
+	left_vb.custom_minimum_size = Vector2(246, 0)
+	left_vb.add_theme_constant_override("separation", 4)
 	arena_hb.add_child(left_vb)
 	left_vb.add_child(UITheme.make_label("Your Crimson Hand", 14, Color(1.0, 0.68, 0.68, 1.0)))
 
 	_player_hand_slots.clear()
 	for i in range(DECK_SIZE):
 		var cap_i: int = i
-		var slot: Dictionary = _build_card_slot_widget(left_vb, Vector2(228, 76), func() -> void:
+		var slot: Dictionary = _build_card_slot_widget(left_vb, Vector2(240, 68), func() -> void:
 			_on_player_hand_clicked(cap_i)
-		)
+		, true)
 		var hbtn: Button = slot["btn"] as Button
 		hbtn.focus_entered.connect(func() -> void:
 			_on_player_hand_focused(cap_i)
@@ -1481,7 +1531,7 @@ func _build_match_view(parent: Control) -> void:
 	# Right Column: Rival Profile & Hand
 	var right_vb: VBoxContainer = VBoxContainer.new()
 	right_vb.custom_minimum_size = Vector2(256, 0)
-	right_vb.add_theme_constant_override("separation", 5)
+	right_vb.add_theme_constant_override("separation", 4)
 	arena_hb.add_child(right_vb)
 
 	var r_head: HBoxContainer = HBoxContainer.new()
@@ -1489,7 +1539,8 @@ func _build_match_view(parent: Control) -> void:
 	right_vb.add_child(r_head)
 
 	_rival_portrait_rect = TextureRect.new()
-	_rival_portrait_rect.custom_minimum_size = Vector2(52, 52)
+	_rival_portrait_rect.custom_minimum_size = Vector2(44, 44)
+	_rival_portrait_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_rival_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_rival_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_rival_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -1499,14 +1550,18 @@ func _build_match_view(parent: Control) -> void:
 	r_meta_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r_head.add_child(r_meta_vb)
 	_rival_name_lbl = UITheme.make_label("Rival", 14, Color(0.68, 0.84, 1.0, 1.0))
+	_rival_name_lbl.clip_text = true
+	_rival_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	r_meta_vb.add_child(_rival_name_lbl)
 	_rival_quote_lbl = UITheme.make_label("", 11, UITheme.TEXT_MUTED)
 	_rival_quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rival_quote_lbl.max_lines_visible = 2
+	_rival_quote_lbl.clip_text = true
 	r_meta_vb.add_child(_rival_quote_lbl)
 
 	_rival_hand_slots.clear()
 	for _ri in range(DECK_SIZE):
-		var rslot: Dictionary = _build_card_slot_widget(right_vb, Vector2(246, 66), Callable())
+		var rslot: Dictionary = _build_card_slot_widget(right_vb, Vector2(248, 62), Callable(), true)
 		var rbtn: Button = rslot["btn"] as Button
 		rbtn.disabled = true
 		rbtn.focus_mode = Control.FOCUS_NONE
@@ -1703,11 +1758,12 @@ func _apply_card_to_slot(slot: Dictionary, card_def: Dictionary, owner: String, 
 		border_col = Color(1.0, 0.94, 0.52, 1.0)
 		border_w = 3
 
+	var is_compact_hand: bool = bool(slot.get("compact_hand", false))
 	var sb: StyleBoxFlat = UITheme.make_panel_style(bg_col, border_col, 6, border_w)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
-	sb.content_margin_top = 5
-	sb.content_margin_bottom = 5
+	sb.content_margin_top = 4 if is_compact_hand else 5
+	sb.content_margin_bottom = 4 if is_compact_hand else 5
 	panel.add_theme_stylebox_override("panel", sb)
 
 	compass_panel.visible = true
