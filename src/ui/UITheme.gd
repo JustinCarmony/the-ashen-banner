@@ -259,6 +259,7 @@ static func style_button(btn: Button, accent: Color = BORDER_GOLD) -> void:
 	btn.add_theme_color_override("font_color", TEXT_CREAM)
 	btn.add_theme_color_override("font_hover_color", TEXT_GOLD)
 	btn.add_theme_color_override("font_focus_color", TEXT_GOLD)
+	btn.add_theme_color_override("font_disabled_color", Color(0.64, 0.61, 0.68, 1.0))
 	btn.add_theme_font_size_override("font_size", 17)
 
 

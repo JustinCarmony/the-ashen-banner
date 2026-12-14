@@ -19,6 +19,30 @@ const STATE_SIGNATURE_KEYS: Array[String] = [
 	"castle_tier",
 ]
 const VALID_TEMPER_IDS: Array[String] = ["ember", "frost", "gale", "ironclad", "starlight"]
+const VALID_AUTO_MODES: Array[String] = ["off", "smart", "attack"]
+const KNOWN_INT_FLAG_KEYS: Array[String] = [
+	"battles_won",
+	"ng_plus_cycle",
+	"dice_jackpots_won",
+	"castle_harvest_count",
+	"auto_tactic_mode",
+	"dialogue_text_speed",
+	"fortress_atmosphere_mode",
+]
+const KNOWN_INT_FLAG_PREFIXES: Array[String] = [
+	"dispatch_",
+	"theater_best_",
+	"last_harvest_",
+]
+
+
+func _is_known_int_flag(fk: String) -> bool:
+	if fk in KNOWN_INT_FLAG_KEYS:
+		return true
+	for pfx in KNOWN_INT_FLAG_PREFIXES:
+		if fk.begins_with(pfx):
+			return true
+	return false
 
 
 func _ready() -> void:
@@ -137,7 +161,10 @@ func _sanitize_outcome_dict(raw_v: Variant) -> Dictionary:
 		elif vt == TYPE_FLOAT:
 			var f: float = v as float
 			if not is_nan(f) and not is_inf(f):
-				out[k] = f
+				if is_equal_approx(f, round(f)) and absf(f) <= 9007199254740991.0:
+					out[k] = int(round(f))
+				else:
+					out[k] = f
 	return out
 
 
@@ -158,6 +185,10 @@ func _sanitize_roster_state(raw_v: Variant) -> Dictionary:
 		entry["level"] = clampi(_safe_int(entry.get("level", 1), 1), 1, GameState.MAX_LEVEL)
 		entry["xp"] = maxi(0, _safe_int(entry.get("xp", 0), 0))
 		entry["weapon_level"] = clampi(_safe_int(entry.get("weapon_level", 1), 1), 1, GameState.MAX_WEAPON_LEVEL)
+		entry["weapon_rune"] = _safe_str(entry.get("weapon_rune", ""), "").strip_edges()
+		entry["affinity"] = clampi(_safe_int(entry.get("affinity", 50), 50), 0, 100)
+		if entry.has("rest_temp_hp"):
+			entry["rest_temp_hp"] = maxi(0, _safe_int(entry.get("rest_temp_hp", 0), 0))
 		entry["hp"] = maxi(0, _safe_int(entry.get("hp", 1), 1))
 		entry["max_hp"] = maxi(1, _safe_int(entry.get("max_hp", 1), 1))
 		var mp_clean: Array = [0, 0, 0, 0]
@@ -235,6 +266,29 @@ func _sanitize_save_payload(pdict: Dictionary) -> Dictionary:
 		var form_arr: Array = form_v as Array
 		for i in range(mini(GameState.MAX_PARTY_SIZE, form_arr.size())):
 			form_clean[i] = _safe_str(form_arr[i], "").strip_edges()
+	var has_party_member: bool = false
+	for sid_f in form_clean:
+		if str(sid_f) != "":
+			has_party_member = true
+			break
+	if not has_party_member and not recruited_clean.is_empty():
+		var fill_idx: int = 0
+		if recruited_clean.has("kaelen"):
+			form_clean[fill_idx] = "kaelen"
+			fill_idx += 1
+		for sid_r in recruited_clean.keys():
+			if fill_idx >= GameState.MAX_PARTY_SIZE:
+				break
+			var sid_str: String = str(sid_r).strip_edges()
+			if sid_str == "" or form_clean.has(sid_str):
+				continue
+			var sdef_v: Variant = DataRegistry.stars.get(sid_str, {})
+			var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+			var playable_v: Variant = sdef.get("playable_in_battle", true)
+			if typeof(playable_v) == TYPE_BOOL and not (playable_v as bool):
+				continue
+			form_clean[fill_idx] = sid_str
+			fill_idx += 1
 
 	var presets_clean: Array = [[], [], []]
 	var raw_presets_v: Variant = pdict.get("formation_presets", null)
@@ -262,8 +316,9 @@ func _sanitize_save_payload(pdict: Dictionary) -> Dictionary:
 			if qty > 0:
 				inv_clean[iid] = qty
 
-	# Strict flag hygiene: allow ONLY bool, int, and finite float values; migrate legacy temper_* strings into roster_state;
-	# preserve the validated pinned HUD side-quest ID (sq_tracked_quest_id).
+	# Strict flag hygiene: allow ONLY bool, int, finite float values (coercing known integer keys from JSON float -> int),
+	# the validated pinned HUD side-quest ID (sq_tracked_quest_id), persisted Banner & Crown custom deck (card_custom_deck),
+	# and legacy temper_* strings (migrated into roster_state when present, or preserved when roster_state is absent).
 	var flags_clean: Dictionary = {}
 	var flags_v: Variant = pdict.get("flags", null)
 	if typeof(flags_v) == TYPE_DICTIONARY:
@@ -279,22 +334,47 @@ func _sanitize_save_payload(pdict: Dictionary) -> Dictionary:
 			elif ft == TYPE_FLOAT:
 				var ff: float = fv as float
 				if not is_nan(ff) and not is_inf(ff):
-					flags_clean[fk] = ff
+					if _is_known_int_flag(fk) and absf(ff) <= 9007199254740991.0:
+						flags_clean[fk] = int(round(ff))
+					elif not fk.begins_with("fish_best_cm_") and is_equal_approx(ff, round(ff)) and absf(ff) <= 9007199254740991.0:
+						flags_clean[fk] = int(round(ff))
+					else:
+						flags_clean[fk] = ff
 			elif ft == TYPE_STRING and fk == "sq_tracked_quest_id":
 				var qid: String = (fv as String).strip_edges()
 				if qid != "" and _is_valid_side_quest_id(qid):
 					flags_clean[fk] = qid
+			elif ft == TYPE_ARRAY and fk == "card_custom_deck":
+				var deck_clean: Array = []
+				var raw_deck: Array = fv as Array
+				for cid_v in raw_deck:
+					var cid: String = _safe_str(cid_v, "").strip_edges()
+					if cid != "" and not deck_clean.has(cid):
+						deck_clean.append(cid)
+						if deck_clean.size() >= 5:
+							break
+				if not deck_clean.is_empty():
+					flags_clean[fk] = deck_clean
 			elif ft == TYPE_STRING and fk.begins_with("temper_"):
 				var t_sid: String = fk.substr("temper_".length())
 				var t_val: String = (fv as String).strip_edges().to_lower()
-				if t_sid != "" and t_val in VALID_TEMPER_IDS and roster_clean.has(t_sid):
-					var rst: Dictionary = roster_clean[t_sid] as Dictionary
-					if _safe_str(rst.get("temper", ""), "") == "":
-						rst["temper"] = t_val
+				if t_sid != "" and t_val in VALID_TEMPER_IDS:
+					if roster_clean.has(t_sid):
+						var rst: Dictionary = roster_clean[t_sid] as Dictionary
+						if _safe_str(rst.get("temper", ""), "") == "":
+							rst["temper"] = t_val
+					else:
+						flags_clean[fk] = t_val
 
 	var diff_clean: String = _safe_str(pdict.get("difficulty", "classic"), "classic").strip_edges().to_lower()
 	if not (diff_clean in ["story", "classic", "tactician"]):
 		diff_clean = "classic"
+
+	var auto_clean: String = _safe_str(pdict.get("battle_auto_mode", "off"), "off").strip_edges().to_lower()
+	if not (auto_clean in VALID_AUTO_MODES):
+		auto_clean = "off"
+
+	var text_speed_clean: float = clampf(_safe_float(pdict.get("text_speed", 1.0), 1.0), 0.5, 3.0)
 
 	return {
 		"version": _safe_str(pdict.get("version", "1.0"), "1.0"),
@@ -321,6 +401,8 @@ func _sanitize_save_payload(pdict: Dictionary) -> Dictionary:
 		"soren_mercy_defends": maxi(0, _safe_int(pdict.get("soren_mercy_defends", 0), 0)),
 		"ending_unlocked": _safe_str(pdict.get("ending_unlocked", ""), "").strip_edges(),
 		"difficulty": diff_clean,
+		"battle_auto_mode": auto_clean,
+		"text_speed": text_speed_clean,
 	}
 
 
@@ -476,6 +558,8 @@ func _normalize_slot_meta(slot: int, pdict: Dictionary) -> Dictionary:
 	var party_ids: Array = []
 	if meta.has("party_ids"):
 		party_ids = _extract_party_ids_safe(meta.get("party_ids", []))
+	elif pdict.has("party_formation"):
+		party_ids = _extract_party_ids_safe(pdict.get("party_formation", []))
 
 	var potch_val: int = maxi(0, _safe_int(meta.get("potch", pdict.get("potch", 0)), 0))
 
@@ -527,11 +611,23 @@ func save_game(slot: int, silent: bool = false) -> bool:
 		"difficulty_label": format_difficulty_label(diff_code),
 		"ng_plus_cycle": ng_cycle,
 	}
-	var f: FileAccess = FileAccess.open(_slot_path(slot), FileAccess.WRITE)
+	var target_path: String = _slot_path(slot)
+	var tmp_path: String = target_path + ".tmp"
+	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(payload, "\t"))
+	f.flush()
 	f.close()
+	var rename_err: Error = DirAccess.rename_absolute(tmp_path, target_path)
+	if rename_err != OK:
+		if FileAccess.file_exists(target_path):
+			DirAccess.remove_absolute(target_path)
+			rename_err = DirAccess.rename_absolute(tmp_path, target_path)
+		if rename_err != OK:
+			if FileAccess.file_exists(tmp_path):
+				DirAccess.remove_absolute(tmp_path)
+			return false
 	if not silent:
 		AudioManager.play_sfx("sfx_save_chime")
 	return true
@@ -591,6 +687,9 @@ func delete_save(slot: int) -> bool:
 	if not _is_valid_slot(slot):
 		return false
 	var path: String = _slot_path(slot)
+	var tmp_path: String = path + ".tmp"
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
 	if FileAccess.file_exists(path):
 		return DirAccess.remove_absolute(path) == OK
 	return false

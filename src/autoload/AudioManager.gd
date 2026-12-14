@@ -179,11 +179,13 @@ func load_audio_settings(path: String = SETTINGS_PATH) -> bool:
 	return loaded_ok
 
 
-func play_bgm(bgm_id: String, fade_seconds: float = DEFAULT_BGM_CROSSFADE_SEC) -> void:
+func play_bgm(bgm_id: String, fade_seconds: float = DEFAULT_BGM_CROSSFADE_SEC, loop_override: int = -1) -> void:
 	bgm_id = str(BGM_ALIASES.get(bgm_id, bgm_id))
 	if bgm_id == "" or (bgm_id == current_bgm_id and _active_bgm != null and is_instance_valid(_active_bgm) and _active_bgm.playing):
 		return
 	var path: String = "res://assets/audio/bgm/%s.ogg" % bgm_id
+	if not ResourceLoader.exists(path):
+		return
 	var is_headless_now: bool = _headless or DisplayServer.get_name() == "headless"
 	if is_headless_now:
 		current_bgm_id = bgm_id
@@ -195,8 +197,6 @@ func play_bgm(bgm_id: String, fade_seconds: float = DEFAULT_BGM_CROSSFADE_SEC) -
 			_bgm_a.stop()
 		if _bgm_fade_player != null and is_instance_valid(_bgm_fade_player):
 			_bgm_fade_player.stop()
-		return
-	if not ResourceLoader.exists(path):
 		return
 	current_bgm_id = bgm_id
 	if muted:
@@ -212,9 +212,14 @@ func play_bgm(bgm_id: String, fade_seconds: float = DEFAULT_BGM_CROSSFADE_SEC) -
 	var stream: AudioStream = load(path) as AudioStream
 	if stream == null:
 		return
+	var should_loop: bool = (bgm_id not in ["bgm_victory", "bgm_gameover"]) if loop_override < 0 else (loop_override > 0)
 	if stream is AudioStreamOggVorbis:
-		var ogg: AudioStreamOggVorbis = stream as AudioStreamOggVorbis
-		ogg.loop = bgm_id not in ["bgm_victory", "bgm_gameover"]
+		var ogg_src: AudioStreamOggVorbis = stream as AudioStreamOggVorbis
+		if ogg_src.loop != should_loop:
+			var ogg_dup: AudioStreamOggVorbis = ogg_src.duplicate() as AudioStreamOggVorbis
+			if ogg_dup != null:
+				ogg_dup.loop = should_loop
+				stream = ogg_dup
 
 	_kill_crossfade_tween()
 	var next_player: AudioStreamPlayer = _bgm_fade_player if _active_bgm == _bgm_a else _bgm_a

@@ -53,6 +53,9 @@ func new_game() -> void:
 	current_map = DataRegistry.world_graph.get("start_map", "red_lantern_camp")
 	player_tile = Vector2i(10, 10)
 	castle_tier = 0
+	army_name = "The Ashen Banner"
+	text_speed = 1.0
+	battle_auto_mode = "off"
 	recruited_stars.clear()
 	roster_state.clear()
 	party_formation = ["", "", "", "", "", ""]
@@ -267,7 +270,14 @@ func get_character_stats(star_id: String) -> Dictionary:
 			lck_v += 4
 
 	# Fortress Alabaster Rest Morale Temporary HP Bonus (applied via Inn / Bathhouse rest)
-	var rest_temp_hp: int = maxi(0, int(st.get("rest_temp_hp", 0)))
+	var raw_rest_hp: Variant = st.get("rest_temp_hp", 0)
+	var rest_temp_hp: int = 0
+	if typeof(raw_rest_hp) == TYPE_INT:
+		rest_temp_hp = maxi(0, raw_rest_hp as int)
+	elif typeof(raw_rest_hp) == TYPE_FLOAT:
+		var rest_f: float = raw_rest_hp as float
+		if not is_nan(rest_f) and not is_inf(rest_f):
+			rest_temp_hp = maxi(0, int(rest_f))
 	if rest_temp_hp > 0:
 		max_hp += rest_temp_hp
 
@@ -1139,6 +1149,8 @@ func serialize() -> Dictionary:
 		"soren_mercy_defends": soren_mercy_defends,
 		"ending_unlocked": ending_unlocked,
 		"difficulty": difficulty,
+		"battle_auto_mode": battle_auto_mode,
+		"text_speed": text_speed,
 	}
 
 
@@ -1158,6 +1170,24 @@ func deserialize(data: Dictionary) -> void:
 	party_formation = ["", "", "", "", "", ""]
 	for i in range(min(MAX_PARTY_SIZE, form.size())):
 		party_formation[i] = str(form[i])
+	if get_active_party_ids().is_empty() and not recruited_stars.is_empty():
+		var fill_idx: int = 0
+		if recruited_stars.has("kaelen"):
+			party_formation[fill_idx] = "kaelen"
+			fill_idx += 1
+		for sid_k in recruited_stars.keys():
+			if fill_idx >= MAX_PARTY_SIZE:
+				break
+			var sid_s: String = str(sid_k).strip_edges()
+			if sid_s == "" or party_formation.has(sid_s):
+				continue
+			var sdef_v: Variant = DataRegistry.stars.get(sid_s, {})
+			var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+			var playable_v: Variant = sdef.get("playable_in_battle", true)
+			if typeof(playable_v) == TYPE_BOOL and not (playable_v as bool):
+				continue
+			party_formation[fill_idx] = sid_s
+			fill_idx += 1
 	formation_presets = [[], [], []]
 	var raw_presets_v: Variant = data.get("formation_presets", null)
 	if typeof(raw_presets_v) == TYPE_ARRAY:
@@ -1189,3 +1219,17 @@ func deserialize(data: Dictionary) -> void:
 		difficulty = loaded_diff
 	else:
 		difficulty = "classic"
+	var loaded_auto: String = str(data.get("battle_auto_mode", "off")).strip_edges().to_lower()
+	if loaded_auto in ["off", "smart", "attack"]:
+		battle_auto_mode = loaded_auto
+	else:
+		battle_auto_mode = "off"
+	var raw_ts: Variant = data.get("text_speed", 1.0)
+	if typeof(raw_ts) == TYPE_FLOAT or typeof(raw_ts) == TYPE_INT:
+		var ts_f: float = float(raw_ts)
+		if not is_nan(ts_f) and not is_inf(ts_f):
+			text_speed = clampf(ts_f, 0.5, 3.0)
+		else:
+			text_speed = 1.0
+	else:
+		text_speed = 1.0

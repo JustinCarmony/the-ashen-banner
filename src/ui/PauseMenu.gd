@@ -3931,15 +3931,8 @@ func _show_settings() -> void:
 	mute_b.text = "Audio Status: MUTED (Click to Unmute)" if AudioManager.muted else "Audio Status: ON (Click to Mute)"
 	UITheme.style_button(mute_b, UITheme.BORDER_CRIMSON if AudioManager.muted else UITheme.HP_GREEN)
 	mute_b.pressed.connect(func():
-		AudioManager.muted = not AudioManager.muted
-		if AudioManager.muted:
-			AudioManager.stop_bgm()
-		else:
-			var m_meta: Dictionary = DataRegistry.maps.get(GameState.current_map, {})
-			var bgm_id: String = str(m_meta.get("bgm", "bgm_town_peaceful"))
-			if GameState.current_map.begins_with("fortress_"):
-				bgm_id = "bgm_castle_t%d" % clampi(maxi(1, GameState.castle_tier), 1, 4)
-			AudioManager.play_bgm(bgm_id, 0.4)
+		AudioManager.set_muted(not AudioManager.muted)
+		if not AudioManager.muted:
 			AudioManager.play_sfx("sfx_confirm")
 		_show_settings()
 	)
@@ -3959,10 +3952,8 @@ func _show_settings() -> void:
 	bgm_slider.value = clampf(AudioManager.bgm_volume_db, -24.0, 0.0)
 	bgm_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bgm_slider.value_changed.connect(func(val: float):
-		AudioManager.bgm_volume_db = val
-		bgm_lbl.text = "BGM Volume: %.0f dB" % val
-		if AudioManager._active_bgm != null and AudioManager._active_bgm.playing:
-			AudioManager._active_bgm.volume_db = val
+		AudioManager.set_bgm_volume_db(val)
+		bgm_lbl.text = "BGM Volume: %.0f dB" % AudioManager.bgm_volume_db
 	)
 	bgm_hb.add_child(bgm_slider)
 

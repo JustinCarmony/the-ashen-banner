@@ -559,6 +559,26 @@
       "findings": 16,
       "fixed": 16,
       "summary": "Wave 57-58 (Phase 2): Reconciled all 10 Core Star split-identity collisions across Acts 0-4, story_graph, duels, war_battles, enemies, cedarvale_town, and bonds (Brennan millwright/warmaul & Calista river cutters, Seraphina runologist, Cedric pike sergeant, Nyx detective, Rowan chef, Dante gambler/knives, Isolde highland valkyrie, Orion blink teleporter, Fenris quiet wolf-kin tracker, Aeliana Orenthian dragoon); unified General Cassian Falk canon (age 40, ditch-digger son, 1 younger sister); fixed Emperor Aldric dead/dying line contradiction; fixed dotering->doddering, Silverweir->Silver-Weir, Six Leagues->Six City-States, and stacked honorifics -> 18/18 CI gates, 41,100/41,100 DeepRunner, 150/150 live sim, 0/0/0/0 opening-hour audit."
+    },
+    {
+      "cycle": 57,
+      "ts": 1797276540,
+      "domain": "save_load_ngplus_and_audio_state_hardening",
+      "reviewer": "Neon Save/NG+/Audio Auditor + SaveManager/GameState/AudioManager/PauseMenu Fixer",
+      "score": 9.9,
+      "findings": 10,
+      "fixed": 10,
+      "summary": "Wave 59-60 (Phase 2): Fixed P0 unsanitized rest_temp_hp null/dict crash in SaveManager._sanitize_roster_state & GameState.get_character_stats, persisted battle_auto_mode/text_speed & TabletopCardGame._custom_deck across Save/Load & map reloads, fixed PauseMenu Mute/Unmute to use AudioManager.set_muted (preserving wartime bgm_overworld_war) & routed BGM slider via set_bgm_volume_db, reset army_name in new_game(), added legacy save party_formation/temper fallbacks, coerced JSON float->int flag/roster keys, made SaveManager.save_game atomic (.tmp + rename), validated headless ResourceLoader.exists before updating current_bgm_id, and prevented AudioManager from mutating cached OGG loop flags -> 56/56 save/audio checks PASS, 0->0 orphans."
+    },
+    {
+      "cycle": 58,
+      "ts": 1797276540,
+      "domain": "121_view_visual_regression_and_craft_polish",
+      "reviewer": "Neon 121-View Live-DOM Visual Auditor + Visual Craft Polish Fixer",
+      "score": 9.9,
+      "findings": 5,
+      "fixed": 5,
+      "summary": "Wave 59-60 (Phase 2): Audited 121 live-DOM views across 1280x720, 1280x800 (Mac 16:10), 1707x720 (Ultrawide), and 1920x1080 (0 P0s, 0 crashes, 0 orphan leaks, 0 true overlaps); converted Cooking Showdown into crisp 5x2 course grids with all 30/30 recipes & FIRE THE SKILLETS above the fold, moved Inn post-Rest + Morale Temp HP confirmation banner inline below Rest & Full Heal, raised disabled button contrast to WCAG AA (~5.8:1) in UITheme.style_button, compacted ArmyBattleScene _unit_lbl so War Rune name & uses never truncate at 1280px, and made BattleScene item picker buttons mechanics-first -> 51/51 UILayoutAuditRunner, 29/29 live-DOM PNG re-renders visually verified, 18/18 CI gates PASS."
     }
   ]
 }

@@ -10956,11 +10956,13 @@ func _test_suite_35_wave33_audio_duel_dialogue_ux() -> void:
 	_assert(war08_raw_bgm == "bgm_war_final", "war_08 specifies bgm == 'bgm_war_final' (got '%s')" % war08_raw_bgm, sname)
 
 	AudioManager.stop_bgm()
-	# Graceful fallback test for optional/unbundled cue 'bgm_fortress_alabaster' (must not crash or leak)
+	# Graceful fallback test for optional/unbundled cue 'bgm_fortress_alabaster' (must not crash, leak, or pollute current_bgm_id)
 	AudioManager.play_bgm("bgm_fortress_alabaster", 0.65)
-	_assert(AudioManager.current_bgm_id == "bgm_fortress_alabaster", "AudioManager.play_bgm('bgm_fortress_alabaster', 0.65) updates current_bgm_id cleanly", sname)
+	_assert(AudioManager.current_bgm_id == "", "AudioManager.play_bgm('bgm_fortress_alabaster', 0.65) safely ignores unbundled cue without polluting current_bgm_id", sname)
+	AudioManager.play_bgm("bgm_castle_t1", 0.65)
+	_assert(AudioManager.current_bgm_id == "bgm_castle_t1", "AudioManager.play_bgm('bgm_castle_t1', 0.65) updates current_bgm_id cleanly", sname)
 	AudioManager.duck_bgm_briefly(1.0, -7.0)
-	_assert(AudioManager.current_bgm_id == "bgm_fortress_alabaster", "duck_bgm_briefly(1.0, -7.0) preserves current_bgm_id cleanly", sname)
+	_assert(AudioManager.current_bgm_id == "bgm_castle_t1", "duck_bgm_briefly(1.0, -7.0) preserves current_bgm_id cleanly", sname)
 
 	# Full 40-track canonical BGM sweep from data/audio/manifest.json
 	var manifest_raw: String = FileAccess.get_file_as_string("res://data/audio/manifest.json")

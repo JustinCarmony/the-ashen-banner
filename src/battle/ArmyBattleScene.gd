@@ -685,7 +685,7 @@ func _build_ui() -> void:
 	bvb.clip_contents = true
 	bvb.custom_minimum_size = Vector2(0, 0)
 	bhb.add_child(bvb)
-	_unit_lbl = UITheme.make_label("Select a blue allied unit to move or strike.", 15, UITheme.TEXT_GOLD)
+	_unit_lbl = UITheme.make_label("Select a blue allied unit to move or strike.", 14, UITheme.TEXT_GOLD)
 	_unit_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	_unit_lbl.clip_text = true
 	_unit_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1470,6 +1470,17 @@ func wait_selected_unit() -> bool:
 	return true
 
 
+static func _format_unit_type_code(unit_type: String) -> String:
+	match unit_type.strip_edges().to_lower():
+		"infantry": return "INF"
+		"cavalry": return "CAV"
+		"archer": return "ARC"
+		"mage": return "MAG"
+		"navy": return "NAV"
+		"support": return "SUP"
+		_: return unit_type.substr(0, 3).to_upper()
+
+
 func _on_tile_clicked(pos: Vector2i) -> void:
 	if _briefing_active or _turn_busy or engine.outcome != "ongoing":
 		return
@@ -1488,12 +1499,13 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 			_reachable.clear()
 		else:
 			_reachable = engine.get_reachable_tiles(clicked_u)
-		var tile_terrain_txt: String = format_terrain_tactical_summary(engine.get_terrain_at(pos.x, pos.y))
-		var undo_hint: String = " | [Z/Esc] Undo Move" if can_undo_move() else ""
-		_unit_lbl.text = "Selected: %s (%s) [%s] — HP %d/%d | ATK %d DEF %d | War Rune: %s (%d uses)%s" % [
-			str(clicked_u["name"]), str(clicked_u["unit_type"]), tile_terrain_txt, int(clicked_u["hp"]), int(clicked_u["max_hp"]),
-			int(clicked_u["atk"]), int(clicked_u["def"]), str(clicked_u["skill"]).replace("_", " ").capitalize(), int(clicked_u["skill_uses"]),
-			undo_hint
+		var undo_hint: String = " | [Z] Undo" if can_undo_move() else ""
+		var skill_name: String = str(clicked_u["skill"]).replace("_", " ").capitalize()
+		_unit_lbl.text = "%s [%s] | HP %d/%d ATK %d DEF %d MOV %d | Rune: %s (%d)%s" % [
+			str(clicked_u["name"]), _format_unit_type_code(str(clicked_u["unit_type"])),
+			int(clicked_u["hp"]), int(clicked_u["max_hp"]),
+			int(clicked_u["atk"]), int(clicked_u["def"]), int(clicked_u.get("mov", 3)),
+			skill_name, int(clicked_u["skill_uses"]), undo_hint
 		]
 		if str(clicked_u.get("commander_id", "")) != "":
 			_portrait_rect.texture = DataRegistry.get_portrait_texture(str(clicked_u["commander_id"]))

@@ -2942,6 +2942,51 @@ func _show_unite_picker(ally: Dictionary) -> void:
 	_focus_first_enabled(btns)
 
 
+static func _format_item_effect_summary(eff_d: Dictionary) -> String:
+	var eff_type: String = str(eff_d.get("type", ""))
+	var eff_target: String = str(eff_d.get("target", "single_ally"))
+	var ally_scope: String = "All" if eff_target in ["all_allies", "party"] else "Ally"
+	match eff_type:
+		"heal_hp":
+			return "+%d HP (%s)" % [int(eff_d.get("amount", 0)), ally_scope]
+		"full_heal_and_cleanse":
+			return "Full HP & Cure All (%s)" % ally_scope
+		"restore_mp_tier":
+			return "+%d Rune MP (%s)" % [int(eff_d.get("amount", 1)), ally_scope]
+		"cure_status":
+			var st_raw: Variant = eff_d.get("statuses", [])
+			var st_parts: Array[String] = []
+			if typeof(st_raw) == TYPE_ARRAY:
+				for sv in (st_raw as Array):
+					st_parts.append(str(sv).capitalize())
+			var st_txt: String = "/".join(st_parts) if not st_parts.is_empty() else "Ailment"
+			var extra_heal: int = int(eff_d.get("heal", 0))
+			var heal_txt: String = ", +%d HP" % extra_heal if extra_heal > 0 else ""
+			return "Cure %s%s (%s)" % [st_txt, heal_txt, ally_scope]
+		"cure_all_status":
+			return "Cure All Ailments (%s)" % ally_scope
+		"revive":
+			var pct: int = int(round(float(eff_d.get("hp_pct", 0.5)) * 100.0))
+			return "Revive %d%% HP (KO Ally)" % pct
+		"revive_all":
+			var pct_all: int = int(round(float(eff_d.get("hp_pct", 0.5)) * 100.0))
+			return "Revive All %d%% HP (Party)" % pct_all
+		"spell_damage":
+			var elem: String = str(eff_d.get("element", "Arcane")).capitalize()
+			var pwr: int = int(eff_d.get("power", 0))
+			var foe_scope: String = "Row" if eff_target == "row_enemy" else ("All" if eff_target == "all_enemies" else "Foe")
+			var status_name: String = str(eff_d.get("status", "")).strip_edges()
+			var status_txt: String = ", %s" % status_name.capitalize() if status_name != "" else ""
+			return "%s %d (%s%s)" % [elem, pwr, foe_scope, status_txt]
+		"magic_barrier":
+			var hits: int = int(eff_d.get("shield_hits", 1))
+			return "%d-Hit Magic Barrier (%s)" % [hits, ally_scope]
+		"flee_battle":
+			return "Flee Battle"
+		_:
+			return ""
+
+
 func _show_item_picker(ally: Dictionary) -> void:
 	_hide_enemy_intel()
 	_clear_cmd_list()
@@ -2963,12 +3008,16 @@ func _show_item_picker(ally: Dictionary) -> void:
 		if qty <= 0:
 			continue
 		item_count += 1
+		var it_name: String = str(it.get("name", iid))
 		var it_desc: String = str(it.get("description", it.get("desc", ""))).strip_edges()
-		var it_label: String = "%s x%d — %s" % [str(it.get("name", iid)), qty, it_desc] if it_desc != "" else "%s x%d" % [str(it.get("name", iid)), qty]
 		var eff_raw: Variant = it.get("effect", {})
 		var eff_d: Dictionary = eff_raw as Dictionary if typeof(eff_raw) == TYPE_DICTIONARY else {}
 		var eff_type: String = str(eff_d.get("type", ""))
 		var eff_target: String = str(eff_d.get("target", "single_ally"))
+		var mech_summary: String = _format_item_effect_summary(eff_d)
+		var lead_txt: String = mech_summary if mech_summary != "" else it_desc
+		var it_label: String = "%s x%d — %s" % [it_name, qty, lead_txt] if lead_txt != "" else "%s x%d" % [it_name, qty]
+		var it_tip: String = "%s x%d — %s\n%s" % [it_name, qty, mech_summary, it_desc] if (mech_summary != "" and it_desc != "") else (it_desc if it_desc != "" else it_label)
 		var is_revive_it: bool = bool(it.get("revive", false)) or eff_type.contains("revive")
 		var is_auto_target_it: bool = (
 			eff_target in ["all_allies", "all_enemies", "party", "self"]
@@ -2990,7 +3039,7 @@ func _show_item_picker(ally: Dictionary) -> void:
 			else:
 				_show_target_picker(ally, "item", item_payload, func() -> void: _show_item_picker(ally))
 		)
-		_configure_picker_button(it_btn, it_desc)
+		_configure_picker_button(it_btn, it_tip)
 		btns.append(it_btn)
 	if item_count == 0:
 		_cmd_list.add_child(UITheme.make_label("No consumable items in Convoy.", 14, UITheme.TEXT_MUTED))

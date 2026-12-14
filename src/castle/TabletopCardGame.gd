@@ -122,6 +122,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	layer = 48
 	_ensure_data_loaded()
+	_restore_custom_deck_from_state()
 	_build_ui()
 	visible = false
 
@@ -501,8 +502,37 @@ func _card_rank_sum(card_def: Dictionary) -> int:
 	return int(r.get("n", 1)) + int(r.get("e", 1)) + int(r.get("s", 1)) + int(r.get("w", 1))
 
 
+func _save_custom_deck_to_state() -> void:
+	if _custom_deck.is_empty():
+		GameState.flags.erase("card_custom_deck")
+		return
+	var saved: Array = []
+	for cid in _custom_deck:
+		saved.append(cid)
+	GameState.flags["card_custom_deck"] = saved
+
+
+func _restore_custom_deck_from_state() -> void:
+	_ensure_data_loaded()
+	var raw_v: Variant = GameState.flags.get("card_custom_deck", null)
+	var restored: Array[String] = []
+	if typeof(raw_v) == TYPE_ARRAY:
+		var raw_arr: Array = raw_v as Array
+		for item_v in raw_arr:
+			if typeof(item_v) == TYPE_STRING or typeof(item_v) == TYPE_STRING_NAME:
+				var cid: String = str(item_v).strip_edges()
+				if cid != "" and is_card_owned(cid) and not restored.has(cid):
+					restored.append(cid)
+					if restored.size() >= DECK_SIZE:
+						break
+	_custom_deck = restored
+	_custom_deck_edited = not restored.is_empty()
+
+
 func get_best_player_deck() -> Array[String]:
 	_ensure_data_loaded()
+	if not _custom_deck_edited and _custom_deck.is_empty() and GameState.flags.has("card_custom_deck"):
+		_restore_custom_deck_from_state()
 	# Respect a valid 5-card custom deck first
 	var valid_custom: Array[String] = []
 	for cid in _custom_deck:
@@ -539,6 +569,7 @@ func set_custom_deck(card_ids: Array[String]) -> bool:
 		return false
 	_custom_deck = cleaned
 	_custom_deck_edited = true
+	_save_custom_deck_to_state()
 	return true
 
 
@@ -568,6 +599,7 @@ func _toggle_card_in_custom_deck(card_id: String) -> void:
 			_custom_deck.pop_back()
 		_custom_deck.append(card_id)
 		AudioManager.play_sfx("sfx_confirm")
+	_save_custom_deck_to_state()
 	_refresh_collection_ui()
 	_refresh_lobby_ui()
 
@@ -1124,6 +1156,7 @@ func simulate_full_match_for_test(rival_id: String, custom_player_deck: Array[St
 
 func open_game(initial_rival_id: String = "") -> void:
 	_ensure_data_loaded()
+	_restore_custom_deck_from_state()
 	if not _ui_built:
 		_build_ui()
 	visible = true
@@ -1660,6 +1693,7 @@ func _build_collection_view(parent: Control) -> void:
 	_collection_auto_btn.pressed.connect(func() -> void:
 		_custom_deck_edited = false
 		_custom_deck.clear()
+		GameState.flags.erase("card_custom_deck")
 		_custom_deck = get_best_player_deck()
 		AudioManager.play_sfx("sfx_confirm")
 		_refresh_collection_ui()

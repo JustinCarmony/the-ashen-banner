@@ -798,6 +798,18 @@ func _open_inn() -> void:
 	var b: Button = Button.new()
 	b.text = "Rest & Full Heal (Free at Fortress Alabaster / 50 Potch elsewhere)" + ("  •  ☀ Chapter Hearthside Talk Ready!" if has_unplayed_cf else "")
 	UITheme.style_button(b, UITheme.BORDER_GOLD if has_unplayed_cf else UITheme.BORDER_CRIMSON)
+	var rest_status_banner: PanelContainer = PanelContainer.new()
+	rest_status_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var rest_status_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.17, 0.12, 0.96), UITheme.HP_GREEN, 5, 2)
+	rest_status_sb.content_margin_left = 12
+	rest_status_sb.content_margin_right = 12
+	rest_status_sb.content_margin_top = 7
+	rest_status_sb.content_margin_bottom = 7
+	rest_status_banner.add_theme_stylebox_override("panel", rest_status_sb)
+	var rest_status_lbl: Label = UITheme.make_label("", 15, UITheme.HP_GREEN)
+	rest_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rest_status_banner.add_child(rest_status_lbl)
+	rest_status_banner.visible = false
 	b.pressed.connect(func() -> void:
 		var cost: int = 0 if GameState.current_map.begins_with("fortress_") else 50
 		if GameState.add_potch(-cost):
@@ -811,9 +823,18 @@ func _open_inn() -> void:
 				return
 			_title.text = "Inn & Rest Quarters  •  %d Potch" % GameState.potch
 			var bonus_txt: String = " (+%d Fortress Morale Temp HP!)" % temp_hp if temp_hp > 0 else ""
-			_body.add_child(UITheme.make_label("✓ All allies restored to peak strength!%s Chronicle autosaved." % bonus_txt, 16, UITheme.HP_GREEN))
+			rest_status_lbl.add_theme_color_override("font_color", UITheme.HP_GREEN)
+			rest_status_sb.border_color = UITheme.HP_GREEN
+			rest_status_lbl.text = "✓ All allies restored to peak strength!%s Chronicle autosaved." % bonus_txt
+			rest_status_banner.visible = true
+		else:
+			rest_status_lbl.add_theme_color_override("font_color", UITheme.HP_DANGER)
+			rest_status_sb.border_color = UITheme.HP_DANGER
+			rest_status_lbl.text = "Not enough Potch (%d Potch required to rest outside Fortress Alabaster)." % cost
+			rest_status_banner.visible = true
 	)
 	_body.add_child(b)
+	_body.add_child(rest_status_banner)
 
 	if cur_cf != "" and DataRegistry.dialogues.has(cur_cf):
 		var sc_cf: Dictionary = DataRegistry.dialogues[cur_cf]
@@ -2207,16 +2228,37 @@ func _open_cooking() -> void:
 
 
 func _add_course_selector(label_txt: String, list: Array, selected_id: String, on_pick: Callable) -> void:
-	_body.add_child(UITheme.make_label("%s (%d recipes)" % [label_txt, list.size()], 14, UITheme.TEXT_GOLD))
-	var sc: ScrollContainer = ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(0, 114)
+	var course_box: VBoxContainer = VBoxContainer.new()
+	course_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	course_box.add_theme_constant_override("separation", 3)
+
+	var sel_summary: String = ""
+	for r_sel_v in list:
+		if typeof(r_sel_v) != TYPE_DICTIONARY:
+			continue
+		var r_sel: Dictionary = r_sel_v as Dictionary
+		if str(r_sel.get("id", "")) == selected_id:
+			var sf_tags_v: Variant = r_sel.get("flavor_tags", [])
+			var sf_txt: String = str(r_sel.get("flavor", "savory")).capitalize()
+			if typeof(sf_tags_v) == TYPE_ARRAY and not (sf_tags_v as Array).is_empty():
+				var sf_parts: Array[String] = []
+				for sft_v in (sf_tags_v as Array):
+					sf_parts.append(str(sft_v).capitalize())
+				sf_txt = "/".join(sf_parts)
+			sel_summary = "  •  Selected: %s [%s]" % [str(r_sel.get("name", selected_id)), sf_txt]
+			break
+
+	var hdr_lbl: Label = UITheme.make_label("%s (%d)%s" % [label_txt, list.size(), sel_summary], 13, UITheme.TEXT_GOLD)
+	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_lbl.clip_text = true
+	hdr_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	course_box.add_child(hdr_lbl)
+
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
+	grid.columns = 5
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 5)
+	grid.add_theme_constant_override("h_separation", 5)
+	grid.add_theme_constant_override("v_separation", 4)
 	for r_v in list:
 		if typeof(r_v) != TYPE_DICTIONARY:
 			continue
@@ -2232,22 +2274,31 @@ func _add_course_selector(label_txt: String, list: Array, selected_id: String, o
 				fparts.append(str(ft_v).capitalize())
 			flavor_txt = "/".join(fparts)
 		var rname: String = str(r.get("name", rid))
-		b.text = "%s%s [%s]" % [mark, rname, flavor_txt]
+		b.text = "%s%s" % [mark, rname]
 		var rdesc: String = str(r.get("description", ""))
-		if rdesc != "":
-			b.tooltip_text = "%s — %s" % [rname, rdesc]
+		b.tooltip_text = "%s [%s] — %s" % [rname, flavor_txt, rdesc] if rdesc != "" else "%s [%s]" % [rname, flavor_txt]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 30)
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UITheme.style_button(b, UITheme.BORDER_GOLD if rid == selected_id else UITheme.BORDER_CRIMSON)
+		for st_name: String in ["normal", "hover", "focus", "pressed", "disabled"]:
+			var sb: StyleBox = b.get_theme_stylebox(st_name)
+			if sb is StyleBoxFlat:
+				var compact_sb: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				compact_sb.content_margin_left = 8
+				compact_sb.content_margin_right = 8
+				compact_sb.content_margin_top = 4
+				compact_sb.content_margin_bottom = 4
+				b.add_theme_stylebox_override(st_name, compact_sb)
 		b.add_theme_font_size_override("font_size", 12)
 		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_cursor")
 			on_pick.call(rid)
 		)
 		grid.add_child(b)
-	sc.add_child(grid)
-	_body.add_child(sc)
+	course_box.add_child(grid)
+	_body.add_child(course_box)
 
 
 func _get_chinchirorin_rival(rival_id: String) -> Dictionary:
