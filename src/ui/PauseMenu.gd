@@ -3426,7 +3426,7 @@ func _show_items() -> void:
 		row.add_child(lbl)
 
 		var heal_amt: int = _get_item_heal_amount(it)
-		if heal_amt > 0 and _heal_target_id != "":
+		if heal_amt > 0 and _heal_target_id != "" and bool(it.get("usable_in_field", true)):
 			var eff: Dictionary = it.get("effect", {}) if typeof(it.get("effect", {})) == TYPE_DICTIONARY else {}
 			var etype: String = str(eff.get("type", ""))
 			var hp_pct: float = float(eff.get("hp_pct", 0.0))

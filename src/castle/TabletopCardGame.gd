@@ -868,6 +868,7 @@ func play_ai_turn() -> Dictionary:
 	var ai_level: int = clampi(int(_current_rival.get("ai_level", 1)), 1, 3)
 	var chosen: Dictionary = _choose_best_move("rival", _rival_hand, _player_hand, ai_level)
 	if not bool(chosen.get("ok", false)):
+		_set_header_tabs_disabled(false)
 		return {"ok": false, "reason": "No valid AI move found."}
 
 	var h_idx: int = int(chosen["hand_idx"])

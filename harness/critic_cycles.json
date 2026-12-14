@@ -599,6 +599,16 @@
       "findings": 18,
       "fixed": 18,
       "summary": "Wave 62-63 (Phase 3 Strict Feature Freeze): Mounted all 34/34 maps live in Ch.00 & Ch.18 (68/68 mounts, 5,215/5,215 assertions, 132 facility + 54 Fortress UI + 8 Fishing cycles, 0 errors, 0->0 orphans). Resolved all 18 adversarial edge-case findings (156/18 -> 174/174 PASS, 0->0 orphans): same-frame button re-entrancy disabling before queue_free in CastleFacilityUI/PauseMenu/BattleScene/DialogueBox, BattleScene main-menu & end-screen gamepad focus recovery + _end_triggered guard, TitleScene Music Hall 4-way focus trap + _launching guard, PauseMenu KO/revive/full-HP field-heal & Convoy Elixir/Revive handling, CastleFacilityUI gamepad scroll on read-only Tablet + Shop 0-Potch inline feedback + Inn already-rested guard, EpilogueScene D-Pad footer & accurate hints, and project.godot stale KEY_M cleanup + JOY_BUTTON_BACK Select binding."
+    },
+    {
+      "cycle": 61,
+      "ts": 1797278593,
+      "domain": "gold_master_cold_eyes_diff_and_rc2_isolated_pck",
+      "reviewer": "Neon Cold-Eyes Gold-Master Diff & Isolated PCK Auditor",
+      "score": 10.0,
+      "findings": 4,
+      "fixed": 4,
+      "summary": "Wave 64 (Phase 3 Strict Feature Freeze): Cold-eyes review of 6,667 diff lines (a10130e..28dbc59) returned GOLD-MASTER READY (0 P0, 0 P1) and isolated --main-pack cold-boot passed 71/71 live gameplay checks (0 errors, 0 warnings, 0->0 orphans). Resolved all 4 minor P2 notes: gated PauseMenu field item usage by usable_in_field, added defensive _set_header_tabs_disabled(false) on TabletopCardGame early-return, and aligned README.md & DESIGN_BIBLE.md to 61 critic cycles, 53,632 src lines, and JOY_BUTTON_BACK Select World Map binding."
     }
   ]
 }
