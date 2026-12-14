@@ -1,7 +1,7 @@
 class_name CastleFacilityUI
 extends CanvasLayer
 ## Interactive Overlays for Fortress Alabaster & Town Facilities:
-## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Fortress Workshop & Synthesis (Alchemy / Armory / Rune Synthesis), Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Fortress Bounty Board (12 Elite Monster Hunts), Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 12 Old Books, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
+## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Fortress Workshop & Synthesis (Alchemy / Armory / Rune Synthesis), Fortress Dispatches (12 Regional Expeditions), Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Fortress Bounty Board (12 Elite Monster Hunts), Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 12 Old Books, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
 
 signal closed()
 signal campfire_scene_requested(scene_id: String)
@@ -170,6 +170,12 @@ var _crafting_feedback: String = ""
 var _crafting_feedback_color: Color = UITheme.HP_GREEN
 var _rune_master_feedback: String = ""
 var _rune_master_feedback_color: Color = UITheme.TEXT_GOLD
+var _dispatch_filter: String = "all" # all | ready | active | available | cleared
+var _dispatch_picking_mission: String = ""
+var _dispatch_draft_squad: Array[String] = []
+var _dispatch_feedback: String = ""
+var _dispatch_feedback_color: Color = UITheme.HP_GREEN
+var _dispatch_last_report: String = ""
 
 
 func _ready() -> void:
@@ -307,6 +313,13 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 			_book_page_idx = 0
 			_open_gallery("books")
 		"trade", "trade_post": _open_trade_post()
+		"dispatches", "missions", "caravans":
+			_dispatch_filter = "all"
+			_dispatch_picking_mission = ""
+			_dispatch_draft_squad.clear()
+			_dispatch_feedback = ""
+			_dispatch_last_report = ""
+			_open_dispatches()
 		"shop": _open_shop(str(meta.get("shop_id", "")))
 		"tablet": _open_tablet()
 		"war_room": _open_war_room()
@@ -373,6 +386,7 @@ func _open_inn() -> void:
 
 	if GameState.current_map.begins_with("fortress_"):
 		_body.add_child(_build_crafting_quick_card("all"))
+		_body.add_child(_build_dispatches_quick_card())
 		_body.add_child(_build_bounty_board_quick_card())
 		_body.add_child(_build_theater_quick_card())
 		_body.add_child(_build_orchard_harvest_card(func() -> void: _open_inn()))
@@ -3519,6 +3533,7 @@ func _open_trade_post() -> void:
 		UITheme.TEXT_CREAM
 	))
 	_body.add_child(digest)
+	_body.add_child(_build_dispatches_quick_card())
 
 	if high_demand_qty > 0:
 		var sell_all_hot: Button = Button.new()
@@ -3727,6 +3742,7 @@ func _open_war_room() -> void:
 	)
 	_body.add_child(b_wr_sbox)
 	_body.add_child(_build_bounty_board_quick_card())
+	_body.add_child(_build_dispatches_quick_card())
 	_body.add_child(UITheme.make_label("Command Orenthia's coalition across 8 major grid-based War Battles:", 15))
 	for wid in DataRegistry.war_battles.keys():
 		var wb: Dictionary = DataRegistry.war_battles[wid]
@@ -7214,3 +7230,1086 @@ func _open_crafting() -> void:
 
 	if shown_cnt == 0:
 		_body.add_child(UITheme.make_label("No workshop recipes match this category.", 14, UITheme.TEXT_MUTED))
+
+
+# ==============================================================================
+# FORTRESS ALABASTER REGIONAL EXPEDITION & CARAVAN DISPATCHES (12 MISSIONS)
+# ==============================================================================
+
+const DISPATCH_AFFINITY_BONUS_RATE: float = 0.35
+
+
+static func get_caravan_missions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for m_v in DataRegistry.caravan_missions:
+		if typeof(m_v) == TYPE_DICTIONARY:
+			out.append(m_v as Dictionary)
+	return out
+
+
+static func find_caravan_mission(mission_id: String) -> Dictionary:
+	if mission_id == "":
+		return {}
+	for m in get_caravan_missions():
+		if str(m.get("id", "")) == mission_id:
+			return m
+	return {}
+
+
+static func _get_dispatch_mission_index(mission_id: String) -> int:
+	var missions: Array[Dictionary] = get_caravan_missions()
+	for i in range(missions.size()):
+		if str(missions[i].get("id", "")) == mission_id:
+			return i + 1
+	return 0
+
+
+static func get_dispatch_battles_count() -> int:
+	var explicit_battles: int = int(GameState.flags.get("battles_won", 0))
+	var milestone_battles: int = GameState.defeated_bosses.size() + GameState.completed_wars.size() + GameState.completed_duels.size()
+	return maxi(explicit_battles, milestone_battles)
+
+
+static func is_dispatch_active(mission_id: String) -> bool:
+	if mission_id == "":
+		return false
+	return int(GameState.flags.get("dispatch_active_" + mission_id, 0)) == 1
+
+
+static func is_dispatch_cleared(mission_id: String) -> bool:
+	if mission_id == "":
+		return false
+	return GameState.has_flag("flag_dispatch_cleared_" + mission_id)
+
+
+static func is_dispatch_ready(mission_id: String) -> bool:
+	var mission: Dictionary = find_caravan_mission(mission_id)
+	if mission.is_empty():
+		return false
+	if not is_dispatch_active(mission_id):
+		return false
+	var start_b: int = int(GameState.flags.get("dispatch_start_battles_" + mission_id, 0))
+	var cur_b: int = get_dispatch_battles_count()
+	var req_b: int = maxi(1, int(mission.get("battles_required", 2)))
+	return (cur_b - start_b) >= req_b
+
+
+static func count_cleared_dispatches() -> int:
+	var cnt: int = 0
+	for m in get_caravan_missions():
+		var mid: String = str(m.get("id", ""))
+		if mid != "" and is_dispatch_cleared(mid):
+			cnt += 1
+	return cnt
+
+
+static func count_active_dispatches() -> int:
+	var cnt: int = 0
+	for m in get_caravan_missions():
+		var mid: String = str(m.get("id", ""))
+		if mid != "" and is_dispatch_active(mid):
+			cnt += 1
+	return cnt
+
+
+static func count_ready_dispatches() -> int:
+	var cnt: int = 0
+	for m in get_caravan_missions():
+		var mid: String = str(m.get("id", ""))
+		if mid != "" and is_dispatch_ready(mid):
+			cnt += 1
+	return cnt
+
+
+static func get_idle_dispatch_star_ids() -> Array[String]:
+	var active_party: Dictionary = {}
+	for pid in GameState.party_formation:
+		if pid != "":
+			active_party[pid] = true
+	var out: Array[String] = []
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var sdef: Dictionary = s_v as Dictionary
+		var sid: String = str(sdef.get("id", ""))
+		if sid == "" or not GameState.recruited_stars.has(sid):
+			continue
+		if active_party.has(sid):
+			continue
+		if int(GameState.flags.get("dispatch_star_busy_" + sid, 0)) > 0:
+			continue
+		out.append(sid)
+	return out
+
+
+static func get_assigned_dispatch_squad(mission_id: String) -> Array[String]:
+	var midx: int = _get_dispatch_mission_index(mission_id)
+	var out: Array[String] = []
+	if midx <= 0 or not is_dispatch_active(mission_id):
+		return out
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var sid: String = str((s_v as Dictionary).get("id", ""))
+		if sid != "" and int(GameState.flags.get("dispatch_star_busy_" + sid, 0)) == midx:
+			out.append(sid)
+	return out
+
+
+static func _get_mission_preferred_roles(mission: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var pref_v: Variant = mission.get("preferred_roles", [])
+	if typeof(pref_v) != TYPE_ARRAY:
+		return out
+	for r_v in (pref_v as Array):
+		var role_s: String = str(r_v).strip_edges().to_lower()
+		if role_s != "" and not out.has(role_s):
+			out.append(role_s)
+	return out
+
+
+static func _has_dispatch_affinity(mission: Dictionary, squad_ids: Array) -> bool:
+	var pref_roles: Array[String] = _get_mission_preferred_roles(mission)
+	if pref_roles.is_empty() or squad_ids.is_empty():
+		return false
+	var squad_size: int = maxi(1, int(mission.get("squad_size", 2)))
+	var covered_roles: Dictionary = {}
+	var matched_members: int = 0
+	for sid_v in squad_ids:
+		var sid: String = str(sid_v)
+		var sdef: Dictionary = DataRegistry.get_star(sid)
+		var srole: String = str(sdef.get("role", "")).strip_edges().to_lower()
+		if srole != "" and pref_roles.has(srole):
+			covered_roles[srole] = true
+			matched_members += 1
+	var req_distinct: int = mini(pref_roles.size(), squad_size)
+	return covered_roles.size() >= req_distinct or matched_members >= squad_size
+
+
+static func auto_assign_dispatch_squad(mission_id: String) -> Array[String]:
+	var mission: Dictionary = find_caravan_mission(mission_id)
+	if mission.is_empty():
+		return []
+	var squad_size: int = maxi(1, int(mission.get("squad_size", 2)))
+	var idle_ids: Array[String] = get_idle_dispatch_star_ids()
+	if idle_ids.size() < squad_size:
+		return []
+	var pref_roles: Array[String] = _get_mission_preferred_roles(mission)
+	var chosen: Array[String] = []
+	var chosen_set: Dictionary = {}
+
+	# Pass 1: Cover each distinct preferred role first for guaranteed +35% Affinity when possible
+	for role_req in pref_roles:
+		if chosen.size() >= squad_size:
+			break
+		for sid in idle_ids:
+			if chosen_set.has(sid):
+				continue
+			var sdef: Dictionary = DataRegistry.get_star(sid)
+			var srole: String = str(sdef.get("role", "")).strip_edges().to_lower()
+			if srole == role_req:
+				chosen.append(sid)
+				chosen_set[sid] = true
+				break
+
+	# Pass 2: Prefer any additional idle Stars matching preferred_roles
+	if chosen.size() < squad_size:
+		for sid in idle_ids:
+			if chosen.size() >= squad_size:
+				break
+			if chosen_set.has(sid):
+				continue
+			var sdef: Dictionary = DataRegistry.get_star(sid)
+			var srole: String = str(sdef.get("role", "")).strip_edges().to_lower()
+			if pref_roles.has(srole):
+				chosen.append(sid)
+				chosen_set[sid] = true
+
+	# Pass 3: Fill remaining slots from remaining idle recruited Stars
+	if chosen.size() < squad_size:
+		for sid in idle_ids:
+			if chosen.size() >= squad_size:
+				break
+			if chosen_set.has(sid):
+				continue
+			chosen.append(sid)
+			chosen_set[sid] = true
+
+	return chosen
+
+
+static func get_dispatch_progress(mission_id: String) -> Dictionary:
+	var mission: Dictionary = find_caravan_mission(mission_id)
+	var req_b: int = maxi(1, int(mission.get("battles_required", 2)))
+	var active: bool = is_dispatch_active(mission_id)
+	var cleared: bool = is_dispatch_cleared(mission_id)
+	var done_b: int = 0
+	var ready: bool = false
+	var affinity: bool = false
+	if active:
+		var start_b: int = int(GameState.flags.get("dispatch_start_battles_" + mission_id, 0))
+		var cur_b: int = get_dispatch_battles_count()
+		done_b = clampi(cur_b - start_b, 0, req_b)
+		ready = (cur_b - start_b) >= req_b
+		affinity = int(GameState.flags.get("dispatch_affinity_" + mission_id, 0)) == 1
+	return {
+		"active": active,
+		"ready": ready,
+		"cleared": cleared,
+		"done_battles": done_b,
+		"req_battles": req_b,
+		"affinity": affinity,
+		"squad": get_assigned_dispatch_squad(mission_id),
+	}
+
+
+static func start_dispatch_mission(mission_id: String, squad_ids: Array) -> Dictionary:
+	var mission: Dictionary = find_caravan_mission(mission_id)
+	if mission.is_empty():
+		return {"ok": false, "reason": "Unknown dispatch mission: %s" % mission_id}
+
+	var title: String = str(mission.get("title", mission_id))
+	var min_tier: int = maxi(1, int(mission.get("min_castle_tier", 1)))
+	var squad_size: int = maxi(1, int(mission.get("squad_size", 2)))
+	var req_b: int = maxi(1, int(mission.get("battles_required", 2)))
+
+	if GameState.castle_tier < min_tier:
+		return {
+			"ok": false,
+			"reason": "Requires Fortress Alabaster Tier %d (Currently Tier %d)." % [min_tier, GameState.castle_tier],
+		}
+	if is_dispatch_active(mission_id):
+		return {"ok": false, "reason": "%s is already underway." % title}
+
+	var active_party: Dictionary = {}
+	for pid in GameState.party_formation:
+		if pid != "":
+			active_party[pid] = true
+
+	var clean_squad: Array[String] = []
+	var seen: Dictionary = {}
+	for sid_v in squad_ids:
+		var sid: String = str(sid_v).strip_edges()
+		if sid == "" or seen.has(sid):
+			continue
+		if not GameState.recruited_stars.has(sid):
+			return {"ok": false, "reason": "Star '%s' has not been recruited." % sid}
+		if active_party.has(sid):
+			var pdef: Dictionary = DataRegistry.get_star(sid)
+			return {"ok": false, "reason": "%s is currently in your active battle party." % str(pdef.get("name", sid))}
+		if int(GameState.flags.get("dispatch_star_busy_" + sid, 0)) > 0:
+			var bdef: Dictionary = DataRegistry.get_star(sid)
+			return {"ok": false, "reason": "%s is already out on another dispatch." % str(bdef.get("name", sid))}
+		seen[sid] = true
+		clean_squad.append(sid)
+
+	if clean_squad.size() != squad_size:
+		return {
+			"ok": false,
+			"reason": "Select exactly %d idle recruited Stars (got %d)." % [squad_size, clean_squad.size()],
+		}
+
+	var cur_battles: int = get_dispatch_battles_count()
+	var affinity: bool = _has_dispatch_affinity(mission, clean_squad)
+	var midx: int = _get_dispatch_mission_index(mission_id)
+
+	# Persist ONLY integer/boolean flags in GameState.flags (no raw String values!)
+	GameState.flags["dispatch_active_" + mission_id] = 1
+	GameState.flags["dispatch_start_battles_" + mission_id] = cur_battles
+	GameState.flags["dispatch_affinity_" + mission_id] = 1 if affinity else 0
+	for sid in clean_squad:
+		GameState.flags["dispatch_star_busy_" + sid] = midx
+
+	var squad_names: Array[String] = []
+	for sid in clean_squad:
+		squad_names.append(str(DataRegistry.get_star(sid).get("name", sid)))
+	var aff_note: String = "  ★ +35% Affinity Bonus Active!" if affinity else ""
+	var msg: String = "🚩 Dispatched %s on %s! Complete %d battles to collect spoils.%s" % [
+		", ".join(squad_names), title, req_b, aff_note
+	]
+
+	AudioManager.play_sfx("sfx_confirm")
+	EventBus.notification_banner.emit("Expedition Dispatched!", "%s • %s" % [title, ", ".join(squad_names)], "castle")
+
+	return {
+		"ok": true,
+		"mission_id": mission_id,
+		"title": title,
+		"squad": clean_squad,
+		"affinity": affinity,
+		"start_battles": cur_battles,
+		"battles_required": req_b,
+		"message": msg,
+	}
+
+
+static func collect_dispatch_mission(mission_id: String) -> Dictionary:
+	var mission: Dictionary = find_caravan_mission(mission_id)
+	if mission.is_empty():
+		return {"ok": false, "reason": "Unknown dispatch mission: %s" % mission_id}
+	if not is_dispatch_active(mission_id):
+		return {"ok": false, "reason": "Dispatch is not currently active."}
+
+	var start_b: int = int(GameState.flags.get("dispatch_start_battles_" + mission_id, 0))
+	var cur_b: int = get_dispatch_battles_count()
+	var req_b: int = maxi(1, int(mission.get("battles_required", 2)))
+	var done_b: int = maxi(0, cur_b - start_b)
+	if done_b < req_b:
+		return {
+			"ok": false,
+			"reason": "Expedition still underway (%d / %d battles won)." % [done_b, req_b],
+		}
+
+	var title: String = str(mission.get("title", mission_id))
+	var base_potch: int = maxi(0, int(mission.get("potch_reward", 0)))
+	var has_affinity: bool = int(GameState.flags.get("dispatch_affinity_" + mission_id, 0)) == 1
+	var bonus_potch: int = int(round(float(base_potch) * DISPATCH_AFFINITY_BONUS_RATE)) if has_affinity else 0
+	var total_potch: int = base_potch + bonus_potch
+	var success_report: String = str(mission.get("success_report", "Expedition completed cleanly."))
+
+	if total_potch > 0:
+		GameState.add_potch(total_potch)
+
+	var granted_items: Array[Dictionary] = []
+	var item_labels: Array[String] = []
+	var reward_items_v: Variant = mission.get("reward_items", [])
+	if typeof(reward_items_v) == TYPE_ARRAY:
+		for ri_v in (reward_items_v as Array):
+			if typeof(ri_v) != TYPE_DICTIONARY:
+				continue
+			var ri: Dictionary = ri_v as Dictionary
+			var iid: String = str(ri.get("item_id", ""))
+			var qty: int = maxi(1, int(ri.get("qty", 1)))
+			if iid == "":
+				continue
+			GameState.add_item(iid, qty)
+			var idef_v: Variant = DataRegistry.items.get(iid, {})
+			var iname: String = str((idef_v as Dictionary).get("name", iid)) if typeof(idef_v) == TYPE_DICTIONARY else iid
+			granted_items.append({"item_id": iid, "name": iname, "qty": qty})
+			item_labels.append("%s ×%d" % [iname, qty])
+
+	# Clear active dispatch & free assigned Stars cleanly (int/bool flags only)
+	GameState.flags["dispatch_active_" + mission_id] = 0
+	GameState.flags["dispatch_affinity_" + mission_id] = 0
+	GameState.set_flag("flag_dispatch_cleared_" + mission_id, true)
+
+	var midx: int = _get_dispatch_mission_index(mission_id)
+	if midx > 0:
+		var busy_keys: Array[String] = []
+		for fk_v in GameState.flags.keys():
+			var fk: String = str(fk_v)
+			if fk.begins_with("dispatch_star_busy_") and int(GameState.flags.get(fk, 0)) == midx:
+				busy_keys.append(fk)
+		for bk in busy_keys:
+			GameState.flags.erase(bk)
+
+	AudioManager.play_sfx("sfx_chest_open")
+	AudioManager.play_sfx("sfx_coin")
+
+	var potch_str: String = ("+%d Potch (+%d Affinity Bonus!)" % [total_potch, bonus_potch]) if has_affinity else ("+%d Potch" % total_potch)
+	var spoils_str: String = potch_str
+	if not item_labels.is_empty():
+		spoils_str += "  •  " + ", ".join(item_labels)
+	var msg: String = "🎁 Collected %s Spoils: %s" % [title, spoils_str]
+
+	EventBus.notification_banner.emit("Dispatch Spoils Collected!", "%s — %s" % [title, spoils_str], "castle")
+
+	return {
+		"ok": true,
+		"mission_id": mission_id,
+		"title": title,
+		"base_potch": base_potch,
+		"affinity": has_affinity,
+		"affinity_bonus_potch": bonus_potch,
+		"total_potch": total_potch,
+		"reward_items": granted_items,
+		"success_report": success_report,
+		"message": msg,
+	}
+
+
+func _dispatch_tier_color(tier: int) -> Color:
+	match tier:
+		1: return Color(0.42, 0.88, 0.56, 1.0)
+		2: return Color(0.46, 0.78, 0.98, 1.0)
+		3: return Color(0.98, 0.76, 0.34, 1.0)
+		_: return Color(0.84, 0.56, 0.98, 1.0)
+
+
+func _dispatch_tier_bg(tier: int) -> Color:
+	match tier:
+		1: return Color(0.08, 0.20, 0.12, 0.94)
+		2: return Color(0.08, 0.16, 0.24, 0.94)
+		3: return Color(0.22, 0.15, 0.06, 0.94)
+		_: return Color(0.18, 0.10, 0.24, 0.94)
+
+
+func _build_dispatches_quick_card() -> PanelContainer:
+	var missions: Array[Dictionary] = get_caravan_missions()
+	var total_cnt: int = missions.size()
+	var cleared_cnt: int = count_cleared_dispatches()
+	var active_cnt: int = count_active_dispatches()
+	var ready_cnt: int = count_ready_dispatches()
+	var idle_cnt: int = get_idle_dispatch_star_ids().size()
+
+	var accent_col: Color = UITheme.HP_GREEN if ready_cnt > 0 else Color(0.96, 0.78, 0.36, 1.0)
+	var bg_col: Color = Color(0.09, 0.16, 0.12, 0.96) if ready_cnt > 0 else Color(0.14, 0.11, 0.16, 0.96)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(bg_col, accent_col, 8, 2))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.custom_minimum_size = Vector2(64, 64)
+	pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.07, 0.06, 0.11, 0.98), accent_col, 6, 2))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture("arthur_quarter")
+	pt_frame.add_child(pt)
+	hb.add_child(pt_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	var status_tag: String = ""
+	if ready_cnt > 0:
+		status_tag = "  •  🎁 %d Ready to Collect!" % ready_cnt
+	elif active_cnt > 0:
+		status_tag = "  •  🚩 %d Underway" % active_cnt
+	info_vb.add_child(UITheme.make_label(
+		"🚩 Fortress Dispatches — Regional Caravans (%d/%d Cleared)%s" % [cleared_cnt, total_cnt, status_tag],
+		15,
+		UITheme.HP_GREEN if ready_cnt > 0 else UITheme.TEXT_GOLD
+	))
+
+	var sub_lbl: Label = UITheme.make_label(
+		"Quartermaster Arthur Tally & Vaultkeeper Gideon Ledger coordinate %d regional expeditions. Send idle recruited Stars (%d available) matching Preferred Roles for +35%% Affinity Potch & rare supplies!" % [total_cnt, idle_cnt],
+		12,
+		UITheme.TEXT_CREAM
+	)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.text = ("🎁 Collect (%d)" % ready_cnt) if ready_cnt > 0 else "🚩 Open Dispatches"
+	open_b.custom_minimum_size = Vector2(174, 46)
+	UITheme.style_button(open_b, accent_col)
+	open_b.add_theme_font_size_override("font_size", 14)
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_dispatch_picking_mission = ""
+		_dispatch_draft_squad.clear()
+		_dispatch_feedback = ""
+		_dispatch_last_report = ""
+		_open_dispatches()
+	)
+	hb.add_child(open_b)
+	return card
+
+
+func _open_dispatches() -> void:
+	if _dispatch_picking_mission != "":
+		var pick_m: Dictionary = find_caravan_mission(_dispatch_picking_mission)
+		if not pick_m.is_empty():
+			_render_dispatch_squad_picker(pick_m)
+			return
+		_dispatch_picking_mission = ""
+
+	_clear()
+	var missions: Array[Dictionary] = get_caravan_missions()
+	var total_cnt: int = missions.size()
+	var cleared_cnt: int = count_cleared_dispatches()
+	var active_cnt: int = count_active_dispatches()
+	var ready_cnt: int = count_ready_dispatches()
+	var idle_stars: Array[String] = get_idle_dispatch_star_ids()
+	var cur_battles: int = get_dispatch_battles_count()
+
+	_title.text = "🚩 Fortress Dispatches (%d/%d Cleared)  •  Tier %d  •  %d Potch" % [cleared_cnt, total_cnt, GameState.castle_tier, GameState.potch]
+
+	# Quartermaster Arthur Tally & Vaultkeeper Gideon Ledger Command Banner
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 12)
+	head_card.add_child(head_hb)
+
+	var duo_hb: HBoxContainer = HBoxContainer.new()
+	duo_hb.add_theme_constant_override("separation", 6)
+	for host_entry in [
+		{"id": "arthur_quarter", "col": Color(0.42, 0.88, 0.56, 1.0)},
+		{"id": "gideon_vault", "col": Color(0.98, 0.78, 0.36, 1.0)},
+	]:
+		var hid: String = str(host_entry["id"])
+		var hcol: Color = host_entry["col"] as Color
+		var pf: PanelContainer = PanelContainer.new()
+		pf.custom_minimum_size = Vector2(60, 60)
+		pf.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.98), hcol, 5, 2))
+		var ptr: TextureRect = TextureRect.new()
+		ptr.custom_minimum_size = Vector2(52, 52)
+		ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ptr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ptr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		ptr.texture = DataRegistry.get_portrait_texture(hid)
+		pf.add_child(ptr)
+		duo_hb.add_child(pf)
+	head_hb.add_child(duo_hb)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 4)
+	head_hb.add_child(head_vb)
+
+	head_vb.add_child(UITheme.make_label(
+		"Arthur Tally & Gideon Ledger — Regional Caravan & Recon Desk  •  %d Idle Stars Ready" % idle_stars.size(),
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var sub_intro: Label = UITheme.make_label(
+		"Deploy idle recruited Stars across Orenthia & Vaelor. Progress advances automatically as you win battles (Total Battles Won: %d). Match all Preferred Roles for a +35%% Affinity Potch Bonus!" % cur_battles,
+		12,
+		UITheme.TEXT_CREAM
+	)
+	sub_intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(sub_intro)
+
+	var nav_vb: VBoxContainer = VBoxContainer.new()
+	nav_vb.add_theme_constant_override("separation", 5)
+	var trade_b: Button = Button.new()
+	trade_b.text = "← Trade Post"
+	UITheme.style_button(trade_b, UITheme.BORDER_GOLD)
+	trade_b.add_theme_font_size_override("font_size", 12)
+	trade_b.pressed.connect(_open_trade_post)
+	nav_vb.add_child(trade_b)
+	var war_b: Button = Button.new()
+	war_b.text = "→ War Council"
+	UITheme.style_button(war_b, Color(0.84, 0.56, 0.98, 1.0))
+	war_b.add_theme_font_size_override("font_size", 12)
+	war_b.pressed.connect(_open_war_room)
+	nav_vb.add_child(war_b)
+	head_hb.add_child(nav_vb)
+	_body.add_child(head_card)
+
+	# Inline Feedback / Expedition Report Banner
+	if _dispatch_feedback != "":
+		var fb_card: PanelContainer = PanelContainer.new()
+		var fb_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.09, 0.14, 0.12, 0.98), _dispatch_feedback_color, 6, 2)
+		fb_sb.content_margin_left = 12
+		fb_sb.content_margin_right = 12
+		fb_sb.content_margin_top = 8
+		fb_sb.content_margin_bottom = 8
+		fb_card.add_theme_stylebox_override("panel", fb_sb)
+		var fb_vb: VBoxContainer = VBoxContainer.new()
+		fb_vb.add_theme_constant_override("separation", 4)
+		fb_card.add_child(fb_vb)
+		var fb_lbl: Label = UITheme.make_label(_dispatch_feedback, 14, _dispatch_feedback_color)
+		fb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fb_vb.add_child(fb_lbl)
+		if _dispatch_last_report != "":
+			var rep_lbl: Label = UITheme.make_label("📜 Field Report: " + _dispatch_last_report, 12, UITheme.TEXT_CREAM)
+			rep_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			fb_vb.add_child(rep_lbl)
+		_body.add_child(fb_card)
+
+	# Filter Tabs
+	var filter_row: HBoxContainer = HBoxContainer.new()
+	filter_row.add_theme_constant_override("separation", 6)
+	var filter_defs: Array[Dictionary] = [
+		{"id": "all", "label": "All (%d)" % total_cnt, "col": UITheme.BORDER_GOLD},
+		{"id": "ready", "label": "Ready (%d)" % ready_cnt, "col": UITheme.HP_GREEN},
+		{"id": "active", "label": "Active (%d)" % active_cnt, "col": Color(0.46, 0.78, 0.98, 1.0)},
+		{"id": "available", "label": "Available", "col": Color(0.98, 0.76, 0.34, 1.0)},
+		{"id": "cleared", "label": "Cleared (%d)" % cleared_cnt, "col": Color(0.84, 0.56, 0.98, 1.0)},
+	]
+	for fd in filter_defs:
+		var fid: String = str(fd.get("id", "all"))
+		var fcol: Color = fd.get("col", UITheme.BORDER_GOLD) as Color
+		var is_sel: bool = (_dispatch_filter == fid)
+		var fb: Button = Button.new()
+		fb.text = str(fd.get("label", fid))
+		UITheme.style_button(fb, fcol if is_sel else Color(0.38, 0.35, 0.46, 0.90))
+		fb.add_theme_font_size_override("font_size", 13)
+		if is_sel:
+			fb.add_theme_color_override("font_color", fcol)
+		var cap_fid: String = fid
+		fb.pressed.connect(func() -> void:
+			_dispatch_filter = cap_fid
+			_open_dispatches()
+		)
+		filter_row.add_child(fb)
+	_body.add_child(filter_row)
+
+	# Mission Cards
+	var shown_cnt: int = 0
+	for mission in missions:
+		var mid: String = str(mission.get("id", ""))
+		var m_title: String = str(mission.get("title", mid))
+		var m_region: String = str(mission.get("region", "Silver-Weir Basin"))
+		var host_id: String = str(mission.get("host_star_id", "arthur_quarter"))
+		var host_name: String = str(mission.get("host_name", "Quartermaster Arthur Tally"))
+		var min_tier: int = maxi(1, int(mission.get("min_castle_tier", 1)))
+		var req_b: int = maxi(1, int(mission.get("battles_required", 2)))
+		var squad_size: int = maxi(1, int(mission.get("squad_size", 2)))
+		var base_potch: int = maxi(0, int(mission.get("potch_reward", 0)))
+		var bonus_potch: int = int(round(float(base_potch) * DISPATCH_AFFINITY_BONUS_RATE))
+		var briefing: String = str(mission.get("briefing", ""))
+		var pref_roles: Array[String] = _get_mission_preferred_roles(mission)
+
+		var prog: Dictionary = get_dispatch_progress(mid)
+		var is_active: bool = bool(prog.get("active", false))
+		var is_ready: bool = bool(prog.get("ready", false))
+		var is_cleared: bool = bool(prog.get("cleared", false))
+		var done_b: int = int(prog.get("done_battles", 0))
+		var has_aff: bool = bool(prog.get("affinity", false))
+		var assigned_squad_v: Variant = prog.get("squad", [])
+		var assigned_squad: Array = assigned_squad_v as Array if typeof(assigned_squad_v) == TYPE_ARRAY else []
+		var tier_ok: bool = GameState.castle_tier >= min_tier
+
+		if _dispatch_filter == "ready" and not is_ready:
+			continue
+		if _dispatch_filter == "active" and not is_active:
+			continue
+		if _dispatch_filter == "available" and (is_active or not tier_ok):
+			continue
+		if _dispatch_filter == "cleared" and not is_cleared:
+			continue
+		shown_cnt += 1
+
+		var tier_col: Color = _dispatch_tier_color(min_tier)
+		var tier_bg: Color = _dispatch_tier_bg(min_tier)
+		var card_border: Color = UITheme.HP_GREEN if is_ready else (Color(0.46, 0.78, 0.98, 1.0) if is_active else (tier_col if tier_ok else Color(0.35, 0.33, 0.42, 0.85)))
+		var card_bg: Color = Color(0.09, 0.16, 0.12, 0.98) if is_ready else (Color(0.09, 0.12, 0.18, 0.97) if is_active else Color(0.10, 0.09, 0.14, 0.95))
+
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(card_bg, card_border, 6, 2))
+		var card_hb: HBoxContainer = HBoxContainer.new()
+		card_hb.add_theme_constant_override("separation", 12)
+		card.add_child(card_hb)
+
+		# Left Column: Tier Pill + Host Portrait
+		var left_vb: VBoxContainer = VBoxContainer.new()
+		left_vb.add_theme_constant_override("separation", 5)
+		left_vb.custom_minimum_size = Vector2(96, 0)
+		card_hb.add_child(left_vb)
+
+		var tier_pill: PanelContainer = PanelContainer.new()
+		var tsb: StyleBoxFlat = UITheme.make_panel_style(tier_bg, tier_col, 4, 1)
+		tsb.content_margin_left = 4
+		tsb.content_margin_right = 4
+		tsb.content_margin_top = 2
+		tsb.content_margin_bottom = 2
+		tier_pill.add_theme_stylebox_override("panel", tsb)
+		var tlbl: Label = UITheme.make_label("TIER %d" % min_tier, 10, tier_col)
+		tlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tier_pill.add_child(tlbl)
+		left_vb.add_child(tier_pill)
+
+		var h_frame: PanelContainer = PanelContainer.new()
+		h_frame.custom_minimum_size = Vector2(68, 68)
+		h_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), tier_col, 5, 1))
+		var h_pt: TextureRect = TextureRect.new()
+		h_pt.custom_minimum_size = Vector2(60, 60)
+		h_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		h_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		h_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		h_pt.texture = DataRegistry.get_portrait_texture(host_id)
+		h_frame.add_child(h_pt)
+		left_vb.add_child(h_frame)
+
+		var h_lbl: Label = UITheme.make_label(host_name.replace("Quartermaster ", "").replace("Vaultkeeper ", ""), 10, UITheme.TEXT_CREAM)
+		h_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		h_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		left_vb.add_child(h_lbl)
+
+		# Center Column: Mission Info, Roles, Rewards & Live Progress Bar
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 4)
+		card_hb.add_child(info_vb)
+
+		var title_hb: HBoxContainer = HBoxContainer.new()
+		title_hb.add_theme_constant_override("separation", 8)
+		var state_badge: String = ""
+		if is_ready:
+			state_badge = "  [🎁 SPOILS READY]"
+		elif is_active:
+			state_badge = "  [🚩 ACTIVE]"
+		elif is_cleared:
+			state_badge = "  [✓ CLEARED]"
+		var name_lbl: Label = UITheme.make_label("%s%s" % [m_title, state_badge], 15, UITheme.HP_GREEN if is_ready else (UITheme.TEXT_GOLD if tier_ok else UITheme.TEXT_MUTED))
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_hb.add_child(name_lbl)
+		title_hb.add_child(UITheme.make_label("📍 %s" % m_region, 12, tier_col))
+		info_vb.add_child(title_hb)
+
+		var brief_lbl: Label = UITheme.make_label(briefing, 12, UITheme.TEXT_CREAM)
+		brief_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(brief_lbl)
+
+		var role_caps: Array[String] = []
+		for pr in pref_roles:
+			role_caps.append(pr.capitalize())
+		var req_line: Label = UITheme.make_label(
+			"Squad: %d Idle Stars  •  Duration: %d Battles  •  Preferred Roles: %s (+35%% Affinity = +%d Potch)" % [
+				squad_size, req_b, " + ".join(role_caps), bonus_potch
+			],
+			12,
+			Color(0.86, 0.92, 0.98, 1.0)
+		)
+		req_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(req_line)
+
+		# Rewards Strip (Potch + Reward Item Chips)
+		var rew_flow: HFlowContainer = HFlowContainer.new()
+		rew_flow.add_theme_constant_override("h_separation", 6)
+		rew_flow.add_theme_constant_override("v_separation", 4)
+
+		var potch_chip: PanelContainer = PanelContainer.new()
+		var pcsb: StyleBoxFlat = UITheme.make_panel_style(Color(0.20, 0.16, 0.06, 0.94), UITheme.BORDER_GOLD, 4, 1)
+		pcsb.content_margin_left = 7
+		pcsb.content_margin_right = 7
+		pcsb.content_margin_top = 2
+		pcsb.content_margin_bottom = 2
+		potch_chip.add_theme_stylebox_override("panel", pcsb)
+		var potch_chip_txt: String = "💰 %d Potch (+%d Affinity)" % [base_potch, bonus_potch]
+		potch_chip.add_child(UITheme.make_label(potch_chip_txt, 11, UITheme.TEXT_GOLD))
+		rew_flow.add_child(potch_chip)
+
+		var rew_items_v: Variant = mission.get("reward_items", [])
+		if typeof(rew_items_v) == TYPE_ARRAY:
+			for ri_v in (rew_items_v as Array):
+				if typeof(ri_v) != TYPE_DICTIONARY:
+					continue
+				var ri: Dictionary = ri_v as Dictionary
+				var iid: String = str(ri.get("item_id", ""))
+				var qty: int = maxi(1, int(ri.get("qty", 1)))
+				var idef_v: Variant = DataRegistry.items.get(iid, {})
+				var iname: String = str((idef_v as Dictionary).get("name", iid)) if typeof(idef_v) == TYPE_DICTIONARY else iid
+				var ichip: PanelContainer = PanelContainer.new()
+				var icsb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.14, 0.20, 0.94), Color(0.54, 0.78, 0.96, 1.0), 4, 1)
+				icsb.content_margin_left = 7
+				icsb.content_margin_right = 7
+				icsb.content_margin_top = 2
+				icsb.content_margin_bottom = 2
+				ichip.add_theme_stylebox_override("panel", icsb)
+				ichip.add_child(UITheme.make_label("%s ×%d" % [iname, qty], 11, Color(0.82, 0.92, 1.0, 1.0)))
+				rew_flow.add_child(ichip)
+		info_vb.add_child(rew_flow)
+
+		# Live Progress Bar & Deployed Squad Row when Active
+		if is_active:
+			var sq_names: Array[String] = []
+			for sid_v in assigned_squad:
+				var sid_s: String = str(sid_v)
+				sq_names.append(str(DataRegistry.get_star(sid_s).get("name", sid_s)))
+			var sq_str: String = ", ".join(sq_names) if not sq_names.is_empty() else "Expedition Squad"
+			var aff_str: String = "  •  ★ +35% Affinity Bonus Active!" if has_aff else ""
+			info_vb.add_child(UITheme.make_label(
+				"Deployed Squad: %s%s" % [sq_str, aff_str],
+				12,
+				UITheme.HP_GREEN if has_aff else Color(0.76, 0.88, 0.98, 1.0)
+			))
+
+			var prog_hb: HBoxContainer = HBoxContainer.new()
+			prog_hb.add_theme_constant_override("separation", 10)
+			var pbar: ProgressBar = ProgressBar.new()
+			pbar.custom_minimum_size = Vector2(240, 16)
+			pbar.min_value = 0.0
+			pbar.max_value = float(req_b)
+			pbar.value = float(done_b)
+			pbar.show_percentage = false
+			var pbg: StyleBoxFlat = StyleBoxFlat.new()
+			pbg.bg_color = Color(0.06, 0.05, 0.10, 0.96)
+			pbg.border_color = Color(0.36, 0.34, 0.46, 0.90)
+			pbg.set_border_width_all(1)
+			pbg.set_corner_radius_all(4)
+			var pfill: StyleBoxFlat = StyleBoxFlat.new()
+			pfill.bg_color = UITheme.HP_GREEN if is_ready else Color(0.42, 0.76, 0.98, 1.0)
+			pfill.set_corner_radius_all(3)
+			pbar.add_theme_stylebox_override("background", pbg)
+			pbar.add_theme_stylebox_override("fill", pfill)
+			prog_hb.add_child(pbar)
+			prog_hb.add_child(UITheme.make_label(
+				"Battles Won: %d / %d" % [done_b, req_b],
+				12,
+				UITheme.HP_GREEN if is_ready else UITheme.TEXT_GOLD
+			))
+			info_vb.add_child(prog_hb)
+
+		# Right Column: Action Buttons
+		var act_vb: VBoxContainer = VBoxContainer.new()
+		act_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		act_vb.add_theme_constant_override("separation", 6)
+		act_vb.custom_minimum_size = Vector2(194, 0)
+		card_hb.add_child(act_vb)
+
+		var cap_mid: String = mid
+		if is_ready:
+			var col_b: Button = Button.new()
+			col_b.text = "🎁 Collect Expedition Spoils!"
+			col_b.custom_minimum_size = Vector2(190, 52)
+			UITheme.style_button(col_b, UITheme.HP_GREEN)
+			col_b.add_theme_font_size_override("font_size", 13)
+			col_b.pressed.connect(func() -> void:
+				var res: Dictionary = collect_dispatch_mission(cap_mid)
+				if bool(res.get("ok", false)):
+					_dispatch_feedback = str(res.get("message", "Collected!"))
+					_dispatch_feedback_color = UITheme.HP_GREEN
+					_dispatch_last_report = str(res.get("success_report", ""))
+				else:
+					AudioManager.play_sfx("sfx_error")
+					_dispatch_feedback = str(res.get("reason", "Cannot collect spoils."))
+					_dispatch_feedback_color = UITheme.HP_DANGER
+					_dispatch_last_report = ""
+				_open_dispatches()
+			)
+			act_vb.add_child(col_b)
+		elif is_active:
+			var wait_b: Button = Button.new()
+			wait_b.text = "⏳ Underway\nBattles Won: %d / %d" % [done_b, req_b]
+			wait_b.custom_minimum_size = Vector2(190, 52)
+			wait_b.disabled = true
+			UITheme.style_button(wait_b, Color(0.40, 0.56, 0.76, 0.85))
+			wait_b.add_theme_font_size_override("font_size", 12)
+			act_vb.add_child(wait_b)
+		elif not tier_ok:
+			var lock_b: Button = Button.new()
+			lock_b.text = "🔒 Castle Tier %d\n(Now Tier %d)" % [min_tier, GameState.castle_tier]
+			lock_b.custom_minimum_size = Vector2(190, 52)
+			lock_b.disabled = true
+			UITheme.style_button(lock_b, Color(0.36, 0.34, 0.44, 0.85))
+			lock_b.add_theme_font_size_override("font_size", 12)
+			act_vb.add_child(lock_b)
+		else:
+			var auto_squad: Array[String] = auto_assign_dispatch_squad(mid)
+			var can_auto: bool = auto_squad.size() == squad_size
+			var auto_aff: bool = _has_dispatch_affinity(mission, auto_squad) if can_auto else false
+
+			var auto_b: Button = Button.new()
+			auto_b.custom_minimum_size = Vector2(190, 44)
+			if can_auto:
+				auto_b.text = "★ Auto-Assign Best Squad\n(%s)" % ("+35% Affinity!" if auto_aff else "%d Idle Stars" % squad_size)
+				UITheme.style_button(auto_b, UITheme.BORDER_GOLD if auto_aff else tier_col)
+				auto_b.add_theme_font_size_override("font_size", 12)
+				auto_b.pressed.connect(func() -> void:
+					var best: Array[String] = auto_assign_dispatch_squad(cap_mid)
+					var res: Dictionary = start_dispatch_mission(cap_mid, best)
+					if bool(res.get("ok", false)):
+						_dispatch_feedback = str(res.get("message", "Dispatched!"))
+						_dispatch_feedback_color = UITheme.TEXT_GOLD
+						_dispatch_last_report = ""
+					else:
+						AudioManager.play_sfx("sfx_error")
+						_dispatch_feedback = str(res.get("reason", "Cannot launch dispatch."))
+						_dispatch_feedback_color = UITheme.HP_DANGER
+						_dispatch_last_report = ""
+					_open_dispatches()
+				)
+			else:
+				auto_b.text = "Need %d Idle Stars\n(Have %d)" % [squad_size, idle_stars.size()]
+				auto_b.disabled = true
+				UITheme.style_button(auto_b, Color(0.36, 0.34, 0.44, 0.85))
+				auto_b.add_theme_font_size_override("font_size", 12)
+			act_vb.add_child(auto_b)
+
+			var pick_b: Button = Button.new()
+			pick_b.text = "👥 Pick Custom Squad"
+			pick_b.custom_minimum_size = Vector2(190, 32)
+			pick_b.disabled = not can_auto
+			UITheme.style_button(pick_b, Color(0.54, 0.78, 0.96, 1.0) if can_auto else Color(0.34, 0.32, 0.42, 0.80))
+			pick_b.add_theme_font_size_override("font_size", 12)
+			pick_b.pressed.connect(func() -> void:
+				AudioManager.play_sfx("sfx_cursor")
+				_dispatch_picking_mission = cap_mid
+				_dispatch_draft_squad.clear()
+				_open_dispatches()
+			)
+			act_vb.add_child(pick_b)
+
+		_body.add_child(card)
+
+	if shown_cnt == 0:
+		_body.add_child(UITheme.make_label("No fortress dispatches match this filter.", 14, UITheme.TEXT_MUTED))
+
+
+func _render_dispatch_squad_picker(mission: Dictionary) -> void:
+	_clear()
+	var mid: String = str(mission.get("id", ""))
+	var m_title: String = str(mission.get("title", mid))
+	var squad_size: int = maxi(1, int(mission.get("squad_size", 2)))
+	var req_b: int = maxi(1, int(mission.get("battles_required", 2)))
+	var base_potch: int = maxi(0, int(mission.get("potch_reward", 0)))
+	var bonus_potch: int = int(round(float(base_potch) * DISPATCH_AFFINITY_BONUS_RATE))
+	var pref_roles: Array[String] = _get_mission_preferred_roles(mission)
+	var idle_ids: Array[String] = get_idle_dispatch_star_ids()
+
+	# Clean any stale draft selections that are no longer idle
+	var valid_draft: Array[String] = []
+	for sid in _dispatch_draft_squad:
+		if idle_ids.has(sid) and not valid_draft.has(sid) and valid_draft.size() < squad_size:
+			valid_draft.append(sid)
+	_dispatch_draft_squad = valid_draft
+
+	var has_aff: bool = _has_dispatch_affinity(mission, _dispatch_draft_squad)
+	var ready_launch: bool = _dispatch_draft_squad.size() == squad_size
+
+	_title.text = "👥 Assign Squad — %s (%d / %d Selected)" % [m_title, _dispatch_draft_squad.size(), squad_size]
+
+	var top_bar: HBoxContainer = HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	var back_b: Button = Button.new()
+	back_b.text = "← Back to Dispatches"
+	UITheme.style_button(back_b)
+	back_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_cancel")
+		_dispatch_picking_mission = ""
+		_dispatch_draft_squad.clear()
+		_open_dispatches()
+	)
+	top_bar.add_child(back_b)
+
+	var fill_b: Button = Button.new()
+	fill_b.text = "★ Auto-Assign Best Squad"
+	UITheme.style_button(fill_b, UITheme.BORDER_GOLD)
+	fill_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_cursor")
+		_dispatch_draft_squad = auto_assign_dispatch_squad(mid)
+		_open_dispatches()
+	)
+	top_bar.add_child(fill_b)
+
+	var clr_b: Button = Button.new()
+	clr_b.text = "Clear"
+	UITheme.style_button(clr_b, UITheme.BORDER_CRIMSON)
+	clr_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_cancel")
+		_dispatch_draft_squad.clear()
+		_open_dispatches()
+	)
+	top_bar.add_child(clr_b)
+
+	var spc: Control = Control.new()
+	spc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(spc)
+
+	var launch_b: Button = Button.new()
+	launch_b.text = "🚩 Launch Expedition!" if ready_launch else "Pick %d More Star(s)" % (squad_size - _dispatch_draft_squad.size())
+	launch_b.disabled = not ready_launch
+	UITheme.style_button(launch_b, UITheme.HP_GREEN if ready_launch else Color(0.36, 0.34, 0.44, 0.85))
+	launch_b.pressed.connect(func() -> void:
+		var chosen_copy: Array[String] = _dispatch_draft_squad.duplicate()
+		var res: Dictionary = start_dispatch_mission(mid, chosen_copy)
+		_dispatch_picking_mission = ""
+		_dispatch_draft_squad.clear()
+		if bool(res.get("ok", false)):
+			_dispatch_feedback = str(res.get("message", "Dispatched!"))
+			_dispatch_feedback_color = UITheme.TEXT_GOLD
+			_dispatch_last_report = ""
+		else:
+			AudioManager.play_sfx("sfx_error")
+			_dispatch_feedback = str(res.get("reason", "Cannot launch dispatch."))
+			_dispatch_feedback_color = UITheme.HP_DANGER
+			_dispatch_last_report = ""
+		_open_dispatches()
+	)
+	top_bar.add_child(launch_b)
+	_body.add_child(top_bar)
+
+	# Briefing & Affinity Preview Card
+	var role_caps: Array[String] = []
+	for pr in pref_roles:
+		role_caps.append(pr.capitalize())
+	var info_card: PanelContainer = PanelContainer.new()
+	info_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), UITheme.HP_GREEN if has_aff else UITheme.BORDER_GOLD, 6, 2))
+	var ivb: VBoxContainer = VBoxContainer.new()
+	ivb.add_theme_constant_override("separation", 4)
+	info_card.add_child(ivb)
+	ivb.add_child(UITheme.make_label(
+		"%s  •  Duration: %d Battles  •  Preferred Roles: %s" % [m_title, req_b, " + ".join(role_caps)],
+		14, UITheme.TEXT_GOLD
+	))
+	var aff_lbl: Label = UITheme.make_label(
+		("★ +35%% AFFINITY BONUS READY! Projected Potch: %d (+%d Bonus)" % [base_potch + bonus_potch, bonus_potch]) if has_aff else ("Include %s idle Stars to unlock +35%% Affinity (+%d Bonus Potch)." % [" + ".join(role_caps), bonus_potch]),
+		13,
+		UITheme.HP_GREEN if has_aff else UITheme.TEXT_CREAM
+	)
+	aff_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ivb.add_child(aff_lbl)
+	_body.add_child(info_card)
+
+	# Sort idle Stars so Preferred-Role Stars appear at the top
+	var sorted_idle: Array[String] = []
+	for sid in idle_ids:
+		var srole: String = str(DataRegistry.get_star(sid).get("role", "")).to_lower()
+		if pref_roles.has(srole):
+			sorted_idle.append(sid)
+	for sid in idle_ids:
+		if not sorted_idle.has(sid):
+			sorted_idle.append(sid)
+
+	if sorted_idle.is_empty():
+		_body.add_child(UITheme.make_label("No idle recruited Stars are currently available outside your active battle party.", 14, UITheme.TEXT_MUTED))
+		return
+
+	for sid in sorted_idle:
+		var sdef: Dictionary = DataRegistry.get_star(sid)
+		var sname: String = str(sdef.get("name", sid))
+		var stitle: String = str(sdef.get("title", ""))
+		var srole: String = str(sdef.get("role", "support")).to_lower()
+		var is_pref: bool = pref_roles.has(srole)
+		var is_sel: bool = _dispatch_draft_squad.has(sid)
+
+		var scard: PanelContainer = PanelContainer.new()
+		var sborder: Color = UITheme.HP_GREEN if is_sel else (UITheme.BORDER_GOLD if is_pref else Color(0.36, 0.34, 0.44, 0.85))
+		scard.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.14, 0.12, 0.96) if is_sel else Color(0.10, 0.09, 0.14, 0.94), sborder, 5, 2 if is_sel else 1))
+		var shb: HBoxContainer = HBoxContainer.new()
+		shb.add_theme_constant_override("separation", 10)
+		scard.add_child(shb)
+
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(46, 46)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(sid)
+		shb.add_child(pt)
+
+		var svb: VBoxContainer = VBoxContainer.new()
+		svb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		svb.add_theme_constant_override("separation", 2)
+		shb.add_child(svb)
+
+		var pref_tag: String = "  [★ PREFERRED ROLE]" if is_pref else ""
+		svb.add_child(UITheme.make_label(
+			"%s — %s%s" % [sname, srole.capitalize(), pref_tag],
+			14,
+			UITheme.HP_GREEN if is_sel else (UITheme.TEXT_GOLD if is_pref else UITheme.TEXT_CREAM)
+		))
+		svb.add_child(UITheme.make_label(stitle, 12, UITheme.TEXT_MUTED))
+
+		var tog_b: Button = Button.new()
+		tog_b.custom_minimum_size = Vector2(126, 36)
+		if is_sel:
+			tog_b.text = "✓ Selected"
+			UITheme.style_button(tog_b, UITheme.HP_GREEN)
+		else:
+			tog_b.text = "+ Select"
+			tog_b.disabled = _dispatch_draft_squad.size() >= squad_size
+			UITheme.style_button(tog_b, UITheme.BORDER_GOLD if is_pref else Color(0.45, 0.42, 0.56, 0.90))
+		var cap_sid: String = sid
+		tog_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			if _dispatch_draft_squad.has(cap_sid):
+				_dispatch_draft_squad.erase(cap_sid)
+			elif _dispatch_draft_squad.size() < squad_size:
+				_dispatch_draft_squad.append(cap_sid)
+			_open_dispatches()
+		)
+		shb.add_child(tog_b)
+		_body.add_child(scard)

@@ -1,0 +1,230 @@
+{
+  "missions": [
+    {
+      "id": "dispatch_greenhollow_cider",
+      "title": "Greenhollow Cider Convoy",
+      "region": "Greenhollow Borderlands",
+      "host_star_id": "arthur_quarter",
+      "host_name": "Quartermaster Arthur Tally",
+      "min_castle_tier": 1,
+      "battles_required": 2,
+      "squad_size": 2,
+      "preferred_roles": ["support", "artisan"],
+      "potch_reward": 450,
+      "reward_items": [
+        { "item_id": "ing_honey", "qty": 2 },
+        { "item_id": "ing_wheat", "qty": 2 },
+        { "item_id": "item_herb", "qty": 2 }
+      ],
+      "briefing": "Quartermaster Arthur Tally needs a nimble wagon detail to haul pressed apple cider, harvest grain, and mountain honey from Greenhollow Village back to the Fortress Alabaster granaries before early frost sets in.",
+      "success_report": "The cider wagons rolled across the courtyard with every cask sealed and accounted for. Arthur Tally logged three extra bushels of Golden Wheat and fresh River Herbs donated by the orchard millers."
+    },
+    {
+      "id": "dispatch_sunhaven_spice",
+      "title": "Sunhaven Spice Barge",
+      "region": "Sunhaven Coast",
+      "host_star_id": "gideon_vault",
+      "host_name": "Vaultkeeper Gideon Ledger",
+      "min_castle_tier": 1,
+      "battles_required": 2,
+      "squad_size": 2,
+      "preferred_roles": ["support", "striker"],
+      "potch_reward": 600,
+      "reward_items": [
+        { "item_id": "trade_spices", "qty": 2 },
+        { "item_id": "ing_pepper", "qty": 2 }
+      ],
+      "briefing": "Vaultkeeper Gideon Ledger has chartered a shallow-draft spice barge downriver to Sunhaven Port. Escort the cargo through the river tolls and guard the chests from opportunistic quay-side cutpurses.",
+      "success_report": "Your Stars cleared Sunhaven Docks ahead of the evening tide, securing prime crates of Sunhaven Spices and fragrant peppers at wholesale port rates. Gideon Ledger balanced the treasury ledger down to the last copper."
+    },
+    {
+      "id": "dispatch_whispering_herbs",
+      "title": "Whispering Woods Herb Forage",
+      "region": "Orenthian Heartland",
+      "host_star_id": "arthur_quarter",
+      "host_name": "Quartermaster Arthur Tally",
+      "min_castle_tier": 1,
+      "battles_required": 2,
+      "squad_size": 2,
+      "preferred_roles": ["archer", "healer"],
+      "potch_reward": 550,
+      "reward_items": [
+        { "item_id": "item_medicine", "qty": 2 },
+        { "item_id": "ing_truffle", "qty": 1 },
+        { "item_id": "item_antidote", "qty": 2 }
+      ],
+      "briefing": "Our infirmary and kitchen stores are running thin on forest botanicals. Arthur Tally requests keen-eyed foragers to sweep the sun-dappled glades of Whispering Woods for medicinal roots, antidotes, and rare cedar truffles.",
+      "success_report": "The foraging party returned from Whispering Woods with brimming wicker packs of Orenthian Medicine, Antidotes, and a prized Whispering Truffle for the Fortress Alabaster kitchen."
+    },
+    {
+      "id": "dispatch_silverweir_escort",
+      "title": "Silver-Weir Patrol Escort",
+      "region": "Silver-Weir Basin",
+      "host_star_id": "gideon_vault",
+      "host_name": "Vaultkeeper Gideon Ledger",
+      "min_castle_tier": 2,
+      "battles_required": 3,
+      "squad_size": 2,
+      "preferred_roles": ["vanguard", "lancer"],
+      "potch_reward": 1100,
+      "reward_items": [
+        { "item_id": "trade_silk", "qty": 2 },
+        { "item_id": "sharp_iron_stone", "qty": 1 },
+        { "item_id": "item_feast_ration", "qty": 2 }
+      ],
+      "briefing": "Merchant ferries crossing the lower Silver-Weir have been shadowed by roaming raiders along the Cedarvale bend. Gideon Ledger asks for disciplined front-line escorts to keep the silk barges moving safely.",
+      "success_report": "Raiders spotted the Ashen Banner pennants along the riverbanks and melted back into the reeds without firing a bolt. Grateful ferrymasters paid a handsome escort tariff in Orenthian Silk and whetstones."
+    },
+    {
+      "id": "dispatch_mirefen_lantern",
+      "title": "Mirefen Lantern Relief",
+      "region": "Mirefen Wetlands",
+      "host_star_id": "arthur_quarter",
+      "host_name": "Quartermaster Arthur Tally",
+      "min_castle_tier": 2,
+      "battles_required": 3,
+      "squad_size": 2,
+      "preferred_roles": ["healer", "specialist"],
+      "potch_reward": 1250,
+      "reward_items": [
+        { "item_id": "trade_dye", "qty": 2 },
+        { "item_id": "ing_eel", "qty": 2 },
+        { "item_id": "item_panacea", "qty": 1 }
+      ],
+      "briefing": "Heavy swamp fog has isolated the stilt-walks of Mirefen Outpost and soured their lantern oil reserves. Arthur Tally is sending a pole-skiff relief team with fresh wicks, clean bandages, and marsh-grade tinctures.",
+      "success_report": "Every watch-lantern along the Mirefen boardwalk burns bright again. The grateful marsh wardens loaded the returning skiffs with Mirefen Peat-Dye, smoked river eels, and a flask of Alabaster Panacea."
+    },
+    {
+      "id": "dispatch_highspire_supply",
+      "title": "Highspire Abbey Supply Run",
+      "region": "Highspire Highlands",
+      "host_star_id": "gideon_vault",
+      "host_name": "Vaultkeeper Gideon Ledger",
+      "min_castle_tier": 2,
+      "battles_required": 3,
+      "squad_size": 2,
+      "preferred_roles": ["healer", "mage"],
+      "potch_reward": 1400,
+      "reward_items": [
+        { "item_id": "trade_wine", "qty": 2 },
+        { "item_id": "item_mega_medicine", "qty": 2 },
+        { "item_id": "item_throat_lozenge", "qty": 2 }
+      ],
+      "briefing": "The mountain road to Highspire Abbey is narrow and swept by chill squalls, yet the clerics have opened their infirmary to war refugees. Gideon Ledger needs steady mules and calm Rune-casters to deliver winter supplies.",
+      "success_report": "The Abbey bell-ringers welcomed your convoy above the clouds and blessed the crates. In gratitude, the monks gifted Highspire Vintage casks, distilled Mega Medicine, and Abbey Lozenges."
+    },
+    {
+      "id": "dispatch_cinderpeak_ore",
+      "title": "Cinderpeak Ore Haul",
+      "region": "Brassgate Forge-Marches",
+      "host_star_id": "arthur_quarter",
+      "host_name": "Quartermaster Arthur Tally",
+      "min_castle_tier": 3,
+      "battles_required": 3,
+      "squad_size": 3,
+      "preferred_roles": ["vanguard", "artisan"],
+      "potch_reward": 2200,
+      "reward_items": [
+        { "item_id": "trade_ore", "qty": 2 },
+        { "item_id": "sharp_steel_stone", "qty": 1 },
+        { "item_id": "ing_firesalt", "qty": 2 }
+      ],
+      "briefing": "Torin Ironbrow's master forge is hungry for high-grade ironstone from the upper shafts of Cinderpeak Mines. Arthur Tally needs strong backs and sharp smith-trained eyes to haul three heavy ore sledges through the mountain switchbacks.",
+      "success_report": "All three iron-bound sledges reached Fortress Alabaster without a cracked axle. Torin Ironbrow praised the purity of the Cinderpeak Raw Ore and set aside Tempered Whetstones and Fire-Salt from the yield."
+    },
+    {
+      "id": "dispatch_brassgate_alloy",
+      "title": "Brassgate Alloy Caravan",
+      "region": "Brassgate Forge-Marches",
+      "host_star_id": "gideon_vault",
+      "host_name": "Vaultkeeper Gideon Ledger",
+      "min_castle_tier": 3,
+      "battles_required": 3,
+      "squad_size": 3,
+      "preferred_roles": ["lancer", "artisan"],
+      "potch_reward": 2500,
+      "reward_items": [
+        { "item_id": "trade_steel", "qty": 2 },
+        { "item_id": "sharp_ember_alloy", "qty": 1 }
+      ],
+      "briefing": "Brassgate Citadel's smelter guild has finished casting a contracted shipment of hardened alloy ingots for the Ashen Banner. Gideon Ledger requests an armored escort to shepherd the heavy wagons past highland brigands.",
+      "success_report": "Your outriders broke an ambush along the ridge road and brought the alloy wagons home intact. Gideon Ledger vaulted two crates of Brassgate Steel alongside a gleaming Ember Alloy Ingot."
+    },
+    {
+      "id": "dispatch_corsair_salvage",
+      "title": "Corsair Cove Salvage Dive",
+      "region": "Sunhaven Coast",
+      "host_star_id": "arthur_quarter",
+      "host_name": "Quartermaster Arthur Tally",
+      "min_castle_tier": 3,
+      "battles_required": 3,
+      "squad_size": 3,
+      "preferred_roles": ["striker", "specialist"],
+      "potch_reward": 2400,
+      "reward_items": [
+        { "item_id": "trade_vase", "qty": 1 },
+        { "item_id": "item_tidal_scroll", "qty": 2 },
+        { "item_id": "item_silver_elixir", "qty": 1 }
+      ],
+      "briefing": "Captain Brennan Oakhart's lookouts spotted a sunken Senate merchant hull wedged in the outer reef near Corsair Cove. Arthur Tally needs agile divers and deck-fighters to recover intact cargo before the tide breaks it apart.",
+      "success_report": "Working in crisp tandem with the free river corsairs, your squad hoisted a waterproof locker holding a Celadon Porcelain Vase, dry Tidal Scrolls, and an unbroken Silver-Weir Elixir."
+    },
+    {
+      "id": "dispatch_frostwatch_grain",
+      "title": "Frostwatch Humanitarian Grain Relief",
+      "region": "Vaelorian North",
+      "host_star_id": "arthur_quarter",
+      "host_name": "Quartermaster Arthur Tally",
+      "min_castle_tier": 4,
+      "battles_required": 4,
+      "squad_size": 3,
+      "preferred_roles": ["support", "vanguard"],
+      "potch_reward": 3800,
+      "reward_items": [
+        { "item_id": "trade_furs", "qty": 2 },
+        { "item_id": "ing_frostberry", "qty": 2 },
+        { "item_id": "item_ashen_nectar", "qty": 1 }
+      ],
+      "briefing": "Snowdrifts have choked the northern passes above Iron Pass Fort, leaving Frostwatch Village's communal granaries dangerously low. Arthur Tally is organizing an unarmed-flag humanitarian grain train to prove the Ashen Banner fights for peace, not famine.",
+      "success_report": "The villagers of Frostwatch wept as the grain sledges topped the frozen ridge. Word of the relief convoy spread across Vaelor, and the elders insisted on sending warm Frostwatch Pelts, berries, and rare Ashen Nectar in return."
+    },
+    {
+      "id": "dispatch_wolf_ridge_recon",
+      "title": "Wolf Ridge Scout Recon",
+      "region": "Vaelorian North",
+      "host_star_id": "gideon_vault",
+      "host_name": "Vaultkeeper Gideon Ledger",
+      "min_castle_tier": 4,
+      "battles_required": 4,
+      "squad_size": 3,
+      "preferred_roles": ["archer", "strategist"],
+      "potch_reward": 4200,
+      "reward_items": [
+        { "item_id": "item_dawn_scroll", "qty": 2 },
+        { "item_id": "item_phoenix_feather", "qty": 1 },
+        { "item_id": "item_rune_tonic", "qty": 1 }
+      ],
+      "briefing": "Aurora storms along Wolf Ridge Trail have disrupted our forward signal beacons and supply caches. Gideon Ledger and Elena's staff need disciplined scouts and tacticians to chart safe snow-bridges and retrieve abandoned supply satchels.",
+      "success_report": "Your reconnaissance team mapped three sheltered glacier passes and recovered a sealed imperial courier pack containing Dawnflare Scrolls, a Phoenix Plume, and a Starlight Phial."
+    },
+    {
+      "id": "dispatch_ironcrown_relic",
+      "title": "Ironcrown Starlight Relic Survey",
+      "region": "Vaelorian North",
+      "host_star_id": "gideon_vault",
+      "host_name": "Vaultkeeper Gideon Ledger",
+      "min_castle_tier": 4,
+      "battles_required": 4,
+      "squad_size": 3,
+      "preferred_roles": ["mage", "strategist"],
+      "potch_reward": 5000,
+      "reward_items": [
+        { "item_id": "trade_pearls", "qty": 2 },
+        { "item_id": "item_sacred_ash", "qty": 1 },
+        { "item_id": "item_rune_tonic", "qty": 2 }
+      ],
+      "briefing": "Ancient Covenant survey markers outside Ironcrown Outskirts have begun resonating with starlight energy. Vaultkeeper Gideon Ledger requests master arcanists and strategists to catalog the outer monoliths and secure fragile starlight relics before siege engines shatter them.",
+      "success_report": "Every monolith inscription was transcribed cleanly before dawn. The survey team brought back luminous Starlight Pearls, Covenant Ash, and twin Starlight Phials to bolster the final march."
+    }
+  ]
+}

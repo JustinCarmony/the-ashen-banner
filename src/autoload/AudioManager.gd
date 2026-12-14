@@ -10,7 +10,12 @@ const MAX_VOLUME_DB: float = 6.0
 
 const BGM_ALIASES: Dictionary = {
 	"bgm_duel_theme": "bgm_duel_oath",
+	"bgm_duel_rivals": "bgm_duel_oath",
+	"bgm_duel_honor": "bgm_duel_oath",
+	"bgm_final_duel": "bgm_final_boss",
+	"bgm_boss_malakor": "bgm_malakor_theme",
 	"bgm_war_battle": "bgm_war_drums",
+	"bgm_war_final": "bgm_war_desperate",
 	"bgm_boss_normal": "bgm_battle_boss",
 	"bgm_boss_raid": "bgm_battle_raid_vanguard",
 	"bgm_boss_final": "bgm_final_boss",

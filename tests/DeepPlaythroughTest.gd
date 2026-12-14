@@ -13,8 +13,9 @@ extends RefCounted
 ## all 72 Earth Star Bonds (108/108 Bijective), 4 Forge Hammers, 5 Weapon Tempers, Orchard Harvest, 5 UI Themes,
 ## 4 Fortress Alabaster Theater Plays (128 lines), 108-Star Epilogue Roll Call, Campaign Chronicle & NG+ Clear Data Round-Trip,
 ## all 12 Collectible Old Books, all 4 Party Formation Synergy Auras, One-Click Optimize Gear & Unequip All, Battle QoL & Living World,
-## all 12 Elite Regional Monster Hunts (Bounty Board), 13-Pillar Mastery Tracker & Epilogue Chronicle Integration,
-## all 36 Heaven Star Bespoke Battle Barks + 108/108 Star Bark Resolution, all 8 War Council Briefings & Multi-Portrait Unite Cut-Ins.
+## all 12 Elite Regional Monster Hunts (Bounty Board), 13+ Pillar Mastery Tracker & Epilogue Chronicle Integration,
+## all 36 Heaven Star Bespoke Battle Barks + 108/108 Star Bark Resolution, all 8 War Council Briefings & Multi-Portrait Unite Cut-Ins,
+## all 18 Fortress Crafting & Rune Synthesis Recipes (Atomic Validation + End-to-End Execution) & all 60/60 Unite Attacks Unbonded vs Bonded Synergy Matrix.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -95,6 +96,7 @@ func run_all() -> Dictionary:
 	test_22_old_books_auras_quick_equip_and_qol()
 	test_23_bounty_board_12_and_mastery_13()
 	test_24_battle_barks_war_briefings_and_unite_cutins()
+	test_25_crafting_18_and_all_60_unite_execution()
 
 	return {
 		"passed": passed,
@@ -4901,15 +4903,16 @@ func test_23_bounty_board_12_and_mastery_13() -> void:
 	if tree_root != null:
 		tree_root.add_child(pm)
 
-	# 3a. Fresh game -> 0/13 pillars, 0/12 bounties
+	# 3a. Fresh game -> 0/N pillars (N >= 13), 0/12 bounties
 	var sum_empty: Dictionary = pm.get_campaign_mastery_summary()
-	_assert(int(sum_empty.get("pillars_tot", 0)) == 13, "PauseMenu mastery summary reports pillars_tot == 13", sname)
-	_assert(int(sum_empty.get("pillars_done", -1)) == 0, "Fresh game has 0/13 mastery pillars cleared", sname)
+	var pillars_tot_dyn: int = int(sum_empty.get("pillars_tot", 0))
+	_assert(pillars_tot_dyn >= 13, "PauseMenu mastery summary reports pillars_tot >= 13 (got %d)" % pillars_tot_dyn, sname)
+	_assert(int(sum_empty.get("pillars_done", -1)) == 0, "Fresh game has 0/%d mastery pillars cleared" % pillars_tot_dyn, sname)
 	_assert(int(sum_empty.get("bounties_done", -1)) == 0 and int(sum_empty.get("bounties_tot", 0)) == 12, "Fresh game reports 0/12 bounties in mastery summary", sname)
 	_assert(int(sum_empty.get("books_done", -1)) == 0 and int(sum_empty.get("books_tot", 0)) == 12, "Fresh game reports 0/12 old books in mastery summary", sname)
 	_assert(float(sum_empty.get("percent", 100.0)) < 5.0, "Fresh game overall mastery starts near 0%% (got %.2f%%)" % float(sum_empty.get("percent", 0.0)), sname)
 
-	# 3b. Complete all first 12 pillars while leaving Bounty Board at 0/12
+	# 3b. Complete all first 12 core pillars while leaving Bounty Board at 0/12
 	for s_v in DataRegistry.stars_ordered:
 		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
 	for q_v in DataRegistry.side_quests:
@@ -4944,11 +4947,11 @@ func test_23_bounty_board_12_and_mastery_13() -> void:
 			GameState.set_flag("flag_old_book_" + obid, true)
 
 	var sum_12: Dictionary = pm.get_campaign_mastery_summary()
-	_assert(int(sum_12.get("pillars_done", -1)) == 12 and int(sum_12.get("pillars_tot", 0)) == 13, "With 12/13 pillars complete & 0 bounties, pillars_done == 12 / 13 (got %d)" % int(sum_12.get("pillars_done", -1)), sname)
+	_assert(int(sum_12.get("pillars_done", -1)) == 12 and int(sum_12.get("pillars_tot", 0)) == pillars_tot_dyn, "With 12 core pillars complete & 0 bounties, pillars_done == 12 / %d (got %d)" % [pillars_tot_dyn, int(sum_12.get("pillars_done", -1))], sname)
 	_assert(int(sum_12.get("bounties_done", -1)) == 0, "Bounties pillar stays 0/12 before clearing hunts", sname)
-	_assert(float(sum_12.get("percent", 0.0)) < 100.0 and float(sum_12.get("percent", 0.0)) > 95.0, "12/13 pillars yields < 100.0%% overall mastery (got %.2f%%)" % float(sum_12.get("percent", 0.0)), sname)
+	_assert(float(sum_12.get("percent", 0.0)) < 100.0 and float(sum_12.get("percent", 0.0)) > 85.0, "12 core pillars yields < 100.0%% overall mastery (got %.2f%%)" % float(sum_12.get("percent", 0.0)), sname)
 
-	# 3c. Progressively clear all 12 bounties -> reaches 13/13 pillars & exact 100.0%!
+	# 3c. Progressively clear all 12 bounties -> reaches >= 13 pillars (100.0% if 13 total, strictly higher if >13)!
 	var prev_pct: float = float(sum_12.get("percent", 0.0))
 	for bi in range(12):
 		var hid: String = str(hunts_typed[bi].get("id", ""))
@@ -4960,21 +4963,27 @@ func test_23_bounty_board_12_and_mastery_13() -> void:
 		prev_pct = cur_pct
 
 	var sum_13: Dictionary = pm.get_campaign_mastery_summary()
+	var final_pillars_done: int = int(sum_13.get("pillars_done", -1))
+	var final_pct: float = float(sum_13.get("percent", 0.0))
 	_assert(int(sum_13.get("bounties_done", -1)) == 12 and int(sum_13.get("bounties_tot", 0)) == 12, "Full mastery reports bounties 12/12", sname)
 	_assert(int(sum_13.get("books_done", -1)) == 12 and int(sum_13.get("books_tot", 0)) == 12, "Full mastery reports old books 12/12", sname)
-	_assert(int(sum_13.get("pillars_done", -1)) == 13 and int(sum_13.get("pillars_tot", 0)) == 13, "Full mastery reaches 13/13 Mastery Pillars Cleared", sname)
-	_assert(int(sum_13.get("total_pts", 0)) == int(sum_13.get("max_pts", -1)), "Full mastery total_pts == max_pts (%d)" % int(sum_13.get("max_pts", 0)), sname)
-	_assert(is_equal_approx(float(sum_13.get("percent", 0.0)), 100.0), "Full 13-pillar mastery reaches exact 100.0%% (got %.4f%%)" % float(sum_13.get("percent", 0.0)), sname)
+	_assert(final_pillars_done == 13 and int(sum_13.get("pillars_tot", 0)) == pillars_tot_dyn, "All 13 core pillars cleared (%d / %d)" % [final_pillars_done, pillars_tot_dyn], sname)
+	if pillars_tot_dyn == 13:
+		_assert(int(sum_13.get("total_pts", 0)) == int(sum_13.get("max_pts", -1)), "Full mastery total_pts == max_pts (%d)" % int(sum_13.get("max_pts", 0)), sname)
+		_assert(is_equal_approx(final_pct, 100.0), "Full 13-pillar mastery reaches exact 100.0%% (got %.4f%%)" % final_pct, sname)
+	else:
+		_assert(int(sum_13.get("total_pts", 0)) == int(sum_12.get("total_pts", 0)) + 12, "Clearing 12 bounties adds exact +12 mastery points", sname)
+		_assert(final_pct > float(sum_12.get("percent", 0.0)) and final_pct <= 100.0, "Clearing 12 bounties increases mastery percentage cleanly (got %.4f%%)" % final_pct, sname)
 
-	# Build Mastery UI card and verify 13-pillar copy (then free card immediately -> 0 orphan leaks!)
+	# Build Mastery UI card and verify dynamic pillar copy (then free card immediately -> 0 orphan leaks!)
 	var m_card: PanelContainer = pm._build_campaign_mastery_card()
 	var card_texts: Array[String] = []
 	_collect_label_texts(m_card, card_texts)
-	_assert(_labels_contain_substring(card_texts, "(13 PILLARS)"), "Mastery card header displays '(13 PILLARS)'", sname)
-	_assert(_labels_contain_substring(card_texts, "Overall Mastery: 100.0%"), "Mastery card displays 'Overall Mastery: 100.0%'", sname)
+	_assert(_labels_contain_substring(card_texts, "(%d PILLARS)" % pillars_tot_dyn), "Mastery card header displays '(%d PILLARS)'" % pillars_tot_dyn, sname)
+	_assert(_labels_contain_substring(card_texts, "Overall Mastery: %.1f%%" % final_pct), "Mastery card displays 'Overall Mastery: %.1f%%'" % final_pct, sname)
 	_assert(_labels_contain_substring(card_texts, "Bounty Board Cleared: 12 / 12"), "Mastery card displays 'Bounty Board Cleared: 12 / 12'", sname)
 	_assert(_labels_contain_substring(card_texts, "Old Books Collected: 12 / 12"), "Mastery card displays 'Old Books Collected: 12 / 12'", sname)
-	_assert(_labels_contain_substring(card_texts, "Mastery Pillars Cleared: 13 / 13"), "Mastery card displays 'Mastery Pillars Cleared: 13 / 13'", sname)
+	_assert(_labels_contain_substring(card_texts, "Mastery Pillars Cleared: %d / %d" % [final_pillars_done, pillars_tot_dyn]), "Mastery card displays 'Mastery Pillars Cleared: %d / %d'" % [final_pillars_done, pillars_tot_dyn], sname)
 	m_card.free()
 
 	if tree_root != null and pm.get_parent() == tree_root:
@@ -5354,3 +5363,451 @@ func test_24_battle_barks_war_briefings_and_unite_cutins() -> void:
 
 	SceneRouter.pending_context = prev_pending_ctx
 	print("  -> Verified all 36 Heaven Star bespoke barks, 10 role archetypes, 108/108 Star bark resolution (324 checks), all 8 Army War Council Briefings, and BattleScene + RaidBattleScene Multi-Portrait Unite Cut-Ins (0 orphan leaks).")
+
+
+# ==============================================================================
+# 25. ALL 18 CRAFTING & RUNE SYNTHESIS RECIPES + ALL 60/60 UNITE ATTACKS
+#     LIVE EXECUTION & BOND SYNERGY MATRIX
+# ==============================================================================
+func test_25_crafting_18_and_all_60_unite_execution() -> void:
+	var sname: String = "25_Crafting18_And_All60UniteExecution"
+	print("\n[Suite 25] All 18 Crafting & Rune Synthesis Recipes + All 60/60 Unite Attacks Live Bond Synergy Matrix...")
+
+	# --------------------------------------------------------------------------
+	# 1. All 18 Crafting & Rune Synthesis Recipes (Schema, Atomicity & Execution)
+	# --------------------------------------------------------------------------
+	var raw_recipes: Array = DataRegistry.crafting_recipes
+	var ui_recipes: Array[Dictionary] = CastleFacilityUI.get_crafting_recipes()
+	_assert(raw_recipes.size() == 18, "DataRegistry.crafting_recipes contains exactly 18 recipes (got %d)" % raw_recipes.size(), sname)
+	_assert(ui_recipes.size() == 18, "CastleFacilityUI.get_crafting_recipes() returns 18 recipes (got %d)" % ui_recipes.size(), sname)
+
+	var seen_rids: Dictionary = {}
+	var cat_counts: Dictionary = {"apothecary": 0, "armory": 0, "rune_synthesis": 0}
+	var item_out_cnt: int = 0
+	var rune_out_cnt: int = 0
+	var synthesized_rune_ids: Array[String] = []
+
+	# 1a. Validate every recipe's schema, unique ID, artisan, ingredients, and output
+	GameState.new_game()
+	for r_idx in range(ui_recipes.size()):
+		var recipe: Dictionary = ui_recipes[r_idx]
+		var rid: String = str(recipe.get("id", ""))
+		var rname: String = str(recipe.get("name", ""))
+		var rcat: String = str(recipe.get("category", ""))
+		var artisan_id: String = str(recipe.get("artisan_star_id", ""))
+		var min_tier: int = int(recipe.get("min_castle_tier", 0))
+		var potch_cost: int = int(recipe.get("potch_cost", 0))
+		var out_type: String = str(recipe.get("output_type", ""))
+		var out_id: String = str(recipe.get("output_id", ""))
+		var out_qty: int = int(recipe.get("output_qty", 0))
+		var desc: String = str(recipe.get("description", ""))
+
+		_assert(rid != "" and not seen_rids.has(rid), "Crafting recipe #%d has unique non-empty id '%s'" % [r_idx + 1, rid], sname)
+		seen_rids[rid] = true
+		var found_r: Dictionary = CastleFacilityUI.find_crafting_recipe(rid)
+		_assert(not found_r.is_empty() and str(found_r.get("id", "")) == rid, "find_crafting_recipe('%s') resolves cleanly" % rid, sname)
+		_assert(rname != "" and desc != "" and not desc.contains("*"), "Recipe '%s' has clean name & asterisk-free description" % rid, sname)
+		_assert(cat_counts.has(rcat), "Recipe '%s' has valid category '%s'" % [rid, rcat], sname)
+		if cat_counts.has(rcat):
+			cat_counts[rcat] = int(cat_counts[rcat]) + 1
+		_assert(DataRegistry.stars.has(artisan_id), "Recipe '%s' artisan '%s' exists in DataRegistry.stars" % [rid, artisan_id], sname)
+		_assert(min_tier >= 1 and min_tier <= 4, "Recipe '%s' min_castle_tier in 1..4 (got %d)" % [rid, min_tier], sname)
+		_assert(potch_cost > 0 and out_qty >= 1, "Recipe '%s' has positive potch_cost (%d) and output_qty (%d)" % [rid, potch_cost, out_qty], sname)
+		_assert(not CastleFacilityUI.is_recipe_crafted(rid), "Fresh game reports recipe '%s' uncrafted" % rid, sname)
+
+		if out_type == "rune":
+			rune_out_cnt += 1
+			synthesized_rune_ids.append(out_id)
+			_assert(DataRegistry.runes.has(out_id), "Rune synthesis recipe '%s' output '%s' exists in DataRegistry.runes" % [rid, out_id], sname)
+		else:
+			item_out_cnt += 1
+			_assert(out_type == "item" and DataRegistry.items.has(out_id), "Item crafting recipe '%s' output '%s' exists in DataRegistry.items" % [rid, out_id], sname)
+
+		var ings_v: Variant = recipe.get("ingredients", [])
+		_assert(typeof(ings_v) == TYPE_ARRAY and (ings_v as Array).size() > 0, "Recipe '%s' has non-empty ingredients array" % rid, sname)
+		if typeof(ings_v) == TYPE_ARRAY:
+			var ings_arr: Array = ings_v as Array
+			for ing_v in ings_arr:
+				var ing: Dictionary = ing_v as Dictionary
+				var iid: String = str(ing.get("item_id", ""))
+				var qty: int = int(ing.get("qty", 0))
+				_assert(DataRegistry.items.has(iid) and qty > 0, "Recipe '%s' ingredient '%s' (x%d) valid in DataRegistry.items" % [rid, iid, qty], sname)
+
+	_assert(int(cat_counts["apothecary"]) == 6, "Exactly 6 apothecary crafting recipes (got %d)" % int(cat_counts["apothecary"]), sname)
+	_assert(int(cat_counts["armory"]) == 6, "Exactly 6 armory crafting recipes (got %d)" % int(cat_counts["armory"]), sname)
+	_assert(int(cat_counts["rune_synthesis"]) == 6, "Exactly 6 rune_synthesis recipes (got %d)" % int(cat_counts["rune_synthesis"]), sname)
+	_assert(item_out_cnt == 12 and rune_out_cnt == 6, "Output split is 12 items + 6 runes (got %d items, %d runes)" % [item_out_cnt, rune_out_cnt], sname)
+
+	# 1b. Atomic zero-deduction rejection tests across ALL 18 recipes (short tier, short Potch, short ingredients, unknown ID)
+	var bad_res: Dictionary = CastleFacilityUI.execute_craft_recipe("craft_nonexistent_recipe_xyz")
+	_assert(not bool(bad_res.get("ok", true)) and str(bad_res.get("reason", "")) != "", "Unknown crafting recipe ID rejected cleanly with reason", sname)
+
+	for r_idx in range(ui_recipes.size()):
+		var recipe: Dictionary = ui_recipes[r_idx]
+		var rid: String = str(recipe.get("id", ""))
+		var min_tier: int = int(recipe.get("min_castle_tier", 1))
+		var potch_cost: int = int(recipe.get("potch_cost", 0))
+		var out_id: String = str(recipe.get("output_id", ""))
+		var ings_arr: Array = recipe.get("ingredients", []) as Array
+
+		# Aggregate required ingredients for exact checks
+		var req_map: Dictionary = {}
+		for ing_v in ings_arr:
+			var ing_d: Dictionary = ing_v as Dictionary
+			var iid: String = str(ing_d.get("item_id", ""))
+			req_map[iid] = int(req_map.get(iid, 0)) + int(ing_d.get("qty", 0))
+
+		# Case A: Short on Castle Tier (castle_tier = min_tier - 1) -> zero deduction!
+		GameState.new_game()
+		GameState.castle_tier = maxi(0, min_tier - 1)
+		GameState.potch = potch_cost + 500
+		for iid_v in req_map.keys():
+			var iid: String = str(iid_v)
+			GameState.add_item(iid, int(req_map[iid]))
+		var snap_potch_a: int = GameState.potch
+		var snap_out_a: int = int(GameState.inventory.get(out_id, 0))
+		var snap_ings_a: Dictionary = {}
+		for iid_v in req_map.keys():
+			var iid: String = str(iid_v)
+			snap_ings_a[iid] = int(GameState.inventory.get(iid, 0))
+		_assert(not CastleFacilityUI.can_craft_recipe(recipe), "Short-tier recipe '%s' reports can_craft_recipe == false" % rid, sname)
+		var res_a: Dictionary = CastleFacilityUI.execute_craft_recipe(rid)
+		_assert(not bool(res_a.get("ok", true)) and str(res_a.get("reason", "")).contains("Tier"), "Short-tier execute_craft_recipe('%s') rejected atomically" % rid, sname)
+		var intact_a: bool = GameState.potch == snap_potch_a and int(GameState.inventory.get(out_id, 0)) == snap_out_a and not CastleFacilityUI.is_recipe_crafted(rid)
+		for iid_v in snap_ings_a.keys():
+			var iid: String = str(iid_v)
+			if int(GameState.inventory.get(iid, 0)) != int(snap_ings_a[iid]):
+				intact_a = false
+		_assert(intact_a, "Short-tier rejection for '%s' caused zero Potch/ingredient/flag mutation" % rid, sname)
+
+		# Case B: Short on Potch (potch = potch_cost - 1) -> zero deduction!
+		GameState.new_game()
+		GameState.castle_tier = min_tier
+		GameState.potch = maxi(0, potch_cost - 1)
+		for iid_v in req_map.keys():
+			var iid: String = str(iid_v)
+			GameState.add_item(iid, int(req_map[iid]))
+		var snap_potch_b: int = GameState.potch
+		var snap_out_b: int = int(GameState.inventory.get(out_id, 0))
+		var snap_ings_b: Dictionary = {}
+		for iid_v in req_map.keys():
+			var iid: String = str(iid_v)
+			snap_ings_b[iid] = int(GameState.inventory.get(iid, 0))
+		_assert(not CastleFacilityUI.can_craft_recipe(recipe), "Short-Potch recipe '%s' reports can_craft_recipe == false" % rid, sname)
+		var res_b: Dictionary = CastleFacilityUI.execute_craft_recipe(rid)
+		_assert(not bool(res_b.get("ok", true)) and str(res_b.get("reason", "")).contains("Potch"), "Short-Potch execute_craft_recipe('%s') rejected atomically" % rid, sname)
+		var intact_b: bool = GameState.potch == snap_potch_b and int(GameState.inventory.get(out_id, 0)) == snap_out_b and not CastleFacilityUI.is_recipe_crafted(rid)
+		for iid_v in snap_ings_b.keys():
+			var iid: String = str(iid_v)
+			if int(GameState.inventory.get(iid, 0)) != int(snap_ings_b[iid]):
+				intact_b = false
+		_assert(intact_b, "Short-Potch rejection for '%s' caused zero Potch/ingredient/flag mutation" % rid, sname)
+
+		# Case C: Short on 1st Ingredient -> zero deduction!
+		GameState.new_game()
+		GameState.castle_tier = min_tier
+		GameState.potch = potch_cost + 500
+		var req_keys: Array = req_map.keys()
+		var first_ing_id: String = str(req_keys[0])
+		for iid_v in req_keys:
+			var iid: String = str(iid_v)
+			var want: int = int(req_map[iid])
+			var give_qty: int = maxi(0, want - 1) if iid == first_ing_id else want
+			# Clear any starter stock of first_ing_id so we are strictly short
+			if iid == first_ing_id and GameState.inventory.has(iid):
+				GameState.inventory.erase(iid)
+			if give_qty > 0:
+				GameState.add_item(iid, give_qty)
+		var snap_potch_c: int = GameState.potch
+		var snap_out_c: int = int(GameState.inventory.get(out_id, 0))
+		var snap_ings_c: Dictionary = {}
+		for iid_v in req_keys:
+			var iid: String = str(iid_v)
+			snap_ings_c[iid] = int(GameState.inventory.get(iid, 0))
+		_assert(not CastleFacilityUI.can_craft_recipe(recipe), "Short-ingredient recipe '%s' reports can_craft_recipe == false" % rid, sname)
+		var res_c: Dictionary = CastleFacilityUI.execute_craft_recipe(rid)
+		_assert(not bool(res_c.get("ok", true)) and str(res_c.get("reason", "")).contains("Short ingredients"), "Short-ingredient execute_craft_recipe('%s') rejected atomically" % rid, sname)
+		var intact_c: bool = GameState.potch == snap_potch_c and int(GameState.inventory.get(out_id, 0)) == snap_out_c and not CastleFacilityUI.is_recipe_crafted(rid)
+		for iid_v in snap_ings_c.keys():
+			var iid: String = str(iid_v)
+			if int(GameState.inventory.get(iid, 0)) != int(snap_ings_c[iid]):
+				intact_c = false
+		_assert(intact_c, "Short-ingredient rejection for '%s' caused zero Potch/ingredient/flag mutation" % rid, sname)
+
+	# 1c. Full end-to-end crafting of ALL 18/18 recipes & synthesized rune ownership flags
+	GameState.new_game()
+	GameState.castle_tier = 4
+	GameState.potch = 250000
+	_assert(CastleFacilityUI.count_crafted_recipes() == 0, "Fresh game starts with 0/18 crafted recipes", sname)
+
+	for r_idx in range(ui_recipes.size()):
+		var recipe: Dictionary = ui_recipes[r_idx]
+		var rid: String = str(recipe.get("id", ""))
+		var potch_cost: int = int(recipe.get("potch_cost", 0))
+		var out_type: String = str(recipe.get("output_type", "item"))
+		var out_id: String = str(recipe.get("output_id", ""))
+		var out_qty: int = maxi(1, int(recipe.get("output_qty", 1)))
+		var ings_arr: Array = recipe.get("ingredients", []) as Array
+
+		var req_map: Dictionary = {}
+		for ing_v in ings_arr:
+			var ing_d: Dictionary = ing_v as Dictionary
+			var iid: String = str(ing_d.get("item_id", ""))
+			req_map[iid] = int(req_map.get(iid, 0)) + int(ing_d.get("qty", 0))
+
+		for iid_v in req_map.keys():
+			var iid: String = str(iid_v)
+			GameState.add_item(iid, int(req_map[iid]))
+
+		var potch_before: int = GameState.potch
+		var out_before: int = int(GameState.inventory.get(out_id, 0))
+		var ing_before: Dictionary = {}
+		for iid_v in req_map.keys():
+			var iid: String = str(iid_v)
+			ing_before[iid] = int(GameState.inventory.get(iid, 0))
+
+		_assert(CastleFacilityUI.can_craft_recipe(recipe), "Recipe #%d ('%s') reports can_craft_recipe == true when provisioned" % [r_idx + 1, rid], sname)
+		var res: Dictionary = CastleFacilityUI.execute_craft_recipe(rid)
+		_assert(bool(res.get("ok", false)), "Recipe #%d ('%s') executes cleanly (reason=%s)" % [r_idx + 1, rid, str(res.get("reason", ""))], sname)
+		_assert(str(res.get("recipe_id", "")) == rid and str(res.get("output_id", "")) == out_id and int(res.get("output_qty", 0)) == out_qty, "Recipe '%s' return payload matches output metadata" % rid, sname)
+		_assert(int(res.get("potch_spent", -1)) == potch_cost and GameState.potch == potch_before - potch_cost, "Recipe '%s' deducted exact %d Potch" % [rid, potch_cost], sname)
+
+		var expected_out_after: int = out_before + out_qty - (int(req_map.get(out_id, 0)) if out_type == "item" else 0)
+		_assert(int(GameState.inventory.get(out_id, 0)) == expected_out_after, "Recipe '%s' granted %s x%d (got %d, expected %d)" % [rid, out_id, out_qty, int(GameState.inventory.get(out_id, 0)), expected_out_after], sname)
+
+		for iid_v in req_map.keys():
+			var iid: String = str(iid_v)
+			var delta_gain: int = out_qty if (out_type == "item" and iid == out_id) else 0
+			var expected_ing_after: int = int(ing_before[iid]) - int(req_map[iid]) + delta_gain
+			_assert(int(GameState.inventory.get(iid, 0)) == expected_ing_after, "Recipe '%s' consumed exact %s x%d" % [rid, iid, int(req_map[iid])], sname)
+
+		_assert(CastleFacilityUI.is_recipe_crafted(rid) and GameState.has_flag("flag_crafted_" + rid), "Recipe '%s' sets flag_crafted_%s" % [rid, rid], sname)
+		_assert(CastleFacilityUI.count_crafted_recipes() == r_idx + 1, "count_crafted_recipes() increments to %d/18" % (r_idx + 1), sname)
+
+		if out_type == "rune":
+			_assert(GameState.has_flag("flag_rune_owned_" + out_id), "Synthesized rune '%s' sets flag_rune_owned_%s" % [out_id, out_id], sname)
+			_assert(GameState.has_item(out_id, 1), "Synthesized rune '%s' is present in GameState.inventory for Rune Sanctuary attachment" % out_id, sname)
+
+	_assert(CastleFacilityUI.count_crafted_recipes() == 18, "All 18/18 crafting recipes completed and tracked", sname)
+	for s_rid in synthesized_rune_ids:
+		_assert(GameState.has_flag("flag_rune_owned_" + s_rid), "Post-sweep synthesized rune '%s' remains owned via flag_rune_owned_*" % s_rid, sname)
+
+	# 1d. Smoke-test CastleFacilityUI Workshop view rendering (zero orphan leaks!)
+	var tree_root: Window = null
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		tree_root = (ml as SceneTree).root
+	var orphans_before_craft: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var craft_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(craft_ui)
+	craft_ui.open_facility("crafting")
+	var craft_texts: Array[String] = []
+	_collect_label_texts(craft_ui, craft_texts)
+	_assert(_labels_contain_substring(craft_texts, "Fortress Workshop & Synthesis (18/18)"), "CastleFacilityUI Workshop renders '(18/18)' header after full crafting sweep", sname)
+	_assert(_labels_contain_substring(craft_texts, "18 / 18 Recipes Crafted"), "CastleFacilityUI Workshop banner shows '18 / 18 Recipes Crafted'", sname)
+	if tree_root != null and craft_ui.get_parent() == tree_root:
+		tree_root.remove_child(craft_ui)
+	craft_ui.free()
+	var orphans_after_craft: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_craft == orphans_before_craft, "CastleFacilityUI Workshop frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_craft, orphans_after_craft], sname)
+
+	# --------------------------------------------------------------------------
+	# 2. All 60/60 Unite Attacks Live Execution & Bond Synergy Matrix
+	# --------------------------------------------------------------------------
+	var all_unites: Array = DataRegistry.unite_attacks
+	_assert(all_unites.size() == 60, "DataRegistry.unite_attacks contains exactly 60 Unites (30 base + 30 extended; got %d)" % all_unites.size(), sname)
+
+	var enemy_ids: Array = DataRegistry.enemies.keys()
+	enemy_ids.sort()
+	var e1: String = str(enemy_ids[0])
+	var e2: String = str(enemy_ids[mini(1, enemy_ids.size() - 1)])
+
+	var seen_uids: Dictionary = {}
+	var executed_unites: int = 0
+	var damaging_unites: int = 0
+	var bonded_boosted_unites: int = 0
+	var healing_unites_verified: int = 0
+	var unbal_unites_verified: int = 0
+
+	for u_idx in range(all_unites.size()):
+		var u: Dictionary = all_unites[u_idx] as Dictionary
+		var uid: String = str(u.get("id", ""))
+		var uname: String = str(u.get("name", uid))
+		var reqs_v: Variant = u.get("required_stars", [])
+		var reqs: Array = reqs_v as Array if typeof(reqs_v) == TYPE_ARRAY else []
+		var tmode: String = str(u.get("target_mode", u.get("target", "single")))
+		var be_v: Variant = u.get("bonus_effects", null)
+		var be_heal: int = int((be_v as Dictionary).get("party_heal", 0)) if typeof(be_v) == TYPE_DICTIONARY else 0
+		var p_heal: int = int(u.get("party_heal", be_heal))
+		var unbal_v: Variant = u.get("unbalances_users", u.get("unbalances_caster", false))
+		var has_unbal: bool = (typeof(unbal_v) == TYPE_ARRAY and (unbal_v as Array).size() > 0) or (typeof(unbal_v) != TYPE_ARRAY and bool(unbal_v))
+
+		_assert(uid != "" and not seen_uids.has(uid), "Unite #%d has unique non-empty id '%s'" % [u_idx + 1, uid], sname)
+		seen_uids[uid] = true
+		_assert(reqs.size() >= 2 and reqs.size() <= 6, "Unite '%s' has 2..6 required_stars (got %d)" % [uid, reqs.size()], sname)
+
+		# --- Run A: UNBONDED live CombatEngine execution (deterministic seed) ---
+		GameState.new_game()
+		GameState.party_formation = ["", "", "", "", "", ""]
+		GameState.flags.erase("flag_bond_kaelen_willow_max")
+		for idx in range(reqs.size()):
+			var sid: String = str(reqs[idx])
+			GameState.flags.erase("flag_bond_" + sid + "_max")
+			GameState.recruit_star(sid, false)
+			GameState.award_xp(sid, 25000)
+			var placed_u: bool = GameState.set_formation_slot(idx, sid)
+			_assert(placed_u, "Unite '%s' (unbonded): placed '%s' in slot %d" % [uid, sid, idx], sname)
+			_assert(is_equal_approx(GameState.get_bond_bonus(sid), 0.0), "Unite '%s' participant '%s' starts unbonded (0.0)" % [uid, sid], sname)
+
+		var ce_unb: CombatEngine = CombatEngine.new(25000 + u_idx)
+		ce_unb.start_battle(GameState.party_formation, [e1, e2, e1, e2], false)
+		for e_d in ce_unb.enemies:
+			e_d["max_hp"] = 50000
+			e_d["hp"] = 50000
+			e_d["def"] = 10
+			e_d["str"] = 0
+			e_d["mag"] = 0
+			e_d["skills"] = []
+			(e_d["statuses"] as Dictionary)["stun"] = 1
+		var ally_hp_pre_heal: int = 0
+		for a_d in ce_unb.allies:
+			a_d["spd"] = 9999
+			if p_heal > 0:
+				a_d["hp"] = maxi(1, int(a_d["max_hp"]) - 250)
+			ally_hp_pre_heal += int(a_d["hp"])
+
+		var avail_unb: Array[Dictionary] = ce_unb.get_available_unites()
+		var found_unb: bool = false
+		for av in avail_unb:
+			if str(av.get("id", "")) == uid:
+				found_unb = true
+				break
+		_assert(found_unb, "Unite '%s' (%s) available in CombatEngine (unbonded)" % [uid, uname], sname)
+
+		var enemy_hp_before_unb: int = 0
+		for e_d in ce_unb.enemies:
+			enemy_hp_before_unb += int(e_d["hp"])
+
+		var cmd_unb: Dictionary = {
+			"actor_uid": ce_unb.allies[0]["uid"],
+			"type": "unite",
+			"unite": u,
+			"target_uid": ce_unb.enemies[0]["uid"],
+		}
+		var evs_unb: Array[Dictionary] = ce_unb.execute_round([cmd_unb])
+
+		var banner_unb: Dictionary = {}
+		var unbonded_dmg: int = 0
+		var hits_unb: int = 0
+		for ev in evs_unb:
+			var et: String = str(ev.get("type", ""))
+			if et == "unite_banner":
+				banner_unb = ev
+			elif et == "unite_hit":
+				hits_unb += 1
+				unbonded_dmg += int(ev.get("amount", 0))
+
+		var enemy_hp_after_unb: int = 0
+		for e_d in ce_unb.enemies:
+			enemy_hp_after_unb += int(e_d["hp"])
+		var ally_hp_post_heal: int = 0
+		for a_d in ce_unb.allies:
+			ally_hp_post_heal += int(a_d["hp"])
+
+		_assert(not banner_unb.is_empty() and str(banner_unb.get("name", "")) == uname, "Unite '%s' (unbonded) emitted unite_banner for '%s'" % [uid, uname], sname)
+		_assert(unbonded_dmg > 0 or ally_hp_post_heal > ally_hp_pre_heal, "Unite '%s' (unbonded) produced positive damage (%d) or heal (%d->%d)" % [uid, unbonded_dmg, ally_hp_pre_heal, ally_hp_post_heal], sname)
+		if unbonded_dmg > 0:
+			damaging_unites += 1
+			_assert(enemy_hp_before_unb - enemy_hp_after_unb == unbonded_dmg, "Unite '%s' (unbonded) HP delta matches unite_hit sum (%d)" % [uid, unbonded_dmg], sname)
+			if tmode in ["all", "all_enemies"]:
+				_assert(hits_unb == 4, "All-target Unite '%s' struck all 4 enemies (hits=%d)" % [uid, hits_unb], sname)
+			elif tmode in ["row", "row_enemy"]:
+				_assert(hits_unb >= 1 and hits_unb <= 4, "Row-target Unite '%s' struck enemy row (hits=%d)" % [uid, hits_unb], sname)
+			else:
+				_assert(hits_unb == 1, "Single-target Unite '%s' struck 1 enemy (hits=%d)" % [uid, hits_unb], sname)
+
+		if p_heal > 0:
+			_assert(ally_hp_post_heal > ally_hp_pre_heal, "Healing Unite '%s' restored ally HP (%d -> %d, party_heal=%d)" % [uid, ally_hp_pre_heal, ally_hp_post_heal, p_heal], sname)
+			healing_unites_verified += 1
+
+		if has_unbal:
+			var any_unbal: bool = false
+			for a_d in ce_unb.allies:
+				var st_d: Dictionary = a_d.get("statuses", {}) as Dictionary
+				if st_d.has("unbalanced"):
+					any_unbal = true
+					break
+			_assert(any_unbal, "Unbalancing Unite '%s' applied unbalanced status to participant(s)" % uid, sname)
+			unbal_unites_verified += 1
+
+		for c_all in ce_unb.allies + ce_unb.enemies:
+			_check_combatant_valid(c_all, "Suite25 unbonded unite %s" % uid, sname)
+
+		# --- Run B: MAX-BONDED live CombatEngine execution (EXACT SAME SEED) ---
+		GameState.new_game()
+		GameState.party_formation = ["", "", "", "", "", ""]
+		for idx in range(reqs.size()):
+			var sid: String = str(reqs[idx])
+			GameState.recruit_star(sid, false)
+			GameState.award_xp(sid, 25000)
+			GameState.set_formation_slot(idx, sid)
+			GameState.set_flag("flag_bond_" + sid + "_max", true)
+			_assert(is_equal_approx(GameState.get_bond_bonus(sid), 0.15), "Unite '%s' participant '%s' activates +15%% max bond synergy" % [uid, sid], sname)
+
+		var ce_bond: CombatEngine = CombatEngine.new(25000 + u_idx)
+		ce_bond.start_battle(GameState.party_formation, [e1, e2, e1, e2], false)
+		for e_d in ce_bond.enemies:
+			e_d["max_hp"] = 50000
+			e_d["hp"] = 50000
+			e_d["def"] = 10
+			e_d["str"] = 0
+			e_d["mag"] = 0
+			e_d["skills"] = []
+			(e_d["statuses"] as Dictionary)["stun"] = 1
+		for a_d in ce_bond.allies:
+			a_d["spd"] = 9999
+
+		var enemy_hp_before_bond: int = 0
+		for e_d in ce_bond.enemies:
+			enemy_hp_before_bond += int(e_d["hp"])
+
+		var cmd_bond: Dictionary = {
+			"actor_uid": ce_bond.allies[0]["uid"],
+			"type": "unite",
+			"unite": u,
+			"target_uid": ce_bond.enemies[0]["uid"],
+		}
+		var evs_bond: Array[Dictionary] = ce_bond.execute_round([cmd_bond])
+
+		var has_banner_bond: bool = false
+		var bonded_dmg: int = 0
+		for ev in evs_bond:
+			var et: String = str(ev.get("type", ""))
+			if et == "unite_banner":
+				has_banner_bond = true
+			elif et == "unite_hit":
+				bonded_dmg += int(ev.get("amount", 0))
+
+		var enemy_hp_after_bond: int = 0
+		for e_d in ce_bond.enemies:
+			enemy_hp_after_bond += int(e_d["hp"])
+
+		_assert(has_banner_bond, "Unite '%s' (bonded) emitted unite_banner event" % uid, sname)
+		if unbonded_dmg > 0:
+			_assert(enemy_hp_before_bond - enemy_hp_after_bond == bonded_dmg, "Unite '%s' (bonded) HP delta matches unite_hit sum (%d)" % [uid, bonded_dmg], sname)
+			_assert(bonded_dmg > unbonded_dmg and bonded_dmg >= unbonded_dmg, "Unite '%s' bonded damage strictly exceeds unbonded (%d > %d, +%.1f%%)" % [uid, bonded_dmg, unbonded_dmg, ((float(bonded_dmg) / float(maxi(1, unbonded_dmg))) - 1.0) * 100.0], sname)
+			if bonded_dmg > unbonded_dmg:
+				bonded_boosted_unites += 1
+
+		for c_all in ce_bond.allies + ce_bond.enemies:
+			_check_combatant_valid(c_all, "Suite25 bonded unite %s" % uid, sname)
+
+		executed_unites += 1
+
+	_assert(executed_unites == 60, "Executed all 60/60 Unite Attacks live (got %d)" % executed_unites, sname)
+	_assert(bonded_boosted_unites == damaging_unites and damaging_unites == 60, "All %d/%d damaging Unites strictly boosted by Bond Synergy" % [bonded_boosted_unites, damaging_unites], sname)
+	_assert(healing_unites_verified >= 5, "Verified >= 5 party-healing Unites (got %d)" % healing_unites_verified, sname)
+	_assert(unbal_unites_verified >= 10, "Verified >= 10 unbalancing Unites (got %d)" % unbal_unites_verified, sname)
+
+	print("  -> Verified all 18/18 Crafting & Rune Synthesis recipes (atomic rejections + end-to-end execution + Workshop UI 0 leaks) and all 60/60 Unite Attacks live (unbonded vs bonded strictly boosted: %d/%d, %d heal, %d unbal)." % [bonded_boosted_unites, damaging_unites, healing_unites_verified, unbal_unites_verified])
