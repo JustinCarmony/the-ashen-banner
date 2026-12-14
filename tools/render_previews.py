@@ -5348,6 +5348,340 @@ def render_all_screens() -> list[Path]:
     ]
 
 
+BIOME_BADGE_STYLES: dict[str, tuple[tuple[int, int, int, int], tuple[int, int, int, int], tuple[int, int, int, int]]] = {
+    # biome: (text_col, bg_col, border_col)
+    "meadow":   ((168, 242, 158, 255), (24, 52, 28, 245),  (102, 198, 108, 235)),
+    "port":     ((134, 224, 252, 255), (18, 46, 68, 245),  (82, 184, 228, 235)),
+    "castle":   ((244, 224, 152, 255), (52, 42, 22, 245),  (212, 178, 96, 235)),
+    "forest":   ((132, 236, 174, 255), (16, 46, 32, 245),  (74, 186, 122, 235)),
+    "city":     ((242, 232, 206, 255), (46, 42, 54, 245),  (198, 182, 146, 235)),
+    "marsh":    ((166, 234, 188, 255), (22, 46, 40, 245),  (98, 176, 136, 235)),
+    "mountain": ((255, 176, 118, 255), (58, 28, 20, 245),  (228, 124, 68, 235)),
+    "snow":     ((192, 234, 255, 255), (24, 44, 66, 245),  (138, 198, 242, 235)),
+    "ruins":    ((204, 184, 252, 255), (38, 28, 62, 245),  (154, 128, 218, 235)),
+    "palace":   ((255, 156, 166, 255), (62, 20, 30, 245),  (218, 86, 98, 235)),
+}
+
+
+def _is_save_crystal_facility_py(fac: dict, props: list[list[int]]) -> bool:
+    """Mirror MapScene._is_save_crystal_facility 1:1."""
+    ft = str(fac.get("facility_type", ""))
+    if ft in ("save_crystal", "save_point"):
+        return True
+    lbl = str(fac.get("label", "")).lower()
+    if "save" in lbl and "crystal" in lbl:
+        return True
+    if ft == "inn":
+        fx = int(fac.get("x", -1))
+        fy = int(fac.get("y", -1))
+        if 0 <= fy < len(props) and 0 <= fx < len(props[fy]) and int(props[fy][fx]) == 29:
+            return True
+    return False
+
+
+def render_map_image(
+    map_id: str,
+    tile_px: int = 24,
+    include_entities: bool = True,
+    highlight_landmarks: bool = True,
+) -> Image.Image:
+    """Faithfully render a single map with biome tileset, props, MapDepthOverlay, entities,
+    and optional subtle MapScene landmark halos (Save Crystals, portals without prop tile, puzzles)."""
+    canvas = _build_map_image(map_id, tile_px=tile_px, include_entities=include_entities)
+    if not highlight_landmarks:
+        return canvas
+
+    bp = json.loads((DATA / "world" / "maps" / f"{map_id}.json").read_text())
+    props = bp.get("props", [])
+    fx_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fx_layer)
+    half = tile_px // 2
+
+    # Save Crystals: subtle ice-cyan diamond aura matching MapScene Save Crystal glow
+    for fac in bp.get("facilities", []):
+        if _is_save_crystal_facility_py(fac, props):
+            cx = int(fac["x"]) * tile_px + half
+            cy = int(fac["y"]) * tile_px + half
+            r = max(6, int(round(tile_px * 0.56)))
+            fd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(92, 232, 255, 58), outline=(158, 246, 255, 195), width=2)
+
+    # Dungeon puzzle switches & reward chests: subtle arcane cyan / antique gold rings
+    for pz in bp.get("puzzles", []):
+        for sw in pz.get("switches", []):
+            sx = int(sw["x"]) * tile_px + half
+            sy = int(sw["y"]) * tile_px + half
+            r = max(5, int(round(tile_px * 0.48)))
+            fd.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(64, 224, 255, 42), outline=(112, 240, 255, 190), width=2)
+        rc = pz.get("reward_chest")
+        if isinstance(rc, dict) and "x" in rc and "y" in rc:
+            rx = int(rc["x"]) * tile_px + half
+            ry = int(rc["y"]) * tile_px + half
+            r = max(5, int(round(tile_px * 0.48)))
+            fd.ellipse([rx - r, ry - r, rx + r, ry + r], fill=(255, 212, 86, 48), outline=(255, 228, 118, 200), width=2)
+
+    canvas.alpha_composite(fx_layer)
+    return canvas
+
+
+def _collect_all_34_maps_ordered() -> list[dict]:
+    """Return all map entries from data/world/maps/*.json ordered cleanly by world_graph.json progression."""
+    wg_doc = json.loads((DATA / "graphs" / "world_graph.json").read_text())
+    wg_maps = wg_doc.get("maps", [])
+    wg_by_id = {m["id"]: m for m in wg_maps}
+
+    ordered_ids: list[str] = []
+    for m in wg_maps:
+        mid = m["id"]
+        if (DATA / "world" / "maps" / f"{mid}.json").exists():
+            ordered_ids.append(mid)
+    seen = set(ordered_ids)
+    for mp in sorted((DATA / "world" / "maps").glob("*.json")):
+        if mp.stem not in seen:
+            ordered_ids.append(mp.stem)
+            seen.add(mp.stem)
+
+    entries: list[dict] = []
+    for idx, mid in enumerate(ordered_ids, 1):
+        bp = json.loads((DATA / "world" / "maps" / f"{mid}.json").read_text())
+        meta = wg_by_id.get(mid, {})
+        props = bp.get("props", [])
+        facs = bp.get("facilities", [])
+        sc_count = sum(1 for f in facs if _is_save_crystal_facility_py(f, props))
+        entries.append({
+            "index": idx,
+            "id": mid,
+            "name": meta.get("name", bp.get("name", mid.replace("_", " ").title())),
+            "region": meta.get("region", bp.get("region", "Silver-Weir Basin")),
+            "map_type": meta.get("map_type", bp.get("map_type", "field")),
+            "biome": meta.get("biome", bp.get("biome", "meadow")),
+            "recommended_level": int(meta.get("recommended_level", bp.get("recommended_level", 1))),
+            "width": int(bp["width"]),
+            "height": int(bp["height"]),
+            "npcs": len(bp.get("npcs", [])),
+            "facilities": len(facs),
+            "save_crystals": sc_count,
+            "chests": len(bp.get("chests", [])),
+            "portals": len(bp.get("portals", [])),
+            "puzzles": len(bp.get("puzzles", [])),
+        })
+    return entries
+
+
+def _render_34_maps_audit_page(
+    entries: list[dict],
+    all_entries: list[dict],
+    title: str,
+    subtitle: str,
+    out_filename: str,
+    include_legend_card: bool = False,
+) -> Path:
+    """Render up to 18 maps in a crisp 6x3 high-res visual audit contact sheet."""
+    cols, rows = 6, 3
+    img_w, img_h = 336, 224
+    cell_w, cell_h = 356, 308
+    pad = 14
+    hdr_h = 74
+
+    total_w = cols * cell_w + (cols + 1) * pad
+    total_h = hdr_h + rows * cell_h + (rows + 1) * pad
+    sheet = Image.new("RGBA", (total_w, total_h), (12, 12, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+
+    f_hdr = _load_font(26, bold=True, serif=True)
+    f_sub = _load_font(13, bold=False)
+    f_name = _load_font(13, bold=True)
+    f_meta = _load_font(11, bold=False)
+    f_stat = _load_font(11, bold=True)
+    f_pill = _load_font(10, bold=True)
+    f_leg_h = _load_font(15, bold=True, serif=True)
+
+    # Top header banner
+    draw.rectangle([0, 0, total_w, hdr_h], fill=(18, 17, 28, 255))
+    draw.line([(0, hdr_h - 2), (total_w, hdr_h - 2)], fill=UI_BORDER_GOLD, width=2)
+    _draw_centered_text(draw, (0, 8, total_w, 42), title, f_hdr, UI_TEXT_GOLD)
+    _draw_centered_text(draw, (0, 44, total_w, 66), subtitle, f_sub, UI_TEXT_MUTED)
+
+    for slot, item in enumerate(entries):
+        c = slot % cols
+        r = slot // cols
+        x0 = pad + c * (cell_w + pad)
+        y0 = hdr_h + pad + r * (cell_h + pad)
+        x1 = x0 + cell_w
+        y1 = y0 + cell_h
+
+        biome = item["biome"]
+        b_txt_col, b_bg_col, b_border_col = BIOME_BADGE_STYLES.get(
+            biome, (UI_TEXT_GOLD, (36, 32, 44, 245), UI_BORDER_GOLD)
+        )
+        _draw_panel(draw, (x0, y0, x1, y1), fill=(20, 19, 30, 255), outline=b_border_col, inner_outline=(72, 68, 86, 150), radius=7)
+
+        # Render full map faithfully with MapDepthOverlay, props, chests, Save Crystals, portals, and entities
+        raw_map = render_map_image(item["id"], tile_px=24, include_entities=True, highlight_landmarks=True)
+        fitted = ImageOps.contain(raw_map, (img_w, img_h), method=Image.Resampling.LANCZOS)
+        vp_x0, vp_y0 = x0 + 10, y0 + 10
+        draw.rectangle([vp_x0, vp_y0, vp_x0 + img_w, vp_y0 + img_h], fill=(9, 10, 16, 255), outline=(92, 86, 106, 210), width=1)
+        vx = vp_x0 + (img_w - fitted.width) // 2
+        vy = vp_y0 + (img_h - fitted.height) // 2
+        sheet.paste(fitted, (vx, vy))
+
+        # Subtle top-left index tag over viewport border
+        idx_lbl = f"#{item['index']:02d}"
+        _draw_pill_badge(draw, vp_x0 + 4, vp_y0 + 4, idx_lbl, f_pill, UI_TEXT_GOLD, (14, 13, 22, 224), UI_BORDER_GOLD, pad_x=5, height=17)
+
+        # Footer metadata strip (y = vp_y0 + img_h + 6 .. y1 - 8)
+        fy = vp_y0 + img_h + 7
+
+        # Right-aligned Biome Badge Pill on line 1
+        biome_lbl = biome.upper()
+        bw = _measure_text_safe(draw, biome_lbl, f_pill)[0] + 12
+        bx = x1 - 10 - bw
+        _draw_pill_badge(draw, bx, fy, biome_lbl, f_pill, b_txt_col, b_bg_col, b_border_col, pad_x=6, height=18)
+
+        # Left-aligned Map Name (clipped cleanly before badge)
+        max_name_w = (bx - 6) - (x0 + 10)
+        disp_name = item["name"]
+        while len(disp_name) > 8 and _measure_text_safe(draw, disp_name, f_name)[0] > max_name_w:
+            disp_name = disp_name[:-2].rstrip() + "…"
+        _draw_text_safe(draw, (x0 + 10, fy + 1), disp_name, f_name, UI_TEXT_CREAM)
+
+        # Line 2: id • dims • map_type • Lv
+        line2 = f"{item['id']}  •  {item['width']}×{item['height']}  •  {item['map_type']}  •  Lv.{item['recommended_level']}"
+        if _measure_text_safe(draw, line2, f_meta)[0] > cell_w - 20:
+            line2 = f"{item['id']} • {item['width']}×{item['height']} • {item['map_type']}"
+        _draw_text_safe(draw, (x0 + 10, fy + 22), line2, f_meta, UI_TEXT_MUTED)
+
+        # Line 3: Crisp color-coded entity telemetry strip (NPC / Chest / Portal / Save Crystal / Puzzle)
+        sy = fy + 41
+        sx = x0 + 10
+        stats = [
+            (f"NPC:{item['npcs']}", (214, 226, 246, 255)),
+            (f"CH:{item['chests']}", (252, 206, 108, 255)),
+            (f"PT:{item['portals']}", (242, 186, 114, 255)),
+            (f"SC:{item['save_crystals']}", (118, 240, 255, 255) if item["save_crystals"] > 0 else (128, 134, 148, 220)),
+            (f"FAC:{item['facilities']}", (166, 214, 244, 255)),
+        ]
+        if item["puzzles"] > 0:
+            stats.append((f"PZ:{item['puzzles']}", (142, 242, 174, 255)))
+        for st_txt, st_col in stats:
+            _draw_text_safe(draw, (sx, sy), st_txt, f_stat, st_col)
+            sx += _measure_text_safe(draw, st_txt, f_stat)[0] + 11
+
+    # Optional 2-slot Legend & World Telemetry Card on Sheet B (slots 16 & 17)
+    if include_legend_card and len(entries) <= 16:
+        lx0 = pad + 4 * (cell_w + pad)
+        ly0 = hdr_h + pad + 2 * (cell_h + pad)
+        lx1 = lx0 + 2 * cell_w + pad
+        ly1 = ly0 + cell_h
+        _draw_panel(draw, (lx0, ly0, lx1, ly1), fill=(18, 18, 30, 255), outline=UI_BORDER_GOLD, inner_outline=COL_GOLD_DIM, radius=8)
+
+        _draw_text_safe(draw, (lx0 + 18, ly0 + 14), "34-MAP WORLD & BIOME AUDIT SUMMARY", f_leg_h, UI_TEXT_GOLD)
+        _draw_text_safe(
+            draw,
+            (lx0 + 18, ly0 + 36),
+            "Full MapDepthOverlay (6 HD-2D passes) • Biome Tilesets • Props • Chests • Save Crystals • Portals",
+            f_meta,
+            UI_TEXT_MUTED,
+        )
+        draw.line([(lx0 + 16, ly0 + 56), (lx1 - 16, ly0 + 56)], fill=COL_GOLD_DIM, width=1)
+
+        # World totals row
+        tot_maps = len(all_entries)
+        tot_npcs = sum(e["npcs"] for e in all_entries)
+        tot_facs = sum(e["facilities"] for e in all_entries)
+        tot_chests = sum(e["chests"] for e in all_entries)
+        tot_portals = sum(e["portals"] for e in all_entries)
+        tot_sc = sum(e["save_crystals"] for e in all_entries)
+        tot_puz = sum(e["puzzles"] for e in all_entries)
+
+        kpi_items = [
+            ("MAPS", str(tot_maps), UI_TEXT_GOLD),
+            ("NPCS", str(tot_npcs), (214, 226, 246, 255)),
+            ("CHESTS", str(tot_chests), (252, 206, 108, 255)),
+            ("PORTALS", str(tot_portals), (242, 186, 114, 255)),
+            ("CRYSTALS", str(tot_sc), (118, 240, 255, 255)),
+            ("FACILITIES", str(tot_facs), (166, 214, 244, 255)),
+            ("PUZZLES", str(tot_puz), (142, 242, 174, 255)),
+        ]
+        kw = (lx1 - lx0 - 32 - 6 * 8) // len(kpi_items)
+        kx = lx0 + 16
+        ky = ly0 + 66
+        f_kpi_v = _load_font(18, bold=True)
+        for k_lbl, k_val, k_col in kpi_items:
+            draw.rounded_rectangle([kx, ky, kx + kw, ky + 48], radius=5, fill=(14, 15, 24, 242), outline=(82, 86, 108, 210), width=1)
+            _draw_centered_text(draw, (kx, ky + 4, kx + kw, ky + 28), k_val, f_kpi_v, k_col)
+            _draw_centered_text(draw, (kx, ky + 29, kx + kw, ky + 45), k_lbl, f_pill, UI_TEXT_MUTED)
+            kx += kw + 8
+
+        # 10-Biome Breakdown Grid (2 rows x 5 cols)
+        _draw_text_safe(draw, (lx0 + 18, ly0 + 126), "10 BIOME TILESETS COVERAGE", f_name, UI_TEXT_GOLD)
+        biome_counts: dict[str, int] = {}
+        for e in all_entries:
+            biome_counts[e["biome"]] = biome_counts.get(e["biome"], 0) + 1
+        biome_order = ["meadow", "port", "castle", "forest", "city", "marsh", "mountain", "snow", "ruins", "palace"]
+        bw_c = (lx1 - lx0 - 32 - 4 * 8) // 5
+        for bi, bname in enumerate(biome_order):
+            bc = bi % 5
+            br = bi // 5
+            bx0 = lx0 + 16 + bc * (bw_c + 8)
+            by0 = ly0 + 148 + br * 36
+            tcol, bgcol, brdcol = BIOME_BADGE_STYLES[bname]
+            draw.rounded_rectangle([bx0, by0, bx0 + bw_c, by0 + 28], radius=5, fill=bgcol, outline=brdcol, width=1)
+            _draw_centered_text(draw, (bx0, by0, bx0 + bw_c, by0 + 28), f"{bname.upper()} ({biome_counts.get(bname, 0)})", f_pill, tcol)
+
+        # Visual Legend footer
+        _draw_text_safe(
+            draw,
+            (lx0 + 18, ly0 + 232),
+            "OVERLAY KEY:  Cyan Ring = Save Crystal / Rune Switch   •   Gold Ring = Secret Vault Reward Chest",
+            f_meta,
+            (164, 224, 246, 255),
+        )
+        _draw_text_safe(
+            draw,
+            (lx0 + 18, ly0 + 252),
+            "TELEMETRY KEY:  NPC = Blueprint NPCs  •  CH = Treasure Chests  •  PT = Map Portals  •  SC = Save Crystals  •  FAC = Facilities",
+            f_meta,
+            UI_TEXT_MUTED,
+        )
+        _draw_text_safe(
+            draw,
+            (lx0 + 18, ly0 + 272),
+            "RENDER PIPELINE:  24px/tile faithful tileset + 6-pass MapDepthOverlay + hero/NPC shadows → LANCZOS 336×224",
+            f_meta,
+            UI_TEXT_MUTED,
+        )
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    out_path = OUT / out_filename
+    sheet.save(out_path, optimize=True)
+    return out_path
+
+
+def render_all_34_maps_audit() -> tuple[Path, Path]:
+    """Render ALL 34 playable maps into two crisp 6x3 visual audit contact sheets (Maps 1–18 and 19–34)."""
+    all_entries = _collect_all_34_maps_ordered()
+    page_a = all_entries[:18]
+    page_b = all_entries[18:]
+
+    out_a = _render_34_maps_audit_page(
+        entries=page_a,
+        all_entries=all_entries,
+        title=f"THE ASHEN BANNER  —  ALL-34-MAPS VISUAL AUDIT SHEET A (MAPS 01–{len(page_a):02d} OF {len(all_entries)})",
+        subtitle="6×3 Grid @ 336×224 LANCZOS  •  Full MapDepthOverlay, Biome Tilesets, Props, Chests, Save Crystals & Portals  •  Narrative Order",
+        out_filename="sheet_34_maps_a.png",
+        include_legend_card=False,
+    )
+    out_b = _render_34_maps_audit_page(
+        entries=page_b,
+        all_entries=all_entries,
+        title=f"THE ASHEN BANNER  —  ALL-34-MAPS VISUAL AUDIT SHEET B (MAPS {len(page_a) + 1:02d}–{len(all_entries):02d} OF {len(all_entries)})",
+        subtitle="6×3 Grid @ 336×224 LANCZOS  •  Full MapDepthOverlay, Biome Tilesets, Props, Chests, Save Crystals & Portals  •  + World Audit Summary",
+        out_filename="sheet_34_maps_b.png",
+        include_legend_card=True,
+    )
+    return (out_a, out_b)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true")
@@ -5361,11 +5695,12 @@ def main() -> int:
     ap.add_argument("--backdrops", action="store_true")
     ap.add_argument("--audit-sheets", action="store_true")
     ap.add_argument("--enemy-audit", action="store_true")
+    ap.add_argument("--all-maps-audit", action="store_true")
     args = ap.parse_args()
     if args.map:
         print("Rendered:", render_map_preview(args.map))
         return 0
-    if args.duel or args.war or args.dungeons or args.fortress or args.screens or args.cgs or args.backdrops or args.audit_sheets or args.enemy_audit:
+    if args.duel or args.war or args.dungeons or args.fortress or args.screens or args.cgs or args.backdrops or args.audit_sheets or args.enemy_audit or args.all_maps_audit:
         if args.duel:
             print("Rendered duel:", render_duel_preview())
         if args.war:
@@ -5407,6 +5742,10 @@ def main() -> int:
             print_enemy_boss_walksheet_audit(eaudit)
             print("Rendered 20 bosses hi sheet:", render_sheet_20_bosses_hi())
             print("Rendered 58 enemies hi sheet:", render_sheet_58_enemies_hi())
+        if args.all_maps_audit:
+            ma, mb = render_all_34_maps_audit()
+            print("Rendered 34-maps audit sheet A:", ma)
+            print("Rendered 34-maps audit sheet B:", mb)
         return 0
     for mid in ["fortress_courtyard", "red_lantern_camp", "sunhaven_port", "world_overworld", "frostwatch_village"]:
         print("Rendered map:", render_map_preview(mid))

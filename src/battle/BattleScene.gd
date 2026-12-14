@@ -82,6 +82,9 @@ var _battle_banner_tween: Tween = null
 var _back_action: Callable = Callable()
 var _active_pulse_tween: Tween = null
 var _arena_shake_tween: Tween = null
+var _active_popups: Array[Label] = []
+var _active_popup_tweens: Array[Tween] = []
+var _active_replay_tweens: Array[Tween] = []
 var _breath_t: float = 0.0
 
 
@@ -205,6 +208,13 @@ class ElementalSpellVFX extends Control:
 
 	func get_active_effect_count() -> int:
 		return _effects.size()
+
+	func set_speed_scale(speed_scale: float) -> void:
+		var playback_rate: float = 1.0 / clampf(speed_scale, 0.25, 2.0)
+		for fx_var in _effects:
+			if typeof(fx_var) == TYPE_DICTIONARY:
+				var fx: Dictionary = fx_var as Dictionary
+				fx["rate"] = playback_rate
 
 	func normalize_weapon_type(raw_weapon: String) -> String:
 		var w: String = raw_weapon.strip_edges().to_lower()
@@ -802,10 +812,45 @@ func _exit_tree() -> void:
 	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
 		_battle_banner_tween.kill()
 	_battle_banner_tween = null
+	_cleanup_active_popups()
+	_cleanup_replay_tweens()
 	_active_cmd_buttons.clear()
 	_main_cmd_actions.clear()
 	_back_action = Callable()
 	_kill_telegraph_tweens()
+
+
+func _track_replay_tween(tw: Tween) -> Tween:
+	if tw == null:
+		return null
+	var live: Array[Tween] = []
+	for prev in _active_replay_tweens:
+		if prev != null and prev.is_valid():
+			live.append(prev)
+	live.append(tw)
+	_active_replay_tweens = live
+	return tw
+
+
+func _cleanup_replay_tweens() -> void:
+	for tw in _active_replay_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_active_replay_tweens.clear()
+
+
+func _cleanup_active_popups() -> void:
+	for tw in _active_popup_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_active_popup_tweens.clear()
+	for lbl in _active_popups:
+		if lbl != null and is_instance_valid(lbl):
+			var parent: Node = lbl.get_parent()
+			if parent != null:
+				parent.remove_child(lbl)
+			lbl.free()
+	_active_popups.clear()
 
 
 func _on_boss_phase_changed(_boss_name: String, _phase: int, _bark: String) -> void:
@@ -828,17 +873,32 @@ func _is_fast_mode() -> bool:
 	return bool(GameState.flags.get("battle_fast_mode", false))
 
 
+func _speed_mult() -> float:
+	return 2.0 if _is_fast_mode() else 1.0
+
+
 func _speed_scale() -> float:
-	return 0.5 if _is_fast_mode() else 1.0
+	return 1.0 / _speed_mult()
 
 
 func _t(base_sec: float) -> float:
-	return base_sec * _speed_scale()
+	return base_sec / _speed_mult()
+
+
+func _wait_replay(base_sec: float) -> void:
+	if _headless or base_sec <= 0.0 or not is_inside_tree():
+		return
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+	await tree.create_timer(_t(base_sec)).timeout
 
 
 func toggle_battle_speed() -> bool:
 	var next_fast: bool = not _is_fast_mode()
 	GameState.flags["battle_fast_mode"] = next_fast
+	if _spell_vfx_layer != null and is_instance_valid(_spell_vfx_layer):
+		_spell_vfx_layer.set_speed_scale(_speed_scale())
 	_refresh_speed_button()
 	AudioManager.play_sfx("sfx_cursor")
 	return next_fast
@@ -2774,6 +2834,8 @@ func _run_round() -> void:
 func _play_round_events(events: Array[Dictionary]) -> void:
 	var recent_lines: Array[String] = []
 	for ev in events:
+		if not is_inside_tree():
+			return
 		var ev_type: String = str(ev.get("type", ""))
 		var txt: String = str(ev.get("text", ""))
 		if txt != "":
@@ -2801,15 +2863,13 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 					bp_name = "Phase %d" % bp_phase
 				var bp_dlg: String = str(ev.get("phase_dialogue", txt)).strip_edges()
 				_show_battle_banner("✦ %s — %s ✦" % [bp_actor.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
-				if not _headless:
-					await _play_boss_phase_cutin(bp_actor, bp_dlg, bp_name)
+				await _play_boss_phase_cutin(bp_actor, bp_dlg, bp_name)
 			"boss_telegraph":
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(6.5, 0.24)
 				_spawn_floating_popup(actor_node, "CHARGING!", Color(1.0, 0.56, 0.18, 1.0), 24, true)
 				_refresh_telegraph_banner()
-				if not _headless:
-					await get_tree().create_timer(_t(0.32)).timeout
+				await _wait_replay(0.32)
 			"boss_ultimate_banner":
 				_kill_telegraph_tweens()
 				if _telegraph_banner != null:
@@ -2822,8 +2882,7 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 					if not actor_node.is_empty():
 						_spell_vfx_layer.spawn_spell_vfx(_get_node_center(actor_node), ult_elem, 1.25, _speed_scale())
 					_spell_vfx_layer.spawn_spell_vfx(Vector2(870.0, 355.0), ult_elem, 1.70, _speed_scale())
-				if not _headless:
-					await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
+				await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
 			"boss_ultimate_hit":
 				var was_guarded: bool = bool(ev.get("guarded", false))
 				if was_guarded:
@@ -2838,9 +2897,9 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_apply_visual_hp_delta(target_node, -amount)
 				if amount > 0:
 					_check_low_hp_bark(target_node, recent_lines)
-				if not _headless:
-					await get_tree().create_timer(_t(0.18)).timeout
+				await _wait_replay(0.18)
 			"crit":
+				var crit_style: Dictionary = _resolve_damage_popup_style(ev, Color(1.0, 0.64, 0.20, 1.0), 28)
 				AudioManager.play_sfx("sfx_crit_hit")
 				_animate_lunge(actor_node)
 				if _spell_vfx_layer != null and not target_node.is_empty():
@@ -2848,100 +2907,147 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 					var crit_from_right: bool = str(actor_node.get("side", "ally")) == "ally" if not actor_node.is_empty() else (str(target_node.get("side", "enemy")) == "enemy")
 					var crit_origin: Vector2 = _get_node_center(actor_node) if not actor_node.is_empty() else Vector2.ZERO
 					_spell_vfx_layer.spawn_weapon_vfx(_get_node_center(target_node), crit_weapon, true, crit_from_right, crit_origin, _speed_scale())
-				_animate_hit_recoil(target_node, Color(2.4, 2.1, 0.7, 1.0), Color(1.8, 0.35, 0.25, 1.0))
-				_shake_arena(12.0, 0.28)
-				_spawn_floating_popup(target_node, "CRIT! -%d" % amount, Color(1.0, 0.86, 0.22, 1.0), 28, true)
+				_animate_hit_recoil(target_node, Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.50, 0.22, 1.0))
+				_shake_arena(13.0 if str(crit_style.get("kind", "")) == "weak_crit" else 12.0, 0.28)
+				_spawn_floating_popup(target_node, str(crit_style["text"]), crit_style["color"] as Color, int(crit_style["font_size"]), bool(crit_style["is_big"]), crit_style)
 				_apply_visual_hp_delta(target_node, -amount)
 				if amount > 0:
 					_check_low_hp_bark(target_node, recent_lines)
-				if not _headless:
-					await get_tree().create_timer(_t(0.26)).timeout
+				await _wait_replay(0.26)
 			"attack":
-				AudioManager.play_sfx("sfx_sword_slash")
+				var dmg_col: Color = Color(1.0, 0.38, 0.34, 1.0) if str(target_node.get("side", "")) == "ally" else Color(1.0, 0.96, 0.92, 1.0)
+				var atk_style: Dictionary = _resolve_damage_popup_style(ev, dmg_col, 23)
+				var atk_kind: String = str(atk_style.get("kind", "normal"))
+				var atk_is_crit: bool = atk_kind in ["crit", "weak_crit"]
+				AudioManager.play_sfx("sfx_crit_hit" if atk_is_crit else "sfx_sword_slash")
 				_animate_lunge(actor_node)
 				if _spell_vfx_layer != null and not target_node.is_empty():
 					var atk_weapon: String = _resolve_attacker_weapon_type(ev, actor_node)
 					var atk_from_right: bool = str(actor_node.get("side", "ally")) == "ally" if not actor_node.is_empty() else (str(target_node.get("side", "enemy")) == "enemy")
 					var atk_origin: Vector2 = _get_node_center(actor_node) if not actor_node.is_empty() else Vector2.ZERO
-					_spell_vfx_layer.spawn_weapon_vfx(_get_node_center(target_node), atk_weapon, false, atk_from_right, atk_origin, _speed_scale())
-				_animate_hit_recoil(target_node, Color(2.2, 2.2, 2.2, 1.0), Color(1.6, 0.35, 0.35, 1.0))
-				var is_heavy: bool = not target_node.is_empty() and float(amount) >= float(maxi(1, int(target_node.get("max_hp", 100)))) * 0.22
-				if is_heavy:
-					_shake_arena(6.5, 0.20)
-				var dmg_col: Color = Color(1.0, 0.38, 0.34, 1.0) if str(target_node.get("side", "")) == "ally" else Color(1.0, 0.96, 0.92, 1.0)
-				_spawn_floating_popup(target_node, "-%d" % amount, dmg_col, 23, false)
+					_spell_vfx_layer.spawn_weapon_vfx(_get_node_center(target_node), atk_weapon, atk_is_crit, atk_from_right, atk_origin, _speed_scale())
+				if atk_is_crit:
+					_animate_hit_recoil(target_node, Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.50, 0.22, 1.0))
+					_shake_arena(12.0, 0.28)
+				elif atk_kind == "weak":
+					_animate_hit_recoil(target_node, Color(2.6, 2.2, 0.95, 1.0), Color(1.75, 1.25, 0.35, 1.0))
+					_shake_arena(8.5, 0.22)
+				elif atk_kind == "resist":
+					_animate_hit_recoil(target_node, Color(1.32, 1.38, 1.52, 1.0), Color(0.85, 0.90, 1.0, 1.0), 0.45)
+				else:
+					_animate_hit_recoil(target_node, Color(2.2, 2.2, 2.2, 1.0), Color(1.6, 0.35, 0.35, 1.0))
+					var is_heavy: bool = not target_node.is_empty() and float(amount) >= float(maxi(1, int(target_node.get("max_hp", 100)))) * 0.22
+					if is_heavy:
+						_shake_arena(6.5, 0.20)
+				_spawn_floating_popup(target_node, str(atk_style["text"]), atk_style["color"] as Color, int(atk_style["font_size"]), bool(atk_style["is_big"]), atk_style)
 				_apply_visual_hp_delta(target_node, -amount)
 				if amount > 0:
 					_check_low_hp_bark(target_node, recent_lines)
-				if not _headless:
-					await get_tree().create_timer(_t(0.20)).timeout
+				await _wait_replay(0.24 if atk_is_crit else 0.20)
 			"magic":
 				var elem: String = str(ev.get("element", "neutral"))
 				var elem_col: Color = _get_element_accent_color(elem)
+				var mag_style: Dictionary = _resolve_damage_popup_style(ev, elem_col.lightened(0.22), 24)
+				var mag_kind: String = str(mag_style.get("kind", "normal"))
 				_play_magic_sfx(elem)
 				_animate_lunge(actor_node)
 				if _spell_vfx_layer != null and not target_node.is_empty():
-					_spell_vfx_layer.spawn_spell_vfx(_get_node_center(target_node), elem, 1.0, _speed_scale())
-				_animate_hit_recoil(target_node, elem_col * 1.9, elem_col)
-				_shake_arena(7.5, 0.22)
-				_spawn_floating_popup(target_node, "-%d" % amount, elem_col.lightened(0.22), 24, false)
+					var vfx_sc: float = 1.22 if mag_kind == "weak_crit" else (1.16 if mag_kind == "weak" else (0.82 if mag_kind == "resist" else 1.0))
+					_spell_vfx_layer.spawn_spell_vfx(_get_node_center(target_node), elem, vfx_sc, _speed_scale())
+				if mag_kind in ["crit", "weak_crit"]:
+					_animate_hit_recoil(target_node, Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.55, 0.25, 1.0))
+					_shake_arena(12.5, 0.28)
+				elif mag_kind == "weak":
+					_animate_hit_recoil(target_node, Color(2.6, 2.2, 0.95, 1.0), elem_col * 1.45)
+					_shake_arena(9.5, 0.24)
+				elif mag_kind == "resist":
+					_animate_hit_recoil(target_node, Color(1.32, 1.38, 1.52, 1.0), Color(0.84, 0.90, 1.0, 1.0), 0.45)
+				else:
+					_animate_hit_recoil(target_node, elem_col * 1.9, elem_col)
+					_shake_arena(7.5, 0.22)
+				_spawn_floating_popup(target_node, str(mag_style["text"]), mag_style["color"] as Color, int(mag_style["font_size"]), bool(mag_style["is_big"]), mag_style)
 				_apply_visual_hp_delta(target_node, -amount)
 				if amount > 0:
 					_check_low_hp_bark(target_node, recent_lines)
-				if not _headless:
-					await get_tree().create_timer(_t(0.22)).timeout
+				await _wait_replay(0.26 if mag_kind in ["weak", "crit", "weak_crit"] else (0.18 if mag_kind == "resist" else 0.22))
 			"unite_hit":
+				var unite_style: Dictionary = _resolve_damage_popup_style(ev, Color(1.0, 0.78, 0.26, 1.0), 27, "-%d!" % amount)
+				var unite_kind: String = str(unite_style.get("kind", "normal"))
 				AudioManager.play_sfx("sfx_heavy_strike")
-				_animate_hit_recoil(target_node, Color(2.5, 2.0, 0.9, 1.0), Color(1.8, 0.28, 0.28, 1.0))
-				_shake_arena(11.5, 0.26)
-				_spawn_floating_popup(target_node, "-%d!" % amount, Color(1.0, 0.78, 0.26, 1.0), 27, true)
+				if unite_kind in ["crit", "weak_crit"]:
+					_animate_hit_recoil(target_node, Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.45, 0.24, 1.0))
+				else:
+					_animate_hit_recoil(target_node, Color(2.5, 2.0, 0.9, 1.0), Color(1.8, 0.28, 0.28, 1.0))
+				_shake_arena(12.5 if unite_kind in ["weak", "crit", "weak_crit"] else 11.5, 0.26)
+				_spawn_floating_popup(target_node, str(unite_style["text"]), unite_style["color"] as Color, int(unite_style["font_size"]), bool(unite_style["is_big"]), unite_style)
 				_apply_visual_hp_delta(target_node, -amount)
 				if amount > 0:
 					_check_low_hp_bark(target_node, recent_lines)
-				if not _headless:
-					await get_tree().create_timer(_t(0.18)).timeout
+				await _wait_replay(0.18)
 			"heal":
+				var heal_res: String = str(ev.get("resource", "")).strip_edges().to_lower()
+				var mp_amt: int = int(ev.get("mp_amount", 0))
 				AudioManager.play_sfx("sfx_magic_heal")
-				_animate_heal_flash(target_node)
-				_spawn_floating_popup(target_node, "+%d" % amount, Color(0.32, 0.96, 0.48, 1.0), 23, false)
-				_apply_visual_hp_delta(target_node, amount)
-				if not _headless:
-					await get_tree().create_timer(_t(0.18)).timeout
+				if heal_res == "mp" or (mp_amt > 0 and amount <= 0):
+					var mp_val: int = mp_amt if mp_amt > 0 else amount
+					_animate_heal_flash(target_node, Color(0.50, 1.45, 2.1, 1.0))
+					if mp_val > 0:
+						_spawn_floating_popup(target_node, "+%d MP" % mp_val, Color(0.38, 0.80, 1.0, 1.0), 22, false, {
+							"outline_color": Color(0.04, 0.14, 0.28, 0.98),
+							"gentle_float": true,
+						})
+				else:
+					_animate_heal_flash(target_node, Color(0.55, 1.9, 0.75, 1.0))
+					if amount > 0:
+						_spawn_floating_popup(target_node, "+%d HP" % amount, Color(0.30, 0.96, 0.52, 1.0), 23, false, {
+							"outline_color": Color(0.03, 0.20, 0.08, 0.98),
+							"gentle_float": true,
+						})
+						_apply_visual_hp_delta(target_node, amount)
+					if mp_amt > 0:
+						_spawn_floating_popup(target_node, "+%d MP" % mp_amt, Color(0.38, 0.80, 1.0, 1.0), 22, false, {
+							"outline_color": Color(0.04, 0.14, 0.28, 0.98),
+							"gentle_float": true,
+						})
+				await _wait_replay(0.18)
+			"mp_restore", "mp_heal", "restore_mp":
+				var mp_restore_amt: int = int(ev.get("mp_amount", amount))
+				AudioManager.play_sfx("sfx_magic_heal")
+				_animate_heal_flash(target_node, Color(0.50, 1.45, 2.1, 1.0))
+				if mp_restore_amt > 0:
+					_spawn_floating_popup(target_node, "+%d MP" % mp_restore_amt, Color(0.38, 0.80, 1.0, 1.0), 22, false, {
+						"outline_color": Color(0.04, 0.14, 0.28, 0.98),
+						"gentle_float": true,
+					})
+				await _wait_replay(0.18)
 			"miss":
 				AudioManager.play_sfx("sfx_miss_whoosh")
 				_animate_lunge(actor_node)
 				_spawn_floating_popup(target_node, "MISS", Color(0.74, 0.74, 0.78, 0.95), 19, false)
-				if not _headless:
-					await get_tree().create_timer(_t(0.16)).timeout
+				await _wait_replay(0.16)
 			"dot":
 				_animate_hit_recoil(target_node, Color(1.4, 0.6, 1.8, 1.0), Color(1.1, 0.4, 1.4, 1.0))
 				_spawn_floating_popup(target_node, "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 20, false)
 				_apply_visual_hp_delta(target_node, -amount)
 				if amount > 0:
 					_check_low_hp_bark(target_node, recent_lines)
-				if not _headless:
-					await get_tree().create_timer(_t(0.14)).timeout
+				await _wait_replay(0.14)
 			"defend":
 				AudioManager.play_sfx("sfx_block_clang")
 				_spawn_floating_popup(actor_node, "GUARD", Color(0.95, 0.85, 0.46, 1.0), 18, false)
-				if not _headless:
-					await get_tree().create_timer(_t(0.12)).timeout
+				await _wait_replay(0.12)
 			"buff":
 				AudioManager.play_sfx("sfx_buff_up")
 				_animate_heal_flash(target_node)
 				_spawn_floating_popup(target_node, "BUFF!", Color(0.98, 0.88, 0.44, 1.0), 19, false)
-				if not _headless:
-					await get_tree().create_timer(_t(0.12)).timeout
+				await _wait_replay(0.12)
 			"flee_ok":
 				AudioManager.play_sfx("sfx_flee")
-				if not _headless:
-					await get_tree().create_timer(_t(0.25)).timeout
+				await _wait_replay(0.25)
 			_:
-				if not _headless:
-					await get_tree().create_timer(_t(0.10)).timeout
+				await _wait_replay(0.10)
 
-	if not _headless:
-		await get_tree().create_timer(_t(0.28)).timeout
+	await _wait_replay(0.28)
 
 
 func _find_unite_definition(unite_name: String) -> Dictionary:
@@ -3131,7 +3237,7 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 		return
 
 	_shake_arena(8.5, 0.22)
-	await get_tree().create_timer(_t(0.95)).timeout
+	await _wait_replay(0.95)
 	if not is_inside_tree():
 		return
 
@@ -3168,6 +3274,8 @@ func _trigger_unite_proclamation_banner(ev: Dictionary) -> void:
 
 
 func _play_boss_phase_cutin(actor_name: String, taunt_text: String, phase_name: String = "") -> void:
+	if _headless or not is_inside_tree():
+		return
 	var clean_pn: String = phase_name.strip_edges()
 	if clean_pn != "":
 		_boss_actor_lbl.text = "▲  %s — %s  ▲" % [actor_name.to_upper(), clean_pn.to_upper()]
@@ -3179,22 +3287,103 @@ func _play_boss_phase_cutin(actor_name: String, taunt_text: String, phase_name: 
 	_boss_panel.scale = Vector2(0.92, 0.92)
 	_boss_panel.pivot_offset = _boss_panel.size * 0.5
 
-	var tw_in: Tween = create_tween()
+	var tw_in: Tween = _track_replay_tween(create_tween())
 	tw_in.set_parallel(true)
 	tw_in.tween_property(_boss_overlay, "modulate:a", 1.0, _t(0.20))
 	tw_in.tween_property(_boss_panel, "scale", Vector2(1.0, 1.0), _t(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
+	if not is_inside_tree():
+		return
 
-	await get_tree().create_timer(_t(1.15)).timeout
+	await _wait_replay(1.15)
+	if not is_inside_tree():
+		return
 
-	var tw_out: Tween = create_tween()
+	var tw_out: Tween = _track_replay_tween(create_tween())
 	tw_out.tween_property(_boss_overlay, "modulate:a", 0.0, _t(0.22))
 	await tw_out.finished
-	_boss_overlay.visible = false
+	if _boss_overlay != null and is_instance_valid(_boss_overlay):
+		_boss_overlay.visible = false
 
 
-func _spawn_floating_popup(node_info: Dictionary, text: String, col: Color, font_size: int, is_big: bool) -> void:
-	if node_info.is_empty():
+func _resolve_damage_popup_style(ev: Dictionary, default_col: Color, default_size: int, default_text: String = "") -> Dictionary:
+	var ev_type: String = str(ev.get("type", "")).strip_edges().to_lower()
+	var amount: int = int(ev.get("amount", 0))
+	var is_crit: bool = ev_type == "crit" or bool(ev.get("crit", false)) or bool(ev.get("is_crit", false))
+	var aff: String = str(ev.get("affinity_hit", "")).strip_edges().to_lower()
+	var elem_mult: float = float(ev.get("element_mult", 1.0))
+	var is_weak: bool = aff == "weak" or bool(ev.get("weakness", false)) or bool(ev.get("is_weak", false)) or elem_mult > 1.05
+	var is_resist: bool = (not is_weak) and (aff == "resist" or bool(ev.get("resisted", false)) or bool(ev.get("is_resist", false)) or elem_mult < 0.85)
+
+	if is_weak and is_crit:
+		return {
+			"kind": "weak_crit",
+			"text": "WEAK CRIT! %d" % amount,
+			"color": Color(1.0, 0.88, 0.28, 1.0),
+			"outline_color": Color(0.58, 0.06, 0.06, 0.98),
+			"outline_size": 7,
+			"font_size": maxi(default_size, 29),
+			"punch_scale": 1.24,
+			"rest_scale": 1.0,
+			"micro_shake": true,
+			"is_big": true,
+		}
+	if is_crit:
+		return {
+			"kind": "crit",
+			"text": "CRIT! %d" % amount,
+			"color": Color(1.0, 0.64, 0.20, 1.0),
+			"outline_color": Color(0.52, 0.06, 0.06, 0.98),
+			"outline_size": 6,
+			"font_size": maxi(default_size, 28),
+			"punch_scale": 1.22,
+			"rest_scale": 1.0,
+			"micro_shake": true,
+			"is_big": true,
+		}
+	if is_weak:
+		return {
+			"kind": "weak",
+			"text": "WEAK! %d" % amount,
+			"color": Color(1.0, 0.82, 0.22, 1.0),
+			"outline_color": Color(0.32, 0.14, 0.02, 0.98),
+			"outline_size": 6,
+			"font_size": maxi(default_size, 27),
+			"punch_scale": 1.18,
+			"rest_scale": 1.0,
+			"micro_shake": false,
+			"is_big": true,
+		}
+	if is_resist:
+		return {
+			"kind": "resist",
+			"text": "RES %d" % amount,
+			"color": Color(0.72, 0.78, 0.86, 0.96),
+			"outline_color": Color(0.10, 0.12, 0.18, 0.96),
+			"outline_size": 4,
+			"font_size": mini(default_size, 21),
+			"punch_scale": 0.90,
+			"rest_scale": 0.90,
+			"micro_shake": false,
+			"is_big": false,
+			"float_dist": 34.0,
+		}
+	return {
+		"kind": "normal",
+		"text": default_text if default_text != "" else ("-%d" % amount),
+		"color": default_col,
+		"outline_color": Color(0.04, 0.02, 0.06, 0.98),
+		"outline_size": 6 if default_size >= 26 else 5,
+		"font_size": default_size,
+		"punch_scale": 1.16 if default_size >= 26 else 1.0,
+		"rest_scale": 1.0,
+		"micro_shake": false,
+		"is_big": default_size >= 26,
+	}
+
+
+func _spawn_floating_popup(node_info: Dictionary, text: String, col: Color, font_size: int, is_big: bool, style_opts: Dictionary = {}) -> void:
+	if _headless or node_info.is_empty() or _fx_layer == null or not is_instance_valid(_fx_layer):
 		return
 	var box: Control = node_info.get("box", null)
 	if box == null or not is_instance_valid(box):
@@ -3203,30 +3392,59 @@ func _spawn_floating_popup(node_info: Dictionary, text: String, col: Color, font
 	var uid: String = str(node_info.get("id", "")) + "_" + str(node_info.get("side", ""))
 	var stagger: int = int(_popup_offsets.get(uid, 0))
 	_popup_offsets[uid] = (stagger + 1) % 3
-	var x_jitter: float = float((stagger - 1) * 20)
-	var y_jitter: float = float(stagger * -10)
+	var x_jitter: float = float((stagger - 1) * 24)
+	var y_jitter: float = float(stagger * -14)
 
-	var lbl: Label = _make_outlined_label(text, font_size, col, 6 if is_big else 5)
+	var outline_sz: int = int(style_opts.get("outline_size", 6 if is_big else 5))
+	var lbl: Label = _make_outlined_label(text, font_size, col, outline_sz)
+	if style_opts.has("outline_color"):
+		lbl.add_theme_color_override("font_outline_color", style_opts["outline_color"] as Color)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = MOUSE_FILTER_IGNORE
-	lbl.size = Vector2(180, 40)
-	var start_pos: Vector2 = box.position + Vector2(box.size.x * 0.5 - 90.0 + x_jitter, -10.0 + y_jitter)
+	lbl.size = Vector2(260.0, 44.0)
+	var start_x: float = clampf(box.position.x + box.size.x * 0.5 - 130.0 + x_jitter, 8.0, 1012.0)
+	var start_pos: Vector2 = Vector2(start_x, box.position.y - 12.0 + y_jitter)
 	lbl.position = start_pos
-	lbl.pivot_offset = Vector2(90, 20)
+	lbl.pivot_offset = Vector2(130.0, 22.0)
 	_fx_layer.add_child(lbl)
+	_active_popups.append(lbl)
 
-	if _headless:
-		lbl.queue_free()
-		return
+	var punch_scale: float = float(style_opts.get("punch_scale", 1.20 if is_big else 1.0))
+	var rest_scale: float = float(style_opts.get("rest_scale", 1.0))
+	var do_micro_shake: bool = bool(style_opts.get("micro_shake", false))
+	var gentle_float: bool = bool(style_opts.get("gentle_float", false))
+	var float_dist: float = float(style_opts.get("float_dist", 64.0 if is_big else (52.0 if gentle_float else 48.0)))
+	var float_dur: float = 0.90 if gentle_float else 0.85
+	var fade_delay: float = 0.54 if gentle_float else 0.50
+	var fade_dur: float = 0.36 if gentle_float else 0.35
 
+	lbl.scale = Vector2(punch_scale, punch_scale)
 	var tw: Tween = create_tween()
-	if is_big:
-		lbl.scale = Vector2(1.48, 1.48)
-		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), _t(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_active_popup_tweens.append(tw)
 	tw.set_parallel(true)
-	tw.tween_property(lbl, "position:y", start_pos.y - (62.0 if is_big else 48.0), _t(0.85)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, _t(0.35)).set_delay(_t(0.50))
-	tw.chain().tween_callback(lbl.queue_free)
+	if not is_equal_approx(punch_scale, rest_scale):
+		tw.tween_property(lbl, "scale", Vector2(rest_scale, rest_scale), _t(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var move_trans: Tween.TransitionType = Tween.TRANS_SINE if gentle_float else Tween.TRANS_QUAD
+	tw.tween_property(lbl, "position:y", start_pos.y - float_dist, _t(float_dur)).set_trans(move_trans).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, _t(fade_dur)).set_delay(_t(fade_delay))
+	tw.chain().tween_callback(func() -> void:
+		_active_popup_tweens.erase(tw)
+		_active_popups.erase(lbl)
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
+	if do_micro_shake:
+		var shake_tw: Tween = create_tween()
+		_active_popup_tweens.append(shake_tw)
+		var step_sec: float = _t(0.036)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x + 5.0, step_sec)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x - 4.2, step_sec)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x + 2.6, step_sec)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x, step_sec)
+		shake_tw.tween_callback(func() -> void:
+			_active_popup_tweens.erase(shake_tw)
+		)
 
 
 func _animate_lunge(node_info: Dictionary) -> void:
@@ -3237,12 +3455,12 @@ func _animate_lunge(node_info: Dictionary) -> void:
 		return
 	var base_pos: Vector2 = node_info["base_pos"]
 	var dir: float = -44.0 if str(node_info.get("side", "ally")) == "ally" else 44.0
-	var tw: Tween = create_tween()
+	var tw: Tween = _track_replay_tween(create_tween())
 	tw.tween_property(box, "position", base_pos + Vector2(dir, 0.0), _t(0.09)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(box, "position", base_pos, _t(0.14)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _animate_hit_recoil(node_info: Dictionary, flash_col: Color, tint_col: Color) -> void:
+func _animate_hit_recoil(node_info: Dictionary, flash_col: Color, tint_col: Color, recoil_scale: float = 1.0) -> void:
 	if _headless or node_info.is_empty():
 		return
 	var box: Control = node_info.get("box", null)
@@ -3250,10 +3468,11 @@ func _animate_hit_recoil(node_info: Dictionary, flash_col: Color, tint_col: Colo
 	if box == null or not is_instance_valid(box) or sp == null or not is_instance_valid(sp):
 		return
 	var base_pos: Vector2 = node_info["base_pos"]
-	var recoil_x: float = 20.0 if str(node_info.get("side", "enemy")) == "ally" else -20.0
-	var tw: Tween = create_tween()
+	var recoil_x: float = (20.0 if str(node_info.get("side", "enemy")) == "ally" else -20.0) * recoil_scale
+	var recoil_y: float = -4.0 * recoil_scale
+	var tw: Tween = _track_replay_tween(create_tween())
 	tw.set_parallel(true)
-	tw.tween_property(box, "position", base_pos + Vector2(recoil_x, -4.0), _t(0.06)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(box, "position", base_pos + Vector2(recoil_x, recoil_y), _t(0.06)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sp, "modulate", flash_col, _t(0.05))
 	tw.chain().set_parallel(true)
 	tw.tween_property(box, "position", base_pos, _t(0.14)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -3261,14 +3480,14 @@ func _animate_hit_recoil(node_info: Dictionary, flash_col: Color, tint_col: Colo
 	tw.chain().tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.10))
 
 
-func _animate_heal_flash(node_info: Dictionary) -> void:
+func _animate_heal_flash(node_info: Dictionary, flash_col: Color = Color(0.55, 1.9, 0.75, 1.0)) -> void:
 	if _headless or node_info.is_empty():
 		return
 	var sp: CanvasItem = node_info.get("sprite", null)
 	if sp == null or not is_instance_valid(sp):
 		return
-	var tw: Tween = create_tween()
-	tw.tween_property(sp, "modulate", Color(0.55, 1.9, 0.75, 1.0), _t(0.10))
+	var tw: Tween = _track_replay_tween(create_tween())
+	tw.tween_property(sp, "modulate", flash_col, _t(0.10))
 	tw.tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.20))
 
 
@@ -3425,7 +3644,7 @@ func _apply_visual_hp_delta(node_info: Dictionary, delta: int) -> void:
 				AudioManager.play_sfx("sfx_enemy_death")
 				if not _headless:
 					var box: Control = node_info["box"]
-					var tw: Tween = create_tween()
+					var tw: Tween = _track_replay_tween(create_tween())
 					tw.tween_property(box, "modulate:a", 0.0, _t(0.28))
 			else:
 				sp.modulate = Color(0.4, 0.35, 0.4, 0.50)
@@ -3887,10 +4106,10 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 		_victory_overlay.modulate.a = 0.0
 		_victory_panel.scale = Vector2(0.94, 0.94)
 		_victory_panel.pivot_offset = _victory_panel.size * 0.5
-		var tw: Tween = create_tween()
+		var tw: Tween = _track_replay_tween(create_tween())
 		tw.set_parallel(true)
-		tw.tween_property(_victory_overlay, "modulate:a", 1.0, 0.22)
-		tw.tween_property(_victory_panel, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_victory_overlay, "modulate:a", 1.0, _t(0.22))
+		tw.tween_property(_victory_panel, "scale", Vector2(1.0, 1.0), _t(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	cont_btn.call_deferred("grab_focus")
 
 

@@ -73,6 +73,9 @@ var _phase_title_lbl: Label
 var _phase_text_lbl: Label
 
 var _boss_idle_tween: Tween = null
+var _active_popups: Array[Label] = []
+var _active_popup_tweens: Array[Tween] = []
+var _active_replay_tweens: Array[Tween] = []
 var _breath_t: float = 0.0
 var _last_telegraph_warning: String = ""
 var _last_phase_signal_num: int = 1
@@ -90,6 +93,13 @@ class ElementalSpellVFX extends Control:
 
 	func get_active_effect_count() -> int:
 		return _effects.size()
+
+	func set_speed_scale(speed_scale: float) -> void:
+		var playback_rate: float = 1.0 / clampf(speed_scale, 0.25, 2.0)
+		for fx_var in _effects:
+			if typeof(fx_var) == TYPE_DICTIONARY:
+				var fx: Dictionary = fx_var as Dictionary
+				fx["rate"] = playback_rate
 
 	func normalize_weapon_type(raw_weapon: String) -> String:
 		var w: String = raw_weapon.strip_edges().to_lower()
@@ -578,7 +588,42 @@ func _exit_tree() -> void:
 	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
 		_battle_banner_tween.kill()
 	_battle_banner_tween = null
+	_cleanup_active_popups()
+	_cleanup_replay_tweens()
 	_kill_telegraph_tweens()
+
+
+func _track_replay_tween(tw: Tween) -> Tween:
+	if tw == null:
+		return null
+	var live: Array[Tween] = []
+	for prev in _active_replay_tweens:
+		if prev != null and prev.is_valid():
+			live.append(prev)
+	live.append(tw)
+	_active_replay_tweens = live
+	return tw
+
+
+func _cleanup_replay_tweens() -> void:
+	for tw in _active_replay_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_active_replay_tweens.clear()
+
+
+func _cleanup_active_popups() -> void:
+	for tw in _active_popup_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_active_popup_tweens.clear()
+	for lbl in _active_popups:
+		if lbl != null and is_instance_valid(lbl):
+			var parent: Node = lbl.get_parent()
+			if parent != null:
+				parent.remove_child(lbl)
+			lbl.free()
+	_active_popups.clear()
 
 
 func _on_boss_telegraph_started(boss_name: String, skill_name: String, warning_text: String) -> void:
@@ -597,17 +642,32 @@ func _is_fast_mode() -> bool:
 	return bool(GameState.flags.get("battle_fast_mode", false))
 
 
+func _speed_mult() -> float:
+	return 2.0 if _is_fast_mode() else 1.0
+
+
 func _speed_scale() -> float:
-	return 0.5 if _is_fast_mode() else 1.0
+	return 1.0 / _speed_mult()
 
 
 func _t(base_sec: float) -> float:
-	return base_sec * _speed_scale()
+	return base_sec / _speed_mult()
+
+
+func _wait_replay(base_sec: float) -> void:
+	if _headless or base_sec <= 0.0 or not is_inside_tree():
+		return
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+	await tree.create_timer(_t(base_sec)).timeout
 
 
 func toggle_battle_speed() -> bool:
 	var next_fast: bool = not _is_fast_mode()
 	GameState.flags["battle_fast_mode"] = next_fast
+	if _spell_vfx_layer != null and is_instance_valid(_spell_vfx_layer):
+		_spell_vfx_layer.set_speed_scale(_speed_scale())
 	_refresh_speed_button()
 	AudioManager.play_sfx("sfx_cursor")
 	return next_fast
@@ -666,26 +726,58 @@ func _refresh_tactic_button() -> void:
 	_tactic_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.80, 1.0))
 
 
+func _input(event: InputEvent) -> void:
+	if _handle_raid_input(event):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _handle_raid_input(event):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
+func _handle_raid_input(event: InputEvent) -> bool:
 	if _in_end_screen:
-		return
+		return false
 	if event is InputEventKey:
-		var kev: InputEventKey = event
-		if kev.pressed and not kev.echo:
-			if kev.keycode == KEY_TAB:
-				toggle_battle_speed()
-				get_viewport().set_input_as_handled()
-				return
-			if kev.keycode == KEY_T:
-				cycle_auto_tactic()
-				get_viewport().set_input_as_handled()
-				return
-			if _busy:
-				return
-			if _in_unite_menu and (kev.keycode == KEY_ESCAPE or kev.is_action_pressed("cancel")):
-				AudioManager.play_sfx("sfx_cancel")
-				_show_main_actions()
-				get_viewport().set_input_as_handled()
+		var kev: InputEventKey = event as InputEventKey
+		if not kev.pressed or kev.echo:
+			return false
+		if kev.ctrl_pressed or kev.meta_pressed or kev.alt_pressed:
+			return false
+		var kc: Key = kev.keycode if kev.keycode != KEY_NONE else kev.physical_keycode
+		if kc == KEY_TAB:
+			toggle_battle_speed()
+			return true
+		if kc == KEY_T:
+			cycle_auto_tactic()
+			return true
+		if _busy:
+			return false
+		if _in_unite_menu and (kc == KEY_ESCAPE or kc == KEY_BACKSPACE or kev.is_action_pressed("cancel") or kev.is_action_pressed("ui_cancel")):
+			AudioManager.play_sfx("sfx_cancel")
+			_show_main_actions()
+			return true
+		return false
+
+	# Non-keyboard inputs (Gamepad RB / LB)
+	if event.is_action_pressed("quick_speed") or event.is_action_pressed("ui_page_down"):
+		toggle_battle_speed()
+		return true
+	if event.is_action_pressed("ui_page_up"):
+		cycle_auto_tactic()
+		return true
+	if _busy:
+		return false
+	if _in_unite_menu and (event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel")):
+		AudioManager.play_sfx("sfx_cancel")
+		_show_main_actions()
+		return true
+	return false
 
 
 func _build_default_three_squads() -> Array:
@@ -1477,6 +1569,8 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 	var boss_name: String = str(boss.get("name", "Boss"))
 
 	for ev in events:
+		if not is_inside_tree():
+			return
 		var ev_type: String = str(ev.get("type", ""))
 		var txt: String = str(ev.get("text", ""))
 		var target_uid: String = str(ev.get("target_uid", ""))
@@ -1510,16 +1604,14 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				_shake_arena(12.0, 0.36)
 				_refresh_boss_badges()
 				_show_battle_banner("✦ %s — %s ✦" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
-				if not _headless:
-					await _play_phase_banner("▲  %s — %s  ▲" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg)
+				await _play_phase_banner("▲  %s — %s  ▲" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg)
 			"boss_telegraph":
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(7.5, 0.24)
-				_spawn_popup_at(_boss_box.position + Vector2(120.0, 20.0), "CHARGING!", Color(1.0, 0.54, 0.18, 1.0), 26, true, "boss")
+				_spawn_popup_at(_boss_box.position + Vector2(50.0, 20.0), "CHARGING!", Color(1.0, 0.54, 0.18, 1.0), 26, true, "boss")
 				_refresh_telegraph_banner()
 				_refresh_boss_badges()
-				if not _headless:
-					await get_tree().create_timer(_t(0.32)).timeout
+				await _wait_replay(0.32)
 			"boss_ultimate_banner":
 				_kill_telegraph_tweens()
 				if _telegraph_banner != null:
@@ -1527,8 +1619,11 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(15.0, 0.38)
 				_animate_raid_lunge(true, {})
-				if not _headless:
-					await _play_phase_banner("★  %s — ULTIMATE  ★" % boss_name.to_upper(), txt)
+				if _spell_vfx_layer != null:
+					var ult_elem: String = _infer_ultimate_element(str(ev.get("skill_name", "")), boss_name)
+					_spell_vfx_layer.spawn_spell_vfx(_get_boss_center(), ult_elem, 1.25, _speed_scale())
+					_spell_vfx_layer.spawn_spell_vfx(Vector2(880.0, 345.0), ult_elem, 1.70, _speed_scale())
+				await _play_phase_banner("★  %s — ULTIMATE  ★" % boss_name.to_upper(), txt)
 			"boss_ultimate_hit":
 				var was_guarded: bool = bool(ev.get("guarded", false))
 				if was_guarded:
@@ -1541,8 +1636,7 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					_spawn_popup_over_hero(hero_card_info, "-%d!" % amount, Color(1.0, 0.34, 0.22, 1.0), 25, true)
 					_shake_arena(10.0, 0.22)
 				_update_visual_hero_hp(hero_card_info, -amount)
-				if not _headless:
-					await get_tree().create_timer(_t(0.16)).timeout
+				await _wait_replay(0.16)
 			"raid_rotate":
 				_refresh_squad_tabs()
 				_refresh_hero_cards()
@@ -1551,6 +1645,8 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				else:
 					AudioManager.play_sfx("sfx_war_horn")
 			"crit":
+				var crit_default_sz: int = 29 if hits_boss else 24
+				var crit_style: Dictionary = _resolve_damage_popup_style(ev, Color(1.0, 0.64, 0.20, 1.0), crit_default_sz)
 				AudioManager.play_sfx("sfx_crit_hit")
 				_animate_raid_lunge(is_boss_actor, actor_card_info)
 				if _spell_vfx_layer != null:
@@ -1559,104 +1655,173 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					var crit_origin_pos: Vector2 = _get_boss_center() if is_boss_actor else _get_hero_card_center(actor_card_info)
 					_spell_vfx_layer.spawn_weapon_vfx(crit_target_pos, crit_weapon, true, not is_boss_actor, crit_origin_pos, _speed_scale())
 				if hits_boss:
-					_animate_boss_hit(Color(2.4, 2.0, 0.7, 1.0))
-					_spawn_popup_at(_boss_box.position + Vector2(120.0, 26.0), "CRIT! -%d" % amount, Color(1.0, 0.86, 0.22, 1.0), 29, true, "boss")
+					_animate_boss_hit(Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.50, 0.22, 1.0))
+					_spawn_popup_at(_boss_box.position + Vector2(50.0, 26.0), str(crit_style["text"]), crit_style["color"] as Color, int(crit_style["font_size"]), bool(crit_style["is_big"]), "boss", crit_style)
 					_update_visual_boss_hp(-amount)
 				else:
-					_animate_hero_hit(hero_card_info, Color(1.8, 0.35, 0.35, 1.0))
-					_spawn_popup_over_hero(hero_card_info, "CRIT! -%d" % amount, Color(1.0, 0.36, 0.28, 1.0), 24, true)
+					_animate_hero_hit(hero_card_info, Color(2.8, 2.8, 2.8, 1.0), Color(1.9, 0.45, 0.25, 1.0))
+					_spawn_popup_over_hero(hero_card_info, str(crit_style["text"]), crit_style["color"] as Color, int(crit_style["font_size"]), bool(crit_style["is_big"]), crit_style)
 					_update_visual_hero_hp(hero_card_info, -amount)
-				_shake_arena(12.0, 0.26)
-				if not _headless:
-					await get_tree().create_timer(_t(0.18)).timeout
+				_shake_arena(13.0 if str(crit_style.get("kind", "")) == "weak_crit" else 12.0, 0.26)
+				await _wait_replay(0.18)
 			"unite_hit":
+				var unite_style: Dictionary = _resolve_damage_popup_style(ev, Color(1.0, 0.78, 0.26, 1.0), 30, "UNITE -%d!" % amount)
+				var unite_kind: String = str(unite_style.get("kind", "normal"))
 				AudioManager.play_sfx("sfx_heavy_strike")
-				_animate_boss_hit(Color(2.5, 2.0, 0.8, 1.0))
-				_spawn_popup_at(_boss_box.position + Vector2(120.0, 18.0), "UNITE -%d!" % amount, Color(1.0, 0.78, 0.26, 1.0), 30, true, "boss")
+				if unite_kind in ["crit", "weak_crit"]:
+					_animate_boss_hit(Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.45, 0.24, 1.0))
+				else:
+					_animate_boss_hit(Color(2.5, 2.0, 0.8, 1.0))
+				_spawn_popup_at(_boss_box.position + Vector2(50.0, 18.0), str(unite_style["text"]), unite_style["color"] as Color, int(unite_style["font_size"]), bool(unite_style["is_big"]), "boss", unite_style)
 				_update_visual_boss_hp(-amount)
 				_shake_arena(14.0, 0.30)
-				if not _headless:
-					await get_tree().create_timer(_t(0.24)).timeout
+				await _wait_replay(0.24)
 			"attack":
-				AudioManager.play_sfx("sfx_sword_slash")
+				var atk_def_col: Color = Color(1.0, 0.96, 0.90, 1.0) if hits_boss else Color(1.0, 0.40, 0.36, 1.0)
+				var atk_def_sz: int = 23 if hits_boss else 21
+				var atk_style: Dictionary = _resolve_damage_popup_style(ev, atk_def_col, atk_def_sz)
+				var atk_kind: String = str(atk_style.get("kind", "normal"))
+				var atk_is_crit: bool = atk_kind in ["crit", "weak_crit"]
+				AudioManager.play_sfx("sfx_crit_hit" if atk_is_crit else "sfx_sword_slash")
 				_animate_raid_lunge(is_boss_actor, actor_card_info)
 				if _spell_vfx_layer != null:
 					var atk_weapon: String = _resolve_attacker_weapon_type(ev, actor_card_info, is_boss_actor)
 					var atk_target_pos: Vector2 = _get_boss_center() if hits_boss else _get_hero_card_center(hero_card_info)
 					var atk_origin_pos: Vector2 = _get_boss_center() if is_boss_actor else _get_hero_card_center(actor_card_info)
-					_spell_vfx_layer.spawn_weapon_vfx(atk_target_pos, atk_weapon, false, not is_boss_actor, atk_origin_pos, _speed_scale())
+					_spell_vfx_layer.spawn_weapon_vfx(atk_target_pos, atk_weapon, atk_is_crit, not is_boss_actor, atk_origin_pos, _speed_scale())
 				if hits_boss:
-					_animate_boss_hit(Color(2.1, 2.1, 2.1, 1.0))
-					_spawn_popup_at(_boss_box.position + Vector2(120.0, 32.0), "-%d" % amount, Color(1.0, 0.96, 0.90, 1.0), 23, false, "boss")
+					if atk_is_crit:
+						_animate_boss_hit(Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.50, 0.22, 1.0))
+						_shake_arena(12.0, 0.26)
+					elif atk_kind == "weak":
+						_animate_boss_hit(Color(2.6, 2.2, 0.95, 1.0), Color(1.75, 1.25, 0.35, 1.0))
+						_shake_arena(8.5, 0.20)
+					elif atk_kind == "resist":
+						_animate_boss_hit(Color(1.32, 1.38, 1.52, 1.0), Color(0.85, 0.90, 1.0, 1.0), 0.45)
+					else:
+						_animate_boss_hit(Color(2.1, 2.1, 2.1, 1.0))
+					_spawn_popup_at(_boss_box.position + Vector2(50.0, 32.0), str(atk_style["text"]), atk_style["color"] as Color, int(atk_style["font_size"]), bool(atk_style["is_big"]), "boss", atk_style)
 					_update_visual_boss_hp(-amount)
 					_refresh_boss_intel()
 				else:
-					_animate_hero_hit(hero_card_info, Color(1.6, 0.35, 0.35, 1.0))
-					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(1.0, 0.40, 0.36, 1.0), 21, false)
+					if atk_is_crit:
+						_animate_hero_hit(hero_card_info, Color(2.8, 2.8, 2.8, 1.0), Color(1.9, 0.45, 0.25, 1.0))
+						_shake_arena(10.0, 0.22)
+					elif atk_kind == "resist":
+						_animate_hero_hit(hero_card_info, Color(1.25, 1.32, 1.48, 1.0))
+					else:
+						_animate_hero_hit(hero_card_info, Color(1.6, 0.35, 0.35, 1.0))
+						_shake_arena(5.5, 0.16)
+					_spawn_popup_over_hero(hero_card_info, str(atk_style["text"]), atk_style["color"] as Color, int(atk_style["font_size"]), bool(atk_style["is_big"]), atk_style)
 					_update_visual_hero_hp(hero_card_info, -amount)
-					_shake_arena(5.5, 0.16)
-				if not _headless:
-					await get_tree().create_timer(_t(0.14)).timeout
+				await _wait_replay(0.18 if atk_is_crit else 0.14)
 			"magic":
-				AudioManager.play_sfx("sfx_rune_cast")
+				var sp_elem: String = str(ev.get("element", "neutral"))
+				var elem_col: Color = _get_element_accent_color(sp_elem)
+				var mag_def_sz: int = 24 if hits_boss else 21
+				var mag_style: Dictionary = _resolve_damage_popup_style(ev, elem_col.lightened(0.22), mag_def_sz)
+				var mag_kind: String = str(mag_style.get("kind", "normal"))
+				_play_magic_sfx(sp_elem)
 				_animate_raid_lunge(is_boss_actor, actor_card_info)
 				if _spell_vfx_layer != null:
-					var sp_elem: String = str(ev.get("element", "neutral"))
 					var sp_target_pos: Vector2 = _get_boss_center() if hits_boss else _get_hero_card_center(hero_card_info)
-					_spell_vfx_layer.spawn_spell_vfx(sp_target_pos, sp_elem, 1.0, _speed_scale())
+					var vfx_sc: float = 1.22 if mag_kind == "weak_crit" else (1.16 if mag_kind == "weak" else (0.82 if mag_kind == "resist" else 1.0))
+					_spell_vfx_layer.spawn_spell_vfx(sp_target_pos, sp_elem, vfx_sc, _speed_scale())
 				if hits_boss:
-					_animate_boss_hit(Color(0.7, 2.2, 2.5, 1.0))
-					_spawn_popup_at(_boss_box.position + Vector2(120.0, 28.0), "-%d" % amount, Color(0.38, 0.92, 1.0, 1.0), 24, false, "boss")
+					if mag_kind in ["crit", "weak_crit"]:
+						_animate_boss_hit(Color(2.9, 2.9, 2.9, 1.0), Color(1.9, 0.55, 0.25, 1.0))
+						_shake_arena(12.5, 0.26)
+					elif mag_kind == "weak":
+						_animate_boss_hit(Color(2.6, 2.2, 0.95, 1.0), elem_col * 1.45)
+						_shake_arena(9.5, 0.22)
+					elif mag_kind == "resist":
+						_animate_boss_hit(Color(1.32, 1.38, 1.52, 1.0), Color(0.84, 0.90, 1.0, 1.0), 0.45)
+					else:
+						_animate_boss_hit(elem_col * 1.9, elem_col)
+						_shake_arena(6.5, 0.18)
+					_spawn_popup_at(_boss_box.position + Vector2(50.0, 28.0), str(mag_style["text"]), mag_style["color"] as Color, int(mag_style["font_size"]), bool(mag_style["is_big"]), "boss", mag_style)
 					_update_visual_boss_hp(-amount)
 					_refresh_boss_intel()
 				else:
-					_animate_hero_hit(hero_card_info, Color(0.6, 1.6, 2.2, 1.0))
-					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(0.45, 0.90, 1.0, 1.0), 21, false)
+					if mag_kind in ["crit", "weak_crit"]:
+						_animate_hero_hit(hero_card_info, Color(2.8, 2.8, 2.8, 1.0), Color(1.9, 0.45, 0.25, 1.0))
+						_shake_arena(10.5, 0.22)
+					elif mag_kind == "weak":
+						_animate_hero_hit(hero_card_info, Color(2.5, 2.0, 0.85, 1.0), elem_col * 1.35)
+						_shake_arena(8.5, 0.20)
+					elif mag_kind == "resist":
+						_animate_hero_hit(hero_card_info, Color(1.25, 1.32, 1.48, 1.0))
+					else:
+						_animate_hero_hit(hero_card_info, elem_col * 1.7)
+						_shake_arena(7.0, 0.18)
+					_spawn_popup_over_hero(hero_card_info, str(mag_style["text"]), mag_style["color"] as Color, int(mag_style["font_size"]), bool(mag_style["is_big"]), mag_style)
 					_update_visual_hero_hp(hero_card_info, -amount)
-					_shake_arena(7.0, 0.18)
-				if not _headless:
-					await get_tree().create_timer(_t(0.14)).timeout
+				await _wait_replay(0.18 if mag_kind in ["weak", "crit", "weak_crit"] else (0.12 if mag_kind == "resist" else 0.14))
 			"heal":
+				var heal_res: String = str(ev.get("resource", "")).strip_edges().to_lower()
+				var mp_amt: int = int(ev.get("mp_amount", 0))
 				AudioManager.play_sfx("sfx_magic_heal")
-				_animate_hero_hit(hero_card_info, Color(0.55, 1.8, 0.75, 1.0))
-				_spawn_popup_over_hero(hero_card_info, "+%d" % amount, Color(0.32, 0.96, 0.48, 1.0), 21, false)
-				_update_visual_hero_hp(hero_card_info, amount)
-				if not _headless:
-					await get_tree().create_timer(_t(0.12)).timeout
+				if heal_res == "mp" or (mp_amt > 0 and amount <= 0):
+					var mp_val: int = mp_amt if mp_amt > 0 else amount
+					_animate_hero_hit(hero_card_info, Color(0.50, 1.45, 2.1, 1.0))
+					if mp_val > 0:
+						_spawn_popup_over_hero(hero_card_info, "+%d MP" % mp_val, Color(0.38, 0.80, 1.0, 1.0), 21, false, {
+							"outline_color": Color(0.04, 0.14, 0.28, 0.98),
+							"gentle_float": true,
+						})
+				else:
+					_animate_hero_hit(hero_card_info, Color(0.55, 1.8, 0.75, 1.0))
+					if amount > 0:
+						_spawn_popup_over_hero(hero_card_info, "+%d HP" % amount, Color(0.30, 0.96, 0.52, 1.0), 21, false, {
+							"outline_color": Color(0.03, 0.20, 0.08, 0.98),
+							"gentle_float": true,
+						})
+						_update_visual_hero_hp(hero_card_info, amount)
+					if mp_amt > 0:
+						_spawn_popup_over_hero(hero_card_info, "+%d MP" % mp_amt, Color(0.38, 0.80, 1.0, 1.0), 21, false, {
+							"outline_color": Color(0.04, 0.14, 0.28, 0.98),
+							"gentle_float": true,
+						})
+				await _wait_replay(0.12)
+			"mp_restore", "mp_heal", "restore_mp":
+				var mp_restore_amt: int = int(ev.get("mp_amount", amount))
+				AudioManager.play_sfx("sfx_magic_heal")
+				_animate_hero_hit(hero_card_info, Color(0.50, 1.45, 2.1, 1.0))
+				if mp_restore_amt > 0:
+					_spawn_popup_over_hero(hero_card_info, "+%d MP" % mp_restore_amt, Color(0.38, 0.80, 1.0, 1.0), 21, false, {
+						"outline_color": Color(0.04, 0.14, 0.28, 0.98),
+						"gentle_float": true,
+					})
+				await _wait_replay(0.12)
 			"miss":
 				AudioManager.play_sfx("sfx_miss_whoosh")
 				if hits_boss:
-					_spawn_popup_at(_boss_box.position + Vector2(120.0, 36.0), "MISS", Color(0.76, 0.76, 0.80, 0.95), 19, false, "boss")
+					_spawn_popup_at(_boss_box.position + Vector2(50.0, 36.0), "MISS", Color(0.76, 0.76, 0.80, 0.95), 19, false, "boss")
 				else:
 					_spawn_popup_over_hero(hero_card_info, "MISS", Color(0.76, 0.76, 0.80, 0.95), 18, false)
-				if not _headless:
-					await get_tree().create_timer(_t(0.10)).timeout
+				await _wait_replay(0.10)
 			"defend":
 				AudioManager.play_sfx("sfx_block_clang")
 				if not actor_card_info.is_empty():
 					_spawn_popup_over_hero(actor_card_info, "GUARD", Color(0.50, 0.92, 1.0, 1.0), 18, false)
-				if not _headless:
-					await get_tree().create_timer(_t(0.08)).timeout
+				await _wait_replay(0.08)
 			"buff":
 				AudioManager.play_sfx("sfx_buff_up")
 				_animate_hero_hit(hero_card_info, Color(0.85, 1.6, 0.85, 1.0))
 				_spawn_popup_over_hero(hero_card_info, "BUFF!", Color(0.98, 0.88, 0.44, 1.0), 18, false)
-				if not _headless:
-					await get_tree().create_timer(_t(0.08)).timeout
+				await _wait_replay(0.08)
 			"dot":
 				if hits_boss:
 					_animate_boss_hit(Color(1.4, 0.6, 1.8, 1.0))
-					_spawn_popup_at(_boss_box.position + Vector2(120.0, 34.0), "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 20, false, "boss")
+					_spawn_popup_at(_boss_box.position + Vector2(50.0, 34.0), "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 20, false, "boss")
 					_update_visual_boss_hp(-amount)
 				else:
 					_animate_hero_hit(hero_card_info, Color(1.4, 0.6, 1.8, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 19, false)
 					_update_visual_hero_hp(hero_card_info, -amount)
-				if not _headless:
-					await get_tree().create_timer(_t(0.10)).timeout
+				await _wait_replay(0.10)
 
-	if not _headless:
-		await get_tree().create_timer(_t(0.22)).timeout
+	await _wait_replay(0.22)
 
 
 func _check_and_play_boss_phase_banners() -> void:
@@ -1872,7 +2037,7 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 		return
 
 	_shake_arena(9.0, 0.22)
-	await get_tree().create_timer(_t(0.95)).timeout
+	await _wait_replay(0.95)
 	if not is_inside_tree():
 		return
 
@@ -1885,6 +2050,8 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 
 
 func _play_phase_banner(title_text: String, body_text: String) -> void:
+	if _headless or not is_inside_tree():
+		return
 	_phase_title_lbl.text = title_text
 	_phase_text_lbl.text = body_text
 	_phase_overlay.visible = true
@@ -1892,16 +2059,21 @@ func _play_phase_banner(title_text: String, body_text: String) -> void:
 	_phase_panel.scale = Vector2(0.92, 0.92)
 	_phase_panel.pivot_offset = _phase_panel.size * 0.5
 
-	var tw_in: Tween = create_tween()
+	var tw_in: Tween = _track_replay_tween(create_tween())
 	tw_in.set_parallel(true)
 	tw_in.tween_property(_phase_overlay, "modulate:a", 1.0, _t(0.20))
 	tw_in.tween_property(_phase_panel, "scale", Vector2(1.0, 1.0), _t(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
-	await get_tree().create_timer(_t(1.10)).timeout
-	var tw_out: Tween = create_tween()
+	if not is_inside_tree():
+		return
+	await _wait_replay(1.10)
+	if not is_inside_tree():
+		return
+	var tw_out: Tween = _track_replay_tween(create_tween())
 	tw_out.tween_property(_phase_overlay, "modulate:a", 0.0, _t(0.22))
 	await tw_out.finished
-	_phase_overlay.visible = false
+	if _phase_overlay != null and is_instance_valid(_phase_overlay):
+		_phase_overlay.visible = false
 
 
 func _refresh_all() -> void:
@@ -2127,6 +2299,9 @@ func _get_squad_cutin_info(squad_idx: int) -> Dictionary:
 
 
 func _play_squad_rotation_cutin(squad_idx: int) -> void:
+	if _headless or not is_inside_tree():
+		AudioManager.play_sfx("sfx_war_horn")
+		return
 	var info: Dictionary = _get_squad_cutin_info(squad_idx)
 	var accent: Color = info["accent"]
 	_squad_cutin_title_lbl.text = str(info["headline"])
@@ -2137,8 +2312,7 @@ func _play_squad_rotation_cutin(squad_idx: int) -> void:
 	if sb != null:
 		sb.border_color = accent
 
-	for c in _squad_cutin_sprites_box.get_children():
-		c.queue_free()
+	_clear_container_immediate(_squad_cutin_sprites_box)
 
 	for a in engine.allies:
 		var sid: String = str(a["id"])
@@ -2158,15 +2332,20 @@ func _play_squad_rotation_cutin(squad_idx: int) -> void:
 
 	_squad_cutin_overlay.visible = true
 	_squad_cutin_strip.position = Vector2(1280.0, 232.0)
-	var tw_in: Tween = create_tween()
+	var tw_in: Tween = _track_replay_tween(create_tween())
 	tw_in.tween_property(_squad_cutin_strip, "position:x", 0.0, _t(0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
+	if not is_inside_tree():
+		return
 	_shake_arena(9.0, 0.24)
-	await get_tree().create_timer(_t(1.10)).timeout
-	var tw_out: Tween = create_tween()
+	await _wait_replay(1.10)
+	if not is_inside_tree():
+		return
+	var tw_out: Tween = _track_replay_tween(create_tween())
 	tw_out.tween_property(_squad_cutin_strip, "position:x", -1280.0, _t(0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw_out.finished
-	_squad_cutin_overlay.visible = false
+	if _squad_cutin_overlay != null and is_instance_valid(_squad_cutin_overlay):
+		_squad_cutin_overlay.visible = false
 
 
 func _load_texture_safe(path: String) -> Texture2D:
@@ -2389,76 +2568,237 @@ func _animate_raid_lunge(is_boss_actor: bool, hero_info: Dictionary) -> void:
 	if _headless:
 		return
 	if is_boss_actor and _boss_box != null:
-		var tw: Tween = create_tween()
+		var tw: Tween = _track_replay_tween(create_tween())
 		tw.tween_property(_boss_box, "position:x", _boss_base_pos.x + 48.0, _t(0.09)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_boss_box, "position:x", _boss_base_pos.x, _t(0.14)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	elif not hero_info.is_empty():
 		var pt: Control = hero_info["portrait"]
 		if is_instance_valid(pt):
-			var tw: Tween = create_tween()
+			var tw: Tween = _track_replay_tween(create_tween())
 			tw.tween_property(pt, "modulate", Color(1.5, 1.4, 0.9, 1.0), _t(0.08))
 			tw.tween_property(pt, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.12))
 
 
-func _animate_boss_hit(flash_col: Color) -> void:
+func _animate_boss_hit(flash_col: Color, tint_col: Color = Color(1.6, 0.35, 0.35, 1.0), recoil_scale: float = 1.0) -> void:
 	if _headless or _boss_sprite == null or _boss_box == null:
 		return
-	var tw: Tween = create_tween()
+	var tw: Tween = _track_replay_tween(create_tween())
 	tw.set_parallel(true)
-	tw.tween_property(_boss_box, "position:x", _boss_base_pos.x - 22.0, _t(0.06))
+	tw.tween_property(_boss_box, "position:x", _boss_base_pos.x - 22.0 * recoil_scale, _t(0.06))
 	tw.tween_property(_boss_sprite, "modulate", flash_col, _t(0.06))
 	tw.chain().set_parallel(true)
 	tw.tween_property(_boss_box, "position:x", _boss_base_pos.x, _t(0.14)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_boss_sprite, "modulate", Color(1.6, 0.35, 0.35, 1.0), _t(0.08))
+	tw.tween_property(_boss_sprite, "modulate", tint_col, _t(0.08))
 	tw.chain().tween_property(_boss_sprite, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.10))
 
 
-func _animate_hero_hit(hero_info: Dictionary, flash_col: Color) -> void:
+func _animate_hero_hit(hero_info: Dictionary, flash_col: Color, tint_col: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
 	if _headless or hero_info.is_empty():
 		return
 	var card: Control = hero_info["card"]
 	if not is_instance_valid(card):
 		return
-	var tw: Tween = create_tween()
-	tw.tween_property(card, "modulate", flash_col, _t(0.07))
-	tw.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.16))
+	var tw: Tween = _track_replay_tween(create_tween())
+	tw.tween_property(card, "modulate", flash_col, _t(0.06))
+	if tint_col.a > 0.01:
+		tw.tween_property(card, "modulate", tint_col, _t(0.07))
+	tw.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.14))
 
 
-func _spawn_popup_over_hero(hero_info: Dictionary, text: String, col: Color, font_size: int, is_big: bool) -> void:
-	if hero_info.is_empty():
+func _resolve_damage_popup_style(ev: Dictionary, default_col: Color, default_size: int, default_text: String = "") -> Dictionary:
+	var ev_type: String = str(ev.get("type", "")).strip_edges().to_lower()
+	var amount: int = int(ev.get("amount", 0))
+	var is_crit: bool = ev_type == "crit" or bool(ev.get("crit", false)) or bool(ev.get("is_crit", false))
+	var aff: String = str(ev.get("affinity_hit", "")).strip_edges().to_lower()
+	var elem_mult: float = float(ev.get("element_mult", 1.0))
+	var is_weak: bool = aff == "weak" or bool(ev.get("weakness", false)) or bool(ev.get("is_weak", false)) or elem_mult > 1.05
+	var is_resist: bool = (not is_weak) and (aff == "resist" or bool(ev.get("resisted", false)) or bool(ev.get("is_resist", false)) or elem_mult < 0.85)
+
+	if is_weak and is_crit:
+		return {
+			"kind": "weak_crit",
+			"text": "WEAK CRIT! %d" % amount,
+			"color": Color(1.0, 0.88, 0.28, 1.0),
+			"outline_color": Color(0.58, 0.06, 0.06, 0.98),
+			"outline_size": 7,
+			"font_size": maxi(default_size, 26),
+			"punch_scale": 1.24,
+			"rest_scale": 1.0,
+			"micro_shake": true,
+			"is_big": true,
+		}
+	if is_crit:
+		return {
+			"kind": "crit",
+			"text": "CRIT! %d" % amount,
+			"color": Color(1.0, 0.64, 0.20, 1.0),
+			"outline_color": Color(0.52, 0.06, 0.06, 0.98),
+			"outline_size": 6,
+			"font_size": maxi(default_size, 25),
+			"punch_scale": 1.22,
+			"rest_scale": 1.0,
+			"micro_shake": true,
+			"is_big": true,
+		}
+	if is_weak:
+		return {
+			"kind": "weak",
+			"text": "WEAK! %d" % amount,
+			"color": Color(1.0, 0.82, 0.22, 1.0),
+			"outline_color": Color(0.32, 0.14, 0.02, 0.98),
+			"outline_size": 6,
+			"font_size": maxi(default_size, 24),
+			"punch_scale": 1.18,
+			"rest_scale": 1.0,
+			"micro_shake": false,
+			"is_big": true,
+		}
+	if is_resist:
+		return {
+			"kind": "resist",
+			"text": "RES %d" % amount,
+			"color": Color(0.72, 0.78, 0.86, 0.96),
+			"outline_color": Color(0.10, 0.12, 0.18, 0.96),
+			"outline_size": 4,
+			"font_size": mini(default_size, 20),
+			"punch_scale": 0.90,
+			"rest_scale": 0.90,
+			"micro_shake": false,
+			"is_big": false,
+			"float_dist": 34.0,
+		}
+	return {
+		"kind": "normal",
+		"text": default_text if default_text != "" else ("-%d" % amount),
+		"color": default_col,
+		"outline_color": Color(0.04, 0.02, 0.06, 0.98),
+		"outline_size": 6 if default_size >= 26 else 5,
+		"font_size": default_size,
+		"punch_scale": 1.16 if default_size >= 26 else 1.0,
+		"rest_scale": 1.0,
+		"micro_shake": false,
+		"is_big": default_size >= 26,
+	}
+
+
+func _get_element_accent_color(raw_elem: String) -> Color:
+	var e: String = raw_elem.strip_edges().to_lower()
+	match e:
+		"fire", "ember", "flame", "ashen":
+			return Color(1.0, 0.46, 0.22, 1.0)
+		"water", "ice", "frost", "glacier":
+			return Color(0.36, 0.90, 1.0, 1.0)
+		"lightning", "thunder", "storm":
+			return Color(1.0, 0.92, 0.34, 1.0)
+		"wind", "gale":
+			return Color(0.34, 0.94, 0.62, 1.0)
+		"earth", "stone", "quake":
+			return Color(0.92, 0.68, 0.28, 1.0)
+		"light", "crown", "holy", "solar":
+			return Color(1.0, 0.94, 0.64, 1.0)
+		"dark", "void", "shadow", "curse":
+			return Color(0.74, 0.40, 1.0, 1.0)
+		_:
+			return Color(0.64, 0.92, 1.0, 1.0)
+
+
+func _play_magic_sfx(elem: String) -> void:
+	var sfx_map: Dictionary = {
+		"fire": "sfx_magic_fire",
+		"water": "sfx_magic_water",
+		"wind": "sfx_magic_wind",
+		"earth": "sfx_magic_earth",
+		"lightning": "sfx_magic_lightning",
+		"light": "sfx_magic_light",
+		"dark": "sfx_magic_dark",
+	}
+	var sfx_id: String = str(sfx_map.get(elem.strip_edges().to_lower(), "sfx_rune_cast"))
+	AudioManager.play_sfx(sfx_id)
+
+
+func _infer_ultimate_element(skill_name: String, actor_name: String) -> String:
+	var combined: String = (skill_name + " " + actor_name).to_lower()
+	if combined.contains("frost") or combined.contains("glacier") or combined.contains("ice") or combined.contains("hydra") or combined.contains("leviathan"):
+		return "water"
+	if combined.contains("thunder") or combined.contains("storm") or combined.contains("lightning"):
+		return "lightning"
+	if combined.contains("gale") or combined.contains("wind") or combined.contains("tempest"):
+		return "wind"
+	if combined.contains("quake") or combined.contains("earth") or combined.contains("stone") or combined.contains("colossus"):
+		return "earth"
+	if combined.contains("crown") or combined.contains("soren") or combined.contains("oath") or combined.contains("radiant"):
+		return "crown"
+	if combined.contains("void") or combined.contains("shadow") or combined.contains("shade") or combined.contains("plague") or combined.contains("curse") or combined.contains("dark"):
+		return "dark"
+	return "ember"
+
+
+func _spawn_popup_over_hero(hero_info: Dictionary, text: String, col: Color, font_size: int, is_big: bool, style_opts: Dictionary = {}) -> void:
+	if _headless or hero_info.is_empty():
 		return
 	var card: Control = hero_info["card"]
 	if not is_instance_valid(card):
 		return
-	var pos: Vector2 = card.global_position + Vector2(card.size.x * 0.5 - 90.0, -4.0)
-	_spawn_popup_at(pos, text, col, font_size, is_big, str(hero_info["id"]))
+	var pos: Vector2 = card.global_position + Vector2(card.size.x * 0.5 - 130.0, -4.0)
+	_spawn_popup_at(pos, text, col, font_size, is_big, str(hero_info["id"]), style_opts)
 
 
-func _spawn_popup_at(base_pos: Vector2, text: String, col: Color, font_size: int, is_big: bool, key: String) -> void:
+func _spawn_popup_at(base_pos: Vector2, text: String, col: Color, font_size: int, is_big: bool, key: String, style_opts: Dictionary = {}) -> void:
+	if _headless or _fx_layer == null or not is_instance_valid(_fx_layer):
+		return
 	var stagger: int = int(_popup_offsets.get(key, 0))
 	_popup_offsets[key] = (stagger + 1) % 3
-	var start_pos: Vector2 = base_pos + Vector2(float((stagger - 1) * 26), float(stagger * -12))
+	var start_x: float = clampf(base_pos.x + float((stagger - 1) * 26), 8.0, 1012.0)
+	var start_pos: Vector2 = Vector2(start_x, base_pos.y + float(stagger * -14))
 
-	var lbl: Label = _make_outlined_label(text, font_size, col, 6 if is_big else 5)
+	var outline_sz: int = int(style_opts.get("outline_size", 6 if is_big else 5))
+	var lbl: Label = _make_outlined_label(text, font_size, col, outline_sz)
+	if style_opts.has("outline_color"):
+		lbl.add_theme_color_override("font_outline_color", style_opts["outline_color"] as Color)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = MOUSE_FILTER_IGNORE
-	lbl.size = Vector2(200.0, 42.0)
+	lbl.size = Vector2(260.0, 44.0)
 	lbl.position = start_pos
-	lbl.pivot_offset = Vector2(100.0, 21.0)
+	lbl.pivot_offset = Vector2(130.0, 22.0)
 	_fx_layer.add_child(lbl)
+	_active_popups.append(lbl)
 
-	if _headless:
-		lbl.queue_free()
-		return
+	var punch_scale: float = float(style_opts.get("punch_scale", 1.20 if is_big else 1.0))
+	var rest_scale: float = float(style_opts.get("rest_scale", 1.0))
+	var do_micro_shake: bool = bool(style_opts.get("micro_shake", false))
+	var gentle_float: bool = bool(style_opts.get("gentle_float", false))
+	var float_dist: float = float(style_opts.get("float_dist", 64.0 if is_big else (50.0 if gentle_float else 46.0)))
+	var float_dur: float = 0.88 if gentle_float else 0.82
+	var fade_delay: float = 0.52 if gentle_float else 0.48
+	var fade_dur: float = 0.36 if gentle_float else 0.34
 
+	lbl.scale = Vector2(punch_scale, punch_scale)
 	var tw: Tween = create_tween()
-	if is_big:
-		lbl.scale = Vector2(1.45, 1.45)
-		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), _t(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_active_popup_tweens.append(tw)
 	tw.set_parallel(true)
-	tw.tween_property(lbl, "position:y", start_pos.y - (64.0 if is_big else 46.0), _t(0.82)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, _t(0.34)).set_delay(_t(0.48))
-	tw.chain().tween_callback(lbl.queue_free)
+	if not is_equal_approx(punch_scale, rest_scale):
+		tw.tween_property(lbl, "scale", Vector2(rest_scale, rest_scale), _t(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var move_trans: Tween.TransitionType = Tween.TRANS_SINE if gentle_float else Tween.TRANS_QUAD
+	tw.tween_property(lbl, "position:y", start_pos.y - float_dist, _t(float_dur)).set_trans(move_trans).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, _t(fade_dur)).set_delay(_t(fade_delay))
+	tw.chain().tween_callback(func() -> void:
+		_active_popup_tweens.erase(tw)
+		_active_popups.erase(lbl)
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
+	if do_micro_shake:
+		var shake_tw: Tween = create_tween()
+		_active_popup_tweens.append(shake_tw)
+		var step_sec: float = _t(0.036)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x + 5.0, step_sec)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x - 4.2, step_sec)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x + 2.6, step_sec)
+		shake_tw.tween_property(lbl, "position:x", start_pos.x, step_sec)
+		shake_tw.tween_callback(func() -> void:
+			_active_popup_tweens.erase(shake_tw)
+		)
 
 
 func _shake_arena(magnitude: float, duration: float) -> void:
