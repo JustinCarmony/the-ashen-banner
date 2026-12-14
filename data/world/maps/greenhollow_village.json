@@ -1837,25 +1837,28 @@
   ],
   "npcs": [
     {
-      "name": "Village Elder",
+      "name": "Orchard Farmer",
       "x": 17,
       "y": 12,
       "role": "townsfolk",
-      "chatter": "Kaelen! Liora's been watching the willow trail every dusk since the brigade marched out."
+      "chatter": "Best russet apple harvest in ten years, and half the boys who ought to be climbing ladders are gone.",
+      "dialogue_id": "npc_greenhollow_village_01"
     },
     {
-      "name": "Apple Orchard Keeper",
+      "name": "Millwright's Wife",
       "x": 14,
       "y": 15,
       "role": "townsfolk",
-      "chatter": "Black smoke drifted down from the border gorge last night. The harvest can wait\u2014hide the children first!"
+      "chatter": "We hid four sacks of white flour under the cider vats. Keep your voice low around Senate tax clerks.",
+      "dialogue_id": "npc_greenhollow_village_02"
     },
     {
-      "name": "Watermill Miller",
+      "name": "Village Schoolmaster",
       "x": 20,
       "y": 9,
       "role": "townsfolk",
-      "chatter": "Vaelorian scouts rode past our pasture fence asking about boys from Red Lantern Camp."
+      "chatter": "Today we put away the battle-date primers and sang old Silver-Weir ferry songs instead.",
+      "dialogue_id": "npc_greenhollow_village_03"
     }
   ]
 }

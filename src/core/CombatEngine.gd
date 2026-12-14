@@ -1,7 +1,10 @@
 class_name CombatEngine
 extends RefCounted
 ## Full-featured 6-member Suikoden II-style turn-based combat & 3-party (18-hero) raid engine.
-## Supports S/M/L range, Front/Back rows, 45 Runes (all 47 spell effects & 54 passives), 30+ Unite Attacks, Boss Phases, and Rubber-Band XP.
+## Supports S/M/L range, Front/Back rows, 45 Runes (all 47 spell effects & 54 passives), 30+ Unite Attacks, Boss Phases, Telegraphed Ultimates, and Rubber-Band XP.
+
+signal boss_phase_changed(boss_name: String, phase: int, bark: String)
+signal boss_telegraph_started(boss_name: String, skill_name: String, warning_text: String)
 
 var allies: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
@@ -163,7 +166,11 @@ func _build_ally_combatant(star_id: String, slot: int) -> Dictionary:
 func _build_enemy_combatant(enemy_id: String, slot: int) -> Dictionary:
 	var ed: Dictionary = DataRegistry.enemies.get(enemy_id, {})
 	var st: Dictionary = ed.get("stats", ed)
-	var max_hp: int = int(st.get("hp", ed.get("hp", 60)))
+	var diff_mult: float = GameState.get_difficulty_enemy_mult()
+	var base_hp: int = int(st.get("hp", ed.get("hp", 60)))
+	var max_hp: int = maxi(10, int(round(float(base_hp) * diff_mult)))
+	var scaled_str: int = maxi(1, int(round(float(int(st.get("atk", st.get("str", 12)))) * diff_mult)))
+	var scaled_mag: int = maxi(1, int(round(float(int(st.get("mag", 10))) * diff_mult)))
 	return {
 		"uid": "enemy_%d_%s" % [slot, enemy_id],
 		"id": enemy_id,
@@ -175,9 +182,9 @@ func _build_enemy_combatant(enemy_id: String, slot: int) -> Dictionary:
 		"level": int(ed.get("level", 1)),
 		"hp": max_hp,
 		"max_hp": max_hp,
-		"str": int(st.get("atk", st.get("str", 12))),
+		"str": scaled_str,
 		"def": int(st.get("def", 8)),
-		"mag": int(st.get("mag", 10)),
+		"mag": scaled_mag,
 		"mdef": int(st.get("mdef", 8)),
 		"spd": int(st.get("spd", 10)),
 		"skl": int(st.get("skl", st.get("spd", 10))),
@@ -192,6 +199,12 @@ func _build_enemy_combatant(enemy_id: String, slot: int) -> Dictionary:
 		"is_boss": bool(ed.get("is_boss", false)),
 		"phases": ed.get("phases", []),
 		"current_phase": 0,
+		"phase": 1,
+		"phase_2_triggered": false,
+		"boss_turn_count": 0,
+		"charging_ultimate": false,
+		"charged_skill_name": "",
+		"charged_warning": "",
 		"passives": {},
 		"shield_hp": 0,
 		"invuln_hits": 0,
@@ -200,6 +213,74 @@ func _build_enemy_combatant(enemy_id: String, slot: int) -> Dictionary:
 		"defending": false,
 		"alive": true,
 	}
+
+
+func get_unit_status_badges(unit: Dictionary) -> Array:
+	var badges: Array = []
+	var seen: Dictionary = {}
+	var statuses: Dictionary = unit.get("statuses", {})
+
+	if bool(unit.get("charging_ultimate", false)):
+		badges.append({"label": "CHARGE!", "color": Color(1.0, 0.36, 0.18, 1.0), "turns": 1})
+		seen["CHARGE!"] = true
+
+	var has_atk_up: bool = (
+		statuses.has("atk_up")
+		or statuses.has("enrage")
+		or float(unit.get("ramp_bonus", 0.0)) > 0.0
+		or (bool(unit.get("is_boss", false)) and int(unit.get("phase", 1)) >= 2)
+	)
+	if has_atk_up:
+		var atk_turns: int = int(statuses.get("atk_up", statuses.get("enrage", 0)))
+		badges.append({"label": "ATK+", "color": Color(1.0, 0.62, 0.24, 1.0), "turns": atk_turns})
+		seen["ATK+"] = true
+
+	if bool(unit.get("defending", false)) or statuses.has("def_up"):
+		var def_turns: int = int(statuses.get("def_up", 1))
+		badges.append({"label": "DEF+", "color": Color(0.36, 0.74, 1.0, 1.0), "turns": maxi(1, def_turns)})
+		seen["DEF+"] = true
+
+	var has_shield: bool = (
+		int(unit.get("shield_hp", 0)) > 0
+		or int(unit.get("invuln_hits", 0)) > 0
+		or statuses.has("shield")
+		or statuses.has("aegis")
+	)
+	if has_shield:
+		var sh_turns: int = int(statuses.get("shield", statuses.get("aegis", 1)))
+		badges.append({"label": "SHLD", "color": Color(0.42, 0.94, 0.96, 1.0), "turns": maxi(1, sh_turns)})
+		seen["SHLD"] = true
+
+	if statuses.has("regen"):
+		badges.append({"label": "REGEN", "color": Color(0.32, 0.92, 0.50, 1.0), "turns": maxi(1, int(statuses.get("regen", 1)))})
+		seen["REGEN"] = true
+
+	if statuses.has("poison"):
+		badges.append({"label": "PSN", "color": Color(0.76, 0.36, 0.94, 1.0), "turns": maxi(1, int(statuses.get("poison", 1)))})
+		seen["PSN"] = true
+
+	if statuses.has("burn"):
+		badges.append({"label": "BRN", "color": Color(1.0, 0.42, 0.22, 1.0), "turns": maxi(1, int(statuses.get("burn", 1)))})
+		seen["BRN"] = true
+
+	if statuses.has("stun"):
+		badges.append({"label": "STUN", "color": Color(1.0, 0.86, 0.24, 1.0), "turns": maxi(1, int(statuses.get("stun", 1)))})
+		seen["STUN"] = true
+
+	if statuses.has("unbalanced"):
+		badges.append({"label": "UNBAL", "color": Color(0.96, 0.58, 0.34, 1.0), "turns": maxi(1, int(statuses.get("unbalanced", 1)))})
+		seen["UNBAL"] = true
+
+	if statuses.has("silence") and not seen.has("SIL"):
+		badges.append({"label": "SIL", "color": Color(0.66, 0.62, 0.86, 1.0), "turns": maxi(1, int(statuses.get("silence", 1)))})
+	if statuses.has("sleep") and not seen.has("SLP"):
+		badges.append({"label": "SLP", "color": Color(0.56, 0.72, 0.96, 1.0), "turns": maxi(1, int(statuses.get("sleep", 1)))})
+	if statuses.has("atk_down") and not seen.has("ATK-"):
+		badges.append({"label": "ATK-", "color": Color(0.92, 0.40, 0.46, 1.0), "turns": maxi(1, int(statuses.get("atk_down", 1)))})
+	if statuses.has("def_down") and not seen.has("DEF-"):
+		badges.append({"label": "DEF-", "color": Color(0.92, 0.40, 0.46, 1.0), "turns": maxi(1, int(statuses.get("def_down", 1)))})
+
+	return badges
 
 
 func can_target_melee(attacker: Dictionary, target: Dictionary) -> bool:
@@ -274,6 +355,11 @@ func build_auto_commands(mode: String = "smart") -> Array[Dictionary]:
 		if a["alive"] and float(a["hp"]) / float(a["max_hp"]) < 0.45:
 			low_ally = a
 			break
+	var boss_charging: bool = false
+	for e_chk in alive_enemies:
+		if bool(e_chk.get("charging_ultimate", false)):
+			boss_charging = true
+			break
 	for a in allies:
 		if not a["alive"]:
 			continue
@@ -282,6 +368,9 @@ func build_auto_commands(mode: String = "smart") -> Array[Dictionary]:
 			if not heal_sp.is_empty():
 				cmds.append({"actor_uid": a["uid"], "type": "rune", "spell": heal_sp, "target_uid": low_ally["uid"]})
 				continue
+		if mode == "smart" and boss_charging:
+			cmds.append({"actor_uid": a["uid"], "type": "defend"})
+			continue
 		var target := alive_enemies[0]
 		for e in alive_enemies:
 			if can_target_melee(a, e):
@@ -337,8 +426,8 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 	all_cmds.sort_custom(func(a, b):
 		var ca := _find_by_uid(str(a.get("actor_uid", "")))
 		var cb := _find_by_uid(str(b.get("actor_uid", "")))
-		var sa := int(ca.get("spd", 10)) + (50 if a.get("type") == "defend" else 0)
-		var sb := int(cb.get("spd", 10)) + (50 if b.get("type") == "defend" else 0)
+		var sa := int(ca.get("spd", 10)) + (500 if a.get("type") == "defend" else 0)
+		var sb := int(cb.get("spd", 10)) + (500 if b.get("type") == "defend" else 0)
 		return sa > sb
 	)
 
@@ -360,7 +449,8 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 			actor["statuses"].erase("sleep")
 			continue
 
-		match str(cmd.get("type", "attack")):
+		var cmd_type: String = str(cmd.get("type", "attack"))
+		match cmd_type:
 			"defend":
 				actor["defending"] = true
 				events.append({"type": "defend", "actor": actor["name"], "text": "%s assumes a defensive stance." % actor["name"]})
@@ -389,9 +479,18 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 				events.append_array(_perform_unite_attack(u, str(cmd.get("target_uid", ""))))
 			"item":
 				events.append_array(_perform_item(actor, str(cmd.get("item_id", "")), str(cmd.get("target_uid", ""))))
-		already_acted[uid] = true
+			"boss_charge":
+				events.append_array(_perform_boss_telegraph(actor))
+			"boss_ultimate":
+				events.append_array(_perform_boss_ultimate(actor))
 
-	# End-of-turn passive regen, status DoTs, auto-heal, and boss phase triggers
+		if str(actor.get("side", "")) == "enemy" and bool(actor.get("is_boss", false)) and cmd_type != "boss_charge" and cmd_type != "boss_ultimate":
+			actor["boss_turn_count"] = int(actor.get("boss_turn_count", 0)) + 1
+
+		already_acted[uid] = true
+		_check_boss_phase_transitions(events)
+
+	# End-of-turn passive regen, status DoTs, auto-heal, status duration ticks, and boss phase triggers
 	for c in allies + enemies:
 		if not c["alive"]:
 			continue
@@ -409,18 +508,14 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 			var dmg: int = max(1, int(float(c["max_hp"]) * 0.07))
 			_apply_damage(c, dmg)
 			events.append({"type": "dot", "target": c["name"], "target_uid": c["uid"], "amount": dmg, "text": "%s suffers %d status damage." % [c["name"], dmg]})
-		if c["statuses"].has("regen"):
+		if c["alive"] and c["statuses"].has("regen"):
 			var heal: int = max(1, int(float(c["max_hp"]) * 0.12))
 			c["hp"] = min(int(c["max_hp"]), int(c["hp"]) + heal)
 			events.append({"type": "heal", "target": c["name"], "target_uid": c["uid"], "amount": heal, "text": "%s regenerates %d HP." % [c["name"], heal]})
-		if c["side"] == "enemy" and c.get("is_boss", false) and c.get("phases", []).size() > 0:
-			var hp_pct := float(c["hp"]) / float(max(1, int(c["max_hp"])))
-			for pi in range(c["phases"].size()):
-				var ph: Dictionary = c["phases"][pi]
-				if pi > int(c["current_phase"]) and hp_pct <= float(ph.get("hp_threshold", 0.5)):
-					c["current_phase"] = pi
-					c["str"] = int(float(c["str"]) * float(ph.get("atk_mult", 1.15)))
-					events.append({"type": "boss_phase", "actor": c["name"], "text": ph.get("dialogue", "%s unleashes full power!" % c["name"])})
+		if c["alive"]:
+			_tick_status_durations(c)
+
+	_check_boss_phase_transitions(events)
 
 	if is_raid_battle and _get_alive(allies).is_empty() and not _get_alive(enemies).is_empty():
 		if advance_raid_squad():
@@ -510,9 +605,9 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 		if t.is_empty():
 			t = ally_group[0]
 		targets = [t]
-	elif target_mode == "all_enemies" or eff == "damage_all":
+	elif target_mode in ["all_enemies", "all"] or eff == "damage_all":
 		targets = _get_alive(enemy_group)
-	elif target_mode == "row_enemy" or eff == "damage_row":
+	elif target_mode in ["row_enemy", "row"] or eff == "damage_row":
 		var t := _resolve_target(actor, target_uid)
 		var row_name := str(t.get("row", "front"))
 		for e in _get_alive(enemy_group):
@@ -546,19 +641,27 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 				t["statuses"]["regen"] = 3
 			if eff.contains("def_up") or eff.contains("all_stats_up") or eff == "buff_def":
 				t["def"] = int(float(t["def"]) * 1.25)
-				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s fortifies %s's defense!" % [actor["name"], t["name"]]})
+				t["statuses"]["def_up"] = 3
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "text": "%s fortifies %s's defense!" % [actor["name"], t["name"]]})
+			if eff.contains("atk_up") or eff.contains("all_stats_up") or eff == "buff_all":
+				t["str"] = int(float(t["str"]) * 1.20)
+				t["statuses"]["atk_up"] = 3
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "text": "%s empowers %s's attack!" % [actor["name"], t["name"]]})
 			if eff.contains("mdef_up") or eff.contains("barrier") or eff.contains("all_stats_up"):
 				t["mdef"] = int(float(t["mdef"]) * 1.25)
-				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s raises a magic barrier on %s!" % [actor["name"], t["name"]]})
+				t["statuses"]["aegis"] = 3
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "text": "%s raises a magic barrier on %s!" % [actor["name"], t["name"]]})
 			if eff.contains("spd_up") or eff.contains("evasion") or eff.contains("all_stats_up"):
 				t["spd"] = int(float(t["spd"]) * 1.18)
-				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s quickens %s!" % [actor["name"], t["name"]]})
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "text": "%s quickens %s!" % [actor["name"], t["name"]]})
 			if eff.contains("shield"):
 				t["shield_hp"] = int(t.get("shield_hp", 0)) + max(40, int(power * 0.5))
-				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s shields %s!" % [actor["name"], t["name"]]})
+				t["statuses"]["shield"] = 3
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "text": "%s shields %s!" % [actor["name"], t["name"]]})
 			if eff == "invulnerable_one_hit":
 				t["invuln_hits"] = int(t.get("invuln_hits", 0)) + 1
-				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s weaves a blink ward around %s!" % [actor["name"], t["name"]]})
+				t["statuses"]["aegis"] = 2
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "text": "%s weaves a blink ward around %s!" % [actor["name"], t["name"]]})
 		else:
 			var mult := 1.0 + float(p.get("elem_power", {}).get(elem, 0.0))
 			if t.get("weaknesses", []).has(elem):
@@ -593,8 +696,10 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 				t["statuses"]["silence"] = 2
 			if eff.contains("def_down") and t["alive"]:
 				t["def"] = max(1, int(float(t["def"]) * 0.8))
+				t["statuses"]["def_down"] = 3
 			if eff.contains("atk_down") and t["alive"]:
 				t["str"] = max(1, int(float(t["str"]) * 0.82))
+				t["statuses"]["atk_down"] = 3
 
 	# Dual-effect spells like Rebirth of the 108 (damage enemies + heal/revive allies!)
 	if eff in ["damage_and_party_heal", "damage_and_heal_party"]:
@@ -714,10 +819,184 @@ func _perform_item(actor: Dictionary, item_id: String, target_uid: String) -> Ar
 	return evs
 
 
+func _tick_status_durations(c: Dictionary) -> void:
+	var statuses: Dictionary = c.get("statuses", {})
+	var timed_keys: Array[String] = ["poison", "burn", "regen", "silence", "def_up", "atk_up", "shield", "aegis", "atk_down", "def_down"]
+	for key in timed_keys:
+		if statuses.has(key):
+			var rem: int = int(statuses[key])
+			if rem >= 90:
+				continue
+			rem -= 1
+			if rem <= 0:
+				statuses.erase(key)
+			else:
+				statuses[key] = rem
+
+
+func _check_boss_phase_transitions(events: Array[Dictionary]) -> void:
+	for c in enemies:
+		if not bool(c.get("alive", false)) or not bool(c.get("is_boss", false)):
+			continue
+		var max_hp_v: int = maxi(1, int(c.get("max_hp", 1)))
+		var hp_pct: float = float(int(c.get("hp", 0))) / float(max_hp_v)
+		var boss_name: String = str(c.get("name", "Boss"))
+		var authored_phases: Array = c.get("phases", [])
+
+		# Check authored multi-phase triggers first (e.g., 66% Phase II, 33% Phase III)
+		if authored_phases.size() > 0:
+			for pi in range(authored_phases.size()):
+				var ph: Dictionary = authored_phases[pi]
+				var thr: float = float(ph.get("hp_threshold_pct", ph.get("hp_threshold", 0.5)))
+				if pi > int(c.get("current_phase", 0)) and hp_pct <= thr:
+					c["current_phase"] = pi
+					var new_phase_num: int = int(ph.get("phase", pi + 1))
+					var mult: float = float(ph.get("atk_mult", 1.12))
+					if mult <= 1.0:
+						mult = 1.12
+					c["str"] = maxi(1, int(round(float(int(c["str"])) * mult)))
+					c["phase"] = maxi(int(c.get("phase", 1)), new_phase_num)
+					c["statuses"]["atk_up"] = 99
+					if new_phase_num >= 2:
+						c["phase_2_triggered"] = true
+					var dlg: String = str(ph.get("dialogue", "%s unleashes full power!" % boss_name))
+					boss_phase_changed.emit(boss_name, new_phase_num, dlg)
+					events.append({
+						"type": "boss_phase",
+						"actor": boss_name,
+						"actor_uid": str(c["uid"]),
+						"phase": new_phase_num,
+						"text": dlg,
+					})
+
+		# Universal Boss Phase 2 Transition at <= 50% HP for any boss not yet in Phase 2
+		if not bool(c.get("phase_2_triggered", false)) and hp_pct <= 0.50:
+			c["phase_2_triggered"] = true
+			c["phase"] = 2
+			c["str"] = maxi(1, int(round(float(int(c["str"])) * 1.12)))
+			c["statuses"]["atk_up"] = 99
+			var bark: String = "%s erupts with Ashen fury! \"Enough — behold my true strength!\" (PHASE 2: +12%% ATK!)" % boss_name
+			if authored_phases.size() >= 2:
+				var p2: Dictionary = authored_phases[1]
+				var authored_dlg: String = str(p2.get("dialogue", ""))
+				if authored_dlg != "":
+					bark = authored_dlg
+				c["current_phase"] = maxi(int(c.get("current_phase", 0)), 1)
+			boss_phase_changed.emit(boss_name, 2, bark)
+			events.append({
+				"type": "boss_phase",
+				"actor": boss_name,
+				"actor_uid": str(c["uid"]),
+				"phase": 2,
+				"text": bark,
+			})
+
+
+func _pick_boss_ultimate_name(boss: Dictionary) -> String:
+	var skills: Array = boss.get("skills", [])
+	if skills.size() > 0:
+		var last_sk: Dictionary = skills[skills.size() - 1]
+		var sname: String = str(last_sk.get("name", ""))
+		if sname != "":
+			return sname
+	return "Ashen Cataclysm"
+
+
+func _perform_boss_telegraph(boss: Dictionary) -> Array[Dictionary]:
+	var evs: Array[Dictionary] = []
+	boss["boss_turn_count"] = int(boss.get("boss_turn_count", 0)) + 1
+	boss["charging_ultimate"] = true
+	var boss_name: String = str(boss.get("name", "Boss"))
+	var skill_name: String = _pick_boss_ultimate_name(boss)
+	var warning_text: String = "%s is gathering Ashen flame for %s — DEFEND next turn!" % [boss_name, skill_name]
+	boss["charged_skill_name"] = skill_name
+	boss["charged_warning"] = warning_text
+	boss_telegraph_started.emit(boss_name, skill_name, warning_text)
+	evs.append({
+		"type": "boss_telegraph",
+		"actor": boss_name,
+		"actor_uid": str(boss["uid"]),
+		"skill_name": skill_name,
+		"warning_text": warning_text,
+		"text": "⚠ %s" % warning_text,
+	})
+	return evs
+
+
+func _perform_boss_ultimate(boss: Dictionary) -> Array[Dictionary]:
+	var evs: Array[Dictionary] = []
+	boss["boss_turn_count"] = int(boss.get("boss_turn_count", 0)) + 1
+	boss["charging_ultimate"] = false
+	var boss_name: String = str(boss.get("name", "Boss"))
+	var skill_name: String = str(boss.get("charged_skill_name", ""))
+	if skill_name == "":
+		skill_name = _pick_boss_ultimate_name(boss)
+	boss["charged_skill_name"] = ""
+	boss["charged_warning"] = ""
+
+	var targets: Array[Dictionary] = _get_alive(allies)
+	if targets.is_empty():
+		return evs
+
+	evs.append({
+		"type": "boss_ultimate_banner",
+		"actor": boss_name,
+		"actor_uid": str(boss["uid"]),
+		"skill_name": skill_name,
+		"text": "★ %s unleashes ULTIMATE: %s! ★" % [boss_name, skill_name],
+	})
+
+	var atk_power: float = maxf(float(int(boss.get("str", 12))), float(int(boss.get("mag", 10))))
+	for t in targets:
+		if not bool(t.get("alive", false)):
+			continue
+		var tp: Dictionary = t.get("passives", {})
+		var t_statuses: Dictionary = t.get("statuses", {})
+		var def_mit: float = (float(int(t.get("def", 8))) + float(int(t.get("mdef", 8)))) * 0.36
+		var raw: float = maxf(12.0, (atk_power * 1.65 - def_mit) * 1.45) * rng.randf_range(0.94, 1.06)
+		raw *= float(tp.get("damage_taken_mult", 1.0))
+
+		var is_guarded: bool = (
+			bool(t.get("defending", false))
+			or int(t.get("shield_hp", 0)) > 0
+			or int(t.get("invuln_hits", 0)) > 0
+			or t_statuses.has("shield")
+			or t_statuses.has("aegis")
+		)
+		if is_guarded:
+			raw *= 0.35
+
+		var dmg: int = maxi(1, int(round(raw)))
+		_apply_damage(t, dmg)
+		var line: String = ""
+		if is_guarded:
+			line = "%s's %s crashes into %s — GUARDED! (%d damage)" % [boss_name, skill_name, str(t["name"]), dmg]
+		else:
+			line = "%s's %s devastates %s for %d damage!" % [boss_name, skill_name, str(t["name"]), dmg]
+		evs.append({
+			"type": "boss_ultimate_hit",
+			"actor": boss_name,
+			"actor_uid": str(boss["uid"]),
+			"target": str(t["name"]),
+			"target_uid": str(t["uid"]),
+			"skill_name": skill_name,
+			"amount": dmg,
+			"guarded": is_guarded,
+			"text": line,
+		})
+	return evs
+
+
 func _build_enemy_ai_cmd(enemy: Dictionary) -> Dictionary:
 	var alive_allies := _get_alive(allies)
 	if alive_allies.is_empty():
 		return {"actor_uid": enemy["uid"], "type": "defend"}
+	if bool(enemy.get("charging_ultimate", false)):
+		return {"actor_uid": enemy["uid"], "type": "boss_ultimate"}
+	if bool(enemy.get("is_boss", false)) and int(enemy.get("max_hp", 0)) >= 1200:
+		var next_boss_turn: int = int(enemy.get("boss_turn_count", 0)) + 1
+		if next_boss_turn % 3 == 0:
+			return {"actor_uid": enemy["uid"], "type": "boss_charge"}
 	var skills: Array = enemy.get("skills", [])
 	if skills.size() > 0 and rng.randf() < (0.45 if enemy.get("is_boss", false) else 0.25):
 		var sk: Dictionary = skills[rng.randi() % skills.size()]

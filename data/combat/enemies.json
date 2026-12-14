@@ -3424,9 +3424,9 @@
       "color_accent": "#E04A3A",
       "sprite_size": 128,
       "stats": {
-        "hp": 420,
-        "atk": 28,
-        "def": 18,
+        "hp": 720,
+        "atk": 32,
+        "def": 22,
         "mag": 12,
         "mdef": 14,
         "spd": 15,
@@ -3788,10 +3788,10 @@
       "color_accent": "#E6B242",
       "sprite_size": 128,
       "stats": {
-        "hp": 3100,
-        "atk": 74,
+        "hp": 3250,
+        "atk": 85,
         "def": 48,
-        "mag": 96,
+        "mag": 110,
         "mdef": 68,
         "spd": 34,
         "luck": 18
@@ -3862,10 +3862,10 @@
       "color_accent": "#7AE8C2",
       "sprite_size": 128,
       "stats": {
-        "hp": 4200,
-        "atk": 96,
+        "hp": 4450,
+        "atk": 113,
         "def": 58,
-        "mag": 92,
+        "mag": 108,
         "mdef": 66,
         "spd": 34,
         "luck": 16
@@ -3940,10 +3940,10 @@
       "color_accent": "#B8F48C",
       "sprite_size": 128,
       "stats": {
-        "hp": 4600,
-        "atk": 102,
+        "hp": 4950,
+        "atk": 121,
         "def": 62,
-        "mag": 108,
+        "mag": 128,
         "mdef": 78,
         "spd": 46,
         "luck": 24
@@ -4011,10 +4011,10 @@
       "color_accent": "#B6E84E",
       "sprite_size": 128,
       "stats": {
-        "hp": 5200,
-        "atk": 100,
+        "hp": 5600,
+        "atk": 120,
         "def": 64,
-        "mag": 126,
+        "mag": 151,
         "mdef": 86,
         "spd": 40,
         "luck": 20
@@ -4086,10 +4086,10 @@
       "color_accent": "#FF9C38",
       "sprite_size": 128,
       "stats": {
-        "hp": 6800,
-        "atk": 134,
+        "hp": 7450,
+        "atk": 164,
         "def": 86,
-        "mag": 118,
+        "mag": 145,
         "mdef": 78,
         "spd": 32,
         "luck": 16
@@ -4164,10 +4164,10 @@
       "color_accent": "#E0A83E",
       "sprite_size": 128,
       "stats": {
-        "hp": 7600,
-        "atk": 146,
+        "hp": 8450,
+        "atk": 182,
         "def": 88,
-        "mag": 120,
+        "mag": 150,
         "mdef": 88,
         "spd": 46,
         "luck": 22
@@ -4235,10 +4235,10 @@
       "color_accent": "#D42E3E",
       "sprite_size": 128,
       "stats": {
-        "hp": 8400,
-        "atk": 128,
+        "hp": 9350,
+        "atk": 161,
         "def": 82,
-        "mag": 164,
+        "mag": 206,
         "mdef": 112,
         "spd": 50,
         "luck": 28
@@ -4310,10 +4310,10 @@
       "color_accent": "#DC2834",
       "sprite_size": 128,
       "stats": {
-        "hp": 28500,
-        "atk": 182,
+        "hp": 32300,
+        "atk": 234,
         "def": 102,
-        "mag": 152,
+        "mag": 196,
         "mdef": 96,
         "spd": 56,
         "luck": 24
@@ -4445,10 +4445,10 @@
       "color_accent": "#C89A3E",
       "sprite_size": 128,
       "stats": {
-        "hp": 12400,
-        "atk": 192,
+        "hp": 14200,
+        "atk": 251,
         "def": 118,
-        "mag": 108,
+        "mag": 141,
         "mdef": 104,
         "spd": 58,
         "luck": 24
@@ -4518,10 +4518,10 @@
       "color_accent": "#A4EEFF",
       "sprite_size": 128,
       "stats": {
-        "hp": 13200,
-        "atk": 198,
+        "hp": 15150,
+        "atk": 260,
         "def": 108,
-        "mag": 140,
+        "mag": 184,
         "mdef": 102,
         "spd": 54,
         "luck": 22
@@ -4593,10 +4593,10 @@
       "color_accent": "#E6F8FF",
       "sprite_size": 128,
       "stats": {
-        "hp": 15200,
-        "atk": 178,
+        "hp": 17600,
+        "atk": 237,
         "def": 114,
-        "mag": 194,
+        "mag": 258,
         "mdef": 138,
         "spd": 62,
         "luck": 26
@@ -4668,10 +4668,10 @@
       "color_accent": "#F2C652",
       "sprite_size": 128,
       "stats": {
-        "hp": 17800,
-        "atk": 214,
+        "hp": 20900,
+        "atk": 290,
         "def": 128,
-        "mag": 168,
+        "mag": 228,
         "mdef": 126,
         "spd": 64,
         "luck": 28
@@ -4742,10 +4742,10 @@
       "color_accent": "#F0CE68",
       "sprite_size": 128,
       "stats": {
-        "hp": 21500,
-        "atk": 224,
+        "hp": 25500,
+        "atk": 308,
         "def": 124,
-        "mag": 226,
+        "mag": 311,
         "mdef": 146,
         "spd": 74,
         "luck": 32
@@ -4851,10 +4851,10 @@
       "color_accent": "#FFBA52",
       "sprite_size": 128,
       "stats": {
-        "hp": 34000,
-        "atk": 236,
+        "hp": 40550,
+        "atk": 327,
         "def": 134,
-        "mag": 248,
+        "mag": 344,
         "mdef": 158,
         "spd": 76,
         "luck": 34
@@ -4975,10 +4975,10 @@
       "color_accent": "#FFE270",
       "sprite_size": 128,
       "stats": {
-        "hp": 38000,
-        "atk": 252,
+        "hp": 45600,
+        "atk": 353,
         "def": 146,
-        "mag": 240,
+        "mag": 336,
         "mdef": 152,
         "spd": 78,
         "luck": 36

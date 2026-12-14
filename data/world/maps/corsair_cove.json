@@ -1576,7 +1576,16 @@
       "x": 13,
       "y": 10,
       "role": "corsair",
-      "chatter": "Admiral Calista Solano answers to no Senate taxman and no Vaelorian prince. Best bring steel if you want her fleet!"
+      "chatter": "Admiral Calista Solano answers to no Senate taxman and no Vaelorian prince. Best bring steel if you want her fleet!",
+      "dialogue_id": "npc_corsair_cove_01"
+    },
+    {
+      "name": "Runaway Dock-Apprentice",
+      "x": 18,
+      "y": 12,
+      "role": "corsair",
+      "chatter": "Out here in Corsair Cove, everybody eats the same hot fish stew and splits the salvage fair. Count my oar in!",
+      "dialogue_id": "npc_corsair_cove_02"
     }
   ]
 }

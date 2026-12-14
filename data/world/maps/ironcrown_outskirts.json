@@ -1919,18 +1919,28 @@
   ],
   "npcs": [
     {
-      "name": "Ashen Banner Sapper",
-      "x": 15,
-      "y": 19,
-      "role": "sapper",
-      "chatter": "The obsidian gates ahead haven't fallen in two hundred years. Tonight, all 108 Stars march beside you, Commander."
+      "name": "Northern Signal-Tower Watcher",
+      "x": 19,
+      "y": 9,
+      "role": "watcher",
+      "chatter": "From this watch-ridge you can see all the way down the frozen Silver-Weir. I'm not lighting the warning brazier tonight.",
+      "dialogue_id": "npc_ironcrown_outskirts_01"
     },
     {
-      "name": "Field Medic",
+      "name": "Vaelorian Refugee Blacksmith",
+      "x": 15,
+      "y": 19,
+      "role": "smith",
+      "chatter": "You cannot hammer peace out of endless conscription. End the war with clean hands, Orenthian\u2014both nations are too tired.",
+      "dialogue_id": "npc_ironcrown_outskirts_02"
+    },
+    {
+      "name": "Wounded Old-Guard Veteran",
       "x": 21,
       "y": 19,
-      "role": "medic",
-      "chatter": "Rest at the forward tent before crossing the frozen ditch. Once inside Ironcrown Palace, there's no turning back."
+      "role": "veteran",
+      "chatter": "Word spread down the trenches about Wolf Ridge. Go inside that dark palace and bring your sworn brother down off that freezing throne.",
+      "dialogue_id": "npc_ironcrown_outskirts_03"
     }
   ]
 }

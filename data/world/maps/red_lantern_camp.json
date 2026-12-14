@@ -1591,11 +1591,20 @@
       "sprite_id": "soren"
     },
     {
-      "name": "Brigade Sentry",
+      "name": "Youth Brigade Cook",
+      "x": 18,
+      "y": 10,
+      "role": "cook",
+      "chatter": "Stirring the last pot of barley broth before we fold these tents at sunrise! Eat up\u2014tomorrow you're walking home.",
+      "dialogue_id": "npc_red_lantern_camp_01"
+    },
+    {
+      "name": "Gorge Watchman",
       "x": 17,
       "y": 4,
       "role": "sentry",
-      "chatter": "Strange... Captain ordered extra red lanterns lit along the ridge tonight, and sent the regulars away."
+      "chatter": "Strange... Captain ordered extra red lanterns lit along the ridge tonight, and sent the regulars away.",
+      "dialogue_id": "npc_red_lantern_camp_02"
     },
     {
       "name": "Camp Quartermaster",

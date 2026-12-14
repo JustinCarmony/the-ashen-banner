@@ -1696,7 +1696,16 @@
       "x": 14,
       "y": 14,
       "role": "ferryman",
-      "chatter": "Whoever holds this crossing holds the throat of Orenthia. Saw banners massing across the northern ridge this morning."
+      "chatter": "Whoever holds this crossing holds the throat of Orenthia. Saw banners massing across the northern ridge this morning.",
+      "dialogue_id": "npc_silverweir_ferry_crossing_01"
+    },
+    {
+      "name": "River Merchant",
+      "x": 20,
+      "y": 16,
+      "role": "merchant",
+      "chatter": "Three wagons of Cedarvale dyed wool stuck on the south bank since Tuesday! If your scouts cleared the crossing, count my wagons in!",
+      "dialogue_id": "npc_silverweir_ferry_crossing_02"
     }
   ]
 }

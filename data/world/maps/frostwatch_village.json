@@ -1855,25 +1855,28 @@
   ],
   "npcs": [
     {
-      "name": "Granary Keeper",
+      "name": "Frostwatch Granary Keeper",
       "x": 17,
       "y": 12,
       "role": "townsfolk",
-      "chatter": "You're Orenthian, aren't you? Look at our stone granaries. Every brick was laid after the Great Winter Famine when your Senate closed Emerald Bridge."
+      "chatter": "Touch the stone wall of our communal granary. Four hundred and twelve names chiseled after the Great Winter Famine.",
+      "dialogue_id": "npc_frostwatch_village_01"
     },
     {
       "name": "Vaelorian Grandmother",
       "x": 14,
       "y": 15,
       "role": "townsfolk",
-      "chatter": "My boy died under Prince Malakor's lash, not Orenthian spears. Folk say the new Sovereign Soren actually feeds the villages first."
+      "chatter": "Sit by my stove a minute, boy\u2014no guest freezes on my doorstep, southern banner or not.",
+      "dialogue_id": "npc_frostwatch_village_02"
     },
     {
-      "name": "Northern Skald",
+      "name": "Frostwatch Boy",
       "x": 20,
       "y": 9,
       "role": "townsfolk",
-      "chatter": "General Cassian Falk waits up on Wolf Ridge Trail. If you carry honor on your blade, he'll hear you out."
+      "chatter": "If you see Emperor Soren in Ironcrown, tell him Frostwatch's granary is full and he doesn't have to fight anymore!",
+      "dialogue_id": "npc_frostwatch_village_03"
     }
   ]
 }

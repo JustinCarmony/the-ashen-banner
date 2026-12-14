@@ -1932,18 +1932,20 @@
   ],
   "npcs": [
     {
-      "name": "Defected Imperial Conscript",
+      "name": "Captured Vaelorian Conscript",
       "x": 15,
       "y": 13,
       "role": "townsfolk",
-      "chatter": "Once we broke Malakor's vanguard, half the garrison laid down their halberds. Nobody wants to burn villages for a mad prince."
+      "chatter": "P-please don't hit me\u2014I'm not even Iron Vanguard, I bake rye loaves in Frostwatch!",
+      "dialogue_id": "npc_iron_pass_fort_01"
     },
     {
-      "name": "Pass Quartermaster",
+      "name": "Imperial Quartermaster Clerk",
       "x": 21,
       "y": 13,
       "role": "townsfolk",
-      "chatter": "Beyond the northern gate the snow never truly melts. Frostwatch is half a day's march up the canyon."
+      "chatter": "When your parents watched half a valley freeze with empty bellies, a well-guarded granary becomes religion.",
+      "dialogue_id": "npc_iron_pass_fort_02"
     }
   ]
 }

@@ -41,6 +41,11 @@ var _boss_panel: PanelContainer
 var _boss_actor_lbl: Label
 var _boss_text_lbl: Label
 
+var _telegraph_banner: PanelContainer
+var _telegraph_lbl: Label
+var _telegraph_pulse_tween: Tween = null
+var _boss_charge_tweens: Array = []
+
 var _back_action: Callable = Callable()
 var _active_pulse_tween: Tween = null
 
@@ -59,6 +64,8 @@ func _ready() -> void:
 
 	AudioManager.play_bgm(bgm, 0.35)
 	engine.start_battle(GameState.party_formation, enemy_ids, is_boss)
+	engine.boss_phase_changed.connect(_on_boss_phase_changed)
+	engine.boss_telegraph_started.connect(_on_boss_telegraph_started)
 	_apply_difficulty_scaling()
 	_build_ui(backdrop)
 	_refresh_sprites()
@@ -67,18 +74,20 @@ func _ready() -> void:
 	_begin_command_phase()
 
 
+func _on_boss_phase_changed(_boss_name: String, _phase: int, _bark: String) -> void:
+	# Playback handled in sequence during _play_round_events
+	pass
+
+
+func _on_boss_telegraph_started(_boss_name: String, _skill_name: String, _warning_text: String) -> void:
+	# Banner & glow refreshed immediately after event playback and during _play_round_events
+	pass
+
+
 func _apply_difficulty_scaling() -> void:
-	if GameState.difficulty == "classic":
-		return
-	var mult: float = GameState.get_difficulty_enemy_mult()
-	if is_equal_approx(mult, 1.0):
-		return
-	for e in engine.enemies:
-		var scaled_hp: int = maxi(10, int(round(float(int(e["max_hp"])) * mult)))
-		e["max_hp"] = scaled_hp
-		e["hp"] = scaled_hp
-		e["str"] = maxi(1, int(round(float(int(e["str"])) * mult)))
-		e["mag"] = maxi(1, int(round(float(int(e["mag"])) * mult)))
+	# Difficulty scaling (story 0.72x / classic 1.0x / tactician 1.28x) is now applied
+	# natively inside CombatEngine._build_enemy_combatant() across all battle & raid modes.
+	pass
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -206,8 +215,37 @@ func _build_ui(backdrop: String) -> void:
 	_party_hud.add_theme_constant_override("v_separation", 8)
 	party_panel.add_child(_party_hud)
 
+	_build_telegraph_banner()
 	_build_unite_overlay()
 	_build_boss_phase_overlay()
+
+
+func _build_telegraph_banner() -> void:
+	_telegraph_banner = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.28, 0.04, 0.04, 0.94)
+	sb.border_color = Color(1.0, 0.48, 0.16, 1.0)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	_telegraph_banner.add_theme_stylebox_override("panel", sb)
+	_telegraph_banner.set_anchors_preset(PRESET_CENTER_TOP)
+	_telegraph_banner.offset_left = -460
+	_telegraph_banner.offset_right = 460
+	_telegraph_banner.offset_top = 100
+	_telegraph_banner.offset_bottom = 148
+	_telegraph_banner.mouse_filter = MOUSE_FILTER_IGNORE
+	_telegraph_banner.visible = false
+	add_child(_telegraph_banner)
+
+	_telegraph_lbl = _make_outlined_label("", 16, Color(1.0, 0.88, 0.40, 1.0), 4)
+	_telegraph_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_telegraph_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_telegraph_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_telegraph_banner.add_child(_telegraph_lbl)
 
 
 func _build_unite_overlay() -> void:
@@ -322,6 +360,7 @@ func _refresh_sprites() -> void:
 	if _active_pulse_tween != null and _active_pulse_tween.is_valid():
 		_active_pulse_tween.kill()
 		_active_pulse_tween = null
+	_kill_telegraph_tweens()
 
 	for c in _arena.get_children():
 		c.queue_free()
@@ -377,6 +416,9 @@ func _refresh_sprites() -> void:
 		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(hp_lbl)
 
+		var enemy_badges: HBoxContainer = _make_status_badge_row(e)
+		box.add_child(enemy_badges)
+
 		var weak_text: String = _format_weaknesses(e)
 		if weak_text != "":
 			var weak_lbl: Label = _make_outlined_label(weak_text, 11, Color(1.0, 0.78, 0.32, 1.0), 3)
@@ -389,6 +431,7 @@ func _refresh_sprites() -> void:
 			"sprite": tex_rect,
 			"hp_bar": hp_bar,
 			"hp_lbl": hp_lbl,
+			"badge_row": enemy_badges,
 			"base_pos": box.position,
 			"side": "enemy",
 			"name": str(e["name"]),
@@ -438,11 +481,8 @@ func _refresh_sprites() -> void:
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(nm)
 
-		var status_text: String = _format_status_tags(a)
-		var st_lbl: Label = _make_outlined_label(status_text, 11, Color(0.65, 0.90, 1.0, 1.0), 3)
-		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		st_lbl.visible = status_text != ""
-		box.add_child(st_lbl)
+		var ally_badges: HBoxContainer = _make_status_badge_row(a)
+		box.add_child(ally_badges)
 
 		_arena.add_child(box)
 		_ally_nodes[uid] = {
@@ -450,13 +490,94 @@ func _refresh_sprites() -> void:
 			"sprite": tex_rect,
 			"cursor_lbl": cursor_lbl,
 			"name_lbl": nm,
-			"status_lbl": st_lbl,
+			"badge_row": ally_badges,
 			"base_pos": box.position,
 			"side": "ally",
 			"name": str(a["name"]),
 			"id": str(a["id"]),
 			"max_hp": int(a["max_hp"]),
 		}
+
+	_refresh_telegraph_banner()
+
+
+func _kill_telegraph_tweens() -> void:
+	if _telegraph_pulse_tween != null and _telegraph_pulse_tween.is_valid():
+		_telegraph_pulse_tween.kill()
+	_telegraph_pulse_tween = null
+	for tw_var in _boss_charge_tweens:
+		var tw: Tween = tw_var
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_boss_charge_tweens.clear()
+
+
+func _refresh_telegraph_banner() -> void:
+	_kill_telegraph_tweens()
+	var charging_boss: Dictionary = {}
+	for e in engine.enemies:
+		if bool(e.get("alive", false)) and bool(e.get("charging_ultimate", false)):
+			charging_boss = e
+			break
+
+	if charging_boss.is_empty():
+		if _telegraph_banner != null:
+			_telegraph_banner.visible = false
+		return
+
+	var b_name: String = str(charging_boss.get("name", "BOSS")).to_upper()
+	var s_name: String = str(charging_boss.get("charged_skill_name", "ULTIMATE")).to_upper()
+	_telegraph_lbl.text = "⚠ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [b_name, s_name]
+	_telegraph_banner.visible = true
+	_telegraph_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+	if not _headless:
+		_telegraph_pulse_tween = create_tween()
+		_telegraph_pulse_tween.set_loops()
+		_telegraph_pulse_tween.tween_property(_telegraph_banner, "modulate", Color(1.22, 0.78, 0.64, 0.92), 0.45)
+		_telegraph_pulse_tween.tween_property(_telegraph_banner, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.45)
+
+	# Tint every charging boss sprite with an amber/crimson pulsing glow
+	for e in engine.enemies:
+		if not bool(e.get("alive", false)) or not bool(e.get("charging_ultimate", false)):
+			continue
+		var uid: String = str(e["uid"])
+		if not _enemy_nodes.has(uid):
+			continue
+		var info: Dictionary = _enemy_nodes[uid]
+		var sp: CanvasItem = info.get("sprite", null)
+		if sp == null or not is_instance_valid(sp):
+			continue
+		sp.modulate = Color(1.45, 0.70, 0.34, 1.0)
+		if not _headless:
+			var glow_tw: Tween = create_tween()
+			glow_tw.set_loops()
+			glow_tw.tween_property(sp, "modulate", Color(1.75, 0.48, 0.24, 1.0), 0.42)
+			glow_tw.tween_property(sp, "modulate", Color(1.25, 0.85, 0.42, 1.0), 0.42)
+			_boss_charge_tweens.append(glow_tw)
+
+
+func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 3)
+	var badges: Array = engine.get_unit_status_badges(unit)
+	row.visible = not badges.is_empty()
+	for b_var in badges:
+		var b: Dictionary = b_var
+		var lbl_text: String = str(b.get("label", ""))
+		var turns: int = int(b.get("turns", 0))
+		var col: Color = b.get("color", Color(0.8, 0.8, 0.9, 1.0))
+		var pill_text: String = lbl_text
+		if turns > 0 and turns < 50 and lbl_text != "CHARGE!":
+			pill_text = "%s:%d" % [lbl_text, turns]
+		var pill: PanelContainer = PanelContainer.new()
+		pill.add_theme_stylebox_override("panel", _make_compact_style(col.darkened(0.68), col, 5, 1, 5, 1))
+		var plbl: Label = _make_outlined_label(pill_text, 10, col.lightened(0.28), 2)
+		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pill.add_child(plbl)
+		row.add_child(pill)
+	return row
 
 
 func _load_texture_safe(path: String) -> Texture2D:
@@ -563,6 +684,11 @@ func _refresh_party_hud() -> void:
 
 		var mp_arr: Array = a["mp"]
 		vb.add_child(UITheme.make_label("MP %d/%d/%d/%d" % [int(mp_arr[0]), int(mp_arr[1]), int(mp_arr[2]), int(mp_arr[3])], 11, Color(0.68, 0.85, 1.0)))
+
+		var card_badges: HBoxContainer = _make_status_badge_row(a)
+		card_badges.alignment = BoxContainer.ALIGNMENT_BEGIN
+		if card_badges.visible:
+			vb.add_child(card_badges)
 
 		_party_hud.add_child(card)
 		_party_cards[uid] = card
@@ -979,6 +1105,36 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_shake_arena(11.0, 0.36)
 				if not _headless:
 					await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
+			"boss_telegraph":
+				AudioManager.play_sfx("sfx_war_horn")
+				_shake_arena(6.5, 0.24)
+				_spawn_floating_popup(actor_node, "CHARGING!", Color(1.0, 0.56, 0.18, 1.0), 24, true)
+				_refresh_telegraph_banner()
+				if not _headless:
+					await get_tree().create_timer(0.32).timeout
+			"boss_ultimate_banner":
+				_kill_telegraph_tweens()
+				if _telegraph_banner != null:
+					_telegraph_banner.visible = false
+				AudioManager.play_sfx("sfx_war_horn")
+				_shake_arena(14.0, 0.34)
+				_animate_lunge(actor_node)
+				if not _headless:
+					await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
+			"boss_ultimate_hit":
+				var was_guarded: bool = bool(ev.get("guarded", false))
+				if was_guarded:
+					AudioManager.play_sfx("sfx_block_clang")
+					_animate_hit_recoil(target_node, Color(0.75, 1.85, 2.2, 1.0), Color(0.55, 1.0, 1.35, 1.0))
+					_spawn_floating_popup(target_node, "GUARDED! -%d" % amount, Color(0.48, 0.96, 1.0, 1.0), 22, false)
+				else:
+					AudioManager.play_sfx("sfx_heavy_strike")
+					_animate_hit_recoil(target_node, Color(2.5, 0.9, 0.5, 1.0), Color(1.9, 0.25, 0.20, 1.0))
+					_shake_arena(10.0, 0.24)
+					_spawn_floating_popup(target_node, "-%d!" % amount, Color(1.0, 0.36, 0.22, 1.0), 27, true)
+				_apply_visual_hp_delta(target_node, -amount)
+				if not _headless:
+					await get_tree().create_timer(0.18).timeout
 			"crit":
 				AudioManager.play_sfx("sfx_crit_hit")
 				_animate_lunge(actor_node)
@@ -1307,6 +1463,14 @@ func _format_log_line(ev_type: String, txt: String) -> String:
 			return "[color=#66ebff]%s[/color]" % txt
 		"boss_phase":
 			return "[color=#ff6b6b][b]%s[/b][/color]" % txt
+		"boss_telegraph":
+			return "[color=#ffaa38][b]%s[/b][/color]" % txt
+		"boss_ultimate_banner":
+			return "[color=#ff4747][b]%s[/b][/color]" % txt
+		"boss_ultimate_hit":
+			if txt.contains("GUARDED!"):
+				return "[color=#66f2ff][b]%s[/b][/color]" % txt
+			return "[color=#ff6842][b]%s[/b][/color]" % txt
 		"miss":
 			return "[color=#b5b5c0]%s[/color]" % txt
 		_:

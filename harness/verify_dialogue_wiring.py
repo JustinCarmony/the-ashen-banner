@@ -228,14 +228,33 @@ def scan_gd_scripts(known_ids: set[str]) -> dict[str, Any]:
         or re.search(r'"dlg_ending_%s"', all_src)
         or re.search(r'\.get\(\s*"dialogue_scene_id"', epilogue_src)
         or re.search(r'DataRegistry\.endings[^\n]*dialogue_scene_id', all_src)
+        or ("_resolve_ending_scene_id" in epilogue_src and "_dialogue_box.play_scene" in epilogue_src)
     )
+
+    # Detect explicit CHAPTER_CAMPFIRE_SCENES mappings in MapScene.gd / CastleFacilityUI.gd
+    campfire_scenes_wired: dict[str, list[str]] = defaultdict(list)
+    for rel_path, src_txt in (("src/world/MapScene.gd", map_src), ("src/castle/CastleFacilityUI.gd", castle_ui_src)):
+        m_cf = re.search(r"const\s+CHAPTER_CAMPFIRE_SCENES\s*:\s*Dictionary\s*=\s*\{(.*?)\}", src_txt, re.DOTALL)
+        if m_cf:
+            for ch_k, dlg_v in re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', m_cf.group(1)):
+                if dlg_v in known_ids:
+                    campfire_scenes_wired[dlg_v].append(f"{rel_path}:CHAPTER_CAMPFIRE_SCENES[{ch_k}]")
 
     # Detect dynamic campfire / secondary chapter hooks in MapScene.gd or CastleFacilityUI.gd
     has_dynamic_campfire_hook = bool(
-        re.search(r'_campfire', all_src)
+        campfire_scenes_wired
+        or re.search(r'_campfire', all_src)
         or re.search(r'campfire_scene', all_src)
         or re.search(r'secondary_scenes|extra_scenes', all_src)
     )
+
+    # Detect explicit FOUNDING_MEMORY_IDS in CastleFacilityUI.gd
+    founding_memories_wired: set[str] = set()
+    m_fm = re.search(r"const\s+FOUNDING_MEMORY_IDS\s*:\s*Array\[String\]\s*=\s*\[(.*?)\]", castle_ui_src, re.DOTALL)
+    if m_fm:
+        for fid in re.findall(r'"([^"]+)"', m_fm.group(1)):
+            if fid in known_ids:
+                founding_memories_wired.add(fid)
 
     # Detect dynamic recruit replay hook (e.g. Stone Tablet / Library archive allowing replay of recruit_<sid>)
     has_recruit_archive_hook = bool(
@@ -271,6 +290,8 @@ def scan_gd_scripts(known_ids: set[str]) -> dict[str, Any]:
         ),
         "has_dynamic_ending_hook": has_dynamic_ending_hook,
         "has_dynamic_campfire_hook": has_dynamic_campfire_hook,
+        "campfire_scenes_wired": dict(campfire_scenes_wired),
+        "founding_memories_wired": founding_memories_wired,
         "has_recruit_map_hook": bool(
             '"recruit_" +' in map_src and "get_recruitable_stars_on_map" in map_src
         ),
@@ -388,13 +409,19 @@ def audit_dialogue_wiring() -> dict[str, Any]:
             eid = str(ed.get("id", ""))
             did = str(ed.get("dialogue_scene_id") or f"dlg_{eid}")
             if did in known_ids:
-                wiring[did].append(("wired_main_story", f"story_graph:ending:{eid}"))
+                wiring[did].append(("wired_main_story", f"EpilogueScene.gd ending cutscene ({eid})"))
+
+    for cf_sid, cf_sources in gd.get("campfire_scenes_wired", {}).items():
+        if cf_sid in known_ids:
+            wiring[cf_sid].append(("wired_main_story", ", ".join(cf_sources)))
 
     # 2. Recruitment scenes (stars_108.json + star_recruitment_graph.json + MapScene.gd)
     for sid, sdef in stars_by_id.items():
         rid = str(sdef.get("recruitment_dialogue_id") or sdef.get("dialogue_id") or f"recruit_{sid}")
         if rid not in known_ids:
             continue
+        if rid in gd.get("founding_memories_wired", set()):
+            wiring[rid].append(("wired_recruitment", f"CastleFacilityUI.gd Library Founding Memories ({sid})"))
         if gd["has_recruit_archive_hook"]:
             wiring[rid].append(("wired_recruitment", f"CastleFacilityUI recruit archive ({sid})"))
         if gd["has_recruit_map_hook"] and sid in srg_by_id:
@@ -648,7 +675,11 @@ def main() -> int:
     else:
         print_report(result)
 
-    if args.strict and len(result["by_category"]["ORPHANED"]) > 0:
+    if args.strict and (
+        len(result["by_category"]["ORPHANED"]) > 0
+        or len(result["dangling_map_refs"]) > 0
+        or len(result["duplicate_ids"]) > 0
+    ):
         return 1
     return 0
 

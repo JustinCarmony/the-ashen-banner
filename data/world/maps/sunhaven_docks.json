@@ -1689,14 +1689,16 @@
       "x": 16,
       "y": 12,
       "role": "dockmaster",
-      "chatter": "Senate customs doubled the river tariffs overnight. Half the river skippers are sneaking cargoes out to Corsair Cove."
+      "chatter": "Senate customs doubled the river tariffs overnight. Half the river skippers are sneaking cargoes out to Corsair Cove.",
+      "dialogue_id": "npc_sunhaven_docks_01"
     },
     {
       "name": "Salted-Fish Hawker",
       "x": 22,
       "y": 8,
       "role": "vendor",
-      "chatter": "Fresh silver-carp from the estuary! Buy now before Vaelorian warships close the mouth of the river!"
+      "chatter": "Fresh silver-carp from the estuary! Buy now before Vaelorian warships close the mouth of the river!",
+      "dialogue_id": "npc_sunhaven_docks_02"
     }
   ]
 }

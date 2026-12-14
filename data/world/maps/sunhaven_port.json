@@ -1945,32 +1945,35 @@
   ],
   "npcs": [
     {
-      "name": "Merchant Guild Broker",
+      "name": "Sunhaven Spice Peddler",
       "x": 18,
       "y": 12,
       "role": "townsfolk",
-      "chatter": "Senator Corvus bought out every grain barge on the bay before war even started. Coincidence? Not on my ledger."
+      "chatter": "Saffron, crimson pepper, dried ginger\u2014step right up before the Guild Masters hike the harbor tariff again!",
+      "dialogue_id": "npc_sunhaven_port_01"
     },
     {
-      "name": "Refugee Dockhand",
+      "name": "Refugee Mother",
       "x": 15,
       "y": 15,
       "role": "townsfolk",
-      "chatter": "Word is a disgraced naval strategist named Elena Maris has been drawing river battle maps in the back tavern."
+      "chatter": "Excuse me, young man\u2014you're wearing a border scarf! Did you happen to see a tall cooper near Cedarvale?",
+      "dialogue_id": "npc_sunhaven_port_02"
     },
     {
-      "name": "Harbor Watchman",
+      "name": "Old River-Pilot",
       "x": 21,
       "y": 9,
       "role": "townsfolk",
-      "chatter": "Keep clear of the northern aqueduct grate\u2014bounty hunters and cistern monsters both prowl down there."
+      "chatter": "Forty years I've steered grain clippers up the Silver-Weir\u2014now folks say lanterns burn in every window of Fortress Alabaster!",
+      "dialogue_id": "npc_sunhaven_port_03"
     },
     {
-      "name": "Spice Peddler",
+      "name": "Merchant Guild Broker",
       "x": 8,
       "y": 13,
       "role": "townsfolk",
-      "chatter": "If Fortress Alabaster really opens its gates again, every free trader in Sunhaven will sail upriver!"
+      "chatter": "Senator Corvus bought out every grain barge on the bay before war even started. Coincidence? Not on my ledger."
     }
   ]
 }

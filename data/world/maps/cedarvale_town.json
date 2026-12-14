@@ -1849,25 +1849,28 @@
   ],
   "npcs": [
     {
-      "name": "Cider Brewer",
+      "name": "Cedarvale Cider Brewer",
       "x": 17,
       "y": 12,
       "role": "townsfolk",
-      "chatter": "Pressed fifty casks for the autumn fair, and now we're loading them onto supply wagons for the Ashen Banner."
+      "chatter": "Pressed fifty casks for the autumn fair, and now we're loading them onto supply wagons for the Ashen Banner.",
+      "dialogue_id": "npc_cedarvale_town_01"
     },
     {
       "name": "Woodland Carpenter",
       "x": 14,
       "y": 15,
       "role": "townsfolk",
-      "chatter": "Talia Wren knows every hidden deer-track through Whispering Woods. Never enter the cedars without a guide."
+      "chatter": "Rowan and Talia know every hidden deer-track through Whispering Woods. Never enter the cedars without a guide.",
+      "dialogue_id": "npc_cedarvale_town_02"
     },
     {
-      "name": "Refugee Wagoner",
+      "name": "Burned-Out Refugee Farmer",
       "x": 20,
       "y": 9,
       "role": "townsfolk",
-      "chatter": "Prince Malakor's red dragoons burned three farmsteads east of the bridge. Doesn't feel like a soldier's war anymore."
+      "chatter": "Prince Malakor's red dragoons burned our granary east of the bridge. Doesn't feel like a soldier's war anymore.",
+      "dialogue_id": "npc_cedarvale_town_03"
     }
   ]
 }

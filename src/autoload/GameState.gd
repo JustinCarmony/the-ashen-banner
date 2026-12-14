@@ -346,7 +346,11 @@ func get_difficulty_enemy_mult() -> float:
 
 
 func get_bond_bonus(star_id: String) -> float:
-	if star_id != "" and has_flag("flag_bond_" + star_id + "_max"):
+	if star_id == "":
+		return 0.0
+	if has_flag("flag_bond_" + star_id + "_max"):
+		return 0.15
+	if star_id == "kaelen" and has_flag("flag_bond_kaelen_willow_max"):
 		return 0.15
 	return 0.0
 

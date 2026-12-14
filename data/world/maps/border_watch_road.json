@@ -1777,7 +1777,16 @@
       "x": 17,
       "y": 11,
       "role": "scout",
-      "chatter": "Vaelorian dragoons swept the highway at dawn! The old reliquary east of the bridge is the only cover left."
+      "chatter": "Vaelorian dragoons swept the highway at dawn! The old reliquary east of the bridge is the only cover left.",
+      "dialogue_id": "npc_border_watch_road_01"
+    },
+    {
+      "name": "Refugee Cart-Driver",
+      "x": 10,
+      "y": 14,
+      "role": "refugee",
+      "chatter": "Three days on the road from the eastern meadows with two goats, a cracked iron skillet, and my sister's kids asleep under canvas.",
+      "dialogue_id": "npc_border_watch_road_02"
     }
   ]
 }

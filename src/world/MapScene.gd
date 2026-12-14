@@ -63,6 +63,40 @@ const TRAIL_SAMPLE_DIST: float = 4.0
 const FOLLOWER_SAMPLE_STEP: int = 9
 const MAX_TRAIL_SAMPLES: int = 96
 
+const CHAPTER_CAMPFIRE_SCENES: Dictionary = {
+	"ch00_prologue": "dlg_ch00_prologue_campfire",
+	"ch01_willow_pact": "dlg_ch01_willow_pact_campfire",
+	"ch02_sunken_seals": "dlg_ch02_sunken_seals_campfire",
+	"ch03_sunhaven_betrayal": "dlg_ch03_sunhaven_betrayal_campfire",
+	"ch04_the_ashen_banner": "dlg_ch04_the_ashen_banner_campfire",
+	"ch05_senate_of_vipers": "dlg_ch05_senate_of_vipers_campfire",
+	"ch06_mist_of_mirefen": "dlg_ch06_mist_of_mirefen_campfire",
+	"ch07_bell_of_highspire": "dlg_ch07_bell_of_highspire_campfire",
+	"ch08_iron_and_ember": "dlg_ch08_iron_and_ember_campfire",
+	"ch09_crown_of_blood": "dlg_ch09_crown_of_blood_campfire",
+	"ch10_scourge_of_malakor": "dlg_ch10_campfire_council",
+	"ch16_eve_of_ironcrown": "dlg_ch16_stargazers_vigil",
+}
+
+const WORLD_MAP_PINS: Array[String] = [
+	"red_lantern_camp",
+	"willow_shrine",
+	"greenhollow_village",
+	"sunhaven_port",
+	"silverweir_ferry_crossing",
+	"corsair_cove",
+	"fortress_courtyard",
+	"cedarvale_town",
+	"orenthia_senate_city",
+	"emerald_bridge",
+	"mirefen_outpost",
+	"highspire_abbey",
+	"brassgate_citadel",
+	"iron_pass_fort",
+	"frostwatch_village",
+	"ironcrown_outskirts",
+]
+
 var map_id: String = "red_lantern_camp"
 var map_meta: Dictionary = {}
 var blueprint: Dictionary = {}
@@ -127,6 +161,31 @@ var _dialogue_box: DialogueBox
 var _pause_menu: PauseMenu
 var _facility_ui: CastleFacilityUI
 var _particles_node: CPUParticles2D
+var _hearth_btn: Button
+var _map_btn: Button
+
+# Cinematic Chapter Title Card
+var _title_card_layer: CanvasLayer
+var _title_card_panel: PanelContainer
+var _title_card_act_lbl: Label
+var _title_card_main_lbl: Label
+var _title_card_sub_lbl: Label
+var _title_card_tween: Tween
+var _title_card_active: bool = false
+
+# Interactive Illustrated World Map Overlay
+var _world_map_layer: CanvasLayer
+var _world_map_visible: bool = false
+var _world_map_pin_layer: Control
+var _world_map_selected_id: String = ""
+var _world_map_pin_buttons: Dictionary = {}
+var _world_map_pin_ids: Array[String] = []
+var _world_map_info_title: Label
+var _world_map_info_region: Label
+var _world_map_info_desc: Label
+var _world_map_info_intel: Label
+var _world_map_travel_btn: Button
+var _world_map_overworld_btn: Button
 
 
 class QuestMarkerVisual extends Node2D:
@@ -367,10 +426,12 @@ func _ready() -> void:
 	_build_hud()
 
 	_connect_global_signals()
+	_apply_ng_plus_carryover_if_needed()
 
 	if _check_ending_transition():
 		return
 
+	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
 
 
@@ -409,6 +470,7 @@ func _on_party_changed() -> void:
 func _on_chapter_advanced(new_chapter_id: String) -> void:
 	_spawn_side_quest_markers()
 	_refresh_hud()
+	_maybe_show_chapter_title_card(new_chapter_id)
 	if new_chapter_id == "ch19_epilogue":
 		if map_id == "willow_shrine" and not GameState.has_flag("played_scene_dlg_ch19_epilogue") and DataRegistry.dialogues.has("dlg_ch19_epilogue"):
 			_check_chapter_auto_scene()
@@ -1548,8 +1610,21 @@ func _build_hud() -> void:
 	_stats_lbl = UITheme.make_label("", 15, UITheme.TEXT_GOLD)
 	hb.add_child(_stats_lbl)
 
-	var menu_btn := Button.new()
-	menu_btn.text = "Menu [M]"
+	_hearth_btn = Button.new()
+	_hearth_btn.text = "🔥 Hearth [H]"
+	UITheme.style_button(_hearth_btn, UITheme.BORDER_GOLD)
+	_hearth_btn.visible = false
+	_hearth_btn.pressed.connect(_trigger_chapter_campfire_scene)
+	hb.add_child(_hearth_btn)
+
+	_map_btn = Button.new()
+	_map_btn.text = "Map [M]"
+	UITheme.style_button(_map_btn, UITheme.BORDER_GOLD)
+	_map_btn.pressed.connect(_toggle_world_map)
+	hb.add_child(_map_btn)
+
+	var menu_btn: Button = Button.new()
+	menu_btn.text = "Menu [Esc]"
 	UITheme.style_button(menu_btn)
 	menu_btn.pressed.connect(_toggle_pause_menu)
 	hb.add_child(menu_btn)
@@ -1593,7 +1668,11 @@ func _build_hud() -> void:
 
 	_facility_ui = CastleFacilityUI.new()
 	_facility_ui.closed.connect(_on_sub_overlay_closed)
+	_facility_ui.campfire_scene_requested.connect(_on_campfire_scene_requested)
 	add_child(_facility_ui)
+
+	_build_chapter_title_card()
+	_build_world_map_overlay()
 
 	_refresh_hud()
 
@@ -1740,6 +1819,8 @@ func _refresh_hud() -> void:
 			var dmname: String = str(DataRegistry.maps.get(dmid, {}).get("name", dmid))
 			base_obj += "   |   ! Tracked: %s (%s)" % [str(tq.get("title", tracked_id)), dmname]
 	_obj_lbl.text = base_obj
+	if _hearth_btn != null:
+		_hearth_btn.visible = _has_unplayed_chapter_campfire()
 
 
 func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
@@ -1863,12 +1944,55 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _world_map_visible:
+		if event is InputEventKey:
+			var ke_wm: InputEventKey = event as InputEventKey
+			if ke_wm.pressed and not ke_wm.echo:
+				if ke_wm.keycode == KEY_M or ke_wm.physical_keycode == KEY_M or ke_wm.keycode == KEY_ESCAPE or ke_wm.physical_keycode == KEY_ESCAPE:
+					_close_world_map()
+					get_viewport().set_input_as_handled()
+					return
+				if ke_wm.keycode == KEY_LEFT or ke_wm.keycode == KEY_A or ke_wm.keycode == KEY_UP or ke_wm.keycode == KEY_W:
+					_cycle_world_map_pin(-1)
+					get_viewport().set_input_as_handled()
+					return
+				if ke_wm.keycode == KEY_RIGHT or ke_wm.keycode == KEY_D or ke_wm.keycode == KEY_DOWN or ke_wm.keycode == KEY_S:
+					_cycle_world_map_pin(1)
+					get_viewport().set_input_as_handled()
+					return
+				if ke_wm.keycode == KEY_ENTER or ke_wm.keycode == KEY_KP_ENTER or ke_wm.keycode == KEY_SPACE:
+					if _world_map_travel_btn != null and not _world_map_travel_btn.disabled:
+						_on_world_map_travel_pressed()
+						get_viewport().set_input_as_handled()
+					return
+		elif event.is_action_pressed("cancel"):
+			_close_world_map()
+			get_viewport().set_input_as_handled()
+		return
+
 	if _chatter_panel != null and _chatter_panel.visible:
 		var is_click: bool = (event is InputEventMouseButton) and (event as InputEventMouseButton).pressed
 		if event.is_action_pressed("interact") or event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel") or is_click:
 			_close_chatter()
 			get_viewport().set_input_as_handled()
 		return
+
+	# Check [M] for Illustrated World Map and [H] for Hearthside Campfire Talk before generic menu action
+	if event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_M or ke.physical_keycode == KEY_M:
+				if not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible:
+					_toggle_world_map()
+					get_viewport().set_input_as_handled()
+					return
+			if ke.keycode == KEY_H or ke.physical_keycode == KEY_H:
+				if not _ui_locked and not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible:
+					if _get_current_chapter_campfire_scene() != "":
+						_trigger_chapter_campfire_scene()
+						get_viewport().set_input_as_handled()
+						return
+
 	if event.is_action_pressed("menu"):
 		if not _dialogue_box.visible and not _facility_ui.visible:
 			_toggle_pause_menu()
@@ -1876,6 +2000,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	if _ui_locked:
 		return
+	if _title_card_active and event.is_action_pressed("interact"):
+		_dismiss_chapter_title_card()
+		# Still allow normal interaction if standing next to an NPC/chest; otherwise mark handled
+		if _find_nearby_interactable().is_empty():
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("interact"):
 		_try_interact()
 		get_viewport().set_input_as_handled()
@@ -1919,8 +2049,9 @@ func _find_nearby_interactable() -> Dictionary:
 
 func _update_interact_hint() -> void:
 	var near: Dictionary = _find_nearby_interactable()
+	var hearth_hint: String = "  •  🔥 [H] Hearthside Talk!" if _has_unplayed_chapter_campfire() else ""
 	if near.is_empty():
-		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M/Esc: Menu"
+		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M: World Map  •  Esc: Menu" + hearth_hint
 	else:
 		var kind: String = str(near.get("kind", ""))
 		var d: Dictionary = near["data"]
@@ -1928,13 +2059,13 @@ func _update_interact_hint() -> void:
 			var qtitle: String = str(d.get("title", "Side Quest"))
 			var s_idx: int = int(d.get("stage_index", 0)) + 1
 			var s_tot: int = int(d.get("total_stages", 1))
-			_interact_hint.text = "[SPACE / ENTER] Side Quest: %s (Stage %d/%d)" % [qtitle, s_idx, s_tot]
+			_interact_hint.text = "[SPACE / ENTER] Side Quest: %s (Stage %d/%d)" % [qtitle, s_idx, s_tot] + hearth_hint
 			return
 		var lbl: String = str(d.get("name", d.get("label", "Treasure Chest")))
 		if bool(d.get("has_banter", false)):
-			_interact_hint.text = "[SPACE / ENTER] Talk to %s  (✦ Fortress Banter Ready!)" % lbl
+			_interact_hint.text = "[SPACE / ENTER] Talk to %s  (✦ Fortress Banter Ready!)" % lbl + hearth_hint
 		else:
-			_interact_hint.text = "[SPACE / ENTER] Interact with %s" % lbl
+			_interact_hint.text = "[SPACE / ENTER] Interact with %s" % lbl + hearth_hint
 
 
 func _try_interact() -> void:
@@ -2041,6 +2172,25 @@ func _check_chapter_auto_scene() -> void:
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
 	if ch.is_empty():
 		return
+
+	# Secondary story trigger: Corsair Cove duel intro during Ch.3
+	if map_id == "corsair_cove" and GameState.current_chapter == "ch03_sunhaven_betrayal":
+		var corsair_dlg: String = "dlg_ch03_corsair_duel"
+		if not GameState.has_flag("played_scene_" + corsair_dlg) and DataRegistry.dialogues.has(corsair_dlg):
+			GameState.set_flag("played_scene_" + corsair_dlg, true)
+			_ui_locked = true
+			_dialogue_box.play_scene(corsair_dlg)
+			return
+
+	# Secondary story trigger: Vault of Covenants threshold confrontation during Ch.18 (plays before final duel scene)
+	if map_id == "vault_of_covenants" and GameState.current_chapter == "ch18_vault_of_covenants":
+		var vault_dlg: String = "dlg_ch18_covenant_confrontation"
+		if not GameState.has_flag("played_scene_" + vault_dlg) and DataRegistry.dialogues.has(vault_dlg):
+			GameState.set_flag("played_scene_" + vault_dlg, true)
+			_ui_locked = true
+			_dialogue_box.play_scene(vault_dlg)
+			return
+
 	var target_map: String = str(ch.get("primary_map", ch.get("location_map", "")))
 	if target_map == map_id:
 		var dlg_id: String = str(ch.get("dialogue_scene_id", "dlg_" + str(ch.get("id", ""))))
@@ -2084,7 +2234,7 @@ func _on_dialogue_completed(scene_id: String, outcome: Dictionary) -> void:
 			"is_boss": true,
 			"return_map": map_id,
 			"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
-			"advance_chapter": true,
+			"advance_chapter": scene_id != "dlg_ch18_covenant_confrontation",
 		})
 		return
 
@@ -2098,3 +2248,564 @@ func _on_dialogue_completed(scene_id: String, outcome: Dictionary) -> void:
 	# If chapter advanced on the same map, auto-play its scene if present
 	if str(outcome.get("next_chapter", "")) != "":
 		_check_chapter_auto_scene()
+
+
+# =============================================================================
+# NEW GAME+ CARRY-OVER, HEARTHSIDE CAMPFIRES, CHAPTER TITLE CARDS & WORLD MAP
+# =============================================================================
+
+const NG_PLUS_META_PATH: String = "user://ng_plus_meta.json"
+const NG_PLUS_VETERAN_POTCH: int = 5000
+
+
+func _load_ng_plus_meta() -> Dictionary:
+	if not FileAccess.file_exists(NG_PLUS_META_PATH):
+		return {}
+	var raw_txt: String = FileAccess.get_file_as_string(NG_PLUS_META_PATH)
+	if raw_txt.is_empty():
+		return {}
+	var parsed: Variant = JSON.parse_string(raw_txt)
+	if typeof(parsed) == TYPE_DICTIONARY:
+		return parsed as Dictionary
+	return {}
+
+
+func _apply_ng_plus_carryover_if_needed() -> void:
+	if GameState.has_flag("ng_plus_bonus_applied"):
+		return
+	var meta: Dictionary = _load_ng_plus_meta()
+	if meta.is_empty() or not bool(meta.get("ng_plus_unlocked", false)):
+		return
+	GameState.set_flag("ng_plus_unlocked", true)
+	GameState.set_flag("ng_plus_bonus_applied", true)
+	var bestiary_v: Variant = meta.get("bestiary_defeated", [])
+	if typeof(bestiary_v) == TYPE_ARRAY:
+		for eid_v in (bestiary_v as Array):
+			var eid: String = str(eid_v)
+			if eid != "":
+				GameState.set_flag("bestiary_" + eid, true)
+	if GameState.current_chapter == "ch00_prologue":
+		var bonus: int = int(meta.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
+		if bonus > 0:
+			GameState.add_potch(bonus)
+			_show_toast("New Game+ Veteran Bonus!", "+%d Potch & Bestiary/Codex/CG/Music Archives Carried Over" % bonus, "star")
+
+
+func _get_current_chapter_campfire_scene() -> String:
+	var cf_id: String = str(CHAPTER_CAMPFIRE_SCENES.get(GameState.current_chapter, ""))
+	if cf_id != "" and DataRegistry.dialogues.has(cf_id):
+		return cf_id
+	return ""
+
+
+func _has_unplayed_chapter_campfire() -> bool:
+	var cf_id: String = _get_current_chapter_campfire_scene()
+	return cf_id != "" and not GameState.has_flag("played_scene_" + cf_id)
+
+
+func _trigger_chapter_campfire_scene() -> void:
+	var cf_id: String = _get_current_chapter_campfire_scene()
+	if cf_id == "" or not DataRegistry.dialogues.has(cf_id):
+		return
+	_on_campfire_scene_requested(cf_id)
+
+
+func _on_campfire_scene_requested(scene_id: String) -> void:
+	if scene_id == "" or not DataRegistry.dialogues.has(scene_id):
+		return
+	GameState.set_flag("played_scene_" + scene_id, true)
+	_ui_locked = true
+	_refresh_hud()
+	_dialogue_box.play_scene(scene_id)
+
+
+func _roman_act_label(act_num: int) -> String:
+	match act_num:
+		0:
+			return "PROLOGUE"
+		1:
+			return "ACT I"
+		2:
+			return "ACT II"
+		3:
+			return "ACT III"
+		4:
+			return "ACT IV"
+		_:
+			return "ACT %d" % act_num
+
+
+func _build_chapter_title_card() -> void:
+	_title_card_layer = CanvasLayer.new()
+	_title_card_layer.layer = 60
+	add_child(_title_card_layer)
+
+	var anchor_box: CenterContainer = CenterContainer.new()
+	anchor_box.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	anchor_box.offset_top = 112
+	anchor_box.offset_bottom = 320
+	anchor_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_card_layer.add_child(anchor_box)
+
+	_title_card_panel = PanelContainer.new()
+	_title_card_panel.custom_minimum_size = Vector2(680, 148)
+	_title_card_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var card_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.10, 0.07, 0.08, 0.94), UITheme.BORDER_GOLD, 8, 3)
+	card_sb.content_margin_left = 34
+	card_sb.content_margin_right = 34
+	card_sb.content_margin_top = 20
+	card_sb.content_margin_bottom = 18
+	_title_card_panel.add_theme_stylebox_override("panel", card_sb)
+	_title_card_panel.visible = false
+	_title_card_panel.modulate.a = 0.0
+	anchor_box.add_child(_title_card_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_card_panel.add_child(vb)
+
+	var top_rule: ColorRect = ColorRect.new()
+	top_rule.custom_minimum_size = Vector2(0, 2)
+	top_rule.color = Color(0.86, 0.70, 0.34, 0.85)
+	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(top_rule)
+
+	_title_card_act_lbl = UITheme.make_label("PROLOGUE · CHAPTER 0", 14, Color(0.95, 0.82, 0.46, 0.96))
+	_title_card_act_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_card_act_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_title_card_act_lbl)
+
+	_title_card_main_lbl = UITheme.make_label("THE ASHEN BANNER", 30, Color(0.99, 0.94, 0.82, 1.0))
+	_title_card_main_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_card_main_lbl.add_theme_color_override("font_shadow_color", Color(0.08, 0.03, 0.04, 0.95))
+	_title_card_main_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_title_card_main_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_title_card_main_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_title_card_main_lbl)
+
+	_title_card_sub_lbl = UITheme.make_label("", 15, Color(0.88, 0.81, 0.68, 0.94))
+	_title_card_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_card_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_title_card_sub_lbl)
+
+	var bot_rule: ColorRect = ColorRect.new()
+	bot_rule.custom_minimum_size = Vector2(0, 2)
+	bot_rule.color = Color(0.86, 0.70, 0.34, 0.85)
+	bot_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(bot_rule)
+
+
+func _maybe_show_chapter_title_card(chapter_id: String) -> void:
+	if chapter_id == "":
+		return
+	var seen_flag: String = "seen_title_card_" + chapter_id
+	if GameState.has_flag(seen_flag):
+		return
+	GameState.set_flag(seen_flag, true)
+	_show_chapter_title_card(chapter_id)
+
+
+func _show_chapter_title_card(chapter_id: String) -> void:
+	if _title_card_panel == null or not is_instance_valid(_title_card_panel):
+		return
+	var ch: Dictionary = DataRegistry.chapters.get(chapter_id, {})
+	if ch.is_empty():
+		return
+	var act_num: int = int(ch.get("act", 0))
+	var ch_num: int = int(ch.get("chapter_number", 0))
+	var ch_title: String = str(ch.get("title", chapter_id)).to_upper()
+	var ch_sub: String = str(ch.get("subtitle", ""))
+
+	_title_card_act_lbl.text = "%s  ·  CHAPTER %d" % [_roman_act_label(act_num), ch_num]
+	_title_card_main_lbl.text = ch_title
+	_title_card_sub_lbl.text = ch_sub
+	_title_card_sub_lbl.visible = ch_sub != ""
+
+	if DisplayServer.get_name() == "headless":
+		_title_card_panel.visible = false
+		_title_card_active = false
+		return
+
+	if _title_card_tween != null and _title_card_tween.is_running():
+		_title_card_tween.kill()
+
+	_title_card_panel.visible = true
+	_title_card_panel.modulate.a = 0.0
+	_title_card_active = true
+
+	_title_card_tween = create_tween()
+	_title_card_tween.tween_property(_title_card_panel, "modulate:a", 1.0, 0.45)
+	_title_card_tween.tween_interval(1.85)
+	_title_card_tween.tween_property(_title_card_panel, "modulate:a", 0.0, 0.50)
+	_title_card_tween.tween_callback(func() -> void:
+		if is_instance_valid(_title_card_panel):
+			_title_card_panel.visible = false
+		_title_card_active = false
+	)
+
+
+func _dismiss_chapter_title_card() -> void:
+	if not _title_card_active:
+		return
+	_title_card_active = false
+	if _title_card_tween != null and _title_card_tween.is_running():
+		_title_card_tween.kill()
+	if _title_card_panel != null and is_instance_valid(_title_card_panel):
+		_title_card_tween = create_tween()
+		_title_card_tween.tween_property(_title_card_panel, "modulate:a", 0.0, 0.20)
+		_title_card_tween.tween_callback(func() -> void:
+			if is_instance_valid(_title_card_panel):
+				_title_card_panel.visible = false
+		)
+
+
+func _build_world_map_overlay() -> void:
+	_world_map_layer = CanvasLayer.new()
+	_world_map_layer.layer = 42
+	_world_map_layer.visible = false
+	add_child(_world_map_layer)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.03, 0.02, 0.05, 0.88)
+	_world_map_layer.add_child(bg)
+
+	var frame: PanelContainer = PanelContainer.new()
+	var frame_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.09, 0.07, 0.09, 0.97), UITheme.BORDER_GOLD, 10, 3)
+	frame_sb.content_margin_left = 18
+	frame_sb.content_margin_right = 18
+	frame_sb.content_margin_top = 14
+	frame_sb.content_margin_bottom = 14
+	frame.add_theme_stylebox_override("panel", frame_sb)
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.offset_left = 28
+	frame.offset_right = -28
+	frame.offset_top = 24
+	frame.offset_bottom = -24
+	_world_map_layer.add_child(frame)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	frame.add_child(root_vb)
+
+	# Header Row
+	var hdr: HBoxContainer = HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 12)
+	root_vb.add_child(hdr)
+
+	var hdr_left: VBoxContainer = VBoxContainer.new()
+	hdr_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_left.add_theme_constant_override("separation", 2)
+	hdr.add_child(hdr_left)
+	hdr_left.add_child(UITheme.make_label("THE SILVER-WEIR BASIN — ILLUSTRATED WORLD MAP", 22, UITheme.TEXT_GOLD))
+	hdr_left.add_child(UITheme.make_label("● Current Location   •   ★ Chapter Objective   •   ✦ Fast Travel Ready   •   ○ Undiscovered   •   Arrows/Click to Select", 12, UITheme.TEXT_MUTED))
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "Close Map [M / Esc]"
+	UITheme.style_button(close_btn, UITheme.BORDER_CRIMSON)
+	close_btn.pressed.connect(_close_world_map)
+	hdr.add_child(close_btn)
+
+	# Main Content: Illustrated Map Canvas + Parchment Inspector Sidebar
+	var body_hb: HBoxContainer = HBoxContainer.new()
+	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.add_theme_constant_override("separation", 14)
+	root_vb.add_child(body_hb)
+
+	var map_frame: PanelContainer = PanelContainer.new()
+	map_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_frame.size_flags_stretch_ratio = 2.7
+	var map_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.05, 0.04, 0.06, 1.0), UITheme.BORDER_GOLD, 6, 2)
+	map_sb.content_margin_left = 4
+	map_sb.content_margin_right = 4
+	map_sb.content_margin_top = 4
+	map_sb.content_margin_bottom = 4
+	map_frame.add_theme_stylebox_override("panel", map_sb)
+	body_hb.add_child(map_frame)
+
+	var aspect_box: AspectRatioContainer = AspectRatioContainer.new()
+	aspect_box.ratio = 1000.0 / 700.0
+	aspect_box.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	aspect_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aspect_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_frame.add_child(aspect_box)
+
+	var map_canvas: Control = Control.new()
+	map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	aspect_box.add_child(map_canvas)
+
+	var map_img: TextureRect = TextureRect.new()
+	map_img.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_img.stretch_mode = TextureRect.STRETCH_SCALE
+	map_img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var wm_tex: Texture2D = DataRegistry.get_cg_texture("cg_world_map")
+	if wm_tex == null and ResourceLoader.exists("res://assets/art/cgs/cg_world_map.png"):
+		wm_tex = load("res://assets/art/cgs/cg_world_map.png") as Texture2D
+	map_img.texture = wm_tex
+	map_canvas.add_child(map_img)
+
+	_world_map_pin_layer = Control.new()
+	_world_map_pin_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_canvas.add_child(_world_map_pin_layer)
+
+	# Inspector Sidebar
+	var side: PanelContainer = PanelContainer.new()
+	side.custom_minimum_size = Vector2(315, 0)
+	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var side_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.08, 0.10, 0.96), UITheme.BORDER_GOLD, 6, 2)
+	side_sb.content_margin_left = 14
+	side_sb.content_margin_right = 14
+	side_sb.content_margin_top = 12
+	side_sb.content_margin_bottom = 12
+	side.add_theme_stylebox_override("panel", side_sb)
+	body_hb.add_child(side)
+
+	var svb: VBoxContainer = VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 8)
+	side.add_child(svb)
+
+	_world_map_info_title = UITheme.make_label("Select a Location", 20, UITheme.TEXT_GOLD)
+	_world_map_info_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	svb.add_child(_world_map_info_title)
+
+	_world_map_info_region = UITheme.make_label("", 13, Color(0.68, 0.88, 0.98, 1.0))
+	_world_map_info_region.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	svb.add_child(_world_map_info_region)
+
+	_world_map_info_desc = UITheme.make_label("", 14, UITheme.TEXT_CREAM)
+	_world_map_info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_world_map_info_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	svb.add_child(_world_map_info_desc)
+
+	_world_map_info_intel = UITheme.make_label("", 13, UITheme.TEXT_GOLD)
+	_world_map_info_intel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	svb.add_child(_world_map_info_intel)
+
+	_world_map_travel_btn = Button.new()
+	_world_map_travel_btn.text = "✦ Fast Travel"
+	UITheme.style_button(_world_map_travel_btn, UITheme.BORDER_GOLD)
+	_world_map_travel_btn.pressed.connect(_on_world_map_travel_pressed)
+	svb.add_child(_world_map_travel_btn)
+
+	_world_map_overworld_btn = Button.new()
+	_world_map_overworld_btn.text = "Return to Silver-Weir Overworld"
+	UITheme.style_button(_world_map_overworld_btn)
+	_world_map_overworld_btn.pressed.connect(func() -> void:
+		_close_world_map()
+		AudioManager.play_sfx("sfx_door_open")
+		SceneRouter.goto_map("world_overworld", "default")
+	)
+	svb.add_child(_world_map_overworld_btn)
+
+
+func _toggle_world_map() -> void:
+	if _world_map_visible:
+		_close_world_map()
+	else:
+		_open_world_map()
+
+
+func _open_world_map() -> void:
+	if _world_map_layer == null:
+		return
+	AudioManager.play_sfx("sfx_menu_open")
+	_world_map_visible = true
+	_ui_locked = true
+	_world_map_layer.visible = true
+	_populate_world_map_pins()
+
+
+func _close_world_map() -> void:
+	if not _world_map_visible:
+		return
+	AudioManager.play_sfx("sfx_cancel")
+	_world_map_visible = false
+	_ui_locked = false
+	if _world_map_layer != null:
+		_world_map_layer.visible = false
+
+
+func _world_map_effective_current_id() -> String:
+	if map_id in FORTRESS_WINGS:
+		return "fortress_courtyard"
+	return map_id
+
+
+func _can_fast_travel_to(target_id: String) -> bool:
+	if target_id == "" or target_id == map_id:
+		return false
+	if target_id == "world_overworld":
+		return true
+	if GameState.discovered_maps.has(target_id):
+		return true
+	if target_id == "fortress_courtyard" and (GameState.castle_tier >= 1 or GameState.has_flag("flag_fortress_claimed") or GameState.has_flag("flag_fortress_alabaster_claimed")):
+		return true
+	if map_id == "world_overworld":
+		var ow_meta: Dictionary = DataRegistry.maps.get("world_overworld", {})
+		var conns: Array = ow_meta.get("connections", [])
+		for c_v in conns:
+			if typeof(c_v) != TYPE_DICTIONARY:
+				continue
+			var c: Dictionary = c_v
+			if str(c.get("target_map", "")) == target_id:
+				var uflag_v: Variant = c.get("unlock_flag", null)
+				if uflag_v == null or str(uflag_v) == "" or GameState.has_flag(str(uflag_v)):
+					return true
+	return false
+
+
+func _populate_world_map_pins() -> void:
+	for child in _world_map_pin_layer.get_children():
+		child.queue_free()
+	_world_map_pin_buttons.clear()
+	_world_map_pin_ids.clear()
+
+	var eff_cur: String = _world_map_effective_current_id()
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var obj_map: String = str(ch.get("primary_map", ch.get("location_map", "")))
+	if obj_map in FORTRESS_WINGS:
+		obj_map = "fortress_courtyard"
+
+	var pin_set: Dictionary = {}
+	for pid in WORLD_MAP_PINS:
+		if DataRegistry.maps.has(pid):
+			pin_set[pid] = true
+			_world_map_pin_ids.append(pid)
+	if eff_cur != "" and eff_cur != "world_overworld" and DataRegistry.maps.has(eff_cur) and not pin_set.has(eff_cur):
+		pin_set[eff_cur] = true
+		_world_map_pin_ids.append(eff_cur)
+	if obj_map != "" and obj_map != "world_overworld" and DataRegistry.maps.has(obj_map) and not pin_set.has(obj_map):
+		pin_set[obj_map] = true
+		_world_map_pin_ids.append(obj_map)
+
+	for pid in _world_map_pin_ids:
+		var m: Dictionary = DataRegistry.maps.get(pid, {})
+		var wp_v: Variant = m.get("world_pos", [500, 350])
+		var wp: Array = wp_v if typeof(wp_v) == TYPE_ARRAY else [500, 350]
+		var nx: float = clampf(float(wp[0]) / 1000.0, 0.05, 0.95)
+		var ny: float = clampf(float(wp[1]) / 700.0, 0.06, 0.94)
+
+		var is_cur: bool = (pid == eff_cur)
+		var is_obj: bool = (pid == obj_map)
+		var discovered: bool = GameState.discovered_maps.has(pid) or _can_fast_travel_to(pid) or is_cur
+
+		var glyph: String = "○"
+		if is_cur and is_obj:
+			glyph = "●★"
+		elif is_cur:
+			glyph = "●"
+		elif is_obj:
+			glyph = "★"
+		elif discovered:
+			glyph = "✦"
+
+		var short_nm: String = str(m.get("name", pid)).replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
+		var btn: Button = Button.new()
+		btn.text = "%s %s" % [glyph, short_nm]
+		btn.anchor_left = nx
+		btn.anchor_right = nx
+		btn.anchor_top = ny
+		btn.anchor_bottom = ny
+		btn.offset_left = -64
+		btn.offset_right = 64
+		btn.offset_top = -14
+		btn.offset_bottom = 14
+		btn.add_theme_font_size_override("font_size", 11)
+		var border_c: Color = Color(0.45, 0.96, 1.0, 1.0) if is_cur else (UITheme.BORDER_CRIMSON if is_obj else (UITheme.BORDER_GOLD if discovered else Color(0.42, 0.42, 0.50, 0.85)))
+		var bg_c: Color = Color(0.14, 0.24, 0.30, 0.94) if is_cur else (Color(0.28, 0.10, 0.12, 0.94) if is_obj else (Color(0.14, 0.11, 0.09, 0.92) if discovered else Color(0.10, 0.10, 0.14, 0.82)))
+		btn.add_theme_stylebox_override("normal", UITheme.make_panel_style(bg_c, border_c, 6, 2))
+		btn.add_theme_stylebox_override("hover", UITheme.make_panel_style(Color(0.24, 0.19, 0.14, 0.98), UITheme.BORDER_GOLD, 6, 2))
+		btn.add_theme_stylebox_override("focus", UITheme.make_panel_style(Color(0.26, 0.20, 0.14, 0.98), Color(1.0, 0.92, 0.48, 1.0), 6, 2))
+		btn.add_theme_color_override("font_color", Color(0.98, 0.95, 0.84, 1.0) if discovered or is_obj else UITheme.TEXT_MUTED)
+		var cap_pid: String = pid
+		btn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_select_world_map_pin(cap_pid)
+		)
+		_world_map_pin_layer.add_child(btn)
+		_world_map_pin_buttons[pid] = btn
+
+	var initial_pick: String = eff_cur if _world_map_pin_buttons.has(eff_cur) else (obj_map if _world_map_pin_buttons.has(obj_map) else (_world_map_pin_ids[0] if not _world_map_pin_ids.is_empty() else ""))
+	if initial_pick != "":
+		_select_world_map_pin(initial_pick)
+	if _world_map_overworld_btn != null:
+		_world_map_overworld_btn.visible = map_id != "world_overworld"
+
+
+func _cycle_world_map_pin(step: int) -> void:
+	if _world_map_pin_ids.is_empty():
+		return
+	var idx: int = _world_map_pin_ids.find(_world_map_selected_id)
+	if idx < 0:
+		idx = 0
+	else:
+		idx = (idx + step + _world_map_pin_ids.size()) % _world_map_pin_ids.size()
+	AudioManager.play_sfx("sfx_cursor")
+	_select_world_map_pin(_world_map_pin_ids[idx])
+
+
+func _select_world_map_pin(target_id: String) -> void:
+	_world_map_selected_id = target_id
+	var m: Dictionary = DataRegistry.maps.get(target_id, {})
+	var eff_cur: String = _world_map_effective_current_id()
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var obj_map: String = str(ch.get("primary_map", ch.get("location_map", "")))
+	if obj_map in FORTRESS_WINGS:
+		obj_map = "fortress_courtyard"
+
+	var mname: String = str(m.get("name", target_id))
+	var region: String = str(m.get("region", "Silver-Weir Basin"))
+	var rec_lv: int = int(m.get("recommended_level", 1))
+	var mtype: String = str(m.get("map_type", "region")).capitalize()
+	var desc: String = str(m.get("description", "A landmark across Orenthia and Vaelor."))
+
+	_world_map_info_title.text = mname
+	var status_bits: Array[String] = [region, mtype, "Rec. Lv.%d" % rec_lv]
+	if target_id == eff_cur:
+		status_bits.append("● YOU ARE HERE")
+	if target_id == obj_map:
+		status_bits.append("★ STORY OBJECTIVE")
+	_world_map_info_region.text = "  •  ".join(status_bits)
+	_world_map_info_desc.text = desc
+
+	var intel_lines: Array[String] = []
+	if target_id == obj_map:
+		intel_lines.append("★ Chapter Objective: %s" % str(ch.get("objective", "")))
+	var rec_stars_here: Array[Dictionary] = QuestGraphEngine.get_recruitable_stars_on_map(target_id)
+	if not rec_stars_here.is_empty():
+		intel_lines.append("★ Unrecruited Stars Here: %d" % rec_stars_here.size())
+	var sq_here: Array[Dictionary] = SideQuestEngine.get_active_stages_on_map(target_id)
+	if not sq_here.is_empty():
+		intel_lines.append("! Active Side Quests Here: %d" % sq_here.size())
+	_world_map_info_intel.text = "\n".join(intel_lines)
+	_world_map_info_intel.visible = not intel_lines.is_empty()
+
+	var can_travel: bool = _can_fast_travel_to(target_id)
+	if target_id == eff_cur:
+		_world_map_travel_btn.text = "● Currently At This Location"
+		_world_map_travel_btn.disabled = true
+	elif can_travel:
+		_world_map_travel_btn.text = "✦ Fast Travel to %s" % mname.replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
+		_world_map_travel_btn.disabled = false
+	else:
+		_world_map_travel_btn.text = "🔒 Undiscovered (Visit on Foot or via Overworld)"
+		_world_map_travel_btn.disabled = true
+
+	if _world_map_pin_buttons.has(target_id):
+		var pbtn: Button = _world_map_pin_buttons[target_id] as Button
+		if is_instance_valid(pbtn):
+			pbtn.grab_focus()
+
+
+func _on_world_map_travel_pressed() -> void:
+	if _world_map_selected_id == "" or not _can_fast_travel_to(_world_map_selected_id):
+		return
+	var dest: String = _world_map_selected_id
+	_close_world_map()
+	AudioManager.play_sfx("sfx_door_open")
+	SceneRouter.goto_map(dest, "default")

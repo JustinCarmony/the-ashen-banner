@@ -1375,9 +1375,17 @@ def build_red_lantern_camp(meta: dict[str, Any], loot: dict) -> MapCanvas:
         role="sworn_brother",
     )
     c.add_npc(
-        "Brigade Sentry",
+        "Youth Brigade Cook",
+        18, 10,
+        "Stirring the last pot of barley broth before we fold these tents at sunrise! Eat up—tomorrow you're walking home.",
+        dialogue_id="npc_red_lantern_camp_01",
+        role="cook",
+    )
+    c.add_npc(
+        "Gorge Watchman",
         17, 4,
         "Strange... Captain ordered extra red lanterns lit along the ridge tonight, and sent the regulars away.",
+        dialogue_id="npc_red_lantern_camp_02",
         role="sentry",
     )
     c.add_npc(
@@ -1425,9 +1433,10 @@ def build_willow_shrine(meta: dict[str, Any], loot: dict) -> MapCanvas:
     c.set_default_spawn(15, 10)
 
     c.add_npc(
-        "Shrine Caretaker",
+        "Old Shrine Caretaker",
         12, 9,
         "Three children carved their initials beneath these boughs years ago. People say a vow made by the river outlasts any crown.",
+        dialogue_id="npc_willow_shrine_01",
         role="caretaker",
     )
     c.add_chest(4, 4, item_id="item_herb_poultice", qty=2, potch=180)
@@ -1555,9 +1564,13 @@ def build_town_or_city(
         (b3_front[0] + 2, h // 2 + 1),
         (b4_front[0] - 2, h // 2 - 1),
     ]
-    for idx, (n_name, n_chatter, n_sprite) in enumerate(npcs or []):
+    for idx, npc_spec in enumerate(npcs or []):
+        n_name = npc_spec[0]
+        n_chatter = npc_spec[1]
+        n_sprite = npc_spec[2] if len(npc_spec) > 2 else ""
+        n_dialogue = npc_spec[3] if len(npc_spec) > 3 else ""
         nx, ny = npc_spots[idx % len(npc_spots)]
-        c.add_npc(n_name, nx, ny, n_chatter, sprite_id=n_sprite)
+        c.add_npc(n_name, nx, ny, n_chatter, sprite_id=n_sprite, dialogue_id=n_dialogue)
 
     # 3 Hidden town treasure chests
     c.add_chest(2, 2)
@@ -2175,6 +2188,20 @@ def build_cinderpeak_mines(meta: dict[str, Any], loot: dict) -> MapCanvas:
         "Dwarven timber spans endure the magma lakes only if you keep to the braced drifts. The Ember Foundry lift awaits in the northeast.",
         role="lore",
     )
+    c.add_npc(
+        "Retired Ore-Miner",
+        6, 19,
+        "See that thick iron bracing along Shaft Four? Durin Basalt led two hundred miners on a strike right across the rails to win those vents.",
+        dialogue_id="npc_cinderpeak_mines_01",
+        role="miner",
+    )
+    c.add_npc(
+        "Mine-Lift Brakeman",
+        28, 6,
+        "Hold the lantern low when you step off the timber lift, friend. The deeper galleries drop straight toward the Ember Foundry.",
+        dialogue_id="npc_cinderpeak_mines_02",
+        role="brakeman",
+    )
     return c
 
 
@@ -2480,7 +2507,15 @@ def build_border_watch_road(meta: dict[str, Any], loot: dict) -> MapCanvas:
         "Wounded Border Scout",
         17, 11,
         "Vaelorian dragoons swept the highway at dawn! The old reliquary east of the bridge is the only cover left.",
+        dialogue_id="npc_border_watch_road_01",
         role="scout",
+    )
+    c.add_npc(
+        "Refugee Cart-Driver",
+        10, 14,
+        "Three days on the road from the eastern meadows with two goats, a cracked iron skillet, and my sister's kids asleep under canvas.",
+        dialogue_id="npc_border_watch_road_02",
+        role="refugee",
     )
     c.add_chest(4, 4)
     c.add_chest(30, 18)
@@ -2523,12 +2558,14 @@ def build_sunhaven_docks(meta: dict[str, Any], loot: dict) -> MapCanvas:
         "Harbor Dockmaster",
         16, 12,
         "Senate customs doubled the river tariffs overnight. Half the river skippers are sneaking cargoes out to Corsair Cove.",
+        dialogue_id="npc_sunhaven_docks_01",
         role="dockmaster",
     )
     c.add_npc(
         "Salted-Fish Hawker",
         22, 8,
         "Fresh silver-carp from the estuary! Buy now before Vaelorian warships close the mouth of the river!",
+        dialogue_id="npc_sunhaven_docks_02",
         role="vendor",
     )
     c.add_chest(2, 9)
@@ -2570,7 +2607,15 @@ def build_silverweir_ferry_crossing(meta: dict[str, Any], loot: dict) -> MapCanv
         "Old Ferryman",
         14, 14,
         "Whoever holds this crossing holds the throat of Orenthia. Saw banners massing across the northern ridge this morning.",
+        dialogue_id="npc_silverweir_ferry_crossing_01",
         role="ferryman",
+    )
+    c.add_npc(
+        "River Merchant",
+        20, 16,
+        "Three wagons of Cedarvale dyed wool stuck on the south bank since Tuesday! If your scouts cleared the crossing, count my wagons in!",
+        dialogue_id="npc_silverweir_ferry_crossing_02",
+        role="merchant",
     )
     c.add_chest(3, 4)
     c.add_chest(30, 4)
@@ -2613,6 +2658,14 @@ def build_corsair_cove(meta: dict[str, Any], loot: dict) -> MapCanvas:
         "Corsair Bosun",
         13, 10,
         "Admiral Calista Solano answers to no Senate taxman and no Vaelorian prince. Best bring steel if you want her fleet!",
+        dialogue_id="npc_corsair_cove_01",
+        role="corsair",
+    )
+    c.add_npc(
+        "Runaway Dock-Apprentice",
+        18, 12,
+        "Out here in Corsair Cove, everybody eats the same hot fish stew and splits the salvage fair. Count my oar in!",
+        dialogue_id="npc_corsair_cove_02",
         role="corsair",
     )
     c.add_chest(3, 16)
@@ -2659,7 +2712,15 @@ def build_emerald_bridge(meta: dict[str, Any], loot: dict) -> MapCanvas:
         "Emerald Lockkeeper",
         15, 11,
         "Thirty winters ago, the Senate ordered these river locks cranked shut during Vaelor's famine. My grandfather never forgave himself.",
+        dialogue_id="npc_emerald_bridge_01",
         role="lockkeeper",
+    )
+    c.add_npc(
+        "Bridge Toll-Clerk",
+        21, 11,
+        "Three weeks ago I was stamping cheese-wagon receipts. Yesterday I crouched behind my booth while arrows rattled off the roof.",
+        dialogue_id="npc_emerald_bridge_02",
+        role="clerk",
     )
     c.add_chest(4, 18)
     c.add_chest(32, 4)
@@ -2699,16 +2760,25 @@ def build_mirefen_outpost(meta: dict[str, Any], loot: dict) -> MapCanvas:
     c.add_facility("shop", "Wetlands Apothecary", 23, 9, shop_id="shop_mirefen_peddler", prop_behind=T_STALL)
     c.add_facility("trade", "Mirefen Dye & Trade Post", 22, 14, prop_behind=T_STALL)
     c.add_npc(
-        "Marsh Tracker",
+        "Reed-Skiff Eel-Fisher",
+        11, 13,
+        "Out here, a cedar pole and a flat-bottomed skiff beat a suit of iron plate every day of the week!",
+        dialogue_id="npc_mirefen_outpost_01",
+        role="pilot",
+    )
+    c.add_npc(
+        "Mirefen Lantern-Tender",
         19, 12,
-        "Vaelorian river-barges tried poling through the eastern reeds last night. Follow the lanterns or the bog swallows you whole.",
+        "In Mirefen, you never snuff the boardwalk lanterns—even during a siege. Follow the amber light or the bog swallows you whole.",
+        dialogue_id="npc_mirefen_outpost_02",
         role="ranger",
     )
     c.add_npc(
-        "Skiff Pilot",
-        11, 13,
-        "Keep dry boots and antidote leaves handy before stepping onto the Mist Marsh boardwalks.",
-        role="pilot",
+        "Mirefen Militia Grandmother",
+        25, 12,
+        "Don't you laugh at this rusty boar-spear, young man! Last Tuesday I chased two imperial foragers right off my chicken coop!",
+        dialogue_id="npc_mirefen_outpost_03",
+        role="militia",
     )
     c.add_chest(4, 15)
     c.add_chest(28, 15)
@@ -2771,9 +2841,13 @@ def build_fortress_citadel(
         c.add_facility("trade", trade_label, 22, 10, prop_behind=T_STALL)
 
     spots = [(15, 13), (21, 13), (12, 15), (24, 15)]
-    for idx, (nm, ch, sp) in enumerate(npcs):
+    for idx, npc_spec in enumerate(npcs):
+        nm = npc_spec[0]
+        ch = npc_spec[1]
+        sp = npc_spec[2] if len(npc_spec) > 2 else ""
+        did = npc_spec[3] if len(npc_spec) > 3 else ""
         sx, sy = spots[idx % len(spots)]
-        c.add_npc(nm, sx, sy, ch, sprite_id=sp)
+        c.add_npc(nm, sx, sy, ch, sprite_id=sp, dialogue_id=did)
 
     c.add_chest(3, 19)
     c.add_chest(32, 19)
@@ -2818,16 +2892,25 @@ def build_ironcrown_outskirts(meta: dict[str, Any], loot: dict) -> MapCanvas:
     c.set_default_spawn(18, 18)
     c.add_facility("inn", "Siege Forward Camp", 8, 21)
     c.add_npc(
-        "Ashen Banner Sapper",
-        15, 19,
-        "The obsidian gates ahead haven't fallen in two hundred years. Tonight, all 108 Stars march beside you, Commander.",
-        role="sapper",
+        "Northern Signal-Tower Watcher",
+        19, 9,
+        "From this watch-ridge you can see all the way down the frozen Silver-Weir. I'm not lighting the warning brazier tonight.",
+        dialogue_id="npc_ironcrown_outskirts_01",
+        role="watcher",
     )
     c.add_npc(
-        "Field Medic",
+        "Vaelorian Refugee Blacksmith",
+        15, 19,
+        "You cannot hammer peace out of endless conscription. End the war with clean hands, Orenthian—both nations are too tired.",
+        dialogue_id="npc_ironcrown_outskirts_02",
+        role="smith",
+    )
+    c.add_npc(
+        "Wounded Old-Guard Veteran",
         21, 19,
-        "Rest at the forward tent before crossing the frozen ditch. Once inside Ironcrown Palace, there's no turning back.",
-        role="medic",
+        "Word spread down the trenches about Wolf Ridge. Go inside that dark palace and bring your sworn brother down off that freezing throne.",
+        dialogue_id="npc_ironcrown_outskirts_03",
+        role="veteran",
     )
     c.add_chest(3, 8)
     c.add_chest(32, 8)
@@ -3001,9 +3084,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "world_overworld": (17, 22, (0, -1), T_PATH),
             },
             npcs=[
-                ("Village Elder", "Kaelen! Liora's been watching the willow trail every dusk since the brigade marched out.", ""),
-                ("Apple Orchard Keeper", "Black smoke drifted down from the border gorge last night. The harvest can wait—hide the children first!", ""),
-                ("Watermill Miller", "Vaelorian scouts rode past our pasture fence asking about boys from Red Lantern Camp.", ""),
+                ("Orchard Farmer", "Best russet apple harvest in ten years, and half the boys who ought to be climbing ladders are gone.", "", "npc_greenhollow_village_01"),
+                ("Millwright's Wife", "We hid four sacks of white flour under the cider vats. Keep your voice low around Senate tax clerks.", "", "npc_greenhollow_village_02"),
+                ("Village Schoolmaster", "Today we put away the battle-date primers and sang old Silver-Weir ferry songs instead.", "", "npc_greenhollow_village_03"),
             ],
         ).to_blueprint()
 
@@ -3022,10 +3105,10 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "world_overworld": (34, 12, (-1, 0), T_PATH),
             },
             npcs=[
+                ("Sunhaven Spice Peddler", "Saffron, crimson pepper, dried ginger—step right up before the Guild Masters hike the harbor tariff again!", "", "npc_sunhaven_port_01"),
+                ("Refugee Mother", "Excuse me, young man—you're wearing a border scarf! Did you happen to see a tall cooper near Cedarvale?", "", "npc_sunhaven_port_02"),
+                ("Old River-Pilot", "Forty years I've steered grain clippers up the Silver-Weir—now folks say lanterns burn in every window of Fortress Alabaster!", "", "npc_sunhaven_port_03"),
                 ("Merchant Guild Broker", "Senator Corvus bought out every grain barge on the bay before war even started. Coincidence? Not on my ledger.", ""),
-                ("Refugee Dockhand", "Word is a disgraced naval strategist named Elena Maris has been drawing river battle maps in the back tavern.", ""),
-                ("Harbor Watchman", "Keep clear of the northern aqueduct grate—bounty hunters and cistern monsters both prowl down there.", ""),
-                ("Spice Peddler", "If Fortress Alabaster really opens its gates again, every free trader in Sunhaven will sail upriver!", ""),
             ],
         ).to_blueprint()
 
@@ -3044,9 +3127,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "world_overworld": (32, 12, (-1, 0), T_PATH),
             },
             npcs=[
-                ("Cider Brewer", "Pressed fifty casks for the autumn fair, and now we're loading them onto supply wagons for the Ashen Banner.", ""),
-                ("Woodland Carpenter", "Talia Wren knows every hidden deer-track through Whispering Woods. Never enter the cedars without a guide.", ""),
-                ("Refugee Wagoner", "Prince Malakor's red dragoons burned three farmsteads east of the bridge. Doesn't feel like a soldier's war anymore.", ""),
+                ("Cedarvale Cider Brewer", "Pressed fifty casks for the autumn fair, and now we're loading them onto supply wagons for the Ashen Banner.", "", "npc_cedarvale_town_01"),
+                ("Woodland Carpenter", "Rowan and Talia know every hidden deer-track through Whispering Woods. Never enter the cedars without a guide.", "", "npc_cedarvale_town_02"),
+                ("Burned-Out Refugee Farmer", "Prince Malakor's red dragoons burned our granary east of the bridge. Doesn't feel like a soldier's war anymore.", "", "npc_cedarvale_town_03"),
             ],
         ).to_blueprint()
 
@@ -3065,10 +3148,10 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "world_overworld": (19, 24, (0, -1), T_PATH),
             },
             npcs=[
+                ("Silk-Cloak Grain Speculator", "Thirty years ago the locks closed to protect our credit. Today Lord Corvus's grain certificates rose forty percent!", "", "npc_orenthia_senate_city_01"),
+                ("Canal-Quarter Pamphleteer", "Psst—slip this broadsheet inside your collar before the Senate inquisitors turn the corner!", "", "npc_orenthia_senate_city_02"),
+                ("Civic Guard Veteran", "Half the Civic Guard is sick guarding Lord Corvus's banquets while border towns burn. Give 'em hell for us.", "", "npc_orenthia_senate_city_03"),
                 ("Senate Clerk", "Six city-states, six speeches, and not a single relief column voted through while Lord Corvus chairs the committee.", ""),
-                ("Civic Guard Veteran", "Captain Aeliana Voss and runologist Seraphina Dusk were the only ones who dared inspect Corvus's sealed undercroft vaults.", ""),
-                ("Grain Speculator", "Thirty years ago the locks closed to protect our credit. Now Vaelor's sons are marching down with iron receipts.", ""),
-                ("Pamphleteer", "Read it yourself! Someone inside the Rotunda signed travel writs for Vaelorian agents before Red Lantern burned!", ""),
             ],
         ).to_blueprint()
 
@@ -3086,9 +3169,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "world_overworld": (17, 22, (0, -1), T_PATH),
             },
             npcs=[
-                ("Bell-Ringer Monk", "The bronze bells ring for neither Orenthia nor Vaelor—only for the wounded climbing the ridge.", ""),
-                ("Abbey Astronomer", "Orion Blink says all 108 lights in the southern sky have awakened for the first time in a millennium.", ""),
-                ("Novice Healer", "Ever since masked men slipped into the catacombs beneath the chapel, a bitter green mist rises from the crypts.", ""),
+                ("Highspire Abbey Novice", "Please tread softly near the east cloister—Orenthian and Vaelorian patients are sharing porridge by the window.", "", "npc_highspire_abbey_01"),
+                ("Abbey Bell-Ringer Monk", "The bronze bells ring for neither Orenthia nor Vaelor—only for the living, the dead, and lost climbers.", "", "npc_highspire_abbey_02"),
+                ("Mountain Herb-Gatherer", "Before Malakor sealed the passes, families walked down from Frostwatch every spring to thank the Abbey healers.", "", "npc_highspire_abbey_03"),
             ],
         ).to_blueprint()
 
@@ -3108,9 +3191,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "world_overworld": (17, 22, (0, -1), T_PATH),
             },
             npcs=[
-                ("Granary Keeper", "You're Orenthian, aren't you? Look at our stone granaries. Every brick was laid after the Great Winter Famine when your Senate closed Emerald Bridge.", ""),
-                ("Vaelorian Grandmother", "My boy died under Prince Malakor's lash, not Orenthian spears. Folk say the new Sovereign Soren actually feeds the villages first.", ""),
-                ("Northern Skald", "General Cassian Falk waits up on Wolf Ridge Trail. If you carry honor on your blade, he'll hear you out.", ""),
+                ("Frostwatch Granary Keeper", "Touch the stone wall of our communal granary. Four hundred and twelve names chiseled after the Great Winter Famine.", "", "npc_frostwatch_village_01"),
+                ("Vaelorian Grandmother", "Sit by my stove a minute, boy—no guest freezes on my doorstep, southern banner or not.", "", "npc_frostwatch_village_02"),
+                ("Frostwatch Boy", "If you see Emperor Soren in Ironcrown, tell him Frostwatch's granary is full and he doesn't have to fight anymore!", "", "npc_frostwatch_village_03"),
             ],
         ).to_blueprint()
 
@@ -3128,9 +3211,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "iron_pass_fort": (2, 12, (1, 0), T_PATH),
             },
             npcs=[
-                ("Forge-Clan Captain", "Torin Ironbrow's hammer echoes through every blade we ship to Fortress Alabaster!", ""),
-                ("Ore Cart Driver", "Watch your step in Cinderpeak Mines—the deeper shafts open right onto the volcanic Ember Foundry.", ""),
-                ("Bastion Watchman", "Soren's banners appeared on the western ridge at sunrise. Even our veterans respect his discipline.", ""),
+                ("Dwarven Forge-Master", "Every hammer in Brassgate is singing double-shift since Torin Ironbrow sent word from your white island!", "", "npc_brassgate_citadel_01"),
+                ("Bastion Wall-Watchman", "Soren's banners appeared on the western ridge at sunrise. Even our veterans respect his discipline.", "", "npc_brassgate_citadel_02"),
+                ("Highland Wool-Trader", "My pack-ponies have been chewing stable hay for six weeks because Iron Pass is blocked. Open the pass soon!", "", "npc_brassgate_citadel_03"),
             ],
         ).to_blueprint()
 
@@ -3145,8 +3228,8 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "frostwatch_village": (5, 3, (1, 1), T_PATH),
             },
             npcs=[
-                ("Defected Imperial Conscript", "Once we broke Malakor's vanguard, half the garrison laid down their halberds. Nobody wants to burn villages for a mad prince.", ""),
-                ("Pass Quartermaster", "Beyond the northern gate the snow never truly melts. Frostwatch is half a day's march up the canyon.", ""),
+                ("Captured Vaelorian Conscript", "P-please don't hit me—I'm not even Iron Vanguard, I bake rye loaves in Frostwatch!", "", "npc_iron_pass_fort_01"),
+                ("Imperial Quartermaster Clerk", "When your parents watched half a valley freeze with empty bellies, a well-guarded granary becomes religion.", "", "npc_iron_pass_fort_02"),
             ],
         ).to_blueprint()
 

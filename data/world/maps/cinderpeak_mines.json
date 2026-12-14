@@ -1919,6 +1919,22 @@
       "y": 13,
       "role": "lore",
       "chatter": "Dwarven timber spans endure the magma lakes only if you keep to the braced drifts. The Ember Foundry lift awaits in the northeast."
+    },
+    {
+      "name": "Retired Ore-Miner",
+      "x": 6,
+      "y": 19,
+      "role": "miner",
+      "chatter": "See that thick iron bracing along Shaft Four? Durin Basalt led two hundred miners on a strike right across the rails to win those vents.",
+      "dialogue_id": "npc_cinderpeak_mines_01"
+    },
+    {
+      "name": "Mine-Lift Brakeman",
+      "x": 28,
+      "y": 6,
+      "role": "brakeman",
+      "chatter": "Hold the lantern low when you step off the timber lift, friend. The deeper galleries drop straight toward the Ember Foundry.",
+      "dialogue_id": "npc_cinderpeak_mines_02"
     }
   ]
 }

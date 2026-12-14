@@ -4,6 +4,27 @@ extends CanvasLayer
 ## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 18 Companion Bonds, 40-Track Music Hall), War Room, Tablet of 108 Stars.
 
 signal closed()
+signal campfire_scene_requested(scene_id: String)
+
+const CHAPTER_CAMPFIRE_SCENES: Dictionary = {
+	"ch00_prologue": "dlg_ch00_prologue_campfire",
+	"ch01_willow_pact": "dlg_ch01_willow_pact_campfire",
+	"ch02_sunken_seals": "dlg_ch02_sunken_seals_campfire",
+	"ch03_sunhaven_betrayal": "dlg_ch03_sunhaven_betrayal_campfire",
+	"ch04_the_ashen_banner": "dlg_ch04_the_ashen_banner_campfire",
+	"ch05_senate_of_vipers": "dlg_ch05_senate_of_vipers_campfire",
+	"ch06_mist_of_mirefen": "dlg_ch06_mist_of_mirefen_campfire",
+	"ch07_bell_of_highspire": "dlg_ch07_bell_of_highspire_campfire",
+	"ch08_iron_and_ember": "dlg_ch08_iron_and_ember_campfire",
+	"ch09_crown_of_blood": "dlg_ch09_crown_of_blood_campfire",
+	"ch10_scourge_of_malakor": "dlg_ch10_campfire_council",
+	"ch16_eve_of_ironcrown": "dlg_ch16_stargazers_vigil",
+}
+
+const FOUNDING_MEMORY_IDS: Array[String] = [
+	"recruit_kaelen",
+	"recruit_liora",
+]
 
 var castle_engine: CastleEngine = CastleEngine.new()
 var _title: Label
@@ -97,7 +118,6 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"bestiary": _open_gallery("bestiary")
 		"music_hall": _open_gallery("music")
 		"trade", "trade_post": _open_trade_post()
-		"trade": _open_trade_post()
 		"shop": _open_shop(str(meta.get("shop_id", "")))
 		"tablet": _open_tablet()
 		"war_room": _open_war_room()
@@ -109,19 +129,45 @@ func _open_inn() -> void:
 	_clear()
 	_title.text = "Inn & Rest Quarters  •  %d Potch" % GameState.potch
 	_body.add_child(UITheme.make_label("Rest to restore all allies' HP and 4-tier Rune Spell charges, and autosave your chronicle.", 16))
-	var b := Button.new()
-	b.text = "Rest & Full Heal (Free at Fortress Alabaster / 50 Potch elsewhere)"
-	UITheme.style_button(b)
+	var cur_cf: String = _get_current_chapter_campfire_id()
+	var has_unplayed_cf: bool = cur_cf != "" and not GameState.has_flag("played_scene_" + cur_cf)
+	var b: Button = Button.new()
+	b.text = "Rest & Full Heal (Free at Fortress Alabaster / 50 Potch elsewhere)" + ("  •  🔥 Chapter Hearthside Talk Ready!" if has_unplayed_cf else "")
+	UITheme.style_button(b, UITheme.BORDER_GOLD if has_unplayed_cf else UITheme.BORDER_CRIMSON)
 	b.pressed.connect(func() -> void:
 		var cost: int = 0 if GameState.current_map.begins_with("fortress_") else 50
 		if GameState.add_potch(-cost):
 			GameState.heal_party_full()
 			SaveManager.save_game(0)
 			AudioManager.play_sfx("sfx_magic_heal")
+			var cf_id: String = _get_current_chapter_campfire_id()
+			if cf_id != "" and not GameState.has_flag("played_scene_" + cf_id) and DataRegistry.dialogues.has(cf_id):
+				visible = false
+				campfire_scene_requested.emit(cf_id)
+				return
 			_title.text = "Inn & Rest Quarters  •  %d Potch" % GameState.potch
 			_body.add_child(UITheme.make_label("✓ All allies restored to peak strength! Chronicle autosaved.", 16, UITheme.HP_GREEN))
 	)
 	_body.add_child(b)
+
+	if cur_cf != "" and DataRegistry.dialogues.has(cur_cf):
+		var sc_cf: Dictionary = DataRegistry.dialogues[cur_cf]
+		var b_cf: Button = Button.new()
+		var cf_tag: String = "NEW! " if not GameState.has_flag("played_scene_" + cur_cf) else "Replay: "
+		b_cf.text = "🔥 Hearthside Talk (%s%s)" % [cf_tag, str(sc_cf.get("title", cur_cf))]
+		UITheme.style_button(b_cf, UITheme.BORDER_GOLD)
+		var target_cf: String = cur_cf
+		b_cf.pressed.connect(func() -> void:
+			visible = false
+			campfire_scene_requested.emit(target_cf)
+		)
+		_body.add_child(b_cf)
+
+	var b_memories: Button = Button.new()
+	b_memories.text = "🔥 Hearthside Chronicle — Replay Unlocked Campfires & Vigils"
+	UITheme.style_button(b_memories)
+	b_memories.pressed.connect(_open_hearthside_archive)
+	_body.add_child(b_memories)
 
 	var b_trade: Button = Button.new()
 	b_trade.text = "⚖ Regional Trade Post — Live Buy-Low / Sell-High Caravan Exchange"
@@ -130,21 +176,69 @@ func _open_inn() -> void:
 	_body.add_child(b_trade)
 
 	if GameState.current_map.begins_with("fortress_"):
-		var b_bath := Button.new()
+		var b_bath: Button = Button.new()
 		b_bath.text = "Visit Master Orlov's Cedar Bathhouse"
 		UITheme.style_button(b_bath)
 		b_bath.pressed.connect(_open_bathhouse)
 		_body.add_child(b_bath)
-		var b_arena := Button.new()
+		var b_arena: Button = Button.new()
 		b_arena.text = "Visit Garrick's Training Yard — Duel Arena & Superboss Trials"
 		UITheme.style_button(b_arena, UITheme.BORDER_GOLD)
 		b_arena.pressed.connect(_open_arena)
 		_body.add_child(b_arena)
-		var b_gal := Button.new()
+		var b_gal: Button = Button.new()
 		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, Bonds & Music Hall"
 		UITheme.style_button(b_gal)
 		b_gal.pressed.connect(func() -> void: _open_gallery("cg"))
 		_body.add_child(b_gal)
+
+
+func _get_current_chapter_campfire_id() -> String:
+	var cf_id: String = str(CHAPTER_CAMPFIRE_SCENES.get(GameState.current_chapter, ""))
+	if cf_id != "" and DataRegistry.dialogues.has(cf_id):
+		return cf_id
+	return ""
+
+
+func _is_campfire_scene_unlocked(chapter_id: String, scene_id: String) -> bool:
+	if GameState.has_flag("played_scene_" + scene_id) or GameState.has_flag("ng_plus_unlocked"):
+		return true
+	var cur_ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var req_ch: Dictionary = DataRegistry.chapters.get(chapter_id, {})
+	return int(cur_ch.get("chapter_number", 0)) >= int(req_ch.get("chapter_number", 0))
+
+
+func _open_hearthside_archive() -> void:
+	_clear()
+	_title.text = "Hearthside Chronicle — Chapter Campfires & Vigils"
+	var back_b: Button = Button.new()
+	back_b.text = "← Back to Inn"
+	UITheme.style_button(back_b)
+	back_b.pressed.connect(_open_inn)
+	_body.add_child(back_b)
+	_body.add_child(UITheme.make_label("Quiet campfire talks, war councils, and vigils unlocked across your campaign:", 14, UITheme.TEXT_GOLD))
+
+	for ch_id_v in CHAPTER_CAMPFIRE_SCENES.keys():
+		var ch_id: String = str(ch_id_v)
+		var cf_id: String = str(CHAPTER_CAMPFIRE_SCENES[ch_id])
+		if not DataRegistry.dialogues.has(cf_id):
+			continue
+		var sc: Dictionary = DataRegistry.dialogues[cf_id]
+		var ch_meta: Dictionary = DataRegistry.chapters.get(ch_id, {})
+		var ch_num: int = int(ch_meta.get("chapter_number", 0))
+		var unlocked: bool = _is_campfire_scene_unlocked(ch_id, cf_id)
+		var viewed: bool = GameState.has_flag("played_scene_" + cf_id)
+		var btn: Button = Button.new()
+		var badge: String = " [VIEWED ✓]" if viewed else (" [READY]" if unlocked else " [Unlocks Ch.%d]" % ch_num)
+		btn.text = "🔥 Ch.%02d — %s%s" % [ch_num, str(sc.get("title", cf_id)), badge]
+		btn.disabled = not unlocked
+		UITheme.style_button(btn, UITheme.BORDER_GOLD if unlocked else UITheme.BORDER_CRIMSON)
+		var cap_cf: String = cf_id
+		btn.pressed.connect(func() -> void:
+			visible = false
+			campfire_scene_requested.emit(cap_cf)
+		)
+		_body.add_child(btn)
 
 
 func _open_blacksmith() -> void:
@@ -692,7 +786,7 @@ func _render_library_codex_tab() -> void:
 	for e_v in entries:
 		var e: Dictionary = e_v
 		var req_act: int = int(e.get("unlock_act", 0))
-		var unlocked: bool = cur_act >= req_act or GameState.recruited_stars.has("julian_quill")
+		var unlocked: bool = cur_act >= req_act or GameState.recruited_stars.has("julian_quill") or GameState.has_flag("ng_plus_unlocked")
 		var card: PanelContainer = PanelContainer.new()
 		UITheme.style_panel(card, UITheme.BORDER_GOLD if unlocked else Color(0.35, 0.33, 0.42, 0.9))
 		var vb: VBoxContainer = VBoxContainer.new()
@@ -791,6 +885,63 @@ func _is_bond_unlocked(sc: Dictionary) -> bool:
 
 
 func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
+	# Founding Star Memories (Origin recruitment oaths of Kaelen & Liora)
+	_body.add_child(UITheme.make_label(
+		"Founding Star Memories — Origin Oaths of The Ashen Banner (2 Scenes)",
+		16,
+		UITheme.TEXT_GOLD
+	))
+	for f_idx in range(FOUNDING_MEMORY_IDS.size()):
+		var fid: String = FOUNDING_MEMORY_IDS[f_idx]
+		if not DataRegistry.dialogues.has(fid):
+			continue
+		var fsc: Dictionary = DataRegistry.dialogues[fid]
+		var star_id: String = str(fsc.get("star_id", "kaelen" if fid == "recruit_kaelen" else "liora"))
+		var sdef: Dictionary = DataRegistry.stars.get(star_id, {})
+		var viewed_f: bool = GameState.has_flag("played_bond_" + fid) or GameState.has_flag("played_scene_" + fid)
+
+		var fcard: PanelContainer = PanelContainer.new()
+		UITheme.style_panel(fcard, UITheme.BORDER_GOLD)
+		var fhb: HBoxContainer = HBoxContainer.new()
+		fhb.add_theme_constant_override("separation", 12)
+		fcard.add_child(fhb)
+
+		var fpt: TextureRect = TextureRect.new()
+		fpt.custom_minimum_size = Vector2(56, 56)
+		fpt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fpt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		fpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		fpt.texture = DataRegistry.get_portrait_texture(star_id)
+		fhb.add_child(fpt)
+
+		var finfo: VBoxContainer = VBoxContainer.new()
+		finfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		finfo.add_theme_constant_override("separation", 3)
+		fhb.add_child(finfo)
+
+		var ftag: String = "  [VIEWED ✓]" if viewed_f else "  [FOUNDING MEMORY]"
+		finfo.add_child(UITheme.make_label("★ %s%s" % [str(fsc.get("title", fid)), ftag], 16, UITheme.TEXT_GOLD))
+		finfo.add_child(UITheme.make_label(
+			"Origin Oath: %s (%s) — Replay how the Twin Covenants first ignited The Ashen Banner." % [
+				str(sdef.get("name", star_id.capitalize())),
+				str(sdef.get("constellation", "Founding Star")),
+			],
+			13,
+			UITheme.TEXT_CREAM
+		))
+
+		var fread_b: Button = Button.new()
+		fread_b.text = "Replay Memory" if viewed_f else "Read Founding Memory"
+		UITheme.style_button(fread_b, UITheme.BORDER_GOLD)
+		fread_b.add_theme_font_size_override("font_size", 14)
+		var cap_fsc: Dictionary = fsc
+		fread_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			_open_bond_reader(cap_fsc)
+		)
+		fhb.add_child(fread_b)
+		_body.add_child(fcard)
+
 	if bond_scenes.is_empty():
 		_body.add_child(UITheme.make_label("Companion Heart-to-Heart Bonds (18 Scenes)", 16, UITheme.TEXT_GOLD))
 		var empty_lbl: Label = UITheme.make_label(
@@ -800,85 +951,128 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 		)
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(empty_lbl)
-		return
+	else:
+		var unlocked_cnt: int = 0
+		for sc in bond_scenes:
+			if _is_bond_unlocked(sc):
+				unlocked_cnt += 1
+		_body.add_child(UITheme.make_label(
+			"Companion Heart-to-Heart Bonds — %d / %d Unlocked  (Recruit companions to read & replay their quiet moments)" % [
+				unlocked_cnt, bond_scenes.size()
+			],
+			15,
+			UITheme.TEXT_GOLD
+		))
 
-	var unlocked_cnt: int = 0
-	for sc in bond_scenes:
-		if _is_bond_unlocked(sc):
-			unlocked_cnt += 1
+		for i in range(bond_scenes.size()):
+			var sc: Dictionary = bond_scenes[i]
+			var bid: String = str(sc.get("id", "bond_%02d" % (i + 1)))
+			var title: String = str(sc.get("title", bid.replace("_", " ").capitalize()))
+			var req_stars: Array[String] = _get_bond_required_stars(sc)
+			var unlocked: bool = _is_bond_unlocked(sc)
+			var viewed: bool = GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid)
+
+			var card: PanelContainer = PanelContainer.new()
+			UITheme.style_panel(card, UITheme.BORDER_GOLD if unlocked else Color(0.35, 0.33, 0.40, 0.9))
+			var hb: HBoxContainer = HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 12)
+			card.add_child(hb)
+
+			var portrait_sid: String = req_stars[0] if not req_stars.is_empty() else "kaelen"
+			var pt: TextureRect = TextureRect.new()
+			pt.custom_minimum_size = Vector2(56, 56)
+			pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			pt.texture = DataRegistry.get_portrait_texture(portrait_sid)
+			hb.add_child(pt)
+
+			var info: VBoxContainer = VBoxContainer.new()
+			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info.add_theme_constant_override("separation", 3)
+			hb.add_child(info)
+
+			var status_txt: String = "  [★ BOND MAXED]" if GameState.has_flag("flag_" + bid + "_max") else ("  [VIEWED ✓]" if viewed else ("  [UNLOCKED]" if unlocked else "  [LOCKED]"))
+			var status_col: Color = UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED
+			info.add_child(UITheme.make_label("#%02d  %s%s" % [i + 1, title, status_txt], 16, status_col))
+
+			var star_names: Array[String] = []
+			var missing_names: Array[String] = []
+			for sid in req_stars:
+				var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+				var nm: String = str(sdef.get("name", sid.capitalize()))
+				star_names.append(nm)
+				if not GameState.recruited_stars.has(sid):
+					missing_names.append(nm)
+			var wing_id: String = str(sc.get("wing", ""))
+			var wing_txt: String = ("  •  Location: " + _map_display_name(wing_id)) if wing_id != "" else ""
+			var sub_txt: String = "Featuring: %s%s" % [(", ".join(star_names) if not star_names.is_empty() else "Kaelen & Companions"), wing_txt]
+			if not unlocked and not missing_names.is_empty():
+				sub_txt += "  •  Recruit: %s" % ", ".join(missing_names)
+			info.add_child(UITheme.make_label(sub_txt, 13, UITheme.TEXT_CREAM if unlocked else UITheme.TEXT_MUTED))
+
+			var summary_txt: String = str(sc.get("summary", sc.get("subtitle", sc.get("description", ""))))
+			if summary_txt != "":
+				var slbl: Label = UITheme.make_label(summary_txt, 12, UITheme.TEXT_MUTED)
+				slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				info.add_child(slbl)
+
+			var read_b: Button = Button.new()
+			read_b.text = "Replay Scene" if viewed else ("Read Bond" if unlocked else "Locked")
+			read_b.disabled = not unlocked
+			UITheme.style_button(read_b, UITheme.BORDER_GOLD if unlocked else UITheme.BORDER_CRIMSON)
+			read_b.add_theme_font_size_override("font_size", 14)
+			var chosen_sc: Dictionary = sc
+			read_b.pressed.connect(func() -> void:
+				AudioManager.play_sfx("sfx_page_turn")
+				_open_bond_reader(chosen_sc)
+			)
+			hb.add_child(read_b)
+			_body.add_child(card)
+
+	# Hearthside Memories (Chapter Campfires, War Council & Stargazer's Vigil)
 	_body.add_child(UITheme.make_label(
-		"Companion Heart-to-Heart Bonds — %d / %d Unlocked  (Recruit companions to read & replay their quiet moments)" % [
-			unlocked_cnt, bond_scenes.size()
-		],
+		"Hearthside Memories — Chapter Campfires, Council & Vigils (%d Scenes)" % CHAPTER_CAMPFIRE_SCENES.size(),
 		15,
 		UITheme.TEXT_GOLD
 	))
+	for ch_id_v in CHAPTER_CAMPFIRE_SCENES.keys():
+		var ch_id: String = str(ch_id_v)
+		var cf_id: String = str(CHAPTER_CAMPFIRE_SCENES[ch_id])
+		if not DataRegistry.dialogues.has(cf_id):
+			continue
+		var csc: Dictionary = DataRegistry.dialogues[cf_id]
+		var ch_meta: Dictionary = DataRegistry.chapters.get(ch_id, {})
+		var ch_num: int = int(ch_meta.get("chapter_number", 0))
+		var cf_unlocked: bool = _is_campfire_scene_unlocked(ch_id, cf_id)
+		var cf_viewed: bool = GameState.has_flag("played_scene_" + cf_id) or GameState.has_flag("played_bond_" + cf_id)
 
-	for i in range(bond_scenes.size()):
-		var sc: Dictionary = bond_scenes[i]
-		var bid: String = str(sc.get("id", "bond_%02d" % (i + 1)))
-		var title: String = str(sc.get("title", bid.replace("_", " ").capitalize()))
-		var req_stars: Array[String] = _get_bond_required_stars(sc)
-		var unlocked: bool = _is_bond_unlocked(sc)
-		var viewed: bool = GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid)
+		var ccard: PanelContainer = PanelContainer.new()
+		UITheme.style_panel(ccard, UITheme.BORDER_GOLD if cf_unlocked else Color(0.35, 0.33, 0.40, 0.9))
+		var chb: HBoxContainer = HBoxContainer.new()
+		chb.add_theme_constant_override("separation", 12)
+		ccard.add_child(chb)
 
-		var card: PanelContainer = PanelContainer.new()
-		UITheme.style_panel(card, UITheme.BORDER_GOLD if unlocked else Color(0.35, 0.33, 0.40, 0.9))
-		var hb: HBoxContainer = HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
-		card.add_child(hb)
+		var cinfo: VBoxContainer = VBoxContainer.new()
+		cinfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cinfo.add_theme_constant_override("separation", 2)
+		chb.add_child(cinfo)
+		var cstatus: String = "  [VIEWED ✓]" if cf_viewed else ("  [UNLOCKED]" if cf_unlocked else "  [LOCKED — Ch.%d]" % ch_num)
+		cinfo.add_child(UITheme.make_label("🔥 Ch.%02d — %s%s" % [ch_num, str(csc.get("title", cf_id)), cstatus], 15, UITheme.TEXT_GOLD if cf_unlocked else UITheme.TEXT_MUTED))
+		cinfo.add_child(UITheme.make_label("Chapter: %s" % str(ch_meta.get("title", ch_id)), 12, UITheme.TEXT_CREAM if cf_unlocked else UITheme.TEXT_MUTED))
 
-		var portrait_sid: String = req_stars[0] if not req_stars.is_empty() else "kaelen"
-		var pt: TextureRect = TextureRect.new()
-		pt.custom_minimum_size = Vector2(56, 56)
-		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		pt.texture = DataRegistry.get_portrait_texture(portrait_sid)
-		hb.add_child(pt)
-
-		var info: VBoxContainer = VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 3)
-		hb.add_child(info)
-
-		var status_txt: String = "  [★ BOND MAXED]" if GameState.has_flag("flag_" + bid + "_max") else ("  [VIEWED ✓]" if viewed else ("  [UNLOCKED]" if unlocked else "  [LOCKED]"))
-		var status_col: Color = UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED
-		info.add_child(UITheme.make_label("#%02d  %s%s" % [i + 1, title, status_txt], 16, status_col))
-
-		var star_names: Array[String] = []
-		var missing_names: Array[String] = []
-		for sid in req_stars:
-			var sdef: Dictionary = DataRegistry.stars.get(sid, {})
-			var nm: String = str(sdef.get("name", sid.capitalize()))
-			star_names.append(nm)
-			if not GameState.recruited_stars.has(sid):
-				missing_names.append(nm)
-		var wing_id: String = str(sc.get("wing", ""))
-		var wing_txt: String = ("  •  Location: " + _map_display_name(wing_id)) if wing_id != "" else ""
-		var sub_txt: String = "Featuring: %s%s" % [(", ".join(star_names) if not star_names.is_empty() else "Kaelen & Companions"), wing_txt]
-		if not unlocked and not missing_names.is_empty():
-			sub_txt += "  •  Recruit: %s" % ", ".join(missing_names)
-		info.add_child(UITheme.make_label(sub_txt, 13, UITheme.TEXT_CREAM if unlocked else UITheme.TEXT_MUTED))
-
-		var summary_txt: String = str(sc.get("summary", sc.get("subtitle", sc.get("description", ""))))
-		if summary_txt != "":
-			var slbl: Label = UITheme.make_label(summary_txt, 12, UITheme.TEXT_MUTED)
-			slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			info.add_child(slbl)
-
-		var read_b: Button = Button.new()
-		read_b.text = "Replay Scene" if viewed else ("Read Bond" if unlocked else "Locked")
-		read_b.disabled = not unlocked
-		UITheme.style_button(read_b, UITheme.BORDER_GOLD if unlocked else UITheme.BORDER_CRIMSON)
-		read_b.add_theme_font_size_override("font_size", 14)
-		var chosen_sc: Dictionary = sc
-		read_b.pressed.connect(func() -> void:
+		var cread_b: Button = Button.new()
+		cread_b.text = "Replay Hearthside" if cf_viewed else ("Read Hearthside" if cf_unlocked else "Locked")
+		cread_b.disabled = not cf_unlocked
+		UITheme.style_button(cread_b, UITheme.BORDER_GOLD if cf_unlocked else UITheme.BORDER_CRIMSON)
+		cread_b.add_theme_font_size_override("font_size", 13)
+		var cap_csc: Dictionary = csc
+		cread_b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_page_turn")
-			_open_bond_reader(chosen_sc)
+			_open_bond_reader(cap_csc)
 		)
-		hb.add_child(read_b)
-		_body.add_child(card)
+		chb.add_child(cread_b)
+		_body.add_child(ccard)
 
 
 func _open_bond_reader(sc: Dictionary) -> void:
@@ -963,6 +1157,11 @@ func _open_bond_reader(sc: Dictionary) -> void:
 				if typeof(ch_v) != TYPE_DICTIONARY:
 					continue
 				var ch_d: Dictionary = ch_v
+				var single_sf: String = str(ch_d.get("set_flag", ""))
+				if single_sf != "":
+					all_branch_flags.append(single_sf)
+					if GameState.has_flag(single_sf):
+						any_branch_chosen = true
 				var sflags_v: Variant = ch_d.get("set_flags", [])
 				if typeof(sflags_v) == TYPE_ARRAY:
 					for sf_v in (sflags_v as Array):
@@ -985,6 +1184,9 @@ func _open_bond_reader(sc: Dictionary) -> void:
 				var ch_d: Dictionary = ch_v
 				var ch_text: String = str(ch_d.get("text", "..."))
 				var is_picked: bool = false
+				var single_ck: String = str(ch_d.get("set_flag", ""))
+				if single_ck != "" and GameState.has_flag(single_ck):
+					is_picked = true
 				var sflags_v: Variant = ch_d.get("set_flags", [])
 				if typeof(sflags_v) == TYPE_ARRAY:
 					for sf_v in (sflags_v as Array):

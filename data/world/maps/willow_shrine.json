@@ -1347,11 +1347,12 @@
   "facilities": [],
   "npcs": [
     {
-      "name": "Shrine Caretaker",
+      "name": "Old Shrine Caretaker",
       "x": 12,
       "y": 9,
       "role": "caretaker",
-      "chatter": "Three children carved their initials beneath these boughs years ago. People say a vow made by the river outlasts any crown."
+      "chatter": "Three children carved their initials beneath these boughs years ago. People say a vow made by the river outlasts any crown.",
+      "dialogue_id": "npc_willow_shrine_01"
     }
   ]
 }

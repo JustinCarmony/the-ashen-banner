@@ -1836,25 +1836,28 @@
   ],
   "npcs": [
     {
-      "name": "Bell-Ringer Monk",
+      "name": "Highspire Abbey Novice",
       "x": 16,
       "y": 11,
       "role": "townsfolk",
-      "chatter": "The bronze bells ring for neither Orenthia nor Vaelor\u2014only for the wounded climbing the ridge."
+      "chatter": "Please tread softly near the east cloister\u2014Orenthian and Vaelorian patients are sharing porridge by the window.",
+      "dialogue_id": "npc_highspire_abbey_01"
     },
     {
-      "name": "Abbey Astronomer",
+      "name": "Abbey Bell-Ringer Monk",
       "x": 13,
       "y": 16,
       "role": "townsfolk",
-      "chatter": "Orion Blink says all 108 lights in the southern sky have awakened for the first time in a millennium."
+      "chatter": "The bronze bells ring for neither Orenthia nor Vaelor\u2014only for the living, the dead, and lost climbers.",
+      "dialogue_id": "npc_highspire_abbey_02"
     },
     {
-      "name": "Novice Healer",
+      "name": "Mountain Herb-Gatherer",
       "x": 21,
       "y": 8,
       "role": "townsfolk",
-      "chatter": "Ever since masked men slipped into the catacombs beneath the chapel, a bitter green mist rises from the crypts."
+      "chatter": "Before Malakor sealed the passes, families walked down from Frostwatch every spring to thank the Abbey healers.",
+      "dialogue_id": "npc_highspire_abbey_03"
     }
   ]
 }

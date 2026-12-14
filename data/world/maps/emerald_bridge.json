@@ -1777,7 +1777,16 @@
       "x": 15,
       "y": 11,
       "role": "lockkeeper",
-      "chatter": "Thirty winters ago, the Senate ordered these river locks cranked shut during Vaelor's famine. My grandfather never forgave himself."
+      "chatter": "Thirty winters ago, the Senate ordered these river locks cranked shut during Vaelor's famine. My grandfather never forgave himself.",
+      "dialogue_id": "npc_emerald_bridge_01"
+    },
+    {
+      "name": "Bridge Toll-Clerk",
+      "x": 21,
+      "y": 11,
+      "role": "clerk",
+      "chatter": "Three weeks ago I was stamping cheese-wagon receipts. Yesterday I crouched behind my booth while arrows rattled off the roof.",
+      "dialogue_id": "npc_emerald_bridge_02"
     }
   ]
 }

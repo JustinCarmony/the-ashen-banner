@@ -1951,25 +1951,28 @@
   ],
   "npcs": [
     {
-      "name": "Forge-Clan Captain",
+      "name": "Dwarven Forge-Master",
       "x": 15,
       "y": 13,
       "role": "townsfolk",
-      "chatter": "Torin Ironbrow's hammer echoes through every blade we ship to Fortress Alabaster!"
+      "chatter": "Every hammer in Brassgate is singing double-shift since Torin Ironbrow sent word from your white island!",
+      "dialogue_id": "npc_brassgate_citadel_01"
     },
     {
-      "name": "Ore Cart Driver",
+      "name": "Bastion Wall-Watchman",
       "x": 21,
       "y": 13,
       "role": "townsfolk",
-      "chatter": "Watch your step in Cinderpeak Mines\u2014the deeper shafts open right onto the volcanic Ember Foundry."
+      "chatter": "Soren's banners appeared on the western ridge at sunrise. Even our veterans respect his discipline.",
+      "dialogue_id": "npc_brassgate_citadel_02"
     },
     {
-      "name": "Bastion Watchman",
+      "name": "Highland Wool-Trader",
       "x": 12,
       "y": 15,
       "role": "townsfolk",
-      "chatter": "Soren's banners appeared on the western ridge at sunrise. Even our veterans respect his discipline."
+      "chatter": "My pack-ponies have been chewing stable hay for six weeks because Iron Pass is blocked. Open the pass soon!",
+      "dialogue_id": "npc_brassgate_citadel_03"
     }
   ]
 }

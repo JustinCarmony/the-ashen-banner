@@ -165,6 +165,74 @@ func get_terrain_at(x: int, y: int) -> String:
 	return str(terrain[y][x])
 
 
+func get_terrain_info(x: int, y: int) -> Dictionary:
+	var t_name: String = get_terrain_at(x, y)
+	var td: Dictionary = TERRAIN_DATA.get(t_name, {"move_cost": 1, "def_bonus": 0})
+	var m_cost: int = int(td.get("move_cost", 1))
+	var d_bonus: int = int(td.get("def_bonus", 0))
+	return {
+		"terrain": t_name,
+		"label": t_name.capitalize(),
+		"move_cost": m_cost,
+		"def_bonus": d_bonus,
+		"def_bonus_pct": d_bonus * 5,
+		"impassable": m_cost >= 99,
+	}
+
+
+func is_flanking_attack(attacker: Dictionary, target: Dictionary) -> bool:
+	if attacker.is_empty() or target.is_empty():
+		return false
+	var atk_side: String = str(attacker.get("side", ""))
+	var atk_uid: String = str(attacker.get("uid", ""))
+	var tx: int = int(target.get("x", -1))
+	var ty: int = int(target.get("y", -1))
+	for other in units:
+		if not bool(other.get("alive", false)):
+			continue
+		if str(other.get("side", "")) != atk_side:
+			continue
+		if str(other.get("uid", "")) == atk_uid:
+			continue
+		var d: int = abs(int(other.get("x", -99)) - tx) + abs(int(other.get("y", -99)) - ty)
+		if d == 1:
+			return true
+	return false
+
+
+func preview_attack(attacker_uid: String, target_uid: String, use_skill: bool = false) -> Dictionary:
+	var atk_u: Dictionary = _find_unit(attacker_uid)
+	var def_u: Dictionary = _find_unit(target_uid)
+	if atk_u.is_empty() or def_u.is_empty() or not bool(atk_u["alive"]) or not bool(def_u["alive"]):
+		return {"ok": false, "in_range": false, "flanked": false}
+	var dist: int = abs(int(atk_u["x"]) - int(def_u["x"])) + abs(int(atk_u["y"]) - int(def_u["y"]))
+	var eff_range: int = int(atk_u["range"]) + (1 if (use_skill and int(atk_u["skill_uses"]) > 0 and str(atk_u["skill"]) in ["fire_spear", "lightning_volley", "imperial_barrage"]) else 0)
+	var in_range: bool = dist <= eff_range
+	var bonus: float = float(MATCHUP_BONUS.get("%s:%s" % [str(atk_u["unit_type"]), str(def_u["unit_type"])], 1.0))
+	if use_skill and int(atk_u["skill_uses"]) > 0:
+		bonus *= 1.50
+	var t_info: Dictionary = get_terrain_info(int(def_u["x"]), int(def_u["y"]))
+	var t_def: int = int(t_info["def_bonus"])
+	var flanked: bool = is_flanking_attack(atk_u, def_u)
+	var raw_dmg: float = (float(int(atk_u["atk"])) * bonus - float(int(def_u["def"]) + t_def) * 0.45) * 0.44
+	if flanked:
+		raw_dmg *= 1.25
+	var est_dmg: int = maxi(1, int(round(raw_dmg)))
+	var est_counter: int = 0
+	if int(def_u["hp"]) - est_dmg > 0 and dist <= int(def_u["range"]) and not (use_skill and str(atk_u["skill"]) == "shadow_ambush"):
+		est_counter = maxi(0, int(round((float(int(def_u["atk"])) - float(int(atk_u["def"])) * 0.55) * 0.25)))
+	return {
+		"ok": true,
+		"in_range": in_range,
+		"flanked": flanked,
+		"matchup_mult": float(MATCHUP_BONUS.get("%s:%s" % [str(atk_u["unit_type"]), str(def_u["unit_type"])], 1.0)),
+		"dmg_to_def": est_dmg,
+		"dmg_to_atk": est_counter,
+		"target_terrain": str(t_info["label"]),
+		"target_def_pct": int(t_info["def_bonus_pct"]),
+	}
+
+
 func get_unit_at(x: int, y: int) -> Dictionary:
 	for u in units:
 		if u["alive"] and u["x"] == x and u["y"] == y:
@@ -245,77 +313,232 @@ func activate_support_war_rune(unit_uid: String) -> Dictionary:
 
 
 func attack_unit(attacker_uid: String, target_uid: String, use_skill: bool = false) -> Dictionary:
-	var atk_u := _find_unit(attacker_uid)
-	var def_u := _find_unit(target_uid)
-	if atk_u.is_empty() or def_u.is_empty() or not atk_u["alive"] or not def_u["alive"]:
+	var atk_u: Dictionary = _find_unit(attacker_uid)
+	var def_u: Dictionary = _find_unit(target_uid)
+	if atk_u.is_empty() or def_u.is_empty() or not bool(atk_u["alive"]) or not bool(def_u["alive"]):
 		return {"ok": false}
 	var dist: int = abs(int(atk_u["x"]) - int(def_u["x"])) + abs(int(atk_u["y"]) - int(def_u["y"]))
 	var eff_range: int = int(atk_u["range"]) + (1 if (use_skill and str(atk_u["skill"]) in ["fire_spear", "lightning_volley", "imperial_barrage"]) else 0)
 	if dist > eff_range:
 		return {"ok": false, "reason": "out_of_range"}
 
-	var bonus := float(MATCHUP_BONUS.get("%s:%s" % [atk_u["unit_type"], def_u["unit_type"]], 1.0))
-	var skill_tag := ""
+	var bonus: float = float(MATCHUP_BONUS.get("%s:%s" % [str(atk_u["unit_type"]), str(def_u["unit_type"])], 1.0))
+	var skill_tag: String = ""
 	if use_skill and int(atk_u["skill_uses"]) > 0:
 		atk_u["skill_uses"] = int(atk_u["skill_uses"]) - 1
 		bonus *= 1.50
 		skill_tag = " [%s!]" % str(atk_u["skill"]).replace("_", " ").capitalize()
-	var t_def := int(TERRAIN_DATA.get(get_terrain_at(int(def_u["x"]), int(def_u["y"])), {}).get("def_bonus", 0))
-	var dmg_to_def: int = max(1, int(round((float(atk_u["atk"]) * bonus - float(int(def_u["def"]) + t_def) * 0.45) * 0.44)))
-	def_u["hp"] = max(0, int(def_u["hp"]) - dmg_to_def)
-	var dmg_to_atk := 0
+	var t_def: int = int(TERRAIN_DATA.get(get_terrain_at(int(def_u["x"]), int(def_u["y"])), {}).get("def_bonus", 0))
+	var flanked: bool = is_flanking_attack(atk_u, def_u)
+	var raw_dmg: float = (float(int(atk_u["atk"])) * bonus - float(int(def_u["def"]) + t_def) * 0.45) * 0.44
+	if flanked:
+		raw_dmg *= 1.25
+	var dmg_to_def: int = maxi(1, int(round(raw_dmg)))
+	def_u["hp"] = maxi(0, int(def_u["hp"]) - dmg_to_def)
+	var dmg_to_atk: int = 0
 	if int(def_u["hp"]) <= 0:
 		def_u["alive"] = false
 	elif dist <= int(def_u["range"]) and not (use_skill and str(atk_u["skill"]) == "shadow_ambush"):
-		dmg_to_atk = max(0, int(round((float(def_u["atk"]) - float(atk_u["def"]) * 0.55) * 0.25)))
-		atk_u["hp"] = max(0, int(atk_u["hp"]) - dmg_to_atk)
+		dmg_to_atk = maxi(0, int(round((float(int(def_u["atk"])) - float(int(atk_u["def"])) * 0.55) * 0.25)))
+		atk_u["hp"] = maxi(0, int(atk_u["hp"]) - dmg_to_atk)
 		if int(atk_u["hp"]) <= 0:
 			atk_u["alive"] = false
 
 	atk_u["acted"] = true
-	var msg := "%s%s clashes with %s! (%d dmg / %d counter)" % [atk_u["name"], skill_tag, def_u["name"], dmg_to_def, dmg_to_atk]
+	var flank_tag: String = " FLANKING PINCER! (+25% DMG)" if flanked else ""
+	var msg: String = "%s%s clashes with %s! (%d dmg / %d counter)%s" % [str(atk_u["name"]), skill_tag, str(def_u["name"]), dmg_to_def, dmg_to_atk, flank_tag]
 	battle_log.append(msg)
 	_evaluate_outcome()
-	return {"ok": true, "dmg_to_def": dmg_to_def, "dmg_to_atk": dmg_to_atk, "text": msg, "outcome": outcome}
+	return {
+		"ok": true,
+		"attacker_uid": str(atk_u["uid"]),
+		"target_uid": str(def_u["uid"]),
+		"target_pos": Vector2i(int(def_u["x"]), int(def_u["y"])),
+		"dmg_to_def": dmg_to_def,
+		"dmg_to_atk": dmg_to_atk,
+		"flanked": flanked,
+		"text": msg,
+		"outcome": outcome,
+	}
 
 
 func end_player_turn() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	active_side = "enemy"
+	var cap_tile: Vector2i = get_capture_tile()
 	for eu in units:
-		if eu["side"] != "enemy" or not eu["alive"]:
+		if str(eu["side"]) != "enemy" or not bool(eu["alive"]):
 			continue
 		if outcome != "ongoing":
 			break
 		eu["acted"] = false
-		var target := _nearest_enemy(eu, "player")
-		if target.is_empty():
+		var valid_tiles: Array[Vector2i] = _get_valid_move_tiles(eu)
+		if valid_tiles.is_empty():
+			eu["acted"] = true
+			continue
+
+		var living_players: Array[Dictionary] = []
+		for pu in units:
+			if str(pu["side"]) == "player" and bool(pu["alive"]):
+				living_players.append(pu)
+		if living_players.is_empty():
 			break
-		var best_tile := Vector2i(int(eu["x"]), int(eu["y"]))
-		var best_dist := 9999
-		for tile in get_reachable_tiles(eu):
-			var occ := get_unit_at(tile.x, tile.y)
-			if not occ.is_empty() and occ["uid"] != eu["uid"]:
-				continue
-			var d: int = abs(tile.x - int(target["x"])) + abs(tile.y - int(target["y"]))
-			if d < best_dist:
-				best_dist = d
-				best_tile = tile
-		eu["x"] = best_tile.x
-		eu["y"] = best_tile.y
-		if abs(int(eu["x"]) - int(target["x"])) + abs(int(eu["y"]) - int(target["y"])) <= int(eu["range"]):
-			events.append(attack_unit(eu["uid"], target["uid"], false))
+
+		# Evaluate all (tile, target) attack combinations with tactical scoring
+		var best_attack_score: float = -999999.0
+		var best_attack_tile: Vector2i = Vector2i(int(eu["x"]), int(eu["y"]))
+		var best_attack_target: Dictionary = {}
+		var eu_range: int = int(eu["range"])
+
+		for tile in valid_tiles:
+			for p_tgt in living_players:
+				var d: int = abs(tile.x - int(p_tgt["x"])) + abs(tile.y - int(p_tgt["y"]))
+				if d <= eu_range:
+					var score: float = _score_ai_attack(eu, tile, p_tgt, cap_tile, d)
+					if score > best_attack_score:
+						best_attack_score = score
+						best_attack_tile = tile
+						best_attack_target = p_tgt
+
+		if not best_attack_target.is_empty():
+			eu["x"] = best_attack_tile.x
+			eu["y"] = best_attack_tile.y
+			events.append(attack_unit(str(eu["uid"]), str(best_attack_target["uid"]), false))
 		else:
+			var best_move_tile: Vector2i = _choose_ai_advance_tile(eu, valid_tiles, living_players, cap_tile)
+			eu["x"] = best_move_tile.x
+			eu["y"] = best_move_tile.y
 			eu["acted"] = true
 
 	turn_number += 1
 	active_side = "player"
 	for pu in units:
-		if pu["side"] == "player" and pu["alive"]:
+		if str(pu["side"]) == "player" and bool(pu["alive"]):
 			pu["acted"] = false
 	_check_mid_battle_triggers()
 	_evaluate_outcome()
 	return events
+
+
+func _get_valid_move_tiles(unit: Dictionary) -> Array[Vector2i]:
+	var valid: Array[Vector2i] = []
+	var uid: String = str(unit["uid"])
+	for tile in get_reachable_tiles(unit):
+		var occ: Dictionary = get_unit_at(tile.x, tile.y)
+		if occ.is_empty() or str(occ["uid"]) == uid:
+			valid.append(tile)
+	return valid
+
+
+func _score_ai_attack(eu: Dictionary, tile: Vector2i, target: Dictionary, cap_tile: Vector2i, dist: int) -> float:
+	var matchup: float = float(MATCHUP_BONUS.get("%s:%s" % [str(eu["unit_type"]), str(target["unit_type"])], 1.0))
+	var tgt_t_def: int = int(TERRAIN_DATA.get(get_terrain_at(int(target["x"]), int(target["y"])), {}).get("def_bonus", 0))
+	var tile_def: int = int(TERRAIN_DATA.get(get_terrain_at(tile.x, tile.y), {}).get("def_bonus", 0))
+	var flanked: bool = is_flanking_attack(eu, target)
+	var raw_dmg: float = (float(int(eu["atk"])) * matchup - float(int(target["def"]) + tgt_t_def) * 0.45) * 0.44
+	if flanked:
+		raw_dmg *= 1.25
+	var est_dmg: int = maxi(1, int(round(raw_dmg)))
+
+	var score: float = float(est_dmg) * 8.0
+	if flanked:
+		score += 36.0
+	if est_dmg >= int(target["hp"]):
+		score += 42.0
+
+	var hp_ratio: float = float(int(target["hp"])) / float(maxi(1, int(target["max_hp"])))
+	score += (1.0 - hp_ratio) * 18.0
+
+	var tgt_type: String = str(target.get("unit_type", "infantry"))
+	if tgt_type in ["archer", "mage"]:
+		score += 15.0
+		if hp_ratio < 0.75:
+			score += 20.0
+
+	if bool(target.get("is_commander", false)):
+		score += 10.0
+
+	# Respect terrain defense & chokepoints
+	score += float(tile_def) * 3.5
+	score -= float(tgt_t_def) * 2.0
+
+	# Capture map objective defense
+	if cap_tile.x >= 0:
+		var tgt_cap_d: int = abs(int(target["x"]) - cap_tile.x) + abs(int(target["y"]) - cap_tile.y)
+		if tgt_cap_d <= 3:
+			score += 24.0
+		if tile == cap_tile:
+			score += 16.0
+
+	# Minimize counter-attack risk (especially for archers/mages attacking at range 2)
+	if int(target["hp"]) - est_dmg > 0 and dist <= int(target["range"]):
+		var est_counter: int = maxi(0, int(round((float(int(target["atk"])) - float(int(eu["def"])) * 0.55) * 0.25)))
+		score -= float(est_counter) * 4.5
+
+	return score
+
+
+func _choose_ai_advance_tile(eu: Dictionary, valid_tiles: Array[Vector2i], living_players: Array[Dictionary], cap_tile: Vector2i) -> Vector2i:
+	var best_tile: Vector2i = Vector2i(int(eu["x"]), int(eu["y"]))
+	var best_score: float = -999999.0
+
+	# Pick primary strategic goal: defend threatened capture tile, or pursue highest-value target
+	var focus_pos: Vector2i = Vector2i(int(living_players[0]["x"]), int(living_players[0]["y"]))
+	var focus_prio: float = -999999.0
+	var cap_threatened: bool = false
+	if cap_tile.x >= 0:
+		for p in living_players:
+			var dc: int = abs(int(p["x"]) - cap_tile.x) + abs(int(p["y"]) - cap_tile.y)
+			if dc <= 4:
+				cap_threatened = true
+				break
+
+	if cap_threatened and not bool(eu.get("is_commander", false)):
+		focus_pos = cap_tile
+	else:
+		for p in living_players:
+			var d: int = abs(int(eu["x"]) - int(p["x"])) + abs(int(eu["y"]) - int(p["y"]))
+			var hp_ratio: float = float(int(p["hp"])) / float(maxi(1, int(p["max_hp"])))
+			var prio: float = -float(d) * 3.0 + (1.0 - hp_ratio) * 14.0
+			if str(p.get("unit_type", "")) in ["archer", "mage"]:
+				prio += 10.0
+			if is_flanking_attack(eu, p):
+				prio += 16.0
+			if cap_tile.x >= 0:
+				var dc: int = abs(int(p["x"]) - cap_tile.x) + abs(int(p["y"]) - cap_tile.y)
+				if dc <= 4:
+					prio += 18.0
+			if prio > focus_prio:
+				focus_prio = prio
+				focus_pos = Vector2i(int(p["x"]), int(p["y"]))
+
+	var is_cmdr: bool = bool(eu.get("is_commander", false))
+	for tile in valid_tiles:
+		var dist_focus: int = abs(tile.x - focus_pos.x) + abs(tile.y - focus_pos.y)
+		var tile_def: int = int(TERRAIN_DATA.get(get_terrain_at(tile.x, tile.y), {}).get("def_bonus", 0))
+		var sc: float = -float(dist_focus) * 5.0 + float(tile_def) * 2.8
+		if is_cmdr and turn_number < 3:
+			# Commanders hold strategic ground behind their vanguard on opening turns instead of rushing into Turn 2 snipes
+			var nearest_p: int = 99
+			for p in living_players:
+				var dp: int = abs(tile.x - int(p["x"])) + abs(tile.y - int(p["y"]))
+				if dp < nearest_p:
+					nearest_p = dp
+			sc = float(tile_def) * 6.0 - abs(float(nearest_p) - 4.0) * 5.0
+		if cap_tile.x >= 0 and tile == cap_tile:
+			sc += 14.0
+		# Bonus for moving adjacent to a player unit to enable flanking next turn
+		for p in living_players:
+			var dp: int = abs(tile.x - int(p["x"])) + abs(tile.y - int(p["y"]))
+			if dp == 1:
+				sc += 6.0
+				if is_flanking_attack(eu, p):
+					sc += 8.0
+		if sc > best_score:
+			best_score = sc
+			best_tile = tile
+
+	return best_tile
 
 
 func _nearest_enemy(unit: Dictionary, target_side: String) -> Dictionary:

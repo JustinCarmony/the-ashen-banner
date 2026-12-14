@@ -2214,32 +2214,35 @@
   ],
   "npcs": [
     {
-      "name": "Senate Clerk",
+      "name": "Silk-Cloak Grain Speculator",
       "x": 18,
       "y": 12,
       "role": "townsfolk",
-      "chatter": "Six city-states, six speeches, and not a single relief column voted through while Lord Corvus chairs the committee."
+      "chatter": "Thirty years ago the locks closed to protect our credit. Today Lord Corvus's grain certificates rose forty percent!",
+      "dialogue_id": "npc_orenthia_senate_city_01"
     },
     {
-      "name": "Civic Guard Veteran",
+      "name": "Canal-Quarter Pamphleteer",
       "x": 15,
       "y": 17,
       "role": "townsfolk",
-      "chatter": "Captain Aeliana Voss and runologist Seraphina Dusk were the only ones who dared inspect Corvus's sealed undercroft vaults."
+      "chatter": "Psst\u2014slip this broadsheet inside your collar before the Senate inquisitors turn the corner!",
+      "dialogue_id": "npc_orenthia_senate_city_02"
     },
     {
-      "name": "Grain Speculator",
+      "name": "Civic Guard Veteran",
       "x": 23,
       "y": 9,
       "role": "townsfolk",
-      "chatter": "Thirty years ago the locks closed to protect our credit. Now Vaelor's sons are marching down with iron receipts."
+      "chatter": "Half the Civic Guard is sick guarding Lord Corvus's banquets while border towns burn. Give 'em hell for us.",
+      "dialogue_id": "npc_orenthia_senate_city_03"
     },
     {
-      "name": "Pamphleteer",
+      "name": "Senate Clerk",
       "x": 8,
       "y": 14,
       "role": "townsfolk",
-      "chatter": "Read it yourself! Someone inside the Rotunda signed travel writs for Vaelorian agents before Red Lantern burned!"
+      "chatter": "Six city-states, six speeches, and not a single relief column voted through while Lord Corvus chairs the committee."
     }
   ]
 }

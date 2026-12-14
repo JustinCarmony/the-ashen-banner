@@ -1671,18 +1671,28 @@
   ],
   "npcs": [
     {
-      "name": "Marsh Tracker",
-      "x": 19,
-      "y": 12,
-      "role": "ranger",
-      "chatter": "Vaelorian river-barges tried poling through the eastern reeds last night. Follow the lanterns or the bog swallows you whole."
-    },
-    {
-      "name": "Skiff Pilot",
+      "name": "Reed-Skiff Eel-Fisher",
       "x": 11,
       "y": 13,
       "role": "pilot",
-      "chatter": "Keep dry boots and antidote leaves handy before stepping onto the Mist Marsh boardwalks."
+      "chatter": "Out here, a cedar pole and a flat-bottomed skiff beat a suit of iron plate every day of the week!",
+      "dialogue_id": "npc_mirefen_outpost_01"
+    },
+    {
+      "name": "Mirefen Lantern-Tender",
+      "x": 19,
+      "y": 12,
+      "role": "ranger",
+      "chatter": "In Mirefen, you never snuff the boardwalk lanterns\u2014even during a siege. Follow the amber light or the bog swallows you whole.",
+      "dialogue_id": "npc_mirefen_outpost_02"
+    },
+    {
+      "name": "Mirefen Militia Grandmother",
+      "x": 25,
+      "y": 12,
+      "role": "militia",
+      "chatter": "Don't you laugh at this rusty boar-spear, young man! Last Tuesday I chased two imperial foragers right off my chicken coop!",
+      "dialogue_id": "npc_mirefen_outpost_03"
     }
   ]
 }
