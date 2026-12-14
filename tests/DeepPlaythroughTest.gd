@@ -9,7 +9,8 @@ extends RefCounted
 ## all 11 Dungeon Puzzles (21 switches, 11 vault chests) & 14 World Monument Plaques,
 ## all 48 Suggestion Box Letters, all 16 Fishing Species & Angler's Log Save/Load,
 ## Boss Phase-2 Enrage, Turn-3/4 Telegraphed Ultimates, Status Badges, Army Pincer Flanking & AI Discipline,
-## all 12 World Codex Scrolls, all 10 Trade Routes, all 3 Difficulty Modes, 12-Slot + Autosave Resilience & Fuzzing.
+## all 12 World Codex Scrolls, all 10 Trade Routes, all 3 Difficulty Modes, 12-Slot + Autosave Resilience & Fuzzing,
+## all 72 Earth Star Bonds (108/108 Bijective), 4 Forge Hammers, 5 Weapon Tempers, Orchard Harvest, 5 UI Themes & Engine Fuzz.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -85,6 +86,7 @@ func run_all() -> Dictionary:
 	test_17_dungeon_puzzles_11_and_plaques_14()
 	test_18_suggestion_box_48_and_fishing_16()
 	test_19_boss_telegraphs_badges_and_army_flank()
+	test_20_earth72_bonds_forge_harvest_themes()
 
 	return {
 		"passed": passed,
@@ -2879,3 +2881,559 @@ func test_19_boss_telegraphs_badges_and_army_flank() -> void:
 			_assert(min_dist_to_player >= 2, "%s enemy commander Turn %d maintained defensive discipline (nearest player dist=%d >= 2)" % [wid, open_turn, min_dist_to_player], sname)
 
 	print("  -> Verified %d major bosses (Phase 2, Turn-3 Telegraph, Turn-4 Guard Mitigation, 13 Badge types) & all 8 War Battles (Terrain, +25%% Flank, Turn 1-2 Discipline)." % big_boss_ids.size())
+
+
+# ==============================================================================
+# 20. ALL 72 EARTH STAR BONDS (108/108 BIJECTIVE), FORGE HAMMERS & TEMPERS,
+#     ORCHARD HARVEST, ALL 5 UI THEMES & CORE ENGINE HARDENING FUZZ
+# ==============================================================================
+func test_20_earth72_bonds_forge_harvest_themes() -> void:
+	var sname: String = "20_All_72_Earth_Bonds_Forge_Harvest_Themes"
+	print("\n[Suite 20] All 72 Earth Bonds (108/108 Bijective), Forge Hammers/Tempers, Orchard Harvest, 5 UI Themes & Engine Fuzz...")
+	GameState.new_game()
+
+	# --- 20A. All 72 Earth Star Companion Bonds (#37-#108) & 108/108 Bijective Coverage ---
+	var earth_files: Array = [
+		{"path": "res://data/dialogue/bonds/earth_37_54_bonds.json", "min_num": 37, "max_num": 54},
+		{"path": "res://data/dialogue/bonds/earth_55_72_bonds.json", "min_num": 55, "max_num": 72},
+		{"path": "res://data/dialogue/bonds/earth_73_90_bonds.json", "min_num": 73, "max_num": 90},
+		{"path": "res://data/dialogue/bonds/earth_91_108_bonds.json", "min_num": 91, "max_num": 108},
+	]
+	var canonical_wings: Array[String] = [
+		"fortress_great_hall",
+		"fortress_courtyard",
+		"fortress_market_wing",
+		"fortress_docks_garden",
+	]
+
+	var seen_earth_scene_ids: Dictionary = {}
+	var seen_earth_star_ids: Dictionary = {}
+	var seen_earth_star_nums: Dictionary = {}
+	var total_earth_lines_stepped: int = 0
+
+	for ef_v in earth_files:
+		var ef: Dictionary = ef_v as Dictionary
+		var epath: String = str(ef["path"])
+		var min_num: int = int(ef["min_num"])
+		var max_num: int = int(ef["max_num"])
+		_assert(FileAccess.file_exists(epath), "Earth bond file exists: %s" % epath, sname)
+		var raw_txt: String = FileAccess.get_file_as_string(epath)
+		var parsed: Variant = JSON.parse_string(raw_txt)
+		_assert(typeof(parsed) == TYPE_DICTIONARY, "Earth bond file parses as Dictionary: %s" % epath, sname)
+		if typeof(parsed) != TYPE_DICTIONARY:
+			continue
+		var pdict: Dictionary = parsed as Dictionary
+		var scenes: Array = pdict.get("scenes", [])
+		_assert(scenes.size() == 18, "Earth bond file %s has exactly 18 scenes (got %d)" % [epath, scenes.size()], sname)
+
+		for s_idx in range(scenes.size()):
+			var sc: Dictionary = scenes[s_idx] as Dictionary
+			var bid: String = str(sc.get("id", "")).strip_edges()
+			var bstar: String = str(sc.get("star_id", "")).strip_edges()
+			var bnum: int = int(sc.get("star_number", 0))
+			var btitle: String = str(sc.get("title", "")).strip_edges()
+			var bwing: String = str(sc.get("wing", "")).strip_edges()
+			var bloc: String = str(sc.get("location", "")).strip_edges()
+			var breqs: Array = sc.get("required_stars", [])
+			var blines: Array = sc.get("lines", [])
+
+			_assert(bid != "" and not seen_earth_scene_ids.has(bid), "Earth bond %s (%s #%d) has unique scene_id" % [bid, epath, s_idx], sname)
+			seen_earth_scene_ids[bid] = true
+			_assert(bstar != "" and not seen_earth_star_ids.has(bstar) and DataRegistry.stars.has(bstar), "Earth bond %s has valid unique star_id '%s'" % [bid, bstar], sname)
+			seen_earth_star_ids[bstar] = true
+			_assert(bnum >= min_num and bnum <= max_num and not seen_earth_star_nums.has(bnum), "Earth bond %s star_number %d in [%d, %d] & unique" % [bid, bnum, min_num, max_num], sname)
+			seen_earth_star_nums[bnum] = true
+			if DataRegistry.stars.has(bstar):
+				var star_def: Dictionary = DataRegistry.stars[bstar]
+				_assert(int(star_def.get("star_number", 0)) == bnum, "Earth bond %s star_number %d matches stars_108.json" % [bid, bnum], sname)
+			_assert(btitle != "" and bloc != "" and canonical_wings.has(bwing), "Earth bond %s has valid title, location & canonical wing '%s'" % [bid, bwing], sname)
+			_assert(DataRegistry.dialogues.has(bid), "Earth bond %s registered in DataRegistry.dialogues" % bid, sname)
+			_assert(blines.size() >= 10, "Earth bond %s has >= 10 authored lines (got %d)" % [bid, blines.size()], sname)
+			_assert(breqs.size() >= 2 and breqs.has("kaelen") and breqs.has(bstar), "Earth bond %s required_stars includes kaelen & %s" % [bid, bstar], sname)
+
+			var choice_line_count: int = 0
+			var expected_flag: String = "flag_bond_" + bstar + "_max"
+			for l_idx in range(blines.size()):
+				var ln: Dictionary = blines[l_idx] as Dictionary
+				var spk: String = str(ln.get("speaker", "")).strip_edges()
+				var txt: String = str(ln.get("text", "")).strip_edges()
+				_assert(spk != "" and txt != "", "Earth bond %s line %d has non-empty speaker & text" % [bid, l_idx], sname)
+				_assert(not txt.contains("*") and txt.count("[i]") == txt.count("[/i]"), "Earth bond %s line %d has zero '*' and balanced [i]...[/i]" % [bid, l_idx], sname)
+				var l_choices: Array = ln.get("choices", [])
+				if l_choices.size() > 0:
+					choice_line_count += 1
+					_assert(l_choices.size() >= 2, "Earth bond %s choice line %d offers >= 2 branches" % [bid, l_idx], sname)
+					for c_idx in range(l_choices.size()):
+						var ch: Dictionary = l_choices[c_idx] as Dictionary
+						var c_txt: String = str(ch.get("text", "")).strip_edges()
+						var c_sf: String = str(ch.get("set_flag", ""))
+						var c_sfs: Array = ch.get("set_flags", [])
+						_assert(c_txt != "" and not c_txt.contains("*"), "Earth bond %s choice %d has clean non-empty text" % [bid, c_idx], sname)
+						_assert(c_sf == expected_flag or c_sfs.has(expected_flag), "Earth bond %s choice %d sets %s" % [bid, c_idx, expected_flag], sname)
+			_assert(choice_line_count >= 1, "Earth bond %s has >= 1 interactive choice prompt" % bid, sname)
+
+			# Step BOTH choice branches (0 and 1) cleanly through DialogueEngine
+			for branch_choice in range(2):
+				GameState.flags.erase(expected_flag)
+				GameState.flags.erase("flag_bond_" + bstar + "_a")
+				GameState.flags.erase("flag_bond_" + bstar + "_b")
+				_assert(is_equal_approx(GameState.get_bond_bonus(bstar), 0.0), "Earth bond %s b%d starts with 0.0 bond bonus" % [bid, branch_choice], sname)
+
+				var de: DialogueEngine = DialogueEngine.new()
+				_assert(de.start_scene(bid), "DialogueEngine started Earth bond %s (branch %d)" % [bid, branch_choice], sname)
+				var steps: int = 0
+				var saw_choice: bool = false
+				while not de.finished and steps < 100:
+					var line: Dictionary = de.get_current_line()
+					var l_txt: String = str(line.get("text", "")).strip_edges()
+					var l_spk: String = str(line.get("speaker", "")).strip_edges()
+					_assert(not line.is_empty() and l_txt != "" and l_spk != "", "Earth bond %s b%d step %d valid" % [bid, branch_choice, steps], sname)
+					_assert(not l_txt.contains("*") and l_txt.count("[i]") == l_txt.count("[/i]"), "Earth bond %s b%d step %d clean BBCode" % [bid, branch_choice, steps], sname)
+					var ch_arr: Array = line.get("choices", [])
+					if ch_arr.size() > 0:
+						saw_choice = true
+						de.advance(mini(branch_choice, ch_arr.size() - 1))
+					else:
+						de.advance(-1)
+					steps += 1
+					total_earth_lines_stepped += 1
+				_assert(de.finished and saw_choice and steps >= blines.size() - 2, "Earth bond %s b%d completed cleanly (%d/%d lines)" % [bid, branch_choice, steps, blines.size()], sname)
+				_assert(GameState.has_flag(expected_flag), "Earth bond %s b%d set '%s'" % [bid, branch_choice, expected_flag], sname)
+				_assert(is_equal_approx(GameState.get_bond_bonus(bstar), 0.15), "Earth bond %s b%d unlocked GameState.get_bond_bonus == 0.15" % [bid, branch_choice], sname)
+
+	_assert(seen_earth_star_nums.size() == 72, "Verified all 72 Earth Star Bonds (#37-#108) uniquely (got %d)" % seen_earth_star_nums.size(), sname)
+
+	# Verify 108/108 bijective coverage across core_18 + heaven_19_36 + 4 earth files
+	var all_bond_files: Array[String] = [
+		"res://data/dialogue/bonds/core_18_bonds.json",
+		"res://data/dialogue/bonds/heaven_19_36_bonds.json",
+		"res://data/dialogue/bonds/earth_37_54_bonds.json",
+		"res://data/dialogue/bonds/earth_55_72_bonds.json",
+		"res://data/dialogue/bonds/earth_73_90_bonds.json",
+		"res://data/dialogue/bonds/earth_91_108_bonds.json",
+	]
+	var bijective_star_ids: Dictionary = {}
+	var bijective_star_nums: Dictionary = {}
+	var total_bond_scenes: int = 0
+	for bpath in all_bond_files:
+		var bp_v: Variant = JSON.parse_string(FileAccess.get_file_as_string(bpath))
+		_assert(typeof(bp_v) == TYPE_DICTIONARY, "Bond catalog file %s parses cleanly" % bpath, sname)
+		if typeof(bp_v) != TYPE_DICTIONARY:
+			continue
+		var bscenes: Array = (bp_v as Dictionary).get("scenes", [])
+		for bsc_v in bscenes:
+			var bsc: Dictionary = bsc_v as Dictionary
+			var sid: String = str(bsc.get("star_id", "")).strip_edges()
+			var snum: int = int(bsc.get("star_number", 0))
+			if snum == 0 and DataRegistry.stars.has(sid):
+				snum = int((DataRegistry.stars[sid] as Dictionary).get("star_number", 0))
+			total_bond_scenes += 1
+			_assert(not bijective_star_ids.has(sid), "108-Star Bond bijection: star_id '%s' appears once" % sid, sname)
+			_assert(not bijective_star_nums.has(snum), "108-Star Bond bijection: star_number %d appears once" % snum, sname)
+			bijective_star_ids[sid] = str(bsc.get("id", ""))
+			bijective_star_nums[snum] = sid
+
+	_assert(total_bond_scenes == 108, "Total bond scenes across all 6 files == 108 (got %d)" % total_bond_scenes, sname)
+	_assert(bijective_star_ids.size() == 108 and bijective_star_nums.size() == 108, "108/108 bijective Star-to-Bond coverage confirmed", sname)
+	for star_num in range(1, 109):
+		_assert(bijective_star_nums.has(star_num), "Star #%d has exactly 1 Bond scene" % star_num, sname)
+
+	# --- 20B. Blacksmith Masterwork Forge Hammers (4 Tiers) & Elemental Weapon Tempering (5 Infusions) ---
+	GameState.new_game()
+	GameState.potch = 500000
+	GameState.castle_tier = 1
+	GameState.current_chapter = "ch00_prologue"
+	GameState.roster_state["kaelen"]["weapon_level"] = 1
+	var ce_forge: CastleEngine = CastleEngine.new(20100)
+
+	var hammers: Array[Dictionary] = ce_forge.get_forge_hammers()
+	_assert(hammers.size() == 4, "CastleEngine defines exactly 4 Masterwork Forge Hammers (got %d)" % hammers.size(), sname)
+
+	var hammer_tiers: Array = [
+		{"castle_tier": 1, "id": "hammer_bronze", "cap": 6},
+		{"castle_tier": 2, "id": "hammer_silver", "cap": 10},
+		{"castle_tier": 3, "id": "hammer_gold", "cap": 14},
+		{"castle_tier": 4, "id": "hammer_starlight", "cap": 16},
+	]
+	for ht_v in hammer_tiers:
+		var ht: Dictionary = ht_v as Dictionary
+		GameState.castle_tier = int(ht["castle_tier"])
+		var exp_hid: String = str(ht["id"])
+		var exp_cap: int = int(ht["cap"])
+		var active_h: Dictionary = ce_forge.get_active_forge_hammer()
+		_assert(str(active_h.get("id", "")) == exp_hid, "Castle Tier %d activates '%s' (got '%s')" % [GameState.castle_tier, exp_hid, str(active_h.get("id", ""))], sname)
+		_assert(ce_forge.get_weapon_level_cap() == exp_cap, "%s sets weapon level cap to %d (got %d)" % [exp_hid, exp_cap, ce_forge.get_weapon_level_cap()], sname)
+		while int(GameState.roster_state["kaelen"]["weapon_level"]) < exp_cap:
+			var sh_res: Dictionary = ce_forge.sharpen_weapon("kaelen")
+			_assert(bool(sh_res.get("ok", false)), "Sharpened Kaelen under %s to Lv.%d" % [exp_hid, int(sh_res.get("new_level", 0))], sname)
+		_assert(int(GameState.roster_state["kaelen"]["weapon_level"]) == exp_cap, "Kaelen reached exact %s cap Lv.%d" % [exp_hid, exp_cap], sname)
+		var blocked_res: Dictionary = ce_forge.sharpen_weapon("kaelen")
+		_assert(not bool(blocked_res.get("ok", true)), "%s blocks sharpening past cap Lv.%d" % [exp_hid, exp_cap], sname)
+	_assert(ce_forge.get_next_forge_hammer().is_empty(), "No next Forge Hammer after Starlight Hammer", sname)
+
+	# Verify flag-based Forge Hammer unlock path at Castle Tier 1
+	GameState.new_game()
+	GameState.castle_tier = 1
+	GameState.current_chapter = "ch00_prologue"
+	_assert(ce_forge.get_weapon_level_cap() == 6, "Tier 1 baseline cap == 6", sname)
+	GameState.set_flag("flag_hammer_silver", true)
+	_assert(ce_forge.get_weapon_level_cap() == 10, "flag_hammer_silver raises cap to 10", sname)
+	GameState.set_flag("flag_hammer_gold", true)
+	_assert(ce_forge.get_weapon_level_cap() == 14, "flag_hammer_gold raises cap to 14", sname)
+	GameState.set_flag("flag_hammer_starlight", true)
+	_assert(ce_forge.get_weapon_level_cap() == 16, "flag_hammer_starlight raises cap to 16", sname)
+
+	# All 5 Elemental Weapon Tempers + exact live stat deltas + Save/Load persistence
+	GameState.new_game()
+	GameState.potch = 50000
+	GameState.castle_tier = 4
+	_assert(ce_forge.get_all_weapon_tempers().size() == 5, "CastleEngine defines exactly 5 Elemental Weapon Tempers", sname)
+
+	# Level-gating, unknown temper, & Potch guards
+	GameState.roster_state["kaelen"]["weapon_level"] = 4
+	_assert(not bool(ce_forge.can_temper_weapon("kaelen", "ember").get("ok", true)), "Ember temper blocked below Lv.5", sname)
+	GameState.roster_state["kaelen"]["weapon_level"] = 11
+	_assert(not bool(ce_forge.can_temper_weapon("kaelen", "starlight").get("ok", true)), "Starlight temper blocked below Lv.12", sname)
+	_assert(not bool(ce_forge.temper_weapon("kaelen", "temper_invalid_999").get("ok", true)), "Unknown temper ID rejected", sname)
+
+	var temper_cases: Array = [
+		{"star": "kaelen", "temper": "ember", "cost": 800, "d_str": 6, "d_mag": 0, "d_spd": 0, "d_def": 0, "d_lck": 0},
+		{"star": "liora", "temper": "frost", "cost": 800, "d_str": 0, "d_mag": 6, "d_spd": 0, "d_def": 0, "d_lck": 0},
+		{"star": "garrick", "temper": "gale", "cost": 800, "d_str": 0, "d_mag": 0, "d_spd": 6, "d_def": 0, "d_lck": 0},
+		{"star": "roderick", "temper": "ironclad", "cost": 800, "d_str": 0, "d_mag": 0, "d_spd": 0, "d_def": 6, "d_lck": 0},
+		{"star": "talia", "temper": "starlight", "cost": 2400, "d_str": 4, "d_mag": 4, "d_spd": 0, "d_def": 0, "d_lck": 4},
+	]
+	var expected_post_stats: Dictionary = {}
+	for tc_v in temper_cases:
+		var tc: Dictionary = tc_v as Dictionary
+		var sid: String = str(tc["star"])
+		var tid: String = str(tc["temper"])
+		var cost: int = int(tc["cost"])
+		GameState.recruit_star(sid, false)
+		GameState.roster_state[sid]["weapon_level"] = 12
+		GameState.recalculate_character_stats(sid, true)
+		var base_st: Dictionary = GameState.get_character_stats(sid)
+		var potch_pre: int = GameState.potch
+		var tres: Dictionary = ce_forge.temper_weapon(sid, tid)
+		_assert(bool(tres.get("ok", false)), "Tempered %s with '%s' infusion" % [sid, tid], sname)
+		_assert(GameState.potch == potch_pre - cost, "Temper '%s' deducted exact %d Potch" % [tid, cost], sname)
+		_assert(ce_forge.get_weapon_temper_id(sid) == tid, "get_weapon_temper_id('%s') == '%s'" % [sid, tid], sname)
+		_assert(not bool(ce_forge.temper_weapon(sid, tid).get("ok", true)), "Re-applying identical temper '%s' rejected" % tid, sname)
+
+		var post_st: Dictionary = GameState.get_character_stats(sid)
+		_assert(int(post_st["str"]) == int(base_st["str"]) + int(tc["d_str"]), "Temper '%s' STR delta exact (+%d)" % [tid, int(tc["d_str"])], sname)
+		_assert(int(post_st["mag"]) == int(base_st["mag"]) + int(tc["d_mag"]), "Temper '%s' MAG delta exact (+%d)" % [tid, int(tc["d_mag"])], sname)
+		_assert(int(post_st["spd"]) == int(base_st["spd"]) + int(tc["d_spd"]), "Temper '%s' SPD delta exact (+%d)" % [tid, int(tc["d_spd"])], sname)
+		_assert(int(post_st["def"]) == int(base_st["def"]) + int(tc["d_def"]), "Temper '%s' DEF delta exact (+%d)" % [tid, int(tc["d_def"])], sname)
+		_assert(int(post_st["lck"]) == int(base_st["lck"]) + int(tc["d_lck"]), "Temper '%s' LCK delta exact (+%d)" % [tid, int(tc["d_lck"])], sname)
+		expected_post_stats[sid] = post_st.duplicate(true)
+
+	# Save/Load round-trip persistence of all 5 weapon tempers & live stats
+	var temper_slot: int = 10
+	_assert(SaveManager.save_game(temper_slot), "Saved 5 tempered heroes to slot %d" % temper_slot, sname)
+	GameState.new_game()
+	_assert(SaveManager.load_game(temper_slot), "Reloaded 5 tempered heroes from slot %d" % temper_slot, sname)
+	for tc_v in temper_cases:
+		var tc: Dictionary = tc_v as Dictionary
+		var sid: String = str(tc["star"])
+		var tid: String = str(tc["temper"])
+		var exp_st: Dictionary = expected_post_stats[sid] as Dictionary
+		var loaded_st: Dictionary = GameState.get_character_stats(sid)
+		_assert(ce_forge.get_weapon_temper_id(sid) == tid, "Save/Load preserved temper '%s' on %s" % [tid, sid], sname)
+		_assert(
+			int(loaded_st["str"]) == int(exp_st["str"])
+			and int(loaded_st["mag"]) == int(exp_st["mag"])
+			and int(loaded_st["spd"]) == int(exp_st["spd"])
+			and int(loaded_st["def"]) == int(exp_st["def"])
+			and int(loaded_st["lck"]) == int(exp_st["lck"]),
+			"Save/Load preserved exact live tempered stats for %s (%s)" % [sid, tid],
+			sname
+		)
+	_assert(SaveManager.delete_save(temper_slot), "Cleaned up temper test save slot %d" % temper_slot, sname)
+
+	# --- 20C. Fortress Orchard & Herb Garden Harvest ---
+	var ce_harv: CastleEngine = CastleEngine.new(20200)
+	var tier_baseline_totals: Array[int] = []
+	for tier_i in range(1, 5):
+		GameState.new_game()
+		GameState.castle_tier = tier_i
+		GameState.current_chapter = "ch01_willow_pact"
+		_assert(ce_harv.can_collect_castle_harvest(), "Tier %d initial harvest is ready" % tier_i, sname)
+		var inv_pre: Dictionary = GameState.inventory.duplicate(true)
+		var hres: Dictionary = ce_harv.collect_castle_harvest()
+		_assert(bool(hres.get("ok", false)) and int(hres.get("tier", 0)) == tier_i, "Tier %d baseline harvest succeeded" % tier_i, sname)
+		var hitems: Array = hres.get("items", [])
+		var htotal: int = int(hres.get("total_count", 0))
+		_assert(hitems.size() >= 4 and htotal > 0, "Tier %d baseline harvest yielded %d items across %d stacks" % [tier_i, htotal, hitems.size()], sname)
+		tier_baseline_totals.append(htotal)
+		for it_v in hitems:
+			var it_d: Dictionary = it_v as Dictionary
+			var iid: String = str(it_d.get("id", ""))
+			var iqty: int = int(it_d.get("qty", 0))
+			_assert(DataRegistry.items.has(iid), "Harvested item '%s' (Tier %d) exists in DataRegistry.items" % [iid, tier_i], sname)
+			_assert(int(GameState.inventory.get(iid, 0)) == int(inv_pre.get(iid, 0)) + iqty, "Harvested item '%s' (+%d) added to inventory" % [iid, iqty], sname)
+
+	_assert(
+		tier_baseline_totals[0] < tier_baseline_totals[1]
+		and tier_baseline_totals[1] < tier_baseline_totals[2]
+		and tier_baseline_totals[2] < tier_baseline_totals[3],
+		"Orchard harvest yield scales strictly across Tiers 1-4 (%s)" % str(tier_baseline_totals),
+		sname
+	)
+
+	# 3-battle cooldown & new-chapter reset enforcement
+	GameState.new_game()
+	GameState.castle_tier = 2
+	GameState.current_chapter = "ch01_willow_pact"
+	GameState.flags["battles_won"] = 5
+	_assert(bool(ce_harv.collect_castle_harvest().get("ok", false)), "Cooldown test: first harvest succeeds at battles_won=5", sname)
+	_assert(not ce_harv.can_collect_castle_harvest(), "Cooldown blocks immediate second harvest", sname)
+	var cd0: Dictionary = ce_harv.collect_castle_harvest()
+	_assert(not bool(cd0.get("ok", true)) and int(cd0.get("battles_remaining", 0)) == 3, "Cooldown reports 3 battles remaining right after harvest", sname)
+	GameState.flags["battles_won"] = 6
+	_assert(not ce_harv.can_collect_castle_harvest() and int(ce_harv.get_castle_harvest_status().get("battles_remaining", 0)) == 2, "Cooldown blocks at +1 battle (2 remaining)", sname)
+	GameState.flags["battles_won"] = 7
+	_assert(not ce_harv.can_collect_castle_harvest() and int(ce_harv.get_castle_harvest_status().get("battles_remaining", 0)) == 1, "Cooldown blocks at +2 battles (1 remaining)", sname)
+	GameState.flags["battles_won"] = 8
+	_assert(ce_harv.can_collect_castle_harvest(), "Cooldown clears at +3 battles", sname)
+	_assert(bool(ce_harv.collect_castle_harvest().get("ok", false)), "Harvest succeeds after 3 battles", sname)
+	_assert(not ce_harv.can_collect_castle_harvest(), "Cooldown re-engages after second harvest", sname)
+	GameState.current_chapter = "ch02_sunken_seals"
+	_assert(ce_harv.can_collect_castle_harvest(), "Advancing to a new chapter resets Orchard harvest cooldown", sname)
+	_assert(bool(ce_harv.collect_castle_harvest().get("ok", false)), "New-chapter harvest succeeds cleanly", sname)
+
+	# Maren Clover & Florian Briar bonus yields
+	GameState.new_game()
+	GameState.castle_tier = 4
+	GameState.current_chapter = "ch01_willow_pact"
+	GameState.recruit_star("maren_clover", false)
+	_assert(ce_harv.has_orchard_gardener_maren(), "Maren Clover detected as orchard gardener", sname)
+	var h_maren: Dictionary = ce_harv.collect_castle_harvest()
+	var maren_bonuses: Array = h_maren.get("bonuses", [])
+	_assert(bool(h_maren.get("ok", false)) and maren_bonuses.size() == 1 and str(maren_bonuses[0]).contains("Maren Clover"), "Maren Clover grants Silver Orchard Bonus", sname)
+	_assert(int(h_maren.get("total_count", 0)) > tier_baseline_totals[3], "Maren Clover increases Tier 4 harvest total (%d > %d)" % [int(h_maren.get("total_count", 0)), tier_baseline_totals[3]], sname)
+	for it_v in h_maren.get("items", []):
+		_assert(DataRegistry.items.has(str((it_v as Dictionary).get("id", ""))), "Maren harvest item exists in DataRegistry.items", sname)
+
+	GameState.recruit_star("florian_rose", false)
+	_assert(ce_harv.has_orchard_botanist_florian(), "Florian Briar (florian_rose) detected as orchard botanist", sname)
+	GameState.current_chapter = "ch02_sunken_seals"
+	var h_both: Dictionary = ce_harv.collect_castle_harvest()
+	var both_bonuses: Array = h_both.get("bonuses", [])
+	_assert(bool(h_both.get("ok", false)) and both_bonuses.size() == 2, "Maren + Florian stack both orchard bonuses (got %d)" % both_bonuses.size(), sname)
+	_assert(int(h_both.get("total_count", 0)) > int(h_maren.get("total_count", 0)), "Maren + Florian yields more than Maren alone (%d > %d)" % [int(h_both.get("total_count", 0)), int(h_maren.get("total_count", 0))], sname)
+	for it_v in h_both.get("items", []):
+		_assert(DataRegistry.items.has(str((it_v as Dictionary).get("id", ""))), "Maren+Florian harvest item exists in DataRegistry.items", sname)
+
+	# --- 20D. All 5 Suikoden II Window Themes (UITheme) & Corrupted Settings Recovery ---
+	var all_themes: Array = UITheme.get_window_themes()
+	_assert(all_themes.size() == 5, "UITheme.get_window_themes() exposes all 5 window themes (got %d)" % all_themes.size(), sname)
+	var expected_theme_ids: Array[String] = [
+		"alabaster_classic",
+		"ashen_crimson",
+		"silverweir_azure",
+		"willow_parchment",
+		"obsidian_crown",
+	]
+	for tid in expected_theme_ids:
+		_assert(UITheme.set_window_theme(tid), "UITheme.set_window_theme('%s') succeeded" % tid, sname)
+		_assert(UITheme.current_theme_id == tid, "UITheme.current_theme_id updated to '%s'" % tid, sname)
+		var active_t: Dictionary = UITheme.get_active_window_theme()
+		_assert(str(active_t.get("id", "")) == tid and str(active_t.get("name", "")) != "", "UITheme.get_active_window_theme() matches '%s'" % tid, sname)
+		var p_style: StyleBoxFlat = UITheme.make_panel_style()
+		var b_style: StyleBoxFlat = UITheme.make_button_style()
+		_assert(p_style.bg_color.is_equal_approx(active_t["bg_dark"] as Color), "UITheme '%s' panel style matches bg_dark" % tid, sname)
+		_assert(p_style.border_color.is_equal_approx(active_t["border"] as Color), "UITheme '%s' panel style matches border" % tid, sname)
+		_assert(b_style.bg_color.is_equal_approx(active_t["btn_normal"] as Color), "UITheme '%s' button style matches btn_normal" % tid, sname)
+		# Reload from user://ui_settings.json to confirm persistence
+		UITheme.current_theme_id = ""
+		UITheme._theme_loaded = false
+		UITheme.load_window_theme()
+		_assert(UITheme.current_theme_id == tid, "UITheme.load_window_theme() reloaded persisted '%s'" % tid, sname)
+
+	# Invalid theme fallback & corrupted user://ui_settings.json recovery
+	_assert(not UITheme.set_window_theme("invalid_theme_xyz"), "UITheme.set_window_theme rejects invalid theme ID", sname)
+	_assert(UITheme.current_theme_id == "obsidian_crown", "Failed set_window_theme preserves active theme", sname)
+
+	var corrupt_ui_payloads: Array[String] = [
+		"{truncated ui settings json",
+		"",
+		"[1, 2, 3]",
+		"null",
+		"42",
+		"{\"window_theme\": \"unknown_theme_999\"}",
+	]
+	for ci in range(corrupt_ui_payloads.size()):
+		var uf: FileAccess = FileAccess.open(UITheme.UI_SETTINGS_PATH, FileAccess.WRITE)
+		_assert(uf != null, "Opened user://ui_settings.json for corruption test %d" % ci, sname)
+		if uf != null:
+			uf.store_string(corrupt_ui_payloads[ci])
+			uf.close()
+		UITheme.current_theme_id = "obsidian_crown"
+		UITheme._theme_loaded = false
+		UITheme.load_window_theme()
+		_assert(UITheme.current_theme_id == UITheme.DEFAULT_THEME_ID, "Corrupt ui_settings payload %d fell back to '%s'" % [ci, UITheme.DEFAULT_THEME_ID], sname)
+		_assert(str(UITheme.get_active_window_theme().get("id", "")) == UITheme.DEFAULT_THEME_ID, "Corrupt ui_settings payload %d serves valid default theme dict" % ci, sname)
+	UITheme.set_window_theme(UITheme.DEFAULT_THEME_ID)
+
+	# --- 20E. Core Engine Hardening & Adversarial Edge-Case Fuzz Checks ---
+	# 1. DialogueEngine fuzz (bad scene ID, stale state clearing, empty lines, out-of-range choice, malformed choices, post-finish advance)
+	GameState.new_game()
+	var de_fuzz: DialogueEngine = DialogueEngine.new()
+	_assert(not de_fuzz.start_scene("nonexistent_scene_fuzz_999"), "DialogueEngine rejects unknown scene ID cleanly", sname)
+	_assert(de_fuzz.finished and de_fuzz.get_current_line().is_empty() and de_fuzz.advance().is_empty(), "Unknown scene leaves DialogueEngine finished with empty line/advance", sname)
+
+	# Verify bad start_scene clears stale lines/outcome from an earlier scene
+	var real_bond_id: String = str(seen_earth_scene_ids.keys()[0])
+	_assert(de_fuzz.start_scene(real_bond_id) and not de_fuzz.finished, "DialogueEngine started real scene before stale-clear test", sname)
+	_assert(not de_fuzz.start_scene("bad_scene_after_valid"), "Second start_scene with bad ID returns false", sname)
+	_assert(de_fuzz.lines.is_empty() and de_fuzz.finished and de_fuzz.get_current_line().is_empty(), "Bad start_scene cleared stale lines & marked finished", sname)
+
+	# Empty lines scene & malformed choices scene
+	DataRegistry.dialogues["_fuzz_empty_lines"] = {"id": "_fuzz_empty_lines", "lines": []}
+	_assert(de_fuzz.start_scene("_fuzz_empty_lines"), "DialogueEngine accepts empty-lines scene without crashing", sname)
+	_assert(de_fuzz.finished and de_fuzz.get_current_line().is_empty() and de_fuzz.advance().is_empty(), "Empty-lines scene is immediately finished", sname)
+
+	DataRegistry.dialogues["_fuzz_malformed_choices"] = {
+		"id": "_fuzz_malformed_choices",
+		"lines": [
+			{
+				"speaker": "Kaelen",
+				"text": "Testing malformed choices.",
+				"choices": [
+					"not_a_dictionary",
+					{"text": "Empty jump", "jump_to": ""},
+					{"text": "Null jump", "jump_to": null},
+					{"text": "Missing label", "jump_to": "label_does_not_exist"},
+				],
+			},
+			{"speaker": "Liora", "text": "Second line reached cleanly."},
+		],
+		"on_complete_flags": ["flag_fuzz_malformed_done"],
+	}
+	for test_cidx in [-5, 0, 1, 2, 3, 99]:
+		GameState.flags.erase("flag_fuzz_malformed_done")
+		_assert(de_fuzz.start_scene("_fuzz_malformed_choices"), "Started malformed-choices scene for choice_index=%d" % test_cidx, sname)
+		var next_ln: Dictionary = de_fuzz.advance(test_cidx)
+		_assert(str(next_ln.get("speaker", "")) == "Liora", "Malformed/OOB choice_index=%d advanced cleanly to line 2 without looping" % test_cidx, sname)
+		_assert(de_fuzz.advance(-1).is_empty() and de_fuzz.finished, "Malformed-choices scene finished cleanly on choice_index=%d" % test_cidx, sname)
+		_assert(GameState.has_flag("flag_fuzz_malformed_done"), "Completion flag applied cleanly on choice_index=%d" % test_cidx, sname)
+		for _post in range(3):
+			_assert(de_fuzz.advance(0).is_empty() and de_fuzz.finished, "Post-finish advance() stays finished & returns empty dict", sname)
+	DataRegistry.dialogues.erase("_fuzz_empty_lines")
+	DataRegistry.dialogues.erase("_fuzz_malformed_choices")
+
+	# 2. CombatEngine fuzz (0 allies/enemies, max_hp==0 div-by-0, status underflow, unknown spell/rune/unite/item, negative XP/Potch, raid total wipe)
+	GameState.new_game()
+	var ce_zero: CombatEngine = CombatEngine.new(20500)
+	ce_zero.start_battle([], [], false)
+	_assert(ce_zero.execute_round([]).is_empty(), "CombatEngine zero-ally/zero-enemy execute_round returns empty cleanly", sname)
+	var rew_zero: Dictionary = ce_zero.apply_rewards_and_sync_state()
+	_assert(int(rew_zero.get("xp", -1)) == 0 and int(rew_zero.get("potch", -1)) == 0, "Zero-enemy victory awards 0 XP and 0 Potch", sname)
+
+	var first_enemy: String = str(DataRegistry.enemies.keys()[0])
+	var ce_dead: CombatEngine = CombatEngine.new(20501)
+	ce_dead.start_battle(["kaelen"], [first_enemy], false)
+	ce_dead.allies[0]["alive"] = false
+	ce_dead.allies[0]["hp"] = 0
+	_assert(ce_dead.get_battle_outcome() == "defeat", "All-dead party resolves defeat immediately", sname)
+	_assert(ce_dead.execute_round([]).is_empty(), "All-dead party execute_round returns empty cleanly", sname)
+
+	# Divide-by-zero max_hp == 0, status underflow, unknown rune/spell/unite/item
+	var ce_edge: CombatEngine = CombatEngine.new(20502)
+	ce_edge.start_battle(["kaelen"], [first_enemy], false)
+	ce_edge.allies[0]["max_hp"] = 0
+	ce_edge.allies[0]["hp"] = 0
+	var zero_hp_cmds: Array[Dictionary] = ce_edge.build_auto_commands("smart")
+	_assert(zero_hp_cmds.size() == 1, "build_auto_commands survives max_hp == 0 without divide-by-zero", sname)
+	ce_edge.allies[0]["max_hp"] = 500
+	ce_edge.allies[0]["hp"] = 500
+	ce_edge.allies[0]["mp"] = [3, 2, 1, 1]
+	ce_edge.allies[0]["runes"] = ["rune_nonexistent_fuzz_999"]
+	_assert(ce_edge.get_available_spells(ce_edge.allies[0]).is_empty(), "Unknown rune ID yields 0 spells safely", sname)
+	ce_edge.allies[0]["statuses"] = {"poison": 1, "burn": 0, "atk_up": -3, "enrage": 1}
+	var neg_badges: Array = ce_edge.get_unit_status_badges(ce_edge.allies[0])
+	for nb_v in neg_badges:
+		_assert(int((nb_v as Dictionary).get("turns", -1)) >= 0, "Status badge turns never negative even on corrupted status", sname)
+
+	var ev_bad_sp: Array[Dictionary] = ce_edge.execute_round([
+		{"actor_uid": ce_edge.allies[0]["uid"], "type": "rune", "spell": {}, "target_uid": ce_edge.enemies[0]["uid"]},
+	])
+	var saw_sp_err: bool = false
+	for ev in ev_bad_sp:
+		if str(ev.get("type", "")) == "error":
+			saw_sp_err = true
+	_assert(saw_sp_err and int(ce_edge.allies[0]["mp"][0]) == 3, "Empty/unknown rune spell emits error without consuming MP", sname)
+	var rem_sts: Dictionary = ce_edge.allies[0]["statuses"]
+	_assert(not rem_sts.has("poison") and not rem_sts.has("burn") and not rem_sts.has("atk_up") and not rem_sts.has("enrage"), "Status duration tick purged expired & negative durations cleanly", sname)
+
+	# Empty unite dict & unknown item fuzz
+	ce_edge.execute_round([{"actor_uid": ce_edge.allies[0]["uid"], "type": "unite", "unite": {}}])
+	var ev_bad_it: Array[Dictionary] = ce_edge.execute_round([
+		{"actor_uid": ce_edge.allies[0]["uid"], "type": "item", "item_id": "item_unknown_fuzz_999", "target_uid": ce_edge.allies[0]["uid"]},
+	])
+	var saw_it_err: bool = false
+	for ev in ev_bad_it:
+		if str(ev.get("type", "")) == "error":
+			saw_it_err = true
+	_assert(saw_it_err, "Unknown combat item emits error cleanly without crashing", sname)
+
+	# Negative XP / Negative Potch guard on victory
+	GameState.potch = 1234
+	ce_edge.enemies[0]["xp"] = -500
+	ce_edge.enemies[0]["potch"] = -999
+	ce_edge.enemies[0]["hp"] = 0
+	ce_edge.enemies[0]["alive"] = false
+	var rew_neg: Dictionary = ce_edge.apply_rewards_and_sync_state()
+	_assert(int(rew_neg.get("xp", -1)) == 0 and int(rew_neg.get("potch", -1)) == 0, "Negative enemy XP/Potch clamped to 0 in rewards", sname)
+	_assert(GameState.potch == 1234, "Negative enemy Potch never subtracts from player Potch", sname)
+
+	# Raid total wipe across all 3 squads + empty trailing squads guard
+	GameState.new_game()
+	GameState.recruit_star("garrick", false)
+	var ce_raid: CombatEngine = CombatEngine.new(20503)
+	ce_raid.start_raid_battle([["kaelen"], ["liora"], ["garrick"]], ["boss_covenant_dragon"])
+	_assert(ce_raid.current_raid_squad == 0 and ce_raid.allies.size() == 1, "Raid starts on Squad 1 (kaelen)", sname)
+	# Kill Squad 1 -> rotates to Squad 2
+	ce_raid.allies[0]["hp"] = 0
+	ce_raid.allies[0]["alive"] = false
+	_assert(ce_raid.get_battle_outcome() == "ongoing", "Raid remains ongoing when Squad 1 falls with Squad 2 waiting", sname)
+	var r_ev1: Array[Dictionary] = ce_raid.execute_round([])
+	_assert(ce_raid.current_raid_squad == 1 and str(ce_raid.allies[0]["id"]) == "liora", "Raid rotated cleanly to Squad 2 (liora)", sname)
+	var saw_rot1: bool = false
+	for rev in r_ev1:
+		if str(rev.get("type", "")) == "raid_rotate":
+			saw_rot1 = true
+	_assert(saw_rot1, "Raid emitted raid_rotate event for Squad 2", sname)
+	# Kill Squad 2 -> rotates to Squad 3
+	ce_raid.allies[0]["hp"] = 0
+	ce_raid.allies[0]["alive"] = false
+	ce_raid.execute_round([])
+	_assert(ce_raid.current_raid_squad == 2 and str(ce_raid.allies[0]["id"]) == "garrick", "Raid rotated cleanly to Squad 3 (garrick)", sname)
+	# Kill Squad 3 -> total wipe -> defeat, no further rotation
+	ce_raid.allies[0]["hp"] = 0
+	ce_raid.allies[0]["alive"] = false
+	_assert(ce_raid.get_battle_outcome() == "defeat", "Raid resolves defeat immediately when all 3 squads are dead", sname)
+	_assert(not ce_raid.advance_raid_squad(), "advance_raid_squad() returns false after final squad wipe", sname)
+	_assert(ce_raid.execute_round([]).is_empty(), "Post-wipe execute_round returns empty safely", sname)
+
+	# Raid with empty trailing squads must resolve defeat immediately when Squad 1 wipes
+	var ce_raid_empty: CombatEngine = CombatEngine.new(20504)
+	ce_raid_empty.start_raid_battle([["kaelen"], [], [""]], ["boss_covenant_dragon"])
+	ce_raid_empty.allies[0]["hp"] = 0
+	ce_raid_empty.allies[0]["alive"] = false
+	_assert(ce_raid_empty.get_battle_outcome() == "defeat" and not ce_raid_empty.advance_raid_squad(), "Raid with empty trailing squads resolves defeat cleanly without phantom rotation", sname)
+
+	# 3. SaveManager bounds & missing directory recovery
+	_assert(not SaveManager.save_game(-1) and not SaveManager.save_game(13) and not SaveManager.save_game(999), "SaveManager.save_game rejects out-of-range slots (-1, 13, 999)", sname)
+	_assert(not SaveManager.load_game(-1) and not SaveManager.load_game(13) and not SaveManager.delete_save(-1) and not SaveManager.delete_save(13), "SaveManager load/delete reject out-of-range slots", sname)
+	var save_dir_abs: String = ProjectSettings.globalize_path(SaveManager.SAVE_DIR)
+	if DirAccess.dir_exists_absolute(save_dir_abs):
+		for sl_c in range(0, SaveManager.MAX_SLOTS + 1):
+			SaveManager.delete_save(sl_c)
+		DirAccess.remove_absolute(save_dir_abs)
+	_assert(SaveManager.save_game(10), "SaveManager recovers missing user://saves directory and writes slot 10", sname)
+	_assert(SaveManager.load_game(10), "SaveManager reloads slot 10 after directory recovery", sname)
+	_assert(SaveManager.delete_save(10), "Cleaned up directory-recovery test save slot 10", sname)
+
+	print("  -> Verified 72 Earth Bonds (%d lines stepped, 108/108 bijective), 4 Forge Hammers, 5 Weapon Tempers + Save/Load, Orchard Harvest Tiers 1-4, 5 UI Themes & Core Engine Fuzz." % total_earth_lines_stepped)

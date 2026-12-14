@@ -60,21 +60,46 @@ func _load_raid_squad(squad_idx: int) -> void:
 	allies.clear()
 	if squad_idx < 0 or squad_idx >= raid_squads.size():
 		return
-	var sq: Array = raid_squads[squad_idx]
+	var sq_v: Variant = raid_squads[squad_idx]
+	if typeof(sq_v) != TYPE_ARRAY:
+		return
+	var sq: Array = sq_v as Array
 	for idx in range(min(6, sq.size())):
 		var sid: String = str(sq[idx])
 		if sid != "":
 			allies.append(_build_ally_combatant(sid, idx))
 
 
+func _raid_squad_has_members(squad_idx: int) -> bool:
+	if squad_idx < 0 or squad_idx >= raid_squads.size():
+		return false
+	var sq_v: Variant = raid_squads[squad_idx]
+	if typeof(sq_v) != TYPE_ARRAY:
+		return false
+	for sid_v in (sq_v as Array):
+		if str(sid_v) != "":
+			return true
+	return false
+
+
+func _has_remaining_raid_squad() -> bool:
+	if not is_raid_battle:
+		return false
+	for idx in range(current_raid_squad + 1, raid_squads.size()):
+		if _raid_squad_has_members(idx):
+			return true
+	return false
+
+
 func advance_raid_squad() -> bool:
 	if not is_raid_battle:
 		return false
-	if current_raid_squad + 1 < raid_squads.size():
+	while current_raid_squad + 1 < raid_squads.size():
 		current_raid_squad += 1
 		_load_raid_squad(current_raid_squad)
-		battle_log.append("Squad %d charges in to relieve the vanguard!" % (current_raid_squad + 1))
-		return true
+		if not _get_alive(allies).is_empty():
+			battle_log.append("Squad %d charges in to relieve the vanguard!" % (current_raid_squad + 1))
+			return true
 	return false
 
 
@@ -127,7 +152,7 @@ func _build_ally_combatant(star_id: String, slot: int) -> Dictionary:
 		if rid != "":
 			runes_list.append(rid)
 	var passives := _aggregate_rune_passives(runes_list)
-	var max_hp: int = int(calc["max_hp"]) + int(passives["hp_flat"])
+	var max_hp: int = maxi(1, int(calc["max_hp"]) + int(passives["hp_flat"]))
 	var str_v: int = int(round((float(calc["str"]) + float(passives["atk_flat"])) * (1.0 + float(passives["atk_pct"]))))
 	var def_v: int = int(round((float(calc["def"]) + float(passives["def_flat"])) * (1.0 + float(passives["def_pct"]))))
 	var mag_v: int = int(round(float(calc["mag"]) * (1.0 + float(passives["mag_pct"]))))
@@ -189,8 +214,8 @@ func _build_enemy_combatant(enemy_id: String, slot: int) -> Dictionary:
 		"spd": int(st.get("spd", 10)),
 		"skl": int(st.get("skl", st.get("spd", 10))),
 		"lck": int(st.get("luck", st.get("lck", 5))),
-		"xp": int(ed.get("xp", 120)),
-		"potch": int(ed.get("potch", 80)),
+		"xp": maxi(0, int(ed.get("xp", 120))),
+		"potch": maxi(0, int(ed.get("potch", 80))),
 		"weaknesses": ed.get("weaknesses", []),
 		"resistances": ed.get("resistances", []),
 		"immunities": ed.get("immunities", []),
@@ -231,7 +256,7 @@ func get_unit_status_badges(unit: Dictionary) -> Array:
 		or (bool(unit.get("is_boss", false)) and int(unit.get("phase", 1)) >= 2)
 	)
 	if has_atk_up:
-		var atk_turns: int = int(statuses.get("atk_up", statuses.get("enrage", 0)))
+		var atk_turns: int = maxi(0, int(statuses.get("atk_up", statuses.get("enrage", 0))))
 		badges.append({"label": "ATK+", "color": Color(1.0, 0.62, 0.24, 1.0), "turns": atk_turns})
 		seen["ATK+"] = true
 
@@ -331,16 +356,20 @@ func get_available_unites() -> Array[Dictionary]:
 
 func get_available_spells(ally: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var mp_arr: Array = ally.get("mp", [0, 0, 0, 0])
+	var statuses: Dictionary = ally.get("statuses", {})
 	for rid in ally.get("runes", []):
 		var r: Dictionary = DataRegistry.runes.get(rid, {})
+		if r.is_empty():
+			continue
 		for sp in r.get("spells", []):
 			var tier: int = clampi(int(sp.get("tier", 1)), 1, 4) - 1
-			var charges: int = int(ally["mp"][tier])
+			var charges: int = int(mp_arr[tier]) if tier < mp_arr.size() else 0
 			var copy: Dictionary = sp.duplicate(true)
 			copy["rune_id"] = rid
 			copy["rune_name"] = r.get("name", rid)
 			copy["charges_left"] = charges
-			copy["can_cast"] = charges > 0 and not ally["statuses"].has("silence")
+			copy["can_cast"] = charges > 0 and not statuses.has("silence")
 			out.append(copy)
 	return out
 
@@ -352,7 +381,7 @@ func build_auto_commands(mode: String = "smart") -> Array[Dictionary]:
 		return cmds
 	var low_ally: Dictionary = {}
 	for a in allies:
-		if a["alive"] and float(a["hp"]) / float(a["max_hp"]) < 0.45:
+		if a.get("alive", false) and float(a.get("hp", 0)) / maxf(1.0, float(a.get("max_hp", 1))) < 0.45:
 			low_ally = a
 			break
 	var boss_charging: bool = false
@@ -404,6 +433,8 @@ func _find_damage_spell(ally: Dictionary) -> Dictionary:
 
 
 func execute_round(player_commands: Array) -> Array[Dictionary]:
+	if get_battle_outcome() != "ongoing":
+		return []
 	turn_number += 1
 	var events: Array[Dictionary] = []
 
@@ -414,7 +445,10 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 			c["ramp_bonus"] = minf(float(p.get("atk_ramp_cap", 0.5)), float(c["ramp_bonus"]) + float(p["atk_ramp_per_turn"]))
 
 	var all_cmds: Array[Dictionary] = []
-	for cmd in player_commands:
+	for cmd_v in player_commands:
+		if typeof(cmd_v) != TYPE_DICTIONARY:
+			continue
+		var cmd: Dictionary = cmd_v as Dictionary
 		var actor := _find_by_uid(str(cmd.get("actor_uid", "")))
 		if actor.is_empty() or not actor["alive"]:
 			continue
@@ -468,14 +502,18 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 				if not tgt.is_empty():
 					events.append_array(_perform_physical_attack(actor, tgt))
 			"rune":
-				var sp: Dictionary = cmd.get("spell", {})
+				var sp_v: Variant = cmd.get("spell", {})
+				var sp: Dictionary = sp_v as Dictionary if typeof(sp_v) == TYPE_DICTIONARY else {}
 				events.append_array(_perform_rune_spell(actor, sp, str(cmd.get("target_uid", ""))))
 			"unite":
-				var u: Dictionary = cmd.get("unite", {})
-				for req_id in u.get("required_stars", []):
-					for a in allies:
-						if a["id"] == req_id:
-							already_acted[a["uid"]] = true
+				var u_v: Variant = cmd.get("unite", {})
+				var u: Dictionary = u_v as Dictionary if typeof(u_v) == TYPE_DICTIONARY else {}
+				var u_reqs: Variant = u.get("required_stars", [])
+				if typeof(u_reqs) == TYPE_ARRAY:
+					for req_id in (u_reqs as Array):
+						for a in allies:
+							if a["id"] == req_id:
+								already_acted[a["uid"]] = true
 				events.append_array(_perform_unite_attack(u, str(cmd.get("target_uid", ""))))
 			"item":
 				events.append_array(_perform_item(actor, str(cmd.get("item_id", "")), str(cmd.get("target_uid", ""))))
@@ -581,19 +619,23 @@ func _perform_physical_attack(actor: Dictionary, target: Dictionary) -> Array[Di
 
 func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: String) -> Array[Dictionary]:
 	var evs: Array[Dictionary] = []
-	var tier_idx := clampi(int(spell.get("tier", 1)), 1, 4) - 1
+	if spell.is_empty() or (not spell.has("effect") and not spell.has("power") and not spell.has("name")):
+		evs.append({"type": "error", "text": "%s cannot invoke an unknown rune spell!" % str(actor.get("name", "Unit"))})
+		return evs
+	var tier_idx: int = clampi(int(spell.get("tier", 1)), 1, 4) - 1
 	if actor["side"] == "ally":
-		if int(actor["mp"][tier_idx]) <= 0:
+		var mp_arr: Array = actor.get("mp", [0, 0, 0, 0])
+		if tier_idx >= mp_arr.size() or int(mp_arr[tier_idx]) <= 0:
 			evs.append({"type": "error", "text": "%s has no Tier %d charges remaining!" % [actor["name"], tier_idx + 1]})
 			return evs
-		actor["mp"][tier_idx] = int(actor["mp"][tier_idx]) - 1
+		mp_arr[tier_idx] = int(mp_arr[tier_idx]) - 1
 
-	var eff := str(spell.get("effect", "damage"))
-	var target_mode := str(spell.get("target", ""))
-	var power := float(spell.get("power", 40))
-	var elem := str(spell.get("element", "neutral"))
-	var enemy_group := enemies if actor["side"] == "ally" else allies
-	var ally_group := allies if actor["side"] == "ally" else enemies
+	var eff: String = str(spell.get("effect", "damage"))
+	var target_mode: String = str(spell.get("target", ""))
+	var power: float = float(spell.get("power", 40))
+	var elem: String = str(spell.get("element", "neutral"))
+	var enemy_group: Array[Dictionary] = enemies if actor["side"] == "ally" else allies
+	var ally_group: Array[Dictionary] = allies if actor["side"] == "ally" else enemies
 	var targets: Array[Dictionary] = []
 
 	if target_mode == "self":
@@ -601,10 +643,11 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 	elif target_mode == "all_allies" or eff in ["heal_all", "buff_all", "full_heal_and_revive_all", "party_damage_shield", "party_magic_barrier"]:
 		targets = ally_group.duplicate() if eff.contains("revive") else _get_alive(ally_group)
 	elif target_mode == "single_ally" or eff in ["heal", "revive", "revive_and_heal", "heal_and_cleanse", "full_heal_and_regen"]:
-		var t := _find_by_uid(target_uid)
-		if t.is_empty():
+		var t: Dictionary = _find_by_uid(target_uid)
+		if t.is_empty() and not ally_group.is_empty():
 			t = ally_group[0]
-		targets = [t]
+		if not t.is_empty():
+			targets = [t]
 	elif target_mode in ["all_enemies", "all"] or eff == "damage_all":
 		targets = _get_alive(enemy_group)
 	elif target_mode in ["row_enemy", "row"] or eff == "damage_row":
@@ -719,14 +762,20 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 
 func _perform_unite_attack(unite: Dictionary, target_uid: String) -> Array[Dictionary]:
 	var evs: Array[Dictionary] = []
+	var reqs_v: Variant = unite.get("required_stars", [])
+	if typeof(reqs_v) != TYPE_ARRAY:
+		return evs
+	var reqs: Array = reqs_v as Array
+	if reqs.is_empty():
+		return evs
 	var participants: Array[Dictionary] = []
-	var combined_str := 0.0
-	for req_id in unite.get("required_stars", []):
+	var combined_str: float = 0.0
+	for req_id in reqs:
 		for a in allies:
 			if a["id"] == req_id and a["alive"]:
 				participants.append(a)
 				combined_str += float(a["str"]) + float(a["mag"]) * 0.35
-	if participants.size() < unite.get("required_stars", []).size():
+	if participants.size() < reqs.size():
 		return evs
 
 	var uname := str(unite.get("name", "Unite Attack"))
@@ -821,7 +870,7 @@ func _perform_item(actor: Dictionary, item_id: String, target_uid: String) -> Ar
 
 func _tick_status_durations(c: Dictionary) -> void:
 	var statuses: Dictionary = c.get("statuses", {})
-	var timed_keys: Array[String] = ["poison", "burn", "regen", "silence", "def_up", "atk_up", "shield", "aegis", "atk_down", "def_down"]
+	var timed_keys: Array[String] = ["poison", "burn", "regen", "silence", "def_up", "atk_up", "enrage", "shield", "aegis", "atk_down", "def_down"]
 	for key in timed_keys:
 		if statuses.has(key):
 			var rem: int = int(statuses[key])
@@ -832,6 +881,11 @@ func _tick_status_durations(c: Dictionary) -> void:
 				statuses.erase(key)
 			else:
 				statuses[key] = rem
+	# Purge any corrupted non-positive status duration to prevent underflow
+	var existing_keys: Array = statuses.keys().duplicate()
+	for k_v in existing_keys:
+		if int(statuses.get(k_v, 0)) <= 0:
+			statuses.erase(k_v)
 
 
 func _check_boss_phase_transitions(events: Array[Dictionary]) -> void:
@@ -1009,6 +1063,8 @@ func _build_enemy_ai_cmd(enemy: Dictionary) -> Dictionary:
 
 
 func _apply_damage(target: Dictionary, amount: int) -> void:
+	if amount <= 0:
+		return
 	if int(target.get("invuln_hits", 0)) > 0:
 		target["invuln_hits"] = int(target["invuln_hits"]) - 1
 		return
@@ -1058,7 +1114,7 @@ func get_battle_outcome() -> String:
 	if _get_alive(enemies).is_empty():
 		return "victory"
 	if _get_alive(allies).is_empty():
-		if is_raid_battle and current_raid_squad + 1 < raid_squads.size():
+		if is_raid_battle and _has_remaining_raid_squad():
 			return "ongoing"
 		return "defeat"
 	return "ongoing"
@@ -1081,13 +1137,15 @@ func apply_rewards_and_sync_state() -> Dictionary:
 		potch_mult = maxf(potch_mult, float(p.get("potch_mult", 1.0)))
 		xp_bonus_mult = maxf(xp_bonus_mult, float(p.get("xp_mult", 1.0)))
 
-	var total_potch := 0
-	var avg_enemy_lv := 1
-	var base_xp := 0
+	var total_potch: int = 0
+	var avg_enemy_lv: int = 1
+	var base_xp: int = 0
 	var drops: Array[String] = []
 	for e in enemies:
-		total_potch += int(round(float(e.get("potch", 50)) * potch_mult))
-		base_xp += int(e.get("xp", 100))
+		var e_potch: int = maxi(0, int(e.get("potch", 50)))
+		var e_xp: int = maxi(0, int(e.get("xp", 100)))
+		total_potch += maxi(0, int(round(float(e_potch) * maxf(0.0, potch_mult))))
+		base_xp += e_xp
 		avg_enemy_lv = max(avg_enemy_lv, int(e.get("level", 1)))
 		if e.get("is_boss", false):
 			GameState.defeated_bosses[e["id"]] = true
@@ -1098,22 +1156,24 @@ func apply_rewards_and_sync_state() -> Dictionary:
 					GameState.add_item(iid, 1)
 					drops.append(iid)
 
-	GameState.add_potch(total_potch)
+	if total_potch > 0:
+		GameState.add_potch(total_potch)
 	var level_ups: Array[Dictionary] = []
-	for a in allies:
-		if not a["alive"]:
-			continue
-		var sid := str(a["id"])
-		var hero_lv := int(GameState.roster_state[sid]["level"])
-		var lv_diff := avg_enemy_lv - hero_lv
-		# Authentic Suikoden II rubber-band XP: fast catch-up for low-level Stars, prevents over-leveling past zone cap
-		var normalized_xp: float = clampf(float(base_xp), 120.0, 520.0) if not is_boss_battle else clampf(float(base_xp), 450.0, 1400.0)
-		var mult: float = (pow(1.30, float(lv_diff)) if lv_diff >= 0 else pow(0.55, float(-lv_diff))) * xp_bonus_mult
-		mult = clampf(mult, 0.02, 5.0)
-		var gained_xp: int = max(5, int(round(normalized_xp * mult)))
-		var lv_gain := GameState.award_xp(sid, gained_xp)
-		if lv_gain > 0:
-			level_ups.append({"id": sid, "name": a["name"], "new_level": GameState.roster_state[sid]["level"]})
+	if base_xp > 0 and not enemies.is_empty():
+		for a in allies:
+			if not a["alive"]:
+				continue
+			var sid := str(a["id"])
+			var hero_lv := int(GameState.roster_state[sid]["level"])
+			var lv_diff := avg_enemy_lv - hero_lv
+			# Authentic Suikoden II rubber-band XP: fast catch-up for low-level Stars, prevents over-leveling past zone cap
+			var normalized_xp: float = clampf(float(base_xp), 120.0, 520.0) if not is_boss_battle else clampf(float(base_xp), 450.0, 1400.0)
+			var mult: float = (pow(1.30, float(lv_diff)) if lv_diff >= 0 else pow(0.55, float(-lv_diff))) * xp_bonus_mult
+			mult = clampf(mult, 0.02, 5.0)
+			var gained_xp: int = max(5, int(round(normalized_xp * mult)))
+			var lv_gain := GameState.award_xp(sid, gained_xp)
+			if lv_gain > 0:
+				level_ups.append({"id": sid, "name": a["name"], "new_level": GameState.roster_state[sid]["level"]})
 
 	return {
 		"outcome": "victory",

@@ -1,7 +1,7 @@
 class_name CastleFacilityUI
 extends CanvasLayer
 ## Interactive Overlays for Fortress Alabaster & Town Facilities:
-## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
+## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
 
 signal closed()
 signal campfire_scene_requested(scene_id: String)
@@ -154,6 +154,13 @@ var _blacksmith_feedback: String = ""
 var _blacksmith_feedback_color: Color = UITheme.TEXT_GOLD
 var _harvest_feedback: String = ""
 var _harvest_feedback_color: Color = UITheme.HP_GREEN
+var _theater_mode: String = "lobby" # lobby | casting | performance | review
+var _theater_play_id: String = ""
+var _theater_cast: Dictionary = {} # role_id -> star_id
+var _theater_picking_role: String = ""
+var _theater_beat_idx: int = 0
+var _theater_reactions: Array[Dictionary] = []
+var _theater_last_result: Dictionary = {}
 
 
 func _ready() -> void:
@@ -277,6 +284,7 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"war_room": _open_war_room()
 		"arena": _open_arena()
 		"suggestion_box": _open_suggestion_box()
+		"theater": _open_theater()
 		_: _open_inn()
 	_focus_first_control()
 
@@ -332,6 +340,7 @@ func _open_inn() -> void:
 	_body.add_child(b_trade)
 
 	if GameState.current_map.begins_with("fortress_"):
+		_body.add_child(_build_theater_quick_card())
 		_body.add_child(_build_orchard_harvest_card(func() -> void: _open_inn()))
 		var b_bath: Button = Button.new()
 		b_bath.text = "Visit Master Orlov's Cedar Bathhouse"
@@ -1418,6 +1427,8 @@ func _open_dice() -> void:
 		)
 		hb.add_child(b)
 	_body.add_child(hb)
+	if _is_fortress_theater_available():
+		_body.add_child(_build_theater_quick_card())
 
 
 func _is_bathhouse_banter_unlocked(bid: String, sc: Dictionary) -> bool:
@@ -1880,6 +1891,8 @@ func _open_gallery(tab: String = "") -> void:
 		_open_suggestion_box()
 	)
 	_body.add_child(b_lib_sbox)
+	if _is_fortress_theater_available():
+		_body.add_child(_build_theater_quick_card())
 
 	match _library_tab:
 		"bestiary":
@@ -4066,3 +4079,1394 @@ func _build_letter_inbox_card(letter: Dictionary, is_active: bool) -> PanelConta
 	)
 	hb.add_child(open_b)
 	return card
+
+
+# ==============================================================================
+# Fortress Alabaster Theater — Lysandre Lute & Orpheus Strings' Grand Stage
+# ==============================================================================
+
+const THEATER_VARIANT_OVERRIDES: Dictionary = {
+	"kaelen": "heroic",
+	"liora": "heroic",
+	"aeliana": "heroic",
+	"roderick": "heroic",
+	"cedric": "heroic",
+	"lucian": "heroic",
+	"fenris": "heroic",
+	"brennan": "heroic",
+	"elena": "deadpan",
+	"seraphina": "deadpan",
+	"nyx": "deadpan",
+	"marcus_valerius": "deadpan",
+	"garrick": "boisterous",
+	"torin": "boisterous",
+	"vesper": "boisterous",
+	"rowan": "boisterous",
+	"dante": "boisterous",
+	"isolde": "boisterous",
+	"calista_solano": "boisterous",
+	"ulfgar": "boisterous",
+	"durin": "boisterous",
+	"vex_sparrow": "boisterous",
+	"lysandre_bard": "boisterous",
+	"orion": "gentle",
+	"mireille": "gentle",
+	"magdalena": "gentle",
+	"talia": "gentle",
+	"orpheus_cello": "gentle",
+}
+
+
+func _is_fortress_theater_available() -> bool:
+	return GameState.current_map.begins_with("fortress_") or GameState.has_flag("flag_fortress_claimed") or GameState.castle_tier >= 1
+
+
+func get_theater_plays() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p_v in DataRegistry.theater_plays:
+		if typeof(p_v) == TYPE_DICTIONARY:
+			out.append(p_v as Dictionary)
+	return out
+
+
+func get_theater_play(play_id: String) -> Dictionary:
+	for play in get_theater_plays():
+		if str(play.get("id", "")) == play_id:
+			return play
+	return {}
+
+
+func count_staged_theater_plays() -> int:
+	var staged: int = 0
+	for play in get_theater_plays():
+		var pid: String = str(play.get("id", ""))
+		if pid != "" and GameState.has_flag("flag_theater_cleared_" + pid):
+			staged += 1
+	return staged
+
+
+func get_theater_best_score(play_id: String) -> int:
+	if play_id == "":
+		return 0
+	return int(GameState.flags.get("theater_best_" + play_id, 0))
+
+
+func _get_theater_highest_score() -> int:
+	var hi: int = 0
+	for play in get_theater_plays():
+		var pid: String = str(play.get("id", ""))
+		var sc: int = get_theater_best_score(pid)
+		if sc > hi:
+			hi = sc
+	return hi
+
+
+func _build_theater_quick_card() -> PanelContainer:
+	var plays: Array[Dictionary] = get_theater_plays()
+	var total_plays: int = maxi(4, plays.size())
+	var staged_cnt: int = count_staged_theater_plays()
+	var top_score: int = _get_theater_highest_score()
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.24, 0.06, 0.10, 0.96),
+		UITheme.BORDER_GOLD,
+		8,
+		2
+	))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.custom_minimum_size = Vector2(64, 64)
+	pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.11, 0.03, 0.06, 0.98),
+		UITheme.BORDER_GOLD,
+		6,
+		2
+	))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture("lysandre_bard")
+	pt_frame.add_child(pt)
+	hb.add_child(pt_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	var score_suffix: String = ("  •  Top Review: %d/100" % top_score) if top_score > 0 else "  •  Opening Night Ready!"
+	info_vb.add_child(UITheme.make_label(
+		"🎭 Fortress Theater — Plays Staged: %d / %d%s" % [staged_cnt, total_plays, score_suffix],
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var sub_lbl: Label = UITheme.make_label(
+		"Cast ANY of your 108 Stars into Lysandre Lute & Orpheus Strings' 4 plays! Watch heroes deliver lines in their own personality archetype and earn Box Office Potch.",
+		12,
+		UITheme.TEXT_CREAM
+	)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.text = "🎭 Stage a Play"
+	open_b.custom_minimum_size = Vector2(168, 46)
+	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
+	open_b.add_theme_font_size_override("font_size", 15)
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_theater("lobby")
+	)
+	hb.add_child(open_b)
+	return card
+
+
+func get_actor_delivery_variant(star_id: String) -> String:
+	if THEATER_VARIANT_OVERRIDES.has(star_id):
+		return str(THEATER_VARIANT_OVERRIDES[star_id])
+
+	var sdef: Dictionary = DataRegistry.stars.get(star_id, {})
+	var role: String = str(sdef.get("role", "vanguard")).to_lower()
+	var text_blob: String = (str(sdef.get("title", "")) + " " + str(sdef.get("bio", ""))).to_lower()
+
+	for kw in ["boisterous", "mercenary", "brawl", "cheeky", "corsair", "pirate", "flamboyant", "rooftop", "gambler", "loud", "tavern", "reckless", "thief", "rogue", "swagger"]:
+		if text_blob.find(kw) != -1:
+			return "boisterous"
+	for kw in ["dry", "stoic", "tactical", "lecturer", "enigmatic", "cold", "calculating", "scholar", "detective", "cynical", "aloof", "archivist", "inquisitor", "spy"]:
+		if text_blob.find(kw) != -1:
+			return "deadpan"
+	for kw in ["gentle", "shy", "absentminded", "dreamy", "kind", "apothecary", "quiet", "soft", "poetic", "timid", "compassion", "cellist", "lullaby", "nun", "orphan"]:
+		if text_blob.find(kw) != -1:
+			return "gentle"
+
+	match role:
+		"strategist", "specialist", "mage":
+			return "deadpan"
+		"striker", "artisan":
+			return "boisterous"
+		"healer", "support":
+			return "gentle"
+		_:
+			return "heroic"
+
+
+func _theater_variant_badge(variant: String) -> String:
+	match variant:
+		"heroic": return "⚔ HEROIC"
+		"deadpan": return "🧊 DEADPAN"
+		"boisterous": return "🔥 BOISTEROUS"
+		"gentle": return "🌸 GENTLE"
+		_: return variant.to_upper()
+
+
+func _theater_variant_color(variant: String) -> Color:
+	match variant:
+		"heroic": return Color(0.98, 0.80, 0.34, 1.0)
+		"deadpan": return Color(0.56, 0.84, 0.98, 1.0)
+		"boisterous": return Color(1.0, 0.48, 0.32, 1.0)
+		"gentle": return Color(0.68, 0.94, 0.76, 1.0)
+		_: return UITheme.TEXT_GOLD
+
+
+func _theater_genre_color(genre: String) -> Color:
+	var g: String = genre.to_lower()
+	if g.find("romantic") != -1:
+		return Color(0.98, 0.56, 0.72, 1.0)
+	if g.find("war") != -1 or g.find("heroic") != -1:
+		return Color(0.98, 0.66, 0.30, 1.0)
+	if g.find("comedy") != -1 or g.find("slapstick") != -1:
+		return Color(0.50, 0.92, 0.62, 1.0)
+	return Color(0.76, 0.66, 1.0, 1.0)
+
+
+func _get_theater_recruited_star_ids() -> Array[String]:
+	var out: Array[String] = []
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var s: Dictionary = s_v as Dictionary
+		var sid: String = str(s.get("id", ""))
+		if sid != "" and GameState.recruited_stars.has(sid):
+			out.append(sid)
+	if out.is_empty():
+		for sid_v in GameState.recruited_stars.keys():
+			out.append(str(sid_v))
+	if out.is_empty():
+		out.append("kaelen")
+	return out
+
+
+func _find_play_role(play: Dictionary, role_id: String) -> Dictionary:
+	var roles_v: Variant = play.get("roles", [])
+	if typeof(roles_v) == TYPE_ARRAY:
+		for r_v in (roles_v as Array):
+			if typeof(r_v) == TYPE_DICTIONARY:
+				var rd: Dictionary = r_v as Dictionary
+				if str(rd.get("role_id", "")) == role_id:
+					return rd
+	return {}
+
+
+func _is_ideal_role_fit(role_def: Dictionary, star_id: String) -> bool:
+	var sdef: Dictionary = DataRegistry.stars.get(star_id, {})
+	var star_role: String = str(sdef.get("role", "")).to_lower()
+	var ideals_v: Variant = role_def.get("ideal_roles", [])
+	if typeof(ideals_v) == TYPE_ARRAY:
+		for ir_v in (ideals_v as Array):
+			if str(ir_v).to_lower() == star_role:
+				return true
+	return false
+
+
+func _ensure_default_cast_for_play(play: Dictionary) -> void:
+	var recruited: Array[String] = _get_theater_recruited_star_ids()
+	if recruited.is_empty():
+		return
+	var roles_v: Variant = play.get("roles", [])
+	if typeof(roles_v) != TYPE_ARRAY:
+		return
+	var roles: Array = roles_v as Array
+	var used: Dictionary = {}
+	for r_v in roles:
+		if typeof(r_v) != TYPE_DICTIONARY:
+			continue
+		var rd: Dictionary = r_v as Dictionary
+		var rid: String = str(rd.get("role_id", ""))
+		var existing: String = str(_theater_cast.get(rid, ""))
+		if existing != "" and GameState.recruited_stars.has(existing):
+			used[existing] = true
+		else:
+			_theater_cast.erase(rid)
+
+	var cursor: int = 0
+	for r_v in roles:
+		if typeof(r_v) != TYPE_DICTIONARY:
+			continue
+		var rd: Dictionary = r_v as Dictionary
+		var rid: String = str(rd.get("role_id", ""))
+		if _theater_cast.has(rid):
+			continue
+		var chosen: String = ""
+		for sid in recruited:
+			if not used.has(sid):
+				chosen = sid
+				break
+		if chosen == "":
+			chosen = recruited[cursor % recruited.size()]
+		_theater_cast[rid] = chosen
+		used[chosen] = true
+		cursor += 1
+
+
+func generate_random_dream_cast(play: Dictionary) -> Dictionary:
+	var recruited: Array[String] = _get_theater_recruited_star_ids()
+	var pool: Array[String] = recruited.duplicate()
+	pool.shuffle()
+	var cast_out: Dictionary = {}
+	var roles_v: Variant = play.get("roles", [])
+	if typeof(roles_v) != TYPE_ARRAY or pool.is_empty():
+		return cast_out
+	var roles: Array = roles_v as Array
+	for idx in range(roles.size()):
+		if typeof(roles[idx]) != TYPE_DICTIONARY:
+			continue
+		var rd: Dictionary = roles[idx] as Dictionary
+		var rid: String = str(rd.get("role_id", ""))
+		cast_out[rid] = pool[idx % pool.size()]
+	return cast_out
+
+
+func resolve_theater_line(beat: Dictionary, star_id: String, play: Dictionary = {}) -> Dictionary:
+	var sdef: Dictionary = DataRegistry.stars.get(star_id, {})
+	var actor_name: String = str(sdef.get("name", star_id.capitalize()))
+	var variant: String = get_actor_delivery_variant(star_id)
+	var variants_v: Variant = beat.get("variants", {})
+	var raw_text: String = ""
+	if typeof(variants_v) == TYPE_DICTIONARY:
+		var vdict: Dictionary = variants_v as Dictionary
+		raw_text = str(vdict.get(variant, vdict.get("heroic", "")))
+	var formatted: String = raw_text.replace("{ACTOR}", actor_name)
+
+	var role_id: String = str(beat.get("role_id", ""))
+	var role_def: Dictionary = _find_play_role(play, role_id)
+	var ideal_fit: bool = _is_ideal_role_fit(role_def, star_id) if not role_def.is_empty() else true
+	var genre_low: String = str(play.get("genre", "")).to_lower()
+
+	var reaction_type: String = "applause"
+	if genre_low.find("comedy") != -1 or genre_low.find("slapstick") != -1:
+		if variant in ["boisterous", "deadpan"] or not ideal_fit:
+			reaction_type = "laughter"
+		elif variant == "gentle":
+			reaction_type = "applause"
+		else:
+			reaction_type = "laughter"
+	elif genre_low.find("romantic") != -1 or genre_low.find("tragedy") != -1 or genre_low.find("mythic") != -1:
+		if variant == "gentle":
+			reaction_type = "tears"
+		elif variant in ["boisterous", "deadpan"]:
+			reaction_type = "laughter"
+		else:
+			reaction_type = "applause" if ideal_fit else "tears"
+	else:
+		if variant == "heroic":
+			reaction_type = "applause"
+		elif variant in ["boisterous", "deadpan"]:
+			reaction_type = "laughter"
+		else:
+			reaction_type = "tears"
+
+	var reaction_label: String = "👏 Applause"
+	var reaction_note: String = ""
+	match reaction_type:
+		"laughter":
+			reaction_label = "😂 Roars of Laughter"
+			if variant == "deadpan":
+				reaction_note = "The gallery loses it at %s's razor-dry timing — even Elena hides a grin!" % actor_name
+			elif variant == "boisterous":
+				reaction_note = "%s's booming improvisation shakes the lantern rafters — the mercenaries pound the benches!" % actor_name
+			else:
+				reaction_note = "Unexpected comedic gold from %s! The Fortress hall erupts into delighted laughter!" % actor_name
+		"tears":
+			reaction_label = "😭 Standing Tears"
+			reaction_note = "Orpheus draws a single trembling cello note as %s's heartfelt delivery leaves the front row wiping tears." % actor_name
+		_:
+			reaction_label = "👏 Applause"
+			reaction_note = "A wave of crisp applause rolls across Fortress Alabaster — %s commands the spotlight!" % actor_name
+
+	return {
+		"star_id": star_id,
+		"actor_name": actor_name,
+		"role_id": role_id,
+		"role_name": str(role_def.get("role_name", role_id)),
+		"variant": variant,
+		"ideal_fit": ideal_fit,
+		"text": formatted,
+		"reaction_type": reaction_type,
+		"reaction_label": reaction_label,
+		"reaction_note": reaction_note,
+	}
+
+
+func evaluate_theater_performance(play: Dictionary, cast_map: Dictionary) -> Dictionary:
+	var pid: String = str(play.get("id", ""))
+	var roles_v: Variant = play.get("roles", [])
+	var roles: Array = roles_v as Array if typeof(roles_v) == TYPE_ARRAY else []
+
+	var affinity_pts: int = 0
+	var ideal_matches: int = 0
+	var wildcard_cnt: int = 0
+	var distinct_variants: Dictionary = {}
+	var distinct_actors: Dictionary = {}
+	var total_level: int = 0
+	var total_affinity: int = 0
+	var bonded_stars: int = 0
+	var cast_count: int = 0
+
+	for r_v in roles:
+		if typeof(r_v) != TYPE_DICTIONARY:
+			continue
+		var rd: Dictionary = r_v as Dictionary
+		var rid: String = str(rd.get("role_id", ""))
+		var sid: String = str(cast_map.get(rid, "kaelen"))
+		if sid == "":
+			sid = "kaelen"
+		cast_count += 1
+		distinct_actors[sid] = true
+
+		var variant: String = get_actor_delivery_variant(sid)
+		distinct_variants[variant] = true
+
+		if _is_ideal_role_fit(rd, sid):
+			affinity_pts += 10
+			ideal_matches += 1
+		else:
+			affinity_pts += 4
+			wildcard_cnt += 1
+
+		GameState._ensure_roster_entry(sid)
+		var st: Dictionary = GameState.roster_state.get(sid, {})
+		total_level += int(st.get("level", 1))
+		total_affinity += int(st.get("affinity", 50))
+		if GameState.get_bond_bonus(sid) > 0.0:
+			bonded_stars += 1
+
+	affinity_pts = clampi(affinity_pts, 0, 40)
+
+	# Comedic contrast & ensemble variety (0..25 pts)
+	var var_cnt: int = distinct_variants.size()
+	var variety_pts: int = 6
+	if var_cnt >= 4:
+		variety_pts = 21
+	elif var_cnt == 3:
+		variety_pts = 17
+	elif var_cnt == 2:
+		variety_pts = 12
+	var contrast_pts: int = 4 if (wildcard_cnt >= 1 and ideal_matches >= 1) else (3 if wildcard_cnt >= 2 else 1)
+	var ensemble_pts: int = clampi(variety_pts + contrast_pts, 0, 25)
+
+	# Star level & bond charisma (0..25 pts)
+	var avg_lv: float = float(total_level) / float(maxi(1, cast_count))
+	var avg_aff: float = float(total_affinity) / float(maxi(1, cast_count))
+	var lv_pts: int = clampi(int(round(avg_lv * 0.30)) + 4, 4, 15)
+	var bond_pts: int = clampi(int(round((avg_aff - 40.0) / 10.0)) + bonded_stars * 3, 2, 10)
+	var charisma_pts: int = clampi(lv_pts + bond_pts, 0, 25)
+
+	# Directors' polish & unique ensemble (0..10 pts)
+	var unique_pts: int = 4 if distinct_actors.size() >= 4 else (2 if distinct_actors.size() >= 2 else 1)
+	var dir_pts: int = 0
+	if GameState.recruited_stars.has("lysandre_bard"):
+		dir_pts += 3
+	if GameState.recruited_stars.has("orpheus_cello"):
+		dir_pts += 3
+	var polish_pts: int = clampi(unique_pts + dir_pts, 0, 10)
+
+	var score: int = clampi(affinity_pts + ensemble_pts + charisma_pts + polish_pts, 0, 100)
+
+	# Tally audience reactions across all 8 beats
+	var applause_cnt: int = 0
+	var laughter_cnt: int = 0
+	var tears_cnt: int = 0
+	var beats_v: Variant = play.get("script_beats", [])
+	var resolved_beats: Array[Dictionary] = []
+	if typeof(beats_v) == TYPE_ARRAY:
+		for b_v in (beats_v as Array):
+			if typeof(b_v) != TYPE_DICTIONARY:
+				continue
+			var bd: Dictionary = b_v as Dictionary
+			var b_rid: String = str(bd.get("role_id", ""))
+			var b_sid: String = str(cast_map.get(b_rid, "kaelen"))
+			var line_res: Dictionary = resolve_theater_line(bd, b_sid, play)
+			resolved_beats.append(line_res)
+			var rtype: String = str(line_res.get("reaction_type", "applause"))
+			match rtype:
+				"laughter": laughter_cnt += 1
+				"tears": tears_cnt += 1
+				_: applause_cnt += 1
+
+	var headline: String = "DELIGHTFULLY CHAOTIC!"
+	var critic_quote: String = "Lysandre declares: 'Nobody followed the stage blocking, yet the rafters are still shaking with cheers!'"
+	if score >= 95:
+		headline = "IMMORTAL MASTERPIECE!"
+		critic_quote = "Lysandre weeps gold-dusted tears while Orpheus plays a triple encore — Orenthia will speak of tonight for a century!"
+	elif score >= 85:
+		headline = "STANDING OVATION!"
+		critic_quote = "The entire Fortress Alabaster garrison leaps to its feet, tossing garlands and Potch onto the apron!"
+	elif score >= 70:
+		headline = "CROWD-PLEASING HIT!"
+		critic_quote = "Brilliant chemistry and unforgettable comic beats — tickets for tomorrow's matinee already sold out!"
+	elif score < 50:
+		headline = "SO BAD IT'S LEGENDARY!"
+		critic_quote = "Three props collapsed and someone read the wrong act, yet the tavern crowd demands an encore anyway!"
+
+	var base_potch: int = int(play.get("ticket_base_potch", 600))
+	var first_premiere: bool = not GameState.has_flag("flag_theater_cleared_" + pid)
+	var premiere_bonus: int = 250 if first_premiere else 0
+	var payout: int = int(round(float(base_potch) * (0.55 + float(score) / 100.0))) + premiere_bonus
+	var prev_best: int = get_theater_best_score(pid)
+
+	return {
+		"play_id": pid,
+		"title": str(play.get("title", pid)),
+		"score": score,
+		"prev_best": prev_best,
+		"is_new_record": score > prev_best,
+		"first_premiere": first_premiere,
+		"premiere_bonus": premiere_bonus,
+		"payout": payout,
+		"headline": headline,
+		"critic_quote": critic_quote,
+		"breakdown": {
+			"affinity": affinity_pts,
+			"ideal_matches": ideal_matches,
+			"wildcard_cnt": wildcard_cnt,
+			"ensemble": ensemble_pts,
+			"distinct_variants": var_cnt,
+			"charisma": charisma_pts,
+			"bonded_stars": bonded_stars,
+			"polish": polish_pts,
+		},
+		"reactions": {
+			"applause": applause_cnt,
+			"laughter": laughter_cnt,
+			"tears": tears_cnt,
+		},
+		"resolved_beats": resolved_beats,
+		"cast": cast_map.duplicate(true),
+	}
+
+
+func complete_theater_performance(play: Dictionary, cast_map: Dictionary) -> Dictionary:
+	var result: Dictionary = evaluate_theater_performance(play, cast_map)
+	var pid: String = str(result.get("play_id", ""))
+	var score: int = int(result.get("score", 0))
+	var payout: int = int(result.get("payout", 0))
+	var prev_best: int = int(result.get("prev_best", 0))
+	var new_best: int = maxi(prev_best, score)
+
+	if payout > 0:
+		GameState.add_potch(payout)
+	if pid != "":
+		GameState.set_flag("flag_theater_cleared_" + pid, true)
+		GameState.set_flag("theater_best_" + pid, new_best)
+	result["best_score"] = new_best
+	return result
+
+
+func _open_theater(mode: String = "lobby") -> void:
+	_theater_mode = mode
+	_clear()
+	var plays: Array[Dictionary] = get_theater_plays()
+	var staged_cnt: int = count_staged_theater_plays()
+	var total_plays: int = maxi(4, plays.size())
+	_title.text = "🎭 Fortress Alabaster Theater  •  Plays Staged: %d / %d  •  %d Potch" % [staged_cnt, total_plays, GameState.potch]
+
+	if _theater_mode == "casting":
+		var play: Dictionary = get_theater_play(_theater_play_id)
+		if play.is_empty() and not plays.is_empty():
+			play = plays[0]
+			_theater_play_id = str(play.get("id", ""))
+		if not play.is_empty():
+			_render_theater_casting(play)
+			return
+	elif _theater_mode == "performance":
+		var play: Dictionary = get_theater_play(_theater_play_id)
+		if not play.is_empty():
+			_render_theater_performance(play)
+			return
+	elif _theater_mode == "review":
+		var play: Dictionary = get_theater_play(_theater_play_id)
+		if not play.is_empty():
+			_render_theater_review(play)
+			return
+
+	_render_theater_lobby()
+
+
+func _render_theater_lobby() -> void:
+	var plays: Array[Dictionary] = get_theater_plays()
+	var staged_cnt: int = count_staged_theater_plays()
+	var total_plays: int = maxi(4, plays.size())
+	var has_lysandre: bool = GameState.recruited_stars.has("lysandre_bard")
+	var has_orpheus: bool = GameState.recruited_stars.has("orpheus_cello")
+
+	# Velvet Curtain Header Banner hosted by Lysandre Lute & Orpheus Strings
+	var hdr: PanelContainer = PanelContainer.new()
+	hdr.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.24, 0.05, 0.09, 0.98),
+		UITheme.BORDER_GOLD,
+		8,
+		2
+	))
+	var hdr_hb: HBoxContainer = HBoxContainer.new()
+	hdr_hb.add_theme_constant_override("separation", 12)
+	hdr.add_child(hdr_hb)
+
+	var lys_frame: PanelContainer = PanelContainer.new()
+	lys_frame.custom_minimum_size = Vector2(68, 68)
+	lys_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.03, 0.06, 0.98), UITheme.BORDER_GOLD, 6, 2))
+	var lys_pt: TextureRect = TextureRect.new()
+	lys_pt.custom_minimum_size = Vector2(60, 60)
+	lys_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lys_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lys_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	lys_pt.texture = DataRegistry.get_portrait_texture("lysandre_bard")
+	lys_frame.add_child(lys_pt)
+	hdr_hb.add_child(lys_frame)
+
+	var hdr_vb: VBoxContainer = VBoxContainer.new()
+	hdr_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_vb.add_theme_constant_override("separation", 4)
+	hdr_hb.add_child(hdr_vb)
+
+	hdr_vb.add_child(UITheme.make_label(
+		"🎭 Grand Velvet Stage of Fortress Alabaster  •  Plays Staged: %d / %d" % [staged_cnt, total_plays],
+		17,
+		UITheme.TEXT_GOLD
+	))
+	var dir_desc: Label = UITheme.make_label(
+		"Directed by Lysandre Lute & Maestro Orpheus Strings! Cast ANY recruited Star into any role — every hero performs in their own archetype (Heroic, Deadpan, Boisterous, or Gentle)!",
+		13,
+		UITheme.TEXT_CREAM
+	)
+	dir_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr_vb.add_child(dir_desc)
+
+	var lys_tag: String = "✓ Lysandre Lute (+3 Polish)" if has_lysandre else "○ Lysandre Lute (Guest Director)"
+	var orp_tag: String = "✓ Orpheus Strings (+3 Polish)" if has_orpheus else "○ Orpheus Strings (Guest Cellist)"
+	hdr_vb.add_child(UITheme.make_label(
+		"Directors' Troupe: %s   •   %s   •   Recruited Cast Pool: %d Stars" % [lys_tag, orp_tag, GameState.get_star_count()],
+		12,
+		Color(0.96, 0.84, 0.62, 0.95)
+	))
+
+	var orp_frame: PanelContainer = PanelContainer.new()
+	orp_frame.custom_minimum_size = Vector2(68, 68)
+	orp_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.03, 0.06, 0.98), UITheme.BORDER_GOLD, 6, 2))
+	var orp_pt: TextureRect = TextureRect.new()
+	orp_pt.custom_minimum_size = Vector2(60, 60)
+	orp_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	orp_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	orp_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	orp_pt.texture = DataRegistry.get_portrait_texture("orpheus_cello")
+	orp_frame.add_child(orp_pt)
+	hdr_hb.add_child(orp_frame)
+	_body.add_child(hdr)
+
+	if plays.is_empty():
+		_body.add_child(UITheme.make_label("Play scripts are currently being copied backstage.", 15, UITheme.TEXT_MUTED))
+		return
+
+	_body.add_child(UITheme.make_label("Season Playbill — Select a Play to Cast & Stage:", 15, UITheme.TEXT_GOLD))
+
+	for play in plays:
+		var pid: String = str(play.get("id", ""))
+		var ptitle: String = str(play.get("title", pid))
+		var pgenre: String = str(play.get("genre", "Drama"))
+		var psummary: String = str(play.get("summary", ""))
+		var base_potch: int = int(play.get("ticket_base_potch", 600))
+		var cleared: bool = GameState.has_flag("flag_theater_cleared_" + pid)
+		var best_sc: int = get_theater_best_score(pid)
+		var gcol: Color = _theater_genre_color(pgenre)
+
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.16, 0.09, 0.13, 0.96) if cleared else Color(0.11, 0.08, 0.14, 0.96),
+			UITheme.BORDER_GOLD if cleared else gcol,
+			8,
+			2
+		))
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		card.add_child(hb)
+
+		var info: VBoxContainer = VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 4)
+		hb.add_child(info)
+
+		var top_row: HBoxContainer = HBoxContainer.new()
+		top_row.add_theme_constant_override("separation", 8)
+		var t_lbl: Label = UITheme.make_label(ptitle, 17, UITheme.TEXT_GOLD)
+		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_row.add_child(t_lbl)
+
+		var g_pill: PanelContainer = PanelContainer.new()
+		var g_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.14, 0.08, 0.14, 0.96), gcol, 4, 1)
+		g_sb.content_margin_left = 8
+		g_sb.content_margin_right = 8
+		g_sb.content_margin_top = 2
+		g_sb.content_margin_bottom = 2
+		g_pill.add_theme_stylebox_override("panel", g_sb)
+		g_pill.add_child(UITheme.make_label(pgenre.to_upper(), 11, gcol))
+		top_row.add_child(g_pill)
+
+		var st_pill: PanelContainer = PanelContainer.new()
+		var st_col: Color = UITheme.HP_GREEN if cleared else Color(0.96, 0.78, 0.36, 1.0)
+		var st_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.12, 0.10, 0.96) if cleared else Color(0.18, 0.11, 0.08, 0.96), st_col, 4, 1)
+		st_sb.content_margin_left = 8
+		st_sb.content_margin_right = 8
+		st_sb.content_margin_top = 2
+		st_sb.content_margin_bottom = 2
+		st_pill.add_theme_stylebox_override("panel", st_sb)
+		var st_txt: String = "✓ Best: %d/100" % best_sc if cleared else "★ PREMIERE (+250P)"
+		st_pill.add_child(UITheme.make_label(st_txt, 11, st_col))
+		top_row.add_child(st_pill)
+		info.add_child(top_row)
+
+		var sum_lbl: Label = UITheme.make_label(psummary, 13, UITheme.TEXT_CREAM)
+		sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(sum_lbl)
+
+		var role_names: Array[String] = []
+		var roles_v: Variant = play.get("roles", [])
+		if typeof(roles_v) == TYPE_ARRAY:
+			for r_v in (roles_v as Array):
+				if typeof(r_v) == TYPE_DICTIONARY:
+					role_names.append(str((r_v as Dictionary).get("role_name", "")))
+		info.add_child(UITheme.make_label(
+			"4 Cast Roles: %s   •   Base Box Office: %d Potch" % ["  |  ".join(role_names), base_potch],
+			12,
+			UITheme.TEXT_MUTED
+		))
+
+		var stage_b: Button = Button.new()
+		stage_b.text = "🎭 Recast & Stage" if cleared else "🎭 Cast Play"
+		stage_b.custom_minimum_size = Vector2(160, 52)
+		UITheme.style_button(stage_b, UITheme.BORDER_GOLD if not cleared else gcol)
+		stage_b.add_theme_font_size_override("font_size", 14)
+		var cap_pid: String = pid
+		stage_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_confirm")
+			_theater_play_id = cap_pid
+			_theater_picking_role = ""
+			_theater_cast.clear()
+			var picked_play: Dictionary = get_theater_play(cap_pid)
+			_ensure_default_cast_for_play(picked_play)
+			_open_theater("casting")
+		)
+		hb.add_child(stage_b)
+		_body.add_child(card)
+
+
+func _render_theater_casting(play: Dictionary) -> void:
+	_ensure_default_cast_for_play(play)
+	var pid: String = str(play.get("id", ""))
+	var ptitle: String = str(play.get("title", pid))
+	var pgenre: String = str(play.get("genre", "Drama"))
+	var best_sc: int = get_theater_best_score(pid)
+
+	# Top Control Bar
+	var top_bar: HBoxContainer = HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+
+	var back_b: Button = Button.new()
+	back_b.text = "← Back to Playbill"
+	UITheme.style_button(back_b)
+	back_b.add_theme_font_size_override("font_size", 14)
+	back_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_theater_picking_role = ""
+		_open_theater("lobby")
+	)
+	top_bar.add_child(back_b)
+
+	var rand_b: Button = Button.new()
+	rand_b.text = "🎲 Random Dream Cast"
+	UITheme.style_button(rand_b, Color(0.86, 0.56, 0.98, 1.0))
+	rand_b.add_theme_font_size_override("font_size", 14)
+	var cap_play_r: Dictionary = play
+	rand_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_dice_roll")
+		_theater_cast = generate_random_dream_cast(cap_play_r)
+		_theater_picking_role = ""
+		_open_theater("casting")
+	)
+	top_bar.add_child(rand_b)
+
+	var raise_b: Button = Button.new()
+	raise_b.text = "🎬 Raise the Curtain!"
+	raise_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UITheme.style_button(raise_b, UITheme.BORDER_GOLD)
+	raise_b.add_theme_font_size_override("font_size", 16)
+	var cap_play_go: Dictionary = play
+	raise_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_confirm")
+		var bgm_id: String = str(cap_play_go.get("bgm", ""))
+		if bgm_id != "":
+			AudioManager.play_bgm(bgm_id, 0.45)
+		_theater_picking_role = ""
+		_theater_beat_idx = 0
+		_theater_reactions.clear()
+		_theater_last_result.clear()
+		_open_theater("performance")
+	)
+	top_bar.add_child(raise_b)
+	_body.add_child(top_bar)
+
+	# Play Banner
+	var pcard: PanelContainer = PanelContainer.new()
+	pcard.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.20, 0.06, 0.10, 0.96), _theater_genre_color(pgenre), 8, 2))
+	var pvb: VBoxContainer = VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 3)
+	pcard.add_child(pvb)
+	var best_txt: String = ("  •  Best: %d/100" % best_sc) if best_sc > 0 else "  •  Opening Premiere"
+	pvb.add_child(UITheme.make_label("Casting Stage: \"%s\"  (%s)%s" % [ptitle, pgenre, best_txt], 17, UITheme.TEXT_GOLD))
+	var psum: Label = UITheme.make_label(
+		str(play.get("summary", "")) + "  Tip: Match Ideal Roles for high Critics' Affinity, OR mix contrasting archetypes for hilarious Comedic Contrast bonuses!",
+		12,
+		UITheme.TEXT_CREAM
+	)
+	psum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pvb.add_child(psum)
+	_body.add_child(pcard)
+
+	# 4 Role Casting Cards
+	var roles_v: Variant = play.get("roles", [])
+	var roles: Array = roles_v as Array if typeof(roles_v) == TYPE_ARRAY else []
+	for r_v in roles:
+		if typeof(r_v) != TYPE_DICTIONARY:
+			continue
+		var rd: Dictionary = r_v as Dictionary
+		var rid: String = str(rd.get("role_id", ""))
+		var rname: String = str(rd.get("role_name", rid))
+		var sid: String = str(_theater_cast.get(rid, "kaelen"))
+		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+		var actor_name: String = str(sdef.get("name", sid.capitalize()))
+		var actor_role: String = str(sdef.get("role", "vanguard")).capitalize()
+		var variant: String = get_actor_delivery_variant(sid)
+		var vcol: Color = _theater_variant_color(variant)
+		var ideal_fit: bool = _is_ideal_role_fit(rd, sid)
+		var is_picking: bool = (_theater_picking_role == rid)
+
+		var ideal_strs: Array[String] = []
+		var ideals_v: Variant = rd.get("ideal_roles", [])
+		if typeof(ideals_v) == TYPE_ARRAY:
+			for ir_v in (ideals_v as Array):
+				ideal_strs.append(str(ir_v).capitalize())
+
+		var rcard: PanelContainer = PanelContainer.new()
+		rcard.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.18, 0.12, 0.18, 0.98) if is_picking else Color(0.11, 0.09, 0.15, 0.96),
+			UITheme.BORDER_GOLD if is_picking else (UITheme.HP_GREEN if ideal_fit else vcol),
+			6,
+			2
+		))
+		var rhb: HBoxContainer = HBoxContainer.new()
+		rhb.add_theme_constant_override("separation", 12)
+		rcard.add_child(rhb)
+
+		var pt_box: PanelContainer = PanelContainer.new()
+		pt_box.custom_minimum_size = Vector2(62, 62)
+		pt_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), vcol, 5, 2))
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(54, 54)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(sid)
+		pt_box.add_child(pt)
+		rhb.add_child(pt_box)
+
+		var rinfo: VBoxContainer = VBoxContainer.new()
+		rinfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rinfo.add_theme_constant_override("separation", 3)
+		rhb.add_child(rinfo)
+
+		rinfo.add_child(UITheme.make_label("Role: %s" % rname, 15, UITheme.TEXT_GOLD))
+		var fit_tag: String = "★ IDEAL ROLE FIT (+10)" if ideal_fit else "🎭 WILDCARD CONTRAST!"
+		var fit_col: Color = UITheme.HP_GREEN if ideal_fit else Color(0.98, 0.74, 0.44, 1.0)
+		rinfo.add_child(UITheme.make_label(
+			"Cast: %s (%s)  •  Style: %s  •  %s" % [actor_name, actor_role, _theater_variant_badge(variant), fit_tag],
+			13,
+			fit_col
+		))
+		rinfo.add_child(UITheme.make_label(
+			"Ideal Archetypes: %s" % ", ".join(ideal_strs),
+			11,
+			UITheme.TEXT_MUTED
+		))
+
+		var pick_b: Button = Button.new()
+		pick_b.text = "▲ Close Picker" if is_picking else "Change Actor"
+		pick_b.custom_minimum_size = Vector2(142, 44)
+		UITheme.style_button(pick_b, UITheme.BORDER_GOLD if is_picking else UITheme.BORDER_CRIMSON)
+		pick_b.add_theme_font_size_override("font_size", 13)
+		var cap_rid: String = rid
+		pick_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_theater_picking_role = "" if _theater_picking_role == cap_rid else cap_rid
+			_open_theater("casting")
+		)
+		rhb.add_child(pick_b)
+		_body.add_child(rcard)
+
+		# Inline Star Roster Picker when active for this role
+		if is_picking:
+			var picker_card: PanelContainer = PanelContainer.new()
+			picker_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.08, 0.07, 0.12, 0.98), UITheme.BORDER_GOLD, 6, 1))
+			var p_vb: VBoxContainer = VBoxContainer.new()
+			p_vb.add_theme_constant_override("separation", 6)
+			picker_card.add_child(p_vb)
+			var recruited: Array[String] = _get_theater_recruited_star_ids()
+			p_vb.add_child(UITheme.make_label(
+				"Select ANY Recruited Star for %s (%d Available):" % [rname, recruited.size()],
+				13,
+				UITheme.TEXT_GOLD
+			))
+			var pgrid: GridContainer = GridContainer.new()
+			pgrid.columns = 3
+			pgrid.add_theme_constant_override("h_separation", 6)
+			pgrid.add_theme_constant_override("v_separation", 6)
+			for cand_id in recruited:
+				var cdef: Dictionary = DataRegistry.stars.get(cand_id, {})
+				var cname: String = str(cdef.get("name", cand_id.capitalize()))
+				var crole: String = str(cdef.get("role", "vanguard")).capitalize()
+				var cvar: String = get_actor_delivery_variant(cand_id)
+				var cfit: bool = _is_ideal_role_fit(rd, cand_id)
+				var is_cur_actor: bool = (cand_id == sid)
+				var cb: Button = Button.new()
+				cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				cb.add_theme_font_size_override("font_size", 12)
+				var fit_icon: String = "★ " if cfit else ""
+				cb.text = "%s%s\n%s • %s" % [fit_icon, cname, crole, _theater_variant_badge(cvar)]
+				UITheme.style_button(cb, UITheme.BORDER_GOLD if is_cur_actor else (_theater_variant_color(cvar) if cfit else UITheme.BORDER_CRIMSON))
+				if is_cur_actor:
+					cb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+				var cap_cand: String = cand_id
+				var cap_target_rid: String = rid
+				cb.pressed.connect(func() -> void:
+					AudioManager.play_sfx("sfx_confirm")
+					_theater_cast[cap_target_rid] = cap_cand
+					_theater_picking_role = ""
+					_open_theater("casting")
+				)
+				pgrid.add_child(cb)
+			p_vb.add_child(pgrid)
+			_body.add_child(picker_card)
+
+
+func _theater_pick_partner_id(play: Dictionary, beat_idx: int, speaker_role_id: String) -> String:
+	var beats_v: Variant = play.get("script_beats", [])
+	if typeof(beats_v) == TYPE_ARRAY:
+		var beats: Array = beats_v as Array
+		if beat_idx + 1 < beats.size() and typeof(beats[beat_idx + 1]) == TYPE_DICTIONARY:
+			var next_rid: String = str((beats[beat_idx + 1] as Dictionary).get("role_id", ""))
+			if next_rid != "" and next_rid != speaker_role_id and _theater_cast.has(next_rid):
+				return str(_theater_cast[next_rid])
+		if beat_idx - 1 >= 0 and typeof(beats[beat_idx - 1]) == TYPE_DICTIONARY:
+			var prev_rid: String = str((beats[beat_idx - 1] as Dictionary).get("role_id", ""))
+			if prev_rid != "" and prev_rid != speaker_role_id and _theater_cast.has(prev_rid):
+				return str(_theater_cast[prev_rid])
+	for rid_v in _theater_cast.keys():
+		var rid: String = str(rid_v)
+		if rid != speaker_role_id:
+			return str(_theater_cast[rid])
+	return str(_theater_cast.get(speaker_role_id, "kaelen"))
+
+
+func _theater_build_stage_portrait(star_id: String, role_name: String, variant: String, is_speaking: bool) -> PanelContainer:
+	var sdef: Dictionary = DataRegistry.stars.get(star_id, {})
+	var actor_name: String = str(sdef.get("name", star_id.capitalize()))
+	var vcol: Color = _theater_variant_color(variant)
+
+	var frame: PanelContainer = PanelContainer.new()
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.18, 0.08, 0.12, 0.98) if is_speaking else Color(0.08, 0.05, 0.09, 0.88),
+		UITheme.BORDER_GOLD if is_speaking else Color(0.42, 0.24, 0.28, 0.85),
+		8,
+		3 if is_speaking else 1
+	))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	frame.add_child(hb)
+
+	var pt_wrap: PanelContainer = PanelContainer.new()
+	pt_wrap.custom_minimum_size = Vector2(88, 88)
+	pt_wrap.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.06, 0.03, 0.06, 0.98),
+		UITheme.BORDER_GOLD if is_speaking else Color(0.36, 0.28, 0.36, 0.80),
+		6,
+		2
+	))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(80, 80)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture(star_id)
+	pt.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_speaking else Color(0.72, 0.68, 0.76, 0.92)
+	pt_wrap.add_child(pt)
+	hb.add_child(pt_wrap)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 3)
+	hb.add_child(vb)
+
+	var spot_lbl: Label = UITheme.make_label(
+		"★ SPOTLIGHT — SPEAKING" if is_speaking else "ON STAGE — LISTENING",
+		11,
+		UITheme.TEXT_GOLD if is_speaking else UITheme.TEXT_MUTED
+	)
+	vb.add_child(spot_lbl)
+	vb.add_child(UITheme.make_label(actor_name, 16, UITheme.TEXT_GOLD if is_speaking else UITheme.TEXT_CREAM))
+	var rlbl: Label = UITheme.make_label("as %s" % role_name, 12, UITheme.TEXT_CREAM if is_speaking else UITheme.TEXT_MUTED)
+	rlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(rlbl)
+	vb.add_child(UITheme.make_label(_theater_variant_badge(variant), 11, vcol))
+	return frame
+
+
+func _render_theater_performance(play: Dictionary) -> void:
+	var beats_v: Variant = play.get("script_beats", [])
+	var beats: Array = beats_v as Array if typeof(beats_v) == TYPE_ARRAY else []
+	if beats.is_empty():
+		_theater_last_result = complete_theater_performance(play, _theater_cast)
+		_open_theater("review")
+		return
+
+	_theater_beat_idx = clampi(_theater_beat_idx, 0, beats.size() - 1)
+	var beat: Dictionary = beats[_theater_beat_idx] as Dictionary
+	var speaker_rid: String = str(beat.get("role_id", ""))
+	var speaker_sid: String = str(_theater_cast.get(speaker_rid, "kaelen"))
+	var line_info: Dictionary = resolve_theater_line(beat, speaker_sid, play)
+
+	# Record this beat's audience reaction once
+	if _theater_reactions.size() <= _theater_beat_idx:
+		_theater_reactions.append(line_info)
+
+	var app_cnt: int = 0
+	var laugh_cnt: int = 0
+	var tear_cnt: int = 0
+	for rec in _theater_reactions:
+		var rtype: String = str(rec.get("reaction_type", "applause"))
+		match rtype:
+			"laughter": laugh_cnt += 1
+			"tears": tear_cnt += 1
+			_: app_cnt += 1
+
+	# Crimson Curtain Proscenium Stage Container
+	var stage: PanelContainer = PanelContainer.new()
+	var stage_sb: StyleBoxFlat = UITheme.make_panel_style(
+		Color(0.14, 0.04, 0.07, 0.99),
+		Color(0.88, 0.68, 0.28, 1.0),
+		10,
+		3
+	)
+	stage_sb.content_margin_left = 18
+	stage_sb.content_margin_right = 18
+	stage_sb.content_margin_top = 14
+	stage_sb.content_margin_bottom = 14
+	stage.add_theme_stylebox_override("panel", stage_sb)
+
+	var svb: VBoxContainer = VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 10)
+	stage.add_child(svb)
+
+	# Velvet Valance Header Strip
+	var valance: PanelContainer = PanelContainer.new()
+	valance.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.36, 0.05, 0.09, 0.98), UITheme.BORDER_GOLD, 6, 1))
+	var vhb: HBoxContainer = HBoxContainer.new()
+	vhb.add_theme_constant_override("separation", 10)
+	valance.add_child(vhb)
+	var play_lbl: Label = UITheme.make_label(
+		"🎭 \"%s\"  —  Act Beat %d / %d" % [str(play.get("title", "")), _theater_beat_idx + 1, beats.size()],
+		16,
+		UITheme.TEXT_GOLD
+	)
+	play_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vhb.add_child(play_lbl)
+	vhb.add_child(UITheme.make_label(
+		"👏 %d   •   😂 %d   •   😭 %d" % [app_cnt, laugh_cnt, tear_cnt],
+		14,
+		UITheme.TEXT_CREAM
+	))
+	svb.add_child(valance)
+
+	# Dual Portraits on Stage (Speaker + Partner)
+	var partner_sid: String = _theater_pick_partner_id(play, _theater_beat_idx, speaker_rid)
+	var partner_rname: String = "Fellow Player"
+	var roles_v: Variant = play.get("roles", [])
+	if typeof(roles_v) == TYPE_ARRAY:
+		for r_v in (roles_v as Array):
+			if typeof(r_v) == TYPE_DICTIONARY:
+				var rd: Dictionary = r_v as Dictionary
+				var rid: String = str(rd.get("role_id", ""))
+				if rid != speaker_rid and str(_theater_cast.get(rid, "")) == partner_sid:
+					partner_rname = str(rd.get("role_name", rid))
+					break
+
+	var dual_row: HBoxContainer = HBoxContainer.new()
+	dual_row.add_theme_constant_override("separation", 12)
+	var speaker_box: PanelContainer = _theater_build_stage_portrait(
+		speaker_sid,
+		str(line_info.get("role_name", speaker_rid)),
+		str(line_info.get("variant", "heroic")),
+		true
+	)
+	var partner_box: PanelContainer = _theater_build_stage_portrait(
+		partner_sid,
+		partner_rname,
+		get_actor_delivery_variant(partner_sid),
+		false
+	)
+	if _theater_beat_idx % 2 == 0:
+		dual_row.add_child(speaker_box)
+		dual_row.add_child(partner_box)
+	else:
+		dual_row.add_child(partner_box)
+		dual_row.add_child(speaker_box)
+	svb.add_child(dual_row)
+
+	# Script Performance Box (BBCode RichTextLabel)
+	var script_box: PanelContainer = PanelContainer.new()
+	var script_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.07, 0.05, 0.10, 0.98), UITheme.BORDER_GOLD, 8, 2)
+	script_sb.content_margin_left = 16
+	script_sb.content_margin_right = 16
+	script_sb.content_margin_top = 12
+	script_sb.content_margin_bottom = 12
+	script_box.add_theme_stylebox_override("panel", script_sb)
+	var sc_vb: VBoxContainer = VBoxContainer.new()
+	sc_vb.add_theme_constant_override("separation", 6)
+	script_box.add_child(sc_vb)
+
+	sc_vb.add_child(UITheme.make_label(
+		"%s  (%s)  —  %s Delivery:" % [
+			str(line_info.get("role_name", "")),
+			str(line_info.get("actor_name", "")),
+			_theater_variant_badge(str(line_info.get("variant", "heroic"))),
+		],
+		14,
+		_theater_variant_color(str(line_info.get("variant", "heroic")))
+	))
+
+	var rtl: RichTextLabel = RichTextLabel.new()
+	rtl.bbcode_enabled = true
+	rtl.fit_content = true
+	rtl.scroll_active = false
+	rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rtl.add_theme_font_size_override("normal_font_size", 16)
+	rtl.add_theme_font_size_override("italics_font_size", 15)
+	rtl.add_theme_font_size_override("bold_font_size", 16)
+	rtl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
+	rtl.text = str(line_info.get("text", ""))
+	sc_vb.add_child(rtl)
+	svb.add_child(script_box)
+
+	# Live Fortress Audience Reaction Banner
+	var rtype: String = str(line_info.get("reaction_type", "applause"))
+	var rcol: Color = Color(0.98, 0.80, 0.34, 1.0)
+	if rtype == "laughter":
+		rcol = Color(0.46, 0.94, 0.62, 1.0)
+	elif rtype == "tears":
+		rcol = Color(0.60, 0.84, 1.0, 1.0)
+	var react_card: PanelContainer = PanelContainer.new()
+	react_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.08, 0.14, 0.96), rcol, 6, 1))
+	var react_hb: HBoxContainer = HBoxContainer.new()
+	react_hb.add_theme_constant_override("separation", 10)
+	react_card.add_child(react_hb)
+	react_hb.add_child(UITheme.make_label("Audience: " + str(line_info.get("reaction_label", "👏 Applause")), 14, rcol))
+	var rnote_lbl: Label = UITheme.make_label(str(line_info.get("reaction_note", "")), 13, UITheme.TEXT_CREAM)
+	rnote_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rnote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	react_hb.add_child(rnote_lbl)
+	svb.add_child(react_card)
+
+	# Performance Controls
+	var ctrl_row: HBoxContainer = HBoxContainer.new()
+	ctrl_row.add_theme_constant_override("separation", 10)
+	var is_last_beat: bool = (_theater_beat_idx >= beats.size() - 1)
+
+	var next_b: Button = Button.new()
+	next_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_b.text = "🎭 Final Curtain & Critics' Review →" if is_last_beat else "Next Line (%d / %d) →" % [_theater_beat_idx + 2, beats.size()]
+	UITheme.style_button(next_b, UITheme.BORDER_GOLD)
+	next_b.add_theme_font_size_override("font_size", 16)
+	var cap_play_n: Dictionary = play
+	next_b.pressed.connect(func() -> void:
+		if is_last_beat:
+			AudioManager.play_sfx("sfx_judge_bell")
+			AudioManager.play_sfx("sfx_confirm")
+			_theater_last_result = complete_theater_performance(cap_play_n, _theater_cast)
+			_open_theater("review")
+		else:
+			AudioManager.play_sfx("sfx_page_turn")
+			_theater_beat_idx += 1
+			_open_theater("performance")
+	)
+	ctrl_row.add_child(next_b)
+
+	if not is_last_beat:
+		var skip_b: Button = Button.new()
+		skip_b.text = "⏭ Curtain Call"
+		UITheme.style_button(skip_b, UITheme.BORDER_CRIMSON)
+		skip_b.add_theme_font_size_override("font_size", 14)
+		var cap_play_s: Dictionary = play
+		skip_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_confirm")
+			_theater_last_result = complete_theater_performance(cap_play_s, _theater_cast)
+			_open_theater("review")
+		)
+		ctrl_row.add_child(skip_b)
+	svb.add_child(ctrl_row)
+
+	_body.add_child(stage)
+
+
+func _render_theater_review(play: Dictionary) -> void:
+	var res: Dictionary = _theater_last_result
+	if res.is_empty():
+		res = evaluate_theater_performance(play, _theater_cast)
+
+	var score: int = int(res.get("score", 0))
+	var payout: int = int(res.get("payout", 0))
+	var headline: String = str(res.get("headline", "STANDING OVATION!"))
+	var quote: String = str(res.get("critic_quote", ""))
+	var is_new_rec: bool = bool(res.get("is_new_record", false))
+	var first_prem: bool = bool(res.get("first_premiere", false))
+	var bd: Dictionary = res.get("breakdown", {}) as Dictionary
+	var react: Dictionary = res.get("reactions", {}) as Dictionary
+
+	# Golden Curtain Call Critics' Review Card
+	var rev_card: PanelContainer = PanelContainer.new()
+	var rev_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.20, 0.06, 0.09, 0.98), UITheme.BORDER_GOLD, 10, 3)
+	rev_sb.content_margin_left = 18
+	rev_sb.content_margin_right = 18
+	rev_sb.content_margin_top = 14
+	rev_sb.content_margin_bottom = 14
+	rev_card.add_theme_stylebox_override("panel", rev_sb)
+
+	var rvb: VBoxContainer = VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 10)
+	rev_card.add_child(rvb)
+
+	var rec_tag: String = "  ★ NEW RECORD!" if is_new_rec else ""
+	rvb.add_child(UITheme.make_label(
+		"🎭 CURTAIN CALL — \"%s\"%s" % [str(play.get("title", "")), rec_tag],
+		19,
+		UITheme.TEXT_GOLD
+	))
+
+	# Score & Box Office Row
+	var stat_hb: HBoxContainer = HBoxContainer.new()
+	stat_hb.add_theme_constant_override("separation", 14)
+	rvb.add_child(stat_hb)
+
+	var score_box: PanelContainer = PanelContainer.new()
+	score_box.custom_minimum_size = Vector2(220, 92)
+	score_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.04, 0.08, 0.98), UITheme.BORDER_GOLD, 8, 2))
+	var sc_vb: VBoxContainer = VBoxContainer.new()
+	sc_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	var sc_big: Label = UITheme.make_label("%d / 100" % score, 32, UITheme.TEXT_GOLD)
+	sc_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sc_vb.add_child(sc_big)
+	var sc_sub: Label = UITheme.make_label("CRITICS' SCORE", 12, UITheme.TEXT_CREAM)
+	sc_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sc_vb.add_child(sc_sub)
+	score_box.add_child(sc_vb)
+	stat_hb.add_child(score_box)
+
+	var detail_vb: VBoxContainer = VBoxContainer.new()
+	detail_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_vb.add_theme_constant_override("separation", 4)
+	stat_hb.add_child(detail_vb)
+
+	detail_vb.add_child(UITheme.make_label("★ %s" % headline, 18, Color(1.0, 0.88, 0.44, 1.0)))
+	var q_lbl: Label = UITheme.make_label(quote, 13, UITheme.TEXT_CREAM)
+	q_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_vb.add_child(q_lbl)
+	var prem_txt: String = "  (Includes +250P Opening Premiere Bonus!)" if first_prem else ""
+	detail_vb.add_child(UITheme.make_label(
+		"💰 Box Office Payout: +%d Potch%s  •  Treasury: %d Potch" % [payout, prem_txt, GameState.potch],
+		14,
+		UITheme.HP_GREEN
+	))
+	detail_vb.add_child(UITheme.make_label(
+		"Audience Reactions:  👏 Applause: %d   •   😂 Roars of Laughter: %d   •   😭 Standing Tears: %d" % [
+			int(react.get("applause", 0)),
+			int(react.get("laughter", 0)),
+			int(react.get("tears", 0)),
+		],
+		13,
+		Color(0.84, 0.90, 1.0, 1.0)
+	))
+
+	# Score Breakdown Card
+	var bd_card: PanelContainer = PanelContainer.new()
+	bd_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.09, 0.07, 0.13, 0.96), Color(0.56, 0.44, 0.24, 0.95), 6, 1))
+	var bd_vb: VBoxContainer = VBoxContainer.new()
+	bd_vb.add_theme_constant_override("separation", 3)
+	bd_card.add_child(bd_vb)
+	bd_vb.add_child(UITheme.make_label("Critics' Scorecard Breakdown:", 13, UITheme.TEXT_GOLD))
+	bd_vb.add_child(UITheme.make_label(
+		"• Ideal-Role Casting Affinity: %d / 40  (%d Ideal Fits, %d Wildcard Twists)" % [
+			int(bd.get("affinity", 0)), int(bd.get("ideal_matches", 0)), int(bd.get("wildcard_cnt", 0))
+		],
+		12,
+		UITheme.TEXT_CREAM
+	))
+	bd_vb.add_child(UITheme.make_label(
+		"• Comedic Contrast & Ensemble Variety: %d / 25  (%d Distinct Delivery Styles)" % [
+			int(bd.get("ensemble", 0)), int(bd.get("distinct_variants", 1))
+		],
+		12,
+		UITheme.TEXT_CREAM
+	))
+	bd_vb.add_child(UITheme.make_label(
+		"• Star Level & Bond Charisma: %d / 25  (%d Max-Bonded Stars)" % [
+			int(bd.get("charisma", 0)), int(bd.get("bonded_stars", 0))
+		],
+		12,
+		UITheme.TEXT_CREAM
+	))
+	bd_vb.add_child(UITheme.make_label(
+		"• Directors' Polish & Unique Cast: %d / 10" % int(bd.get("polish", 0)),
+		12,
+		UITheme.TEXT_CREAM
+	))
+	rvb.add_child(bd_card)
+
+	# Full Cast Credits Strip
+	var cast_row: HBoxContainer = HBoxContainer.new()
+	cast_row.add_theme_constant_override("separation", 8)
+	var roles_v: Variant = play.get("roles", [])
+	if typeof(roles_v) == TYPE_ARRAY:
+		for r_v in (roles_v as Array):
+			if typeof(r_v) != TYPE_DICTIONARY:
+				continue
+			var rd: Dictionary = r_v as Dictionary
+			var rid: String = str(rd.get("role_id", ""))
+			var sid: String = str(_theater_cast.get(rid, "kaelen"))
+			var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+			var cname: String = str(sdef.get("name", sid.capitalize()))
+			var cvar: String = get_actor_delivery_variant(sid)
+			var mini: PanelContainer = PanelContainer.new()
+			mini.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mini.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.08, 0.14, 0.95), _theater_variant_color(cvar), 5, 1))
+			var mvb: VBoxContainer = VBoxContainer.new()
+			mvb.add_theme_constant_override("separation", 2)
+			mini.add_child(mvb)
+			var mpt: TextureRect = TextureRect.new()
+			mpt.custom_minimum_size = Vector2(44, 44)
+			mpt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mpt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			mpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			mpt.texture = DataRegistry.get_portrait_texture(sid)
+			mvb.add_child(mpt)
+			mvb.add_child(UITheme.make_label(cname, 12, UITheme.TEXT_GOLD))
+			var mr_lbl: Label = UITheme.make_label(str(rd.get("role_name", rid)), 10, UITheme.TEXT_MUTED)
+			mr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			mvb.add_child(mr_lbl)
+			mvb.add_child(UITheme.make_label(_theater_variant_badge(cvar), 10, _theater_variant_color(cvar)))
+			cast_row.add_child(mini)
+	rvb.add_child(cast_row)
+
+	# Curtain Call Action Buttons
+	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 8)
+
+	var recast_b: Button = Button.new()
+	recast_b.text = "🎭 Recast & Stage Again"
+	recast_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UITheme.style_button(recast_b, UITheme.BORDER_GOLD)
+	recast_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_theater("casting")
+	)
+	btn_row.add_child(recast_b)
+
+	var encore_b: Button = Button.new()
+	encore_b.text = "🎲 Random Dream Cast Encore"
+	encore_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UITheme.style_button(encore_b, Color(0.86, 0.56, 0.98, 1.0))
+	var cap_play_e: Dictionary = play
+	encore_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_dice_roll")
+		_theater_cast = generate_random_dream_cast(cap_play_e)
+		_theater_beat_idx = 0
+		_theater_reactions.clear()
+		_theater_last_result.clear()
+		_open_theater("performance")
+	)
+	btn_row.add_child(encore_b)
+
+	var lobby_b: Button = Button.new()
+	lobby_b.text = "← Playbill (%d / 4 Staged)" % count_staged_theater_plays()
+	lobby_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UITheme.style_button(lobby_b)
+	lobby_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_theater("lobby")
+	)
+	btn_row.add_child(lobby_b)
+	rvb.add_child(btn_row)
+
+	_body.add_child(rev_card)

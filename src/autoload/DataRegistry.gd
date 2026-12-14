@@ -24,6 +24,7 @@ var cooking_judges: Array = []          # judge dicts
 var cooking_rivals: Array = []          # 6 escalating Iron Skillet rivals
 var world_codex: Array = []             # 12 historical lore essays
 var suggestion_box: Array = []          # 48 Fortress Alabaster Suggestion Box letters
+var theater_plays: Array = []           # 4 Fortress Alabaster Theater plays
 var shops: Dictionary = {}              # shop_id -> dict
 var blacksmith_tiers: Array = []        # weapon sharpening levels 1..16
 var trade_routes: Array = []            # regional trade post routes
@@ -57,6 +58,7 @@ func load_all() -> void:
 	cooking_rivals.clear()
 	world_codex.clear()
 	suggestion_box.clear()
+	theater_plays.clear()
 	shops.clear()
 	blacksmith_tiers.clear()
 	dialogues.clear()
@@ -112,6 +114,7 @@ func load_all() -> void:
 	cooking_rivals = _read_json("res://data/castle/cooking_rivals.json").get("rivals", [])
 	world_codex = _read_json("res://data/lore/world_codex.json").get("entries", [])
 	suggestion_box = _read_json("res://data/castle/suggestion_box.json").get("letters", [])
+	theater_plays = _read_json("res://data/castle/theater_plays.json").get("plays", [])
 	var shops_doc = _read_json("res://data/castle/shops.json")
 	for sh in shops_doc.get("shops", []):
 		shops[sh["id"]] = sh
