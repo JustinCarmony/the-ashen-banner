@@ -1788,5 +1788,15 @@
       "chatter": "Three weeks ago I was stamping cheese-wagon receipts. Yesterday I crouched behind my booth while arrows rattled off the roof.",
       "dialogue_id": "npc_emerald_bridge_02"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_emerald_bridge",
+      "x": 18,
+      "y": 9,
+      "title": "Emerald Bridge Treaty Plaque",
+      "inscription": "Tarnished verdigris copper plaque overlooking the river locks:\n\n\"The Emerald Span \u2014 Twin-Key Lockhouse of the Silver-Weir. Built by Orenthian masons and Vaelorian ironwrights in common brotherhood. One key rests in the Senate Hall; its twin rests in Ironcrown.\"\n\nDeep sword-gouges scar the copper plate where vanguard scouts clashed at dawn."
+    }
   ]
 }

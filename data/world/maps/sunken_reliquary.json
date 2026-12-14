@@ -1907,5 +1907,28 @@
       "role": "lore",
       "chatter": "Ember and Crown once rested side by side upon this flooded isle. Only those who cross the four rings wake the Covenant."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_sunken_reliquary",
+      "title": "Tidal Seal Pedestal",
+      "flag": "flag_puzzle_sunken_reliquary_solved",
+      "switches": [
+        {
+          "x": 31,
+          "y": 11,
+          "label": "Reliquary Tidal Sigil"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 14,
+        "item_id": "acc_willow_charm",
+        "qty": 1,
+        "potch": 800,
+        "description": "An ancient woven willow charm sealed beneath the Reliquary's tidal basin."
+      }
+    }
+  ],
+  "plaques": []
 }

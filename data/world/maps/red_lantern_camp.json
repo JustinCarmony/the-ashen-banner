@@ -1613,5 +1613,15 @@
       "role": "quartermaster",
       "chatter": "Keep your packs light, lads. Armistice or not, the Silver-Weir gorge turns treacherous after dusk."
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_red_lantern_camp",
+      "x": 13,
+      "y": 8,
+      "title": "Red Lantern Armistice Marker",
+      "inscription": "Brass garrison tablet bolted to a charred timber post:\n\n\"Gorge Watch Post IV \u2014 Youth Border Brigade. Established by joint decree of the Six-Leagues Senate and the Vaelorian Regency to oversee the Autumn Armistice. Two red lanterns lit at dusk signify safe passage across the river span.\"\n\nSomeone has scratched beneath the wax crest in hurried charcoal: \"Watch the ridge\u2014the lanterns tonight were lit by no truce-bearer.\""
+    }
   ]
 }

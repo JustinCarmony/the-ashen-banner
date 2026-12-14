@@ -1920,5 +1920,33 @@
       "role": "lore",
       "chatter": "Rangers of Cedarvale tie red lanterns to the ancient willows so travelers hear the brook before the mist swallows the trail."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_whispering_woods",
+      "title": "Elder Cedar Waystone Seal",
+      "flag": "flag_puzzle_whispering_woods_solved",
+      "switches": [
+        {
+          "x": 28,
+          "y": 7,
+          "label": "East Glade Waystone"
+        },
+        {
+          "x": 12,
+          "y": 18,
+          "label": "South Hollow Waystone"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 11,
+        "item_id": "armor_ranger_cloak",
+        "qty": 1,
+        "potch": 1500,
+        "description": "A gossamer woodland cloak woven by ancient Cedarvale rangers."
+      }
+    }
+  ],
+  "plaques": []
 }

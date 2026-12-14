@@ -2177,5 +2177,15 @@
       "role": "archivist",
       "chatter": "Emperor Soren dismissed the palace servants before the siege began... He waits alone beneath the throne, in the Vault of Covenants."
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_ironcrown_palace",
+      "x": 21,
+      "y": 9,
+      "title": "Ironcrown Palace Charter",
+      "inscription": "Obsidian tablet inlaid with austere silver script before the throne steps:\n\n\"Founded by the First Hegemon atop the northern fault-line to guard the Vault of Covenants. Order is the mercy of the strong; where law falters, famine and brigandage feast.\"\n\nAcross the bottom margin, an imperial seal has been struck through with a single clean blade-mark\u2014Soren's final silent renunciation."
+    }
   ]
 }

@@ -1936,5 +1936,33 @@
       "chatter": "Hold the lantern low when you step off the timber lift, friend. The deeper galleries drop straight toward the Ember Foundry.",
       "dialogue_id": "npc_cinderpeak_mines_02"
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_cinderpeak_mines",
+      "title": "Dwarven Blast-Lock Sigils",
+      "flag": "flag_puzzle_cinderpeak_mines_solved",
+      "switches": [
+        {
+          "x": 8,
+          "y": 6,
+          "label": "Northwest Drift Sigil"
+        },
+        {
+          "x": 17,
+          "y": 20,
+          "label": "South Crucible Sigil"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 12,
+        "item_id": "helm_cinder_crest",
+        "qty": 1,
+        "potch": 2800,
+        "description": "A basalt-tempered Cinderpeak Helm locked inside the dwarven blast-vault."
+      }
+    }
+  ],
+  "plaques": []
 }

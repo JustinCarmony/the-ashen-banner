@@ -1907,5 +1907,33 @@
       "role": "lore",
       "chatter": "Abbey monks sealed these labyrinthine ossuary galleries when the alchemical blight first seeped down the sunken stairwells."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_plague_catacombs",
+      "title": "Purification Ossuary Seal",
+      "flag": "flag_puzzle_plague_catacombs_solved",
+      "switches": [
+        {
+          "x": 11,
+          "y": 16,
+          "label": "West Chapel Censer Rune"
+        },
+        {
+          "x": 24,
+          "y": 11,
+          "label": "East Chapel Censer Rune"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 5,
+        "item_id": "rune_light",
+        "qty": 1,
+        "potch": 2500,
+        "description": "A radiant Sunbeam Rune consecrated by Highspire's ancient abbesses."
+      }
+    }
+  ],
+  "plaques": []
 }

@@ -2067,5 +2067,33 @@
       "role": "lore",
       "chatter": "Four basalt spokes converge on the Great Forge of the mountain clans. Beyond the northern spoke stands the Colossus Foundry dais."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_ember_foundry_depths",
+      "title": "Great Forge Crucible Seals",
+      "flag": "flag_puzzle_ember_foundry_depths_solved",
+      "switches": [
+        {
+          "x": 4,
+          "y": 13,
+          "label": "West Smelter Rune"
+        },
+        {
+          "x": 31,
+          "y": 13,
+          "label": "East Ingot Rune"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 13,
+        "item_id": "rune_rage",
+        "qty": 1,
+        "potch": 3400,
+        "description": "A white-hot Rage Rune crystallized at the heart of the volcanic Great Forge."
+      }
+    }
+  ],
+  "plaques": []
 }

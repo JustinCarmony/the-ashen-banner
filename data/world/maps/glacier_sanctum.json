@@ -2067,5 +2067,33 @@
       "role": "lore",
       "chatter": "Between the twin glacial rivers stands the cathedral of the First Schism. The Glacier Archon guards the frozen annals to the north."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_glacier_sanctum",
+      "title": "First Schism Frost-Seals",
+      "flag": "flag_puzzle_glacier_sanctum_solved",
+      "switches": [
+        {
+          "x": 5,
+          "y": 13,
+          "label": "West Glacier Resonance Rune"
+        },
+        {
+          "x": 30,
+          "y": 13,
+          "label": "East Glacier Resonance Rune"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 5,
+        "item_id": "rune_flowing",
+        "qty": 1,
+        "potch": 4500,
+        "description": "A peerless Flowing Rune frozen within the ancient cathedral of the First Schism."
+      }
+    }
+  ],
+  "plaques": []
 }

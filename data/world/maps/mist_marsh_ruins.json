@@ -1907,5 +1907,33 @@
       "role": "lore",
       "chatter": "Follow the glowing marsh lanterns along the sunken boardwalks\u2014one false step into the teal bog wakes what sleeps beneath the ruins."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_mist_marsh_ruins",
+      "title": "Fen-Lantern Covenant Lock",
+      "flag": "flag_puzzle_mist_marsh_ruins_solved",
+      "switches": [
+        {
+          "x": 7,
+          "y": 18,
+          "label": "Southwest Atoll Sigil"
+        },
+        {
+          "x": 28,
+          "y": 5,
+          "label": "Northeast Lantern Sigil"
+        }
+      ],
+      "reward_chest": {
+        "x": 29,
+        "y": 18,
+        "item_id": "armor_ninja_garb",
+        "qty": 1,
+        "potch": 2100,
+        "description": "Shadow-woven Mirefen marsh garb sealed within the sunken archipelago."
+      }
+    }
+  ],
+  "plaques": []
 }

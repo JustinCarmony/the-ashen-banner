@@ -1354,5 +1354,15 @@
       "chatter": "Three children carved their initials beneath these boughs years ago. People say a vow made by the river outlasts any crown.",
       "dialogue_id": "npc_willow_shrine_01"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_willow_shrine",
+      "x": 15,
+      "y": 8,
+      "title": "Willow Shrine Covenant Stone",
+      "inscription": "Carved into river-washed granite beneath the weeping boughs:\n\n\"By current and root, we swear that neither border nor crown shall sever those who keep faith beside the Silver-Weir. Though storms break the bridge, return to the willow when the red lanterns fade.\"\n\nNear the mossy base, three small childhood initials\u2014K, L, and S\u2014remain etched deep beneath fresh willow blossoms."
+    }
   ]
 }

@@ -57,6 +57,12 @@ const ATMO_TWILIGHT_MAPS: Array[String] = [
 	"ironcrown_palace",
 	"vault_of_covenants",
 ]
+const WAR_FRONTLINE_MAPS: Array[String] = [
+	"iron_pass_fort",
+	"brassgate_citadel",
+	"ironcrown_outskirts",
+	"emerald_bridge",
+]
 
 const MAX_FOLLOWERS: int = 3
 const TRAIL_SAMPLE_DIST: float = 4.0
@@ -113,10 +119,13 @@ var _tileset_texture: Texture2D = null
 var _water_shimmer_mat: ShaderMaterial = null
 var _atmosphere_layer: CanvasLayer = null
 var _atmosphere_rect: ColorRect = null
+var _atmosphere_profile: String = "default"
+var _active_particle_mode: String = ""
 var _player_node: Node2D
 var _player_sprite: Sprite2D
 var _camera: Camera2D
 var _player_pos: Vector2 = Vector2(480, 480)
+var _last_stepped_tile: Vector2i = Vector2i(-1, -1)
 var _facing: int = 0   # 0=down, 1=left, 2=right, 3=up
 var _anim_t: float = 0.0
 var _step_counter: float = 0.0
@@ -137,6 +146,10 @@ var _portals: Array[Dictionary] = []
 var _chests: Array[Dictionary] = []
 var _facilities: Array[Dictionary] = []
 var _quest_markers: Array[Dictionary] = []
+var _puzzles: Array[Dictionary] = []
+var _puzzle_switches: Array[Dictionary] = []
+var _secret_chests: Array[Dictionary] = []
+var _plaques: Array[Dictionary] = []
 var _base_occupied_tiles: Dictionary = {}
 var _talk_counts: Dictionary = {}
 
@@ -186,6 +199,16 @@ var _world_map_info_desc: Label
 var _world_map_info_intel: Label
 var _world_map_travel_btn: Button
 var _world_map_overworld_btn: Button
+
+# Stone Inscription Plaque Modal & Gold Puzzle Flash Overlay
+var _plaque_modal_layer: CanvasLayer = null
+var _plaque_modal_panel: PanelContainer = null
+var _plaque_title_lbl: Label = null
+var _plaque_body_lbl: RichTextLabel = null
+var _plaque_modal_visible: bool = false
+var _gold_flash_layer: CanvasLayer = null
+var _gold_flash_rect: ColorRect = null
+var _gold_flash_tween: Tween = null
 
 
 class QuestMarkerVisual extends Node2D:
@@ -280,6 +303,95 @@ class FortressDecorVisual extends Node2D:
 			draw_line(Vector2(1.0, -17.0), Vector2(14.0, -13.5 + sway), Color(0.98, 0.84, 0.40, 0.95), 1.4)
 
 
+class RuneSwitchVisual extends Node2D:
+	var activated: bool = false
+	var phase: float = 0.0
+	var pulse_t: float = 0.0
+	var animate: bool = true
+
+	func _process(delta: float) -> void:
+		if not animate:
+			return
+		pulse_t += delta * 3.6
+		queue_redraw()
+
+	func _draw() -> void:
+		var pulse: float = 0.5 + 0.5 * sin(pulse_t + phase)
+		# Carved stone floor pedestal base
+		draw_circle(Vector2.ZERO, 17.0, Color(0.10, 0.11, 0.15, 0.86))
+		draw_arc(Vector2.ZERO, 16.5, 0.0, TAU, 24, Color(0.48, 0.46, 0.42, 0.88), 2.0)
+
+		if activated:
+			# Warm golden-amber ignited sigil
+			draw_circle(Vector2.ZERO, 20.0 + 3.0 * pulse, Color(1.0, 0.76, 0.24, 0.18 + 0.12 * pulse))
+			draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 24, Color(1.0, 0.84, 0.34, 0.92), 2.2)
+			var r_out: float = 10.5
+			var dia: PackedVector2Array = PackedVector2Array([
+				Vector2(0.0, -r_out),
+				Vector2(r_out, 0.0),
+				Vector2(0.0, r_out),
+				Vector2(-r_out, 0.0),
+			])
+			draw_colored_polygon(dia, Color(1.0, 0.80, 0.26, 0.92))
+			draw_circle(Vector2.ZERO, 4.5 + 0.8 * pulse, Color(1.0, 0.98, 0.82, 1.0))
+		else:
+			# Pulsing cyan unlit rune floor sigil
+			draw_circle(Vector2.ZERO, 19.0 + 3.5 * pulse, Color(0.18, 0.86, 1.0, 0.14 + 0.16 * pulse))
+			draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 24, Color(0.32, 0.92, 1.0, 0.65 + 0.30 * pulse), 2.0)
+			var r_in: float = 9.5
+			var dia_c: PackedVector2Array = PackedVector2Array([
+				Vector2(0.0, -r_in),
+				Vector2(r_in, 0.0),
+				Vector2(0.0, r_in),
+				Vector2(-r_in, 0.0),
+			])
+			draw_colored_polygon(dia_c, Color(0.08, 0.32, 0.44, 0.90))
+			draw_polyline(PackedVector2Array([dia_c[0], dia_c[1], dia_c[2], dia_c[3], dia_c[0]]), Color(0.45, 0.96, 1.0, 0.95), 2.0)
+			draw_circle(Vector2.ZERO, 3.2 + 0.8 * pulse, Color(0.75, 0.99, 1.0, 0.90 + 0.10 * pulse))
+
+
+class SecretVaultChestVisual extends Node2D:
+	var pulse_t: float = 0.0
+	var animate: bool = true
+
+	func _process(delta: float) -> void:
+		if not animate:
+			return
+		pulse_t += delta * 4.2
+		queue_redraw()
+
+	func _draw() -> void:
+		var pulse: float = 0.5 + 0.5 * sin(pulse_t)
+		# Radiant golden floor aura
+		draw_circle(Vector2(0.0, 2.0), 22.0 + 4.5 * pulse, Color(1.0, 0.84, 0.30, 0.22 + 0.16 * pulse))
+		draw_arc(Vector2(0.0, 2.0), 18.0 + 2.0 * pulse, 0.0, TAU, 24, Color(1.0, 0.92, 0.52, 0.68 + 0.25 * pulse), 2.0)
+		# Ornate reliquary chest body
+		draw_rect(Rect2(-14.0, -9.0, 28.0, 20.0), Color(0.58, 0.38, 0.12, 1.0), true)
+		draw_rect(Rect2(-14.0, -9.0, 28.0, 8.0), Color(0.86, 0.66, 0.22, 1.0), true)
+		draw_rect(Rect2(-14.0, -9.0, 28.0, 20.0), Color(1.0, 0.90, 0.48, 1.0), false, 2.2)
+		# Gold clasp & starlight gem
+		draw_rect(Rect2(-4.0, -4.0, 8.0, 8.0), Color(1.0, 0.92, 0.54, 1.0), true)
+		draw_circle(Vector2(0.0, 0.0), 2.4, Color(0.45, 0.96, 1.0, 0.90 + 0.10 * pulse))
+
+
+class LorePlaqueVisual extends Node2D:
+	func _draw() -> void:
+		# Subtle carved limestone plinth & antique brass tablet
+		draw_circle(Vector2(0.0, 12.0), 12.0, Color(0.04, 0.03, 0.06, 0.34))
+		draw_rect(Rect2(-12.0, 5.0, 24.0, 7.0), Color(0.56, 0.54, 0.50, 1.0), true)
+		draw_rect(Rect2(-12.0, 5.0, 24.0, 7.0), Color(0.28, 0.26, 0.24, 0.92), false, 1.4)
+		# Upright stone stele
+		draw_rect(Rect2(-10.0, -13.0, 20.0, 19.0), Color(0.74, 0.71, 0.65, 1.0), true)
+		draw_rect(Rect2(-10.0, -13.0, 20.0, 19.0), Color(0.36, 0.32, 0.26, 0.95), false, 1.6)
+		# Inlaid antique brass inscription plate
+		draw_rect(Rect2(-7.0, -10.0, 14.0, 12.0), Color(0.76, 0.58, 0.24, 1.0), true)
+		draw_rect(Rect2(-7.0, -10.0, 14.0, 12.0), Color(0.98, 0.86, 0.46, 0.95), false, 1.2)
+		# Tiny carved text lines
+		draw_line(Vector2(-4.5, -6.5), Vector2(4.5, -6.5), Color(0.32, 0.22, 0.10, 0.9), 1.4)
+		draw_line(Vector2(-4.5, -3.5), Vector2(3.5, -3.5), Color(0.32, 0.22, 0.10, 0.9), 1.4)
+		draw_line(Vector2(-4.5, -0.5), Vector2(4.0, -0.5), Color(0.32, 0.22, 0.10, 0.9), 1.4)
+
+
 class MinimapCanvas extends Control:
 	var owner_map: Node = null
 	var pulse_t: float = 0.0
@@ -351,6 +463,35 @@ class MinimapCanvas extends Control:
 			var cpos := Vector2((float(int(cd.get("x", 0))) + 0.5) * cell_w, (float(int(cd.get("y", 0))) + 0.5) * cell_h)
 			draw_circle(cpos, dot_r * 0.92, Color(0.98, 0.58, 0.14, 0.98))
 
+		# Dungeon Rune Switches (cyan unlit / gold lit) & Secret Vault Chests
+		var psw_v: Variant = owner_map.get("_puzzle_switches")
+		var pulse_sw: float = 0.5 + 0.5 * sin(pulse_t)
+		if typeof(psw_v) == TYPE_ARRAY:
+			for sw_v in (psw_v as Array):
+				var sw: Dictionary = sw_v
+				var swpos := Vector2((float(int(sw.get("x", 0))) + 0.5) * cell_w, (float(int(sw.get("y", 0))) + 0.5) * cell_h)
+				var sw_lit: bool = bool(sw.get("activated", false))
+				var sw_col: Color = Color(1.0, 0.84, 0.30, 0.96) if sw_lit else Color(0.28, 0.94, 1.0, 0.72 + 0.28 * pulse_sw)
+				draw_arc(swpos, dot_r * 1.05, 0.0, TAU, 16, sw_col, 1.6)
+				draw_circle(swpos, dot_r * 0.45, sw_col)
+
+		var sch_v: Variant = owner_map.get("_secret_chests")
+		if typeof(sch_v) == TYPE_ARRAY:
+			for sc_v in (sch_v as Array):
+				var sc: Dictionary = sc_v
+				var scpos := Vector2((float(int(sc.get("x", 0))) + 0.5) * cell_w, (float(int(sc.get("y", 0))) + 0.5) * cell_h)
+				var scr: float = dot_r * (1.1 + 0.35 * pulse_sw)
+				draw_circle(scpos, scr * 1.4, Color(1.0, 0.86, 0.28, 0.36 + 0.35 * pulse_sw))
+				draw_circle(scpos, dot_r * 0.95, Color(1.0, 0.92, 0.45, 1.0))
+
+		# Monument Lore Plaques (warm bronze squares)
+		var plq_v: Variant = owner_map.get("_plaques")
+		if typeof(plq_v) == TYPE_ARRAY:
+			for pl_v in (plq_v as Array):
+				var pl: Dictionary = pl_v
+				var plpos := Vector2((float(int(pl.get("x", 0))) + 0.5) * cell_w, (float(int(pl.get("y", 0))) + 0.5) * cell_h)
+				draw_rect(Rect2(plpos - Vector2(dot_r * 0.7, dot_r * 0.7), Vector2(dot_r * 1.4, dot_r * 1.4)), Color(0.88, 0.74, 0.42, 0.94), true)
+
 		# NPCs: Recruitable Stars (bright pulsing stars) & Fortress Stars (soft warm dots)
 		var npcs: Array = owner_map.get("_npcs")
 		var pulse: float = 0.5 + 0.5 * sin(pulse_t)
@@ -401,12 +542,8 @@ func _ready() -> void:
 	map_meta = DataRegistry.maps.get(map_id, {"id": map_id, "name": map_id.capitalize(), "biome": "meadow", "bgm": "bgm_town_peaceful"})
 	blueprint = DataRegistry.map_blueprints.get(map_id, _build_fallback_blueprint())
 
-	# Dynamic castle tier BGM!
-	var bgm_id: String = str(map_meta.get("bgm", "bgm_town_peaceful"))
-	if map_id.begins_with("fortress_"):
-		var t: int = clampi(maxi(1, GameState.castle_tier), 1, 4)
-		bgm_id = "bgm_castle_t%d" % t
-	AudioManager.play_bgm(bgm_id, 0.5)
+	# Dynamic castle tier & Act III/IV wartime overworld BGM!
+	AudioManager.play_bgm(_resolve_map_bgm(), 0.5)
 
 	_tile_layer = Node2D.new()
 	add_child(_tile_layer)
@@ -467,7 +604,40 @@ func _on_party_changed() -> void:
 	_refresh_hud()
 
 
+func _is_wartime_act(chapter_id: String = "") -> bool:
+	var cid: String = chapter_id if chapter_id != "" else GameState.current_chapter
+	if cid == "ch19_epilogue":
+		return false
+	for num in range(10, 19):
+		var prefix: String = "ch%02d" % num
+		if cid.begins_with(prefix):
+			return true
+	var ch_v: Variant = DataRegistry.chapters.get(cid, {})
+	if typeof(ch_v) == TYPE_DICTIONARY:
+		var ch_d: Dictionary = ch_v as Dictionary
+		var ch_num: int = int(ch_d.get("chapter_number", -1))
+		if ch_num >= 10 and ch_num <= 18:
+			return true
+	return false
+
+
+func _resolve_map_bgm(chapter_id: String = "") -> String:
+	var bgm_id: String = str(map_meta.get("bgm", "bgm_town_peaceful"))
+	if map_id.begins_with("fortress_"):
+		var t: int = clampi(maxi(1, GameState.castle_tier), 1, 4)
+		bgm_id = "bgm_castle_t%d" % t
+	elif map_id == "world_overworld" and _is_wartime_act(chapter_id):
+		bgm_id = "bgm_overworld_war"
+	return bgm_id
+
+
 func _on_chapter_advanced(new_chapter_id: String) -> void:
+	var next_bgm: String = _resolve_map_bgm(new_chapter_id)
+	if next_bgm != "" and next_bgm != AudioManager.current_bgm_id:
+		AudioManager.play_bgm(next_bgm, 0.7)
+	if map_id in WAR_FRONTLINE_MAPS:
+		_build_biome_atmosphere()
+		_spawn_biome_particles()
 	_spawn_side_quest_markers()
 	_refresh_hud()
 	_maybe_show_chapter_title_card(new_chapter_id)
@@ -690,6 +860,20 @@ func _build_biome_atmosphere() -> void:
 	_atmosphere_rect.color = Color(1.0, 1.0, 1.0, 1.0)
 	_atmosphere_layer.add_child(_atmosphere_rect)
 
+	var is_war_front: bool = _is_wartime_act() and (map_id in WAR_FRONTLINE_MAPS)
+	if is_war_front:
+		_atmosphere_profile = "war_front_dusk"
+	elif map_id in ATMO_EMBER_MAPS:
+		_atmosphere_profile = "ember"
+	elif map_id in ATMO_GOLDEN_MAPS:
+		_atmosphere_profile = "golden"
+	elif map_id in ATMO_ALPINE_MAPS or _current_biome == "snow":
+		_atmosphere_profile = "alpine"
+	elif map_id in ATMO_TWILIGHT_MAPS:
+		_atmosphere_profile = "twilight"
+	else:
+		_atmosphere_profile = "storybook"
+
 	# Headless-safe: never attach screen-reading shaders when running headless
 	if DisplayServer.get_name() == "headless":
 		_atmosphere_rect.visible = false
@@ -706,7 +890,17 @@ func _build_biome_atmosphere() -> void:
 
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = sh
-	if map_id in ATMO_EMBER_MAPS:
+	if is_war_front:
+		# Dramatic Act III/IV wartime frontline dusk tint
+		mat.set_shader_parameter("tint_color", Color(0.96, 0.70, 0.54, 0.30))
+		mat.set_shader_parameter("vignette_strength", 0.42)
+		mat.set_shader_parameter("vignette_radius", 0.48)
+		mat.set_shader_parameter("vignette_softness", 0.58)
+		mat.set_shader_parameter("vignette_color", Color(0.18, 0.06, 0.05, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.035)
+		mat.set_shader_parameter("dusk_gradient", 0.14)
+		mat.set_shader_parameter("lantern_pulse", 0.18)
+	elif map_id in ATMO_EMBER_MAPS:
 		# Warm amber lantern dusk
 		mat.set_shader_parameter("tint_color", Color(1.0, 0.84, 0.62, 0.28))
 		mat.set_shader_parameter("vignette_strength", 0.36)
@@ -1102,6 +1296,11 @@ func _spawn_entities() -> void:
 	_npcs.clear()
 	_chests.clear()
 	_facilities.clear()
+	_puzzles.clear()
+	_puzzle_switches.clear()
+	_secret_chests.clear()
+	_plaques.clear()
+	_last_stepped_tile = Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
 
 	var occupied_tiles: Dictionary = {}
 	var p_tile := Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
@@ -1168,6 +1367,12 @@ func _spawn_entities() -> void:
 		var node := _create_marker_node(nx, ny, lbl_text, lbl_col, sp_id)
 		nd["node"] = node
 		_npcs.append(nd)
+
+	# Interactive Dungeon Rune Switch Puzzles & Secret Treasure Vaults
+	_spawn_dungeon_puzzles(occupied_tiles)
+
+	# Interactive Monument & Lore Plaques
+	_spawn_lore_plaques(occupied_tiles)
 
 	# Dynamic Recruitable Stars currently located on this map!
 	var rec_stars: Array[Dictionary] = QuestGraphEngine.get_recruitable_stars_on_map(map_id)
@@ -1485,14 +1690,21 @@ func _create_marker_node(tx: int, ty: int, label_text: String, col: Color, sprit
 
 
 func _spawn_biome_particles() -> void:
+	if _particles_node != null and is_instance_valid(_particles_node):
+		_particles_node.queue_free()
+		_particles_node = null
+
 	var biome: String = str(map_meta.get("biome", blueprint.get("biome", "meadow")))
 	var mode: String = ""
-	if biome == "snow" or map_id in SNOW_MAPS:
-		mode = "snow"
+	if _is_wartime_act() and (map_id in WAR_FRONTLINE_MAPS):
+		mode = "war_embers"
 	elif map_id in EMBER_MAPS:
 		mode = "embers"
+	elif biome == "snow" or map_id in SNOW_MAPS:
+		mode = "snow"
 	elif biome == "marsh" or map_id in FIREFLY_MAPS:
 		mode = "fireflies"
+	_active_particle_mode = mode
 	if mode == "":
 		return
 
@@ -1527,6 +1739,24 @@ func _spawn_biome_particles() -> void:
 			Color(0.86, 0.93, 1.0, 0.0),
 		])
 		grad.offsets = PackedFloat32Array([0.0, 0.15, 0.82, 1.0])
+	elif mode == "war_embers":
+		# Drifting golden-orange war-front ember sparks across active Act III/IV siege fronts
+		p.amount = 54
+		p.lifetime = 3.6
+		p.direction = Vector2(0.42, -0.88)
+		p.spread = 28.0
+		p.gravity = Vector2(18.0, -24.0)
+		p.initial_velocity_min = 22.0
+		p.initial_velocity_max = 54.0
+		p.scale_amount_min = 0.7
+		p.scale_amount_max = 1.5
+		grad.colors = PackedColorArray([
+			Color(1.0, 0.90, 0.42, 0.0),
+			Color(1.0, 0.72, 0.22, 0.95),
+			Color(0.96, 0.42, 0.12, 0.84),
+			Color(0.62, 0.14, 0.08, 0.0),
+		])
+		grad.offsets = PackedFloat32Array([0.0, 0.16, 0.70, 1.0])
 	elif mode == "embers":
 		p.amount = 42
 		p.lifetime = 3.2
@@ -1673,6 +1903,8 @@ func _build_hud() -> void:
 
 	_build_chapter_title_card()
 	_build_world_map_overlay()
+	_build_plaque_modal()
+	_build_gold_flash_overlay()
 
 	_refresh_hud()
 
@@ -1836,6 +2068,10 @@ func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
 	elif icon_type == "quest_stage":
 		AudioManager.play_sfx("sfx_save_chime")
 		UITheme.style_panel(_toast_panel, Color(0.35, 0.94, 1.0, 1.0))
+	elif icon_type == "rune":
+		UITheme.style_panel(_toast_panel, Color(0.35, 0.94, 1.0, 1.0))
+	elif icon_type == "puzzle_solved":
+		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
 	else:
 		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
 	_toast_lbl.text = "%s\n%s" % [title, subtitle]
@@ -1919,6 +2155,13 @@ func _is_blocked_pixel(pos: Vector2) -> bool:
 
 func _check_step_portal_and_encounters(dist: float) -> void:
 	var pt := Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
+	if pt != _last_stepped_tile:
+		_last_stepped_tile = pt
+		for sw in _puzzle_switches:
+			if not bool(sw.get("activated", false)) and int(sw.get("x", -1)) == pt.x and int(sw.get("y", -1)) == pt.y:
+				_activate_puzzle_switch(sw, false)
+				break
+
 	for p in _portals:
 		if int(p.get("x", -1)) == pt.x and int(p.get("y", -1)) == pt.y:
 			AudioManager.play_sfx("sfx_door_open")
@@ -1967,6 +2210,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 		elif event.is_action_pressed("cancel"):
 			_close_world_map()
+			get_viewport().set_input_as_handled()
+		return
+
+	if _plaque_modal_visible:
+		var is_plaque_click: bool = (event is InputEventMouseButton) and (event as InputEventMouseButton).pressed
+		if event.is_action_pressed("interact") or event.is_action_pressed("cancel") or event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept") or is_plaque_click:
+			_close_plaque_modal()
 			get_viewport().set_input_as_handled()
 		return
 
@@ -2029,6 +2279,21 @@ func _find_nearby_interactable() -> Dictionary:
 		if d < best_d:
 			best_d = d
 			best = {"kind": "chest", "data": ch}
+	for sc in _secret_chests:
+		var d: float = pt.distance_to(Vector2(int(sc.get("x", 0)) * TILE_SIZE + 24, int(sc.get("y", 0)) * TILE_SIZE + 24))
+		if d < best_d:
+			best_d = d
+			best = {"kind": "secret_chest", "data": sc}
+	for sw in _puzzle_switches:
+		var d: float = pt.distance_to(Vector2(int(sw.get("x", 0)) * TILE_SIZE + 24, int(sw.get("y", 0)) * TILE_SIZE + 24))
+		if d < best_d:
+			best_d = d
+			best = {"kind": "puzzle_switch", "data": sw}
+	for pl in _plaques:
+		var d: float = pt.distance_to(Vector2(int(pl.get("x", 0)) * TILE_SIZE + 24, int(pl.get("y", 0)) * TILE_SIZE + 24))
+		if d < best_d:
+			best_d = d
+			best = {"kind": "plaque", "data": pl}
 	for fac in _facilities:
 		var d: float = pt.distance_to(Vector2(int(fac.get("x", 0)) * TILE_SIZE + 24, int(fac.get("y", 0)) * TILE_SIZE + 24))
 		if d < best_d:
@@ -2061,6 +2326,19 @@ func _update_interact_hint() -> void:
 			var s_tot: int = int(d.get("total_stages", 1))
 			_interact_hint.text = "[SPACE / ENTER] Side Quest: %s (Stage %d/%d)" % [qtitle, s_idx, s_tot] + hearth_hint
 			return
+		if kind == "plaque":
+			_interact_hint.text = "[Space] Read Plaque: %s" % str(d.get("title", "Monument Plaque")) + hearth_hint
+			return
+		if kind == "puzzle_switch":
+			var sw_lbl: String = str(d.get("label", "Rune Switch"))
+			if bool(d.get("activated", false)):
+				_interact_hint.text = "[SPACE / ENTER] %s (Ignited)" % sw_lbl + hearth_hint
+			else:
+				_interact_hint.text = "[SPACE / ENTER] Ignite %s" % sw_lbl + hearth_hint
+			return
+		if kind == "secret_chest":
+			_interact_hint.text = "[SPACE / ENTER] Open Secret Vault Chest" + hearth_hint
+			return
 		var lbl: String = str(d.get("name", d.get("label", "Treasure Chest")))
 		if bool(d.get("has_banter", false)):
 			_interact_hint.text = "[SPACE / ENTER] Talk to %s  (✦ Fortress Banter Ready!)" % lbl + hearth_hint
@@ -2084,12 +2362,21 @@ func _try_interact() -> void:
 			if ch.has("item_id"):
 				var iid: String = str(ch["item_id"])
 				GameState.add_item(iid, int(ch.get("qty", 1)))
-				var iname: String = str(DataRegistry.items.get(iid, {}).get("name", iid))
+				var iname: String = _resolve_reward_display_name(iid)
 				_show_toast("Treasure Found!", "Obtained %s" % iname, "item")
 			if ch.has("node") and is_instance_valid(ch["node"]):
 				var cnode: Node = ch["node"]
 				cnode.queue_free()
 			_chests.erase(ch)
+		"secret_chest":
+			var sc: Dictionary = near["data"]
+			_loot_secret_vault_chest(sc)
+		"puzzle_switch":
+			var sw: Dictionary = near["data"]
+			_activate_puzzle_switch(sw, true)
+		"plaque":
+			var pl: Dictionary = near["data"]
+			_open_plaque_modal(pl)
 		"facility":
 			var fac: Dictionary = near["data"]
 			_ui_locked = true
@@ -2809,3 +3096,382 @@ func _on_world_map_travel_pressed() -> void:
 	_close_world_map()
 	AudioManager.play_sfx("sfx_door_open")
 	SceneRouter.goto_map(dest, "default")
+
+
+# =============================================================================
+# INTERACTIVE DUNGEON RUNE SWITCHES, SECRET TREASURE VAULTS & LORE PLAQUES
+# =============================================================================
+
+func _resolve_reward_display_name(reward_id: String) -> String:
+	if DataRegistry.items.has(reward_id):
+		var it: Dictionary = DataRegistry.items[reward_id]
+		return str(it.get("name", reward_id))
+	if DataRegistry.runes.has(reward_id):
+		var rn: Dictionary = DataRegistry.runes[reward_id]
+		return str(rn.get("name", reward_id))
+	return reward_id
+
+
+func _spawn_dungeon_puzzles(occupied_tiles: Dictionary) -> void:
+	var puzzles_v: Variant = blueprint.get("puzzles", [])
+	if typeof(puzzles_v) != TYPE_ARRAY:
+		return
+	var is_headless: bool = DisplayServer.get_name() == "headless"
+	var p_arr: Array = puzzles_v as Array
+	for pz_v in p_arr:
+		if typeof(pz_v) != TYPE_DICTIONARY:
+			continue
+		var pz_raw: Dictionary = (pz_v as Dictionary).duplicate(true)
+		var pz_id: String = str(pz_raw.get("id", "puzzle_" + map_id))
+		var pz_title: String = str(pz_raw.get("title", "Ancient Rune Seal"))
+		var pz_flag: String = str(pz_raw.get("flag", "flag_" + pz_id + "_solved"))
+		var already_solved: bool = GameState.has_flag(pz_flag)
+
+		var puzzle_state: Dictionary = {
+			"id": pz_id,
+			"title": pz_title,
+			"flag": pz_flag,
+			"solved": already_solved,
+			"switches": [],
+			"reward_chest": pz_raw.get("reward_chest", {}),
+			"chest_spawned": false,
+		}
+
+		var raw_switches_v: Variant = pz_raw.get("switches", [])
+		var sw_list: Array = []
+		if typeof(raw_switches_v) == TYPE_ARRAY:
+			var raw_switches: Array = raw_switches_v as Array
+			for idx in range(raw_switches.size()):
+				var sw_v: Variant = raw_switches[idx]
+				if typeof(sw_v) != TYPE_DICTIONARY:
+					continue
+				var sw_raw: Dictionary = sw_v as Dictionary
+				var sx: int = int(sw_raw.get("x", 0))
+				var sy: int = int(sw_raw.get("y", 0))
+				var slabel: String = str(sw_raw.get("label", "Rune Switch %d" % (idx + 1)))
+				var sw_flag: String = "sw_%s_%d" % [pz_id, idx]
+				var is_lit: bool = already_solved or GameState.has_flag(sw_flag)
+				occupied_tiles[Vector2i(sx, sy)] = true
+
+				var sw_node: Node2D = Node2D.new()
+				sw_node.position = Vector2(float(sx * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(sy * TILE_SIZE) + float(TILE_SIZE) * 0.5)
+				sw_node.z_index = 1
+
+				var vis: RuneSwitchVisual = RuneSwitchVisual.new()
+				vis.activated = is_lit
+				vis.phase = float(idx) * 1.35
+				vis.animate = not is_headless
+				sw_node.add_child(vis)
+
+				var lbl_col: Color = UITheme.TEXT_GOLD if is_lit else Color(0.45, 0.96, 1.0, 1.0)
+				var lbl: Label = UITheme.make_label(("✦ " if is_lit else "◈ ") + slabel, 11, lbl_col)
+				lbl.position = Vector2(-52, -34)
+				sw_node.add_child(lbl)
+
+				_tile_layer.add_child(sw_node)
+
+				var sw_entry: Dictionary = {
+					"puzzle": puzzle_state,
+					"index": idx,
+					"x": sx,
+					"y": sy,
+					"label": slabel,
+					"sw_flag": sw_flag,
+					"activated": is_lit,
+					"node": sw_node,
+					"visual": vis,
+					"lbl": lbl,
+				}
+				sw_list.append(sw_entry)
+				_puzzle_switches.append(sw_entry)
+
+		puzzle_state["switches"] = sw_list
+
+		var rc_v: Variant = puzzle_state.get("reward_chest", {})
+		if typeof(rc_v) == TYPE_DICTIONARY:
+			var rc_d: Dictionary = rc_v as Dictionary
+			if rc_d.has("x") and rc_d.has("y"):
+				occupied_tiles[Vector2i(int(rc_d["x"]), int(rc_d["y"]))] = true
+
+		_puzzles.append(puzzle_state)
+
+		if already_solved:
+			_spawn_secret_vault_chest(puzzle_state)
+
+
+func _spawn_secret_vault_chest(puzzle: Dictionary) -> void:
+	if bool(puzzle.get("chest_spawned", false)):
+		return
+	var rc_v: Variant = puzzle.get("reward_chest", {})
+	if typeof(rc_v) != TYPE_DICTIONARY:
+		return
+	var rc: Dictionary = rc_v as Dictionary
+	if rc.is_empty():
+		return
+	var pz_id: String = str(puzzle.get("id", "puzzle"))
+	var uid: String = "%s:vault_%s" % [map_id, pz_id]
+	if GameState.opened_chests.has(uid):
+		puzzle["chest_spawned"] = true
+		return
+
+	var cx: int = int(rc.get("x", 0))
+	var cy: int = int(rc.get("y", 0))
+	var is_headless: bool = DisplayServer.get_name() == "headless"
+
+	var node: Node2D = Node2D.new()
+	node.position = Vector2(float(cx * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(cy * TILE_SIZE) + float(TILE_SIZE) * 0.5)
+	var vis: SecretVaultChestVisual = SecretVaultChestVisual.new()
+	vis.animate = not is_headless
+	node.add_child(vis)
+
+	var lbl: Label = UITheme.make_label("✦ Secret Vault Chest", 12, UITheme.TEXT_GOLD)
+	lbl.position = Vector2(-58, -38)
+	node.add_child(lbl)
+
+	_entity_layer.add_child(node)
+	puzzle["chest_spawned"] = true
+
+	var chest_entry: Dictionary = {
+		"uid": uid,
+		"puzzle_id": pz_id,
+		"x": cx,
+		"y": cy,
+		"item_id": str(rc.get("item_id", "")),
+		"qty": int(rc.get("qty", 1)),
+		"potch": int(rc.get("potch", 0)),
+		"description": str(rc.get("description", "A glowing reliquary chest.")),
+		"node": node,
+	}
+	_secret_chests.append(chest_entry)
+
+
+func _activate_puzzle_switch(sw: Dictionary, from_interact: bool = false) -> void:
+	var label: String = str(sw.get("label", "Rune Switch"))
+	if bool(sw.get("activated", false)):
+		if from_interact:
+			AudioManager.play_sfx("sfx_cursor")
+			_show_toast("Ancient Rune Switch", "%s is already ignited." % label, "rune")
+		return
+
+	sw["activated"] = true
+	var sw_flag: String = str(sw.get("sw_flag", ""))
+	if sw_flag != "":
+		GameState.set_flag(sw_flag, true)
+
+	var vis_v: Variant = sw.get("visual", null)
+	if vis_v is RuneSwitchVisual:
+		var rvis: RuneSwitchVisual = vis_v as RuneSwitchVisual
+		rvis.activated = true
+		rvis.queue_redraw()
+	var lbl_v: Variant = sw.get("lbl", null)
+	if lbl_v is Label:
+		var rlbl: Label = lbl_v as Label
+		rlbl.text = "✦ " + label
+		rlbl.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+
+	AudioManager.play_sfx("sfx_rune_cast")
+
+	var pz_v: Variant = sw.get("puzzle", {})
+	if typeof(pz_v) != TYPE_DICTIONARY:
+		return
+	var puzzle: Dictionary = pz_v as Dictionary
+	var sw_list_v: Variant = puzzle.get("switches", [])
+	var lit_count: int = 0
+	var total_count: int = 0
+	if typeof(sw_list_v) == TYPE_ARRAY:
+		var sw_arr: Array = sw_list_v as Array
+		total_count = sw_arr.size()
+		for item_v in sw_arr:
+			if typeof(item_v) == TYPE_DICTIONARY and bool((item_v as Dictionary).get("activated", false)):
+				lit_count += 1
+
+	if lit_count >= total_count and total_count > 0 and not bool(puzzle.get("solved", false)):
+		puzzle["solved"] = true
+		var pz_flag: String = str(puzzle.get("flag", ""))
+		if pz_flag != "":
+			GameState.set_flag(pz_flag, true)
+		AudioManager.play_sfx("sfx_castle_upgrade")
+		_trigger_gold_camera_pulse()
+		_spawn_secret_vault_chest(puzzle)
+		_show_toast(
+			"✦ Secret Vault Unsealed!",
+			"%s ignited! (%d/%d) — A glowing reliquary chest has materialized!" % [label, lit_count, total_count],
+			"puzzle_solved"
+		)
+	else:
+		_show_toast(
+			"Ancient Rune Ignited!",
+			"%s ignited! (%d/%d)" % [label, lit_count, maxi(1, total_count)],
+			"rune"
+		)
+
+
+func _loot_secret_vault_chest(sc: Dictionary) -> void:
+	var uid: String = str(sc.get("uid", ""))
+	if uid != "":
+		GameState.opened_chests[uid] = true
+	AudioManager.play_sfx("sfx_chest_open")
+
+	var reward_parts: Array[String] = []
+	var iid: String = str(sc.get("item_id", ""))
+	var qty: int = int(sc.get("qty", 1))
+	if iid != "":
+		GameState.add_item(iid, qty)
+		var iname: String = _resolve_reward_display_name(iid)
+		reward_parts.append("%s%s" % [iname, (" x%d" % qty) if qty > 1 else ""])
+
+	var amt: int = int(sc.get("potch", 0))
+	if amt > 0:
+		GameState.add_potch(amt)
+		reward_parts.append("+%d Potch" % amt)
+
+	var summary: String = "  •  ".join(reward_parts) if not reward_parts.is_empty() else "Ancient Reliquary Claimed"
+	_show_toast("✦ Secret Vault Treasure!", "Obtained %s" % summary, "item")
+
+	if sc.has("node") and is_instance_valid(sc["node"]):
+		var cnode: Node = sc["node"] as Node
+		cnode.queue_free()
+	_secret_chests.erase(sc)
+	_refresh_hud()
+
+
+func _build_gold_flash_overlay() -> void:
+	_gold_flash_layer = CanvasLayer.new()
+	_gold_flash_layer.layer = 55
+	add_child(_gold_flash_layer)
+
+	_gold_flash_rect = ColorRect.new()
+	_gold_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gold_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gold_flash_rect.color = Color(1.0, 0.86, 0.36, 0.0)
+	_gold_flash_rect.visible = false
+	_gold_flash_layer.add_child(_gold_flash_rect)
+
+
+func _trigger_gold_camera_pulse() -> void:
+	if _gold_flash_rect == null or not is_instance_valid(_gold_flash_rect):
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	if _gold_flash_tween != null and _gold_flash_tween.is_running():
+		_gold_flash_tween.kill()
+	_gold_flash_rect.visible = true
+	_gold_flash_rect.color = Color(1.0, 0.86, 0.36, 0.42)
+	_gold_flash_tween = create_tween()
+	_gold_flash_tween.tween_property(_gold_flash_rect, "color:a", 0.0, 0.70)
+	_gold_flash_tween.tween_callback(func() -> void:
+		if is_instance_valid(_gold_flash_rect):
+			_gold_flash_rect.visible = false
+	)
+
+
+func _spawn_lore_plaques(occupied_tiles: Dictionary) -> void:
+	var plaques_v: Variant = blueprint.get("plaques", [])
+	if typeof(plaques_v) != TYPE_ARRAY:
+		return
+	for pl_v in (plaques_v as Array):
+		if typeof(pl_v) != TYPE_DICTIONARY:
+			continue
+		var pl: Dictionary = (pl_v as Dictionary).duplicate(true)
+		var px: int = int(pl.get("x", 0))
+		var py: int = int(pl.get("y", 0))
+		occupied_tiles[Vector2i(px, py)] = true
+
+		var node: Node2D = Node2D.new()
+		node.position = Vector2(float(px * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(py * TILE_SIZE) + float(TILE_SIZE) * 0.5)
+		var vis: LorePlaqueVisual = LorePlaqueVisual.new()
+		node.add_child(vis)
+
+		var lbl: Label = UITheme.make_label("❖ Plaque", 11, Color(0.92, 0.80, 0.50, 0.94))
+		lbl.position = Vector2(-28, -32)
+		node.add_child(lbl)
+
+		_entity_layer.add_child(node)
+		pl["node"] = node
+		_plaques.append(pl)
+
+
+func _build_plaque_modal() -> void:
+	_plaque_modal_layer = CanvasLayer.new()
+	_plaque_modal_layer.layer = 45
+	_plaque_modal_layer.visible = false
+	add_child(_plaque_modal_layer)
+
+	var dimmer: ColorRect = ColorRect.new()
+	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dimmer.color = Color(0.03, 0.02, 0.04, 0.72)
+	_plaque_modal_layer.add_child(dimmer)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_plaque_modal_layer.add_child(center)
+
+	_plaque_modal_panel = PanelContainer.new()
+	_plaque_modal_panel.custom_minimum_size = Vector2(700, 360)
+	var sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.13, 0.10, 0.97), Color(0.86, 0.70, 0.36, 1.0), 10, 3)
+	sb.content_margin_left = 36
+	sb.content_margin_right = 36
+	sb.content_margin_top = 26
+	sb.content_margin_bottom = 22
+	_plaque_modal_panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(_plaque_modal_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	_plaque_modal_panel.add_child(vb)
+
+	var eyebrow: Label = UITheme.make_label("❖  STONE INSCRIPTION  ❖", 13, Color(0.86, 0.72, 0.42, 0.92))
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(eyebrow)
+
+	_plaque_title_lbl = UITheme.make_label("", 24, UITheme.TEXT_GOLD)
+	_plaque_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_plaque_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_plaque_title_lbl)
+
+	var top_rule: ColorRect = ColorRect.new()
+	top_rule.custom_minimum_size = Vector2(0, 2)
+	top_rule.color = Color(0.76, 0.60, 0.30, 0.75)
+	vb.add_child(top_rule)
+
+	_plaque_body_lbl = RichTextLabel.new()
+	_plaque_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_plaque_body_lbl.custom_minimum_size = Vector2(620, 175)
+	_plaque_body_lbl.bbcode_enabled = false
+	_plaque_body_lbl.fit_content = false
+	_plaque_body_lbl.add_theme_font_size_override("normal_font_size", 17)
+	_plaque_body_lbl.add_theme_color_override("default_color", Color(0.96, 0.91, 0.80, 1.0))
+	vb.add_child(_plaque_body_lbl)
+
+	var bot_rule: ColorRect = ColorRect.new()
+	bot_rule.custom_minimum_size = Vector2(0, 1)
+	bot_rule.color = Color(0.76, 0.60, 0.30, 0.55)
+	vb.add_child(bot_rule)
+
+	var hint_lbl: Label = UITheme.make_label("Press [SPACE / ENTER / ESC] or Click to close", 12, UITheme.TEXT_MUTED)
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(hint_lbl)
+
+
+func _open_plaque_modal(pl: Dictionary) -> void:
+	if _plaque_modal_layer == null:
+		return
+	AudioManager.play_sfx("sfx_page_turn")
+	var pl_id: String = str(pl.get("id", ""))
+	if pl_id != "":
+		GameState.set_flag("read_plaque_" + pl_id, true)
+	_plaque_title_lbl.text = str(pl.get("title", "Monument Inscription"))
+	_plaque_body_lbl.text = str(pl.get("inscription", ""))
+	_plaque_modal_visible = true
+	_ui_locked = true
+	_plaque_modal_layer.visible = true
+
+
+func _close_plaque_modal() -> void:
+	if not _plaque_modal_visible:
+		return
+	AudioManager.play_sfx("sfx_cancel")
+	_plaque_modal_visible = false
+	_ui_locked = false
+	if _plaque_modal_layer != null:
+		_plaque_modal_layer.visible = false

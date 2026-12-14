@@ -1872,5 +1872,15 @@
       "chatter": "Prince Malakor's red dragoons burned our granary east of the bridge. Doesn't feel like a soldier's war anymore.",
       "dialogue_id": "npc_cedarvale_town_03"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_cedarvale_town",
+      "x": 16,
+      "y": 9,
+      "title": "Cedarvale Cider Mill Stone",
+      "inscription": "Circular granite millstone mounted as a monument in Cedarvale Square:\n\n\"First press-stone of the Cedarvale Cooperative, hauled from the Whispering Woods ridge two centuries past. Every autumn harvest, the first cask pressed belongs to travelers on the river road\u2014free of coin or toll.\"\n\nThe stone still smells faintly of crushed russet apples and cedar bark."
+    }
   ]
 }

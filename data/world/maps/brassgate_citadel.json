@@ -1974,5 +1974,15 @@
       "chatter": "My pack-ponies have been chewing stable hay for six weeks because Iron Pass is blocked. Open the pass soon!",
       "dialogue_id": "npc_brassgate_citadel_03"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_brassgate_citadel",
+      "x": 18,
+      "y": 9,
+      "title": "Brassgate Dwarven Oath",
+      "inscription": "Hammered in heavy bronze letters bolted to the volcanic basalt curtain wall:\n\n\"We of the Cinderpeak Forge-Clans swear by anvil, ember, and mountain root: Brassgate shall never bow to gold-bought edicts nor march for a prince's vanity. Our steel belongs to those who shield the hearth.\"\n\nThe edges of the bronze tablet still radiate faint warmth from the foundries below."
+    }
   ]
 }

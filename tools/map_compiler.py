@@ -27,6 +27,7 @@ DATA_DIR = ROOT / "data"
 WORLD_GRAPH_PATH = DATA_DIR / "graphs" / "world_graph.json"
 MAPS_OUT_DIR = DATA_DIR / "world" / "maps"
 ITEMS_PATH = DATA_DIR / "combat" / "items.json"
+RUNES_PATH = DATA_DIR / "combat" / "runes.json"
 SHOPS_PATH = DATA_DIR / "castle" / "shops.json"
 
 # Exact tile indices from tools/sprite_pipeline.py
@@ -171,6 +172,8 @@ class MapCanvas:
         self.chests: list[dict[str, Any]] = []
         self.facilities: list[dict[str, Any]] = []
         self.npcs: list[dict[str, Any]] = []
+        self.puzzles: list[dict[str, Any]] = []
+        self.plaques: list[dict[str, Any]] = []
         self._occupied: set[tuple[int, int]] = set()
         self._portal_coords: set[tuple[int, int]] = set()
         self._loot_tiers = loot_tiers or FALLBACK_LOOT_TIERS
@@ -516,9 +519,18 @@ class MapCanvas:
                             if self.props[ny][nx] in SOLID_TILES:
                                 self.props[ny][nx] = -1
 
-    def _find_free_walkable_near(self, x: int, y: int, avoid_portals: bool = True) -> tuple[int, int]:
+    def _find_free_walkable_near(
+        self,
+        x: int,
+        y: int,
+        avoid_portals: bool = True,
+        avoid_default_spawn: bool = False,
+    ) -> tuple[int, int]:
         x = max(1, min(self.width - 2, x))
         y = max(1, min(self.height - 2, y))
+        def_sp: tuple[int, int] | None = None
+        if avoid_default_spawn and "default" in self.spawns:
+            def_sp = (int(self.spawns["default"][0]), int(self.spawns["default"][1]))
         for r in range(0, 7):
             for dy in range(-r, r + 1):
                 for dx in range(-r, r + 1):
@@ -528,6 +540,8 @@ class MapCanvas:
                     if (nx, ny) in self._occupied:
                         continue
                     if avoid_portals and (nx, ny) in self._portal_coords:
+                        continue
+                    if def_sp is not None and (nx, ny) == def_sp:
                         continue
                     if self.is_walkable(nx, ny):
                         return (nx, ny)
@@ -709,6 +723,78 @@ class MapCanvas:
         self.npcs.append(entry)
         return (nx, ny)
 
+    def add_puzzle(
+        self,
+        title: str,
+        switches: list[tuple[int, int, str]],
+        reward_chest: dict[str, Any],
+        puzzle_id: str | None = None,
+        flag: str | None = None,
+    ) -> dict[str, Any]:
+        pid = puzzle_id or f"puzzle_{self.map_id}"
+        pflag = flag or f"flag_puzzle_{self.map_id}_solved"
+        placed_switches: list[dict[str, Any]] = []
+        for sx, sy, label in switches:
+            fx, fy = self._find_free_walkable_near(sx, sy, avoid_portals=True, avoid_default_spawn=True)
+            self.clear_walkable(fx, fy, T_PLAZA)
+            self.props[fy][fx] = -1
+            self._occupied.add((fx, fy))
+            placed_switches.append({
+                "x": fx,
+                "y": fy,
+                "label": label,
+            })
+
+        rcx, rcy = self._find_free_walkable_near(
+            int(reward_chest["x"]),
+            int(reward_chest["y"]),
+            avoid_portals=True,
+            avoid_default_spawn=True,
+        )
+        self.clear_walkable(rcx, rcy, T_PLAZA)
+        self.props[rcy][rcx] = -1
+        self._occupied.add((rcx, rcy))
+        placed_chest: dict[str, Any] = {
+            "x": rcx,
+            "y": rcy,
+            "item_id": str(reward_chest["item_id"]),
+            "qty": int(reward_chest.get("qty", 1)),
+            "potch": int(reward_chest.get("potch", 1000)),
+            "description": str(reward_chest.get("description", "A glowing reliquary vault chest.")),
+        }
+        entry: dict[str, Any] = {
+            "id": pid,
+            "title": title,
+            "flag": pflag,
+            "switches": placed_switches,
+            "reward_chest": placed_chest,
+        }
+        self.puzzles.append(entry)
+        return entry
+
+    def add_plaque(
+        self,
+        x: int,
+        y: int,
+        title: str,
+        inscription: str,
+        plaque_id: str | None = None,
+    ) -> dict[str, Any]:
+        px, py = self._find_free_walkable_near(x, y, avoid_portals=True, avoid_default_spawn=True)
+        self.clear_walkable(px, py, T_PLAZA)
+        if self.props[py][px] in SOLID_TILES:
+            self.props[py][px] = -1
+        self._occupied.add((px, py))
+        entry: dict[str, Any] = {
+            "id": plaque_id or f"plaque_{self.map_id}",
+            "x": px,
+            "y": py,
+            "title": title,
+            "inscription": inscription,
+        }
+        self.plaques.append(entry)
+        return entry
+
     def bfs_reachable(self, start: tuple[int, int]) -> set[tuple[int, int]]:
         sx, sy = start
         if not self.is_walkable(sx, sy):
@@ -740,6 +826,14 @@ class MapCanvas:
             targets.append((f["x"], f["y"]))
         for n in self.npcs:
             targets.append((n["x"], n["y"]))
+        for pz in self.puzzles:
+            for sw in pz.get("switches", []):
+                targets.append((int(sw["x"]), int(sw["y"])))
+            rc = pz.get("reward_chest")
+            if isinstance(rc, dict):
+                targets.append((int(rc["x"]), int(rc["y"])))
+        for pl in self.plaques:
+            targets.append((int(pl["x"]), int(pl["y"])))
         for sp in self.spawns.values():
             targets.append((sp[0], sp[1]))
 
@@ -785,6 +879,8 @@ class MapCanvas:
             "chests": self.chests,
             "facilities": self.facilities,
             "npcs": self.npcs,
+            "puzzles": self.puzzles,
+            "plaques": self.plaques,
         }
 
 
@@ -3029,44 +3125,408 @@ def build_vault_of_covenants(meta: dict[str, Any], loot: dict) -> MapCanvas:
 
 
 # =============================================================================
+# INTERACTIVE DUNGEON RUNE SWITCH PUZZLES (11 DUNGEONS) & MONUMENT PLAQUES (14)
+# =============================================================================
+
+DUNGEON_PUZZLES: dict[str, dict[str, Any]] = {
+    "sunken_reliquary": {
+        "title": "Tidal Seal Pedestal",
+        "switches": [
+            (31, 11, "Reliquary Tidal Sigil"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 14,
+            "item_id": "acc_willow_charm",
+            "qty": 1,
+            "potch": 800,
+            "description": "An ancient woven willow charm sealed beneath the Reliquary's tidal basin.",
+        },
+    },
+    "sunken_aqueduct": {
+        "title": "Floodgate Seal Switch",
+        "switches": [
+            (5, 18, "West Sluice Rune"),
+            (30, 18, "East Sluice Rune"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 4,
+            "item_id": "rune_water",
+            "qty": 1,
+            "potch": 1200,
+            "description": "A crystalline Water Rune preserved behind Sunhaven's hidden floodgate.",
+        },
+    },
+    "whispering_woods": {
+        "title": "Elder Cedar Waystone Seal",
+        "switches": [
+            (28, 7, "East Glade Waystone"),
+            (12, 18, "South Hollow Waystone"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 11,
+            "item_id": "armor_ranger_cloak",
+            "qty": 1,
+            "potch": 1500,
+            "description": "A gossamer woodland cloak woven by ancient Cedarvale rangers.",
+        },
+    },
+    "senate_undercroft": {
+        "title": "Six-Leagues Treasury Cipher",
+        "switches": [
+            (6, 17, "West Treasury Sigil"),
+            (29, 17, "East Treasury Sigil"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 5,
+            "item_id": "acc_gold_emblem",
+            "qty": 1,
+            "potch": 1800,
+            "description": "A gilded Senator's Signet hidden beneath Orenthia's marble tribunal.",
+        },
+    },
+    "mist_marsh_ruins": {
+        "title": "Fen-Lantern Covenant Lock",
+        "switches": [
+            (7, 18, "Southwest Atoll Sigil"),
+            (28, 5, "Northeast Lantern Sigil"),
+        ],
+        "reward_chest": {
+            "x": 29,
+            "y": 18,
+            "item_id": "armor_ninja_garb",
+            "qty": 1,
+            "potch": 2100,
+            "description": "Shadow-woven Mirefen marsh garb sealed within the sunken archipelago.",
+        },
+    },
+    "plague_catacombs": {
+        "title": "Purification Ossuary Seal",
+        "switches": [
+            (11, 16, "West Chapel Censer Rune"),
+            (24, 11, "East Chapel Censer Rune"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 5,
+            "item_id": "rune_light",
+            "qty": 1,
+            "potch": 2500,
+            "description": "A radiant Sunbeam Rune consecrated by Highspire's ancient abbesses.",
+        },
+    },
+    "cinderpeak_mines": {
+        "title": "Dwarven Blast-Lock Sigils",
+        "switches": [
+            (8, 6, "Northwest Drift Sigil"),
+            (17, 20, "South Crucible Sigil"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 12,
+            "item_id": "helm_cinder_crest",
+            "qty": 1,
+            "potch": 2800,
+            "description": "A basalt-tempered Cinderpeak Helm locked inside the dwarven blast-vault.",
+        },
+    },
+    "ember_foundry_depths": {
+        "title": "Great Forge Crucible Seals",
+        "switches": [
+            (4, 13, "West Smelter Rune"),
+            (31, 13, "East Ingot Rune"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 13,
+            "item_id": "rune_rage",
+            "qty": 1,
+            "potch": 3400,
+            "description": "A white-hot Rage Rune crystallized at the heart of the volcanic Great Forge.",
+        },
+    },
+    "wolf_ridge_trail": {
+        "title": "Highland Beacon Cairn Runes",
+        "switches": [
+            (21, 19, "South Watchfire Rune"),
+            (18, 3, "Summit Beacon Rune"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 11,
+            "item_id": "armor_frost_mail",
+            "qty": 1,
+            "potch": 3800,
+            "description": "An insulated Frostwatch Hauberk hidden beneath Cassian's watch-beacon.",
+        },
+    },
+    "glacier_sanctum": {
+        "title": "First Schism Frost-Seals",
+        "switches": [
+            (5, 13, "West Glacier Resonance Rune"),
+            (30, 13, "East Glacier Resonance Rune"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 5,
+            "item_id": "rune_flowing",
+            "qty": 1,
+            "potch": 4500,
+            "description": "A peerless Flowing Rune frozen within the ancient cathedral of the First Schism.",
+        },
+    },
+    "vault_of_covenants": {
+        "title": "Twin Covenant Resonance Seals",
+        "switches": [
+            (6, 12, "Seal of Ember Pedestal"),
+            (29, 12, "Seal of Crown Pedestal"),
+        ],
+        "reward_chest": {
+            "x": 18,
+            "y": 4,
+            "item_id": "acc_starlight_brooch",
+            "qty": 1,
+            "potch": 6000,
+            "description": "The Brooch of 108 Stars, materialized when Ember and Crown resonate in harmony.",
+        },
+    },
+}
+
+MONUMENT_PLAQUES: dict[str, dict[str, Any]] = {
+    "willow_shrine": {
+        "id": "plaque_willow_shrine",
+        "x": 15,
+        "y": 8,
+        "title": "Willow Shrine Covenant Stone",
+        "inscription": (
+            "Carved into river-washed granite beneath the weeping boughs:\n\n"
+            "\"By current and root, we swear that neither border nor crown shall sever "
+            "those who keep faith beside the Silver-Weir. Though storms break the bridge, "
+            "return to the willow when the red lanterns fade.\"\n\n"
+            "Near the mossy base, three small childhood initials—K, L, and S—remain etched "
+            "deep beneath fresh willow blossoms."
+        ),
+    },
+    "red_lantern_camp": {
+        "id": "plaque_red_lantern_camp",
+        "x": 13,
+        "y": 8,
+        "title": "Red Lantern Armistice Marker",
+        "inscription": (
+            "Brass garrison tablet bolted to a charred timber post:\n\n"
+            "\"Gorge Watch Post IV — Youth Border Brigade. Established by joint decree of "
+            "the Six-Leagues Senate and the Vaelorian Regency to oversee the Autumn Armistice. "
+            "Two red lanterns lit at dusk signify safe passage across the river span.\"\n\n"
+            "Someone has scratched beneath the wax crest in hurried charcoal: "
+            "\"Watch the ridge—the lanterns tonight were lit by no truce-bearer.\""
+        ),
+    },
+    "sunhaven_port": {
+        "id": "plaque_sunhaven_port",
+        "x": 17,
+        "y": 9,
+        "title": "Sunhaven Harbor Charter",
+        "inscription": (
+            "Weathered bronze harbor charter set beside the plaza fountain:\n\n"
+            "\"Charter of the Free Port of Sunhaven, ratified Year 412 of the Basin Reckoning. "
+            "Let no galleon, river-barge, or fishing skiff be barred from sanctuary within "
+            "these breakwaters so long as its keel carries honest salt, grain, or mercy.\"\n\n"
+            "Recent Senate tariff edicts have been riveted across the lower edge—and pry-marks "
+            "show where angry dockhands tried to wrench them loose."
+        ),
+    },
+    "fortress_courtyard": {
+        "id": "plaque_fortress_courtyard",
+        "x": 8,
+        "y": 10,
+        "title": "Fortress Alabaster Stone Tablet Dedication",
+        "inscription": (
+            "Inscribed upon the white limestone plinth beside the Stone Tablet of 108 Stars:\n\n"
+            "\"Raised upon the Silver-Weir's heart-isle when the First Covenant shattered into "
+            "Ember and Crown. No single tyrant may claim this citadel; its pale walls open only "
+            "when one hundred and eight disparate souls choose solidarity over fear.\"\n\n"
+            "Warm amber light flickers along the chiselled letters whenever a new Star joins the banner."
+        ),
+    },
+    "orenthia_senate_city": {
+        "id": "plaque_orenthia_senate_city",
+        "x": 18,
+        "y": 9,
+        "title": "Orenthia Senate Steps",
+        "inscription": (
+            "Gilded marble stele flanking the Grand Senate processional:\n\n"
+            "\"Here convene the Six City-States of Orenthia—Sunhaven, Cedarvale, Greenhollow, "
+            "Mirefen, Highspire, and Orenthia Prime—bound by silver ledger and mutual defense. "
+            "May commerce temper steel, and may the river locks serve all who hunger.\"\n\n"
+            "A thin line of soot smudges the final clause—left thirty years ago, when the locks "
+            "were ordered shut during Vaelor's Great Winter."
+        ),
+    },
+    "emerald_bridge": {
+        "id": "plaque_emerald_bridge",
+        "x": 18,
+        "y": 9,
+        "title": "Emerald Bridge Treaty Plaque",
+        "inscription": (
+            "Tarnished verdigris copper plaque overlooking the river locks:\n\n"
+            "\"The Emerald Span — Twin-Key Lockhouse of the Silver-Weir. Built by Orenthian "
+            "masons and Vaelorian ironwrights in common brotherhood. One key rests in the Senate "
+            "Hall; its twin rests in Ironcrown.\"\n\n"
+            "Deep sword-gouges scar the copper plate where vanguard scouts clashed at dawn."
+        ),
+    },
+    "highspire_abbey": {
+        "id": "plaque_highspire_abbey",
+        "x": 16,
+        "y": 8,
+        "title": "Highspire Bell-Tower Chronicle",
+        "inscription": (
+            "Engraved on slate beneath the soaring abbey belfry:\n\n"
+            "\"Cast in the Year of Three Snows, the Great Bronze Bells of Highspire toll thrice "
+            "for the newborn, twice for lost mountain travelers, and once—without faction or "
+            "flag—for every soldier laid beneath the clover.\"\n\n"
+            "\"Lay down your steel at the cloister threshold; within these walls, Orenthian and "
+            "Vaelorian alike share the same warm broth.\""
+        ),
+    },
+    "brassgate_citadel": {
+        "id": "plaque_brassgate_citadel",
+        "x": 18,
+        "y": 9,
+        "title": "Brassgate Dwarven Oath",
+        "inscription": (
+            "Hammered in heavy bronze letters bolted to the volcanic basalt curtain wall:\n\n"
+            "\"We of the Cinderpeak Forge-Clans swear by anvil, ember, and mountain root: "
+            "Brassgate shall never bow to gold-bought edicts nor march for a prince's vanity. "
+            "Our steel belongs to those who shield the hearth.\"\n\n"
+            "The edges of the bronze tablet still radiate faint warmth from the foundries below."
+        ),
+    },
+    "iron_pass_fort": {
+        "id": "plaque_iron_pass_fort",
+        "x": 18,
+        "y": 15,
+        "title": "Iron Pass War Cairn",
+        "inscription": (
+            "Stacked granite cairn bound with faded crimson and slate-blue ribbons:\n\n"
+            "\"Here stands the watershed between the southern valleys and the Iron Marches. "
+            "Three wars have broken upon this defile, and every spring the meltwater carries "
+            "helmets of both realms down to the same river.\"\n\n"
+            "Freshly carved beneath the oldest date: \"Remember the living before you spend them.\""
+        ),
+    },
+    "frostwatch_village": {
+        "id": "plaque_frostwatch_village",
+        "x": 16,
+        "y": 9,
+        "title": "Frostwatch Great Winter Ledger",
+        "inscription": (
+            "Tall frost-rimmed stone ledger embedded in the communal granary wall:\n\n"
+            "\"In Memory of the Great Winter Famine — Four Hundred and Twelve Souls of Frostwatch "
+            "who perished when the southern grain barges never came. Let every full harvest "
+            "since be weighed first for the widow, the orphan, and the cold traveler.\"\n\n"
+            "Dried frostberries and pine sprigs have been tucked gently into the carved grooves."
+        ),
+    },
+    "ironcrown_palace": {
+        "id": "plaque_ironcrown_palace",
+        "x": 21,
+        "y": 9,
+        "title": "Ironcrown Palace Charter",
+        "inscription": (
+            "Obsidian tablet inlaid with austere silver script before the throne steps:\n\n"
+            "\"Founded by the First Hegemon atop the northern fault-line to guard the Vault "
+            "of Covenants. Order is the mercy of the strong; where law falters, famine and "
+            "brigandage feast.\"\n\n"
+            "Across the bottom margin, an imperial seal has been struck through with a single "
+            "clean blade-mark—Soren's final silent renunciation."
+        ),
+    },
+    "vault_of_covenants": {
+        "id": "plaque_vault_of_covenants",
+        "x": 20,
+        "y": 6,
+        "title": "Vault of Covenants First Seal",
+        "inscription": (
+            "Luminous starlight runes suspended in polished obsidian:\n\n"
+            "\"Before there were nations on the Silver-Weir, one Covenant bound flame and law "
+            "together. Fear split it into two True Runes: the Seal of Ember to kindle fellowship, "
+            "and the Seal of Crown to impose order.\"\n\n"
+            "\"Blood can never mend what fear divided. Only when a bearer refuses vengeance at "
+            "the threshold of victory do the 108 Constellations answer.\""
+        ),
+    },
+    "cedarvale_town": {
+        "id": "plaque_cedarvale_town",
+        "x": 16,
+        "y": 9,
+        "title": "Cedarvale Cider Mill Stone",
+        "inscription": (
+            "Circular granite millstone mounted as a monument in Cedarvale Square:\n\n"
+            "\"First press-stone of the Cedarvale Cooperative, hauled from the Whispering Woods "
+            "ridge two centuries past. Every autumn harvest, the first cask pressed belongs to "
+            "travelers on the river road—free of coin or toll.\"\n\n"
+            "The stone still smells faintly of crushed russet apples and cedar bark."
+        ),
+    },
+    "corsair_cove": {
+        "id": "plaque_corsair_cove",
+        "x": 16,
+        "y": 9,
+        "title": "Corsair Cove Captain's Code",
+        "inscription": (
+            "Salt-pitted brass plate bolted to the central mooring post:\n\n"
+            "\"Articles of the Silver-Weir Free Fleet:\n"
+            "I. Every oar pulls equal; every hand shares equal in the salvage kettle.\n"
+            "II. Tax-collectors pay double; starving villages pay nothing.\n"
+            "III. A captain holds the helm only so long as she stands first in the boarding line.\""
+        ),
+    },
+}
+
+
+# =============================================================================
 # DISPATCHER FOR ALL 34 MAPS
 # =============================================================================
 
-def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
+def build_map_canvas(meta: dict[str, Any], loot: dict) -> MapCanvas:
     mid = meta["id"]
 
     if mid == "world_overworld":
-        return build_world_overworld(meta, loot).to_blueprint()
+        return build_world_overworld(meta, loot)
     if mid == "fortress_courtyard":
-        return build_fortress_courtyard(meta, loot).to_blueprint()
+        return build_fortress_courtyard(meta, loot)
     if mid == "fortress_great_hall":
-        return build_fortress_great_hall(meta, loot).to_blueprint()
+        return build_fortress_great_hall(meta, loot)
     if mid == "fortress_market_wing":
-        return build_fortress_market_wing(meta, loot).to_blueprint()
+        return build_fortress_market_wing(meta, loot)
     if mid == "fortress_docks_garden":
-        return build_fortress_docks_garden(meta, loot).to_blueprint()
+        return build_fortress_docks_garden(meta, loot)
     if mid == "red_lantern_camp":
-        return build_red_lantern_camp(meta, loot).to_blueprint()
+        return build_red_lantern_camp(meta, loot)
     if mid == "willow_shrine":
-        return build_willow_shrine(meta, loot).to_blueprint()
+        return build_willow_shrine(meta, loot)
     if mid == "border_watch_road":
-        return build_border_watch_road(meta, loot).to_blueprint()
+        return build_border_watch_road(meta, loot)
     if mid == "sunhaven_docks":
-        return build_sunhaven_docks(meta, loot).to_blueprint()
+        return build_sunhaven_docks(meta, loot)
     if mid == "silverweir_ferry_crossing":
-        return build_silverweir_ferry_crossing(meta, loot).to_blueprint()
+        return build_silverweir_ferry_crossing(meta, loot)
     if mid == "corsair_cove":
-        return build_corsair_cove(meta, loot).to_blueprint()
+        return build_corsair_cove(meta, loot)
     if mid == "emerald_bridge":
-        return build_emerald_bridge(meta, loot).to_blueprint()
+        return build_emerald_bridge(meta, loot)
     if mid == "mirefen_outpost":
-        return build_mirefen_outpost(meta, loot).to_blueprint()
+        return build_mirefen_outpost(meta, loot)
     if mid == "ironcrown_outskirts":
-        return build_ironcrown_outskirts(meta, loot).to_blueprint()
+        return build_ironcrown_outskirts(meta, loot)
     if mid == "ironcrown_palace":
-        return build_ironcrown_palace(meta, loot).to_blueprint()
+        return build_ironcrown_palace(meta, loot)
     if mid == "vault_of_covenants":
-        return build_vault_of_covenants(meta, loot).to_blueprint()
+        return build_vault_of_covenants(meta, loot)
 
     # Towns, Cities, Ports & Abbey
     if mid == "greenhollow_village":
@@ -3088,7 +3548,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Millwright's Wife", "We hid four sacks of white flour under the cider vats. Keep your voice low around Senate tax clerks.", "", "npc_greenhollow_village_02"),
                 ("Village Schoolmaster", "Today we put away the battle-date primers and sang old Silver-Weir ferry songs instead.", "", "npc_greenhollow_village_03"),
             ],
-        ).to_blueprint()
+        )
 
     if mid == "sunhaven_port":
         return build_town_or_city(
@@ -3110,7 +3570,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Old River-Pilot", "Forty years I've steered grain clippers up the Silver-Weir—now folks say lanterns burn in every window of Fortress Alabaster!", "", "npc_sunhaven_port_03"),
                 ("Merchant Guild Broker", "Senator Corvus bought out every grain barge on the bay before war even started. Coincidence? Not on my ledger.", ""),
             ],
-        ).to_blueprint()
+        )
 
     if mid == "cedarvale_town":
         return build_town_or_city(
@@ -3131,7 +3591,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Woodland Carpenter", "Rowan and Talia know every hidden deer-track through Whispering Woods. Never enter the cedars without a guide.", "", "npc_cedarvale_town_02"),
                 ("Burned-Out Refugee Farmer", "Prince Malakor's red dragoons burned our granary east of the bridge. Doesn't feel like a soldier's war anymore.", "", "npc_cedarvale_town_03"),
             ],
-        ).to_blueprint()
+        )
 
     if mid == "orenthia_senate_city":
         return build_town_or_city(
@@ -3153,7 +3613,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Civic Guard Veteran", "Half the Civic Guard is sick guarding Lord Corvus's banquets while border towns burn. Give 'em hell for us.", "", "npc_orenthia_senate_city_03"),
                 ("Senate Clerk", "Six city-states, six speeches, and not a single relief column voted through while Lord Corvus chairs the committee.", ""),
             ],
-        ).to_blueprint()
+        )
 
     if mid == "highspire_abbey":
         return build_town_or_city(
@@ -3173,7 +3633,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Abbey Bell-Ringer Monk", "The bronze bells ring for neither Orenthia nor Vaelor—only for the living, the dead, and lost climbers.", "", "npc_highspire_abbey_02"),
                 ("Mountain Herb-Gatherer", "Before Malakor sealed the passes, families walked down from Frostwatch every spring to thank the Abbey healers.", "", "npc_highspire_abbey_03"),
             ],
-        ).to_blueprint()
+        )
 
     if mid == "frostwatch_village":
         return build_town_or_city(
@@ -3195,7 +3655,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Vaelorian Grandmother", "Sit by my stove a minute, boy—no guest freezes on my doorstep, southern banner or not.", "", "npc_frostwatch_village_02"),
                 ("Frostwatch Boy", "If you see Emperor Soren in Ironcrown, tell him Frostwatch's granary is full and he doesn't have to fight anymore!", "", "npc_frostwatch_village_03"),
             ],
-        ).to_blueprint()
+        )
 
     # Mountain Fortresses
     if mid == "brassgate_citadel":
@@ -3215,7 +3675,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Bastion Wall-Watchman", "Soren's banners appeared on the western ridge at sunrise. Even our veterans respect his discipline.", "", "npc_brassgate_citadel_02"),
                 ("Highland Wool-Trader", "My pack-ponies have been chewing stable hay for six weeks because Iron Pass is blocked. Open the pass soon!", "", "npc_brassgate_citadel_03"),
             ],
-        ).to_blueprint()
+        )
 
     if mid == "iron_pass_fort":
         return build_fortress_citadel(
@@ -3231,7 +3691,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 ("Captured Vaelorian Conscript", "P-please don't hit me—I'm not even Iron Vanguard, I bake rye loaves in Frostwatch!", "", "npc_iron_pass_fort_01"),
                 ("Imperial Quartermaster Clerk", "When your parents watched half a valley freeze with empty bellies, a well-guarded granary becomes religion.", "", "npc_iron_pass_fort_02"),
             ],
-        ).to_blueprint()
+        )
 
     # 10 Bespoke Architectural Dungeons & Trails (zero shared template silhouettes!)
     bespoke_dungeons = {
@@ -3247,9 +3707,34 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
         "glacier_sanctum": build_glacier_sanctum,
     }
     if mid in bespoke_dungeons:
-        return bespoke_dungeons[mid](meta, loot).to_blueprint()
+        return bespoke_dungeons[mid](meta, loot)
 
     raise ValueError(f"No bespoke map builder defined for map '{mid}'")
+
+
+def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
+    mid = meta["id"]
+    canvas = build_map_canvas(meta, loot)
+
+    if mid in DUNGEON_PUZZLES:
+        pdef = DUNGEON_PUZZLES[mid]
+        canvas.add_puzzle(
+            title=str(pdef["title"]),
+            switches=list(pdef["switches"]),
+            reward_chest=dict(pdef["reward_chest"]),
+        )
+
+    if mid in MONUMENT_PLAQUES:
+        pl = MONUMENT_PLAQUES[mid]
+        canvas.add_plaque(
+            x=int(pl["x"]),
+            y=int(pl["y"]),
+            title=str(pl["title"]),
+            inscription=str(pl["inscription"]),
+            plaque_id=str(pl["id"]),
+        )
+
+    return canvas.to_blueprint()
 
 
 # =============================================================================
@@ -3308,15 +3793,24 @@ def verify_all() -> int:
         "total_chests": 0,
         "total_facilities": 0,
         "total_npcs": 0,
+        "total_puzzles": 0,
+        "total_puzzle_switches": 0,
+        "total_puzzle_chests": 0,
+        "total_plaques": 0,
         "reachable_portals": 0,
         "reachable_chests": 0,
         "reachable_facilities": 0,
         "reachable_npcs": 0,
+        "reachable_puzzle_switches": 0,
+        "reachable_puzzle_chests": 0,
+        "reachable_plaques": 0,
     }
 
     fortress_facilities_found: set[str] = set()
     trade_post_maps_found: set[str] = set()
     dungeon_crystal_maps_found: set[str] = set()
+    puzzle_maps_found: set[str] = set()
+    plaque_maps_found: set[str] = set()
     compiled_adj: dict[str, set[str]] = {mid: set() for mid in map_ids}
     valid_shop_ids: set[str] = set()
     if SHOPS_PATH.exists():
@@ -3325,6 +3819,19 @@ def verify_all() -> int:
             valid_shop_ids = {str(s.get("id", "")) for s in shops_doc.get("shops", []) if s.get("id")}
         except Exception:
             valid_shop_ids = set()
+    valid_reward_ids: set[str] = set()
+    if ITEMS_PATH.exists():
+        try:
+            items_doc = json.loads(ITEMS_PATH.read_text(encoding="utf-8"))
+            valid_reward_ids |= {str(it.get("id", "")) for it in items_doc.get("items", []) if it.get("id")}
+        except Exception:
+            pass
+    if RUNES_PATH.exists():
+        try:
+            runes_doc = json.loads(RUNES_PATH.read_text(encoding="utf-8"))
+            valid_reward_ids |= {str(r.get("id", "")) for r in runes_doc.get("runes", []) if r.get("id")}
+        except Exception:
+            pass
 
     for meta in maps:
         mid = meta["id"]
@@ -3466,6 +3973,66 @@ def verify_all() -> int:
             else:
                 errors.append(f"[{mid}] NPC '{npc.get('name')}' at {nt} is UNREACHABLE from {def_sp}!")
 
+        # 6b. Verify Dungeon Rune Switch Puzzles & Secret Vault Chests
+        puzzles = bp.get("puzzles", [])
+        if puzzles:
+            puzzle_maps_found.add(mid)
+        for pz in puzzles:
+            stats["total_puzzles"] += 1
+            pz_id = str(pz.get("id", ""))
+            switches = pz.get("switches", [])
+            if not switches:
+                errors.append(f"[{mid}] Puzzle '{pz_id}' has no switches")
+            for idx_sw, sw in enumerate(switches):
+                stats["total_puzzle_switches"] += 1
+                swt = (int(sw["x"]), int(sw["y"]))
+                if swt == def_sp:
+                    errors.append(f"[{mid}] Puzzle switch '{sw.get('label')}' sits on spawns['default'] {def_sp}")
+                if swt in seen_coords:
+                    errors.append(f"[{mid}] Entity overlap at {swt}: puzzle switch '{sw.get('label')}' vs {seen_coords[swt]}")
+                seen_coords[swt] = f"puzzle_switch:{pz_id}:{idx_sw}"
+                if swt in reachable:
+                    stats["reachable_puzzle_switches"] += 1
+                else:
+                    errors.append(f"[{mid}] Puzzle switch '{sw.get('label')}' at {swt} is UNREACHABLE from {def_sp}!")
+
+            rc = pz.get("reward_chest", {})
+            if not isinstance(rc, dict) or "x" not in rc or "y" not in rc:
+                errors.append(f"[{mid}] Puzzle '{pz_id}' missing valid reward_chest")
+            else:
+                stats["total_puzzle_chests"] += 1
+                rct = (int(rc["x"]), int(rc["y"]))
+                if rct == def_sp:
+                    errors.append(f"[{mid}] Puzzle reward chest '{pz_id}' sits on spawns['default'] {def_sp}")
+                if rct in seen_coords:
+                    errors.append(f"[{mid}] Entity overlap at {rct}: puzzle chest '{pz_id}' vs {seen_coords[rct]}")
+                seen_coords[rct] = f"puzzle_chest:{pz_id}"
+                if rct in reachable:
+                    stats["reachable_puzzle_chests"] += 1
+                else:
+                    errors.append(f"[{mid}] Puzzle reward chest '{pz_id}' at {rct} is UNREACHABLE from {def_sp}!")
+                rid = str(rc.get("item_id", ""))
+                if valid_reward_ids and rid not in valid_reward_ids:
+                    errors.append(f"[{mid}] Puzzle '{pz_id}' reward_chest item_id '{rid}' not found in items.json or runes.json!")
+
+        # 6c. Verify Interactive Monument & Lore Plaques
+        plaques = bp.get("plaques", [])
+        if plaques:
+            plaque_maps_found.add(mid)
+        for pl in plaques:
+            stats["total_plaques"] += 1
+            pl_id = str(pl.get("id", ""))
+            plt = (int(pl["x"]), int(pl["y"]))
+            if plt == def_sp:
+                errors.append(f"[{mid}] Lore plaque '{pl_id}' sits on spawns['default'] {def_sp}")
+            if plt in seen_coords:
+                errors.append(f"[{mid}] Entity overlap at {plt}: plaque '{pl_id}' vs {seen_coords[plt]}")
+            seen_coords[plt] = f"plaque:{pl_id}"
+            if plt in reachable:
+                stats["reachable_plaques"] += 1
+            else:
+                errors.append(f"[{mid}] Lore plaque '{pl_id}' at {plt} is UNREACHABLE from {def_sp}!")
+
         stats["maps_verified"] += 1
 
     # 7. Verify all Fortress Alabaster required facilities exist across the 4 fortress maps
@@ -3494,6 +4061,16 @@ def verify_all() -> int:
     if missing_crystals:
         errors.append(f"Missing pre-boss Glowing Save & Restore Crystal (prop=29, inn) on: {missing_crystals}")
 
+    required_puzzle_maps = set(DUNGEON_PUZZLES.keys())
+    missing_puzzles = sorted(required_puzzle_maps - puzzle_maps_found)
+    if missing_puzzles:
+        errors.append(f"Missing dungeon Rune Switch Puzzle on: {missing_puzzles}")
+
+    required_plaque_maps = set(MONUMENT_PLAQUES.keys())
+    missing_plaques = sorted(required_plaque_maps - plaque_maps_found)
+    if missing_plaques:
+        errors.append(f"Missing monument Lore Plaque on: {missing_plaques}")
+
     # 8. Global world-graph reachability from start_map via compiled portals
     start_map = world.get("start_map", "red_lantern_camp")
     vis_maps = {start_map}
@@ -3514,6 +4091,8 @@ def verify_all() -> int:
         "fortress_facilities_present": sorted(fortress_facilities_found),
         "trade_post_maps": sorted(trade_post_maps_found),
         "dungeon_save_crystal_maps": sorted(dungeon_crystal_maps_found),
+        "puzzle_maps": sorted(puzzle_maps_found),
+        "plaque_maps": sorted(plaque_maps_found),
         "global_maps_reachable_from_start": len(vis_maps),
         "errors_count": len(errors),
         "errors": errors[:25],

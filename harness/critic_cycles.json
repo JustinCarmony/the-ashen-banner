@@ -129,6 +129,16 @@
       "findings": 6,
       "fixed": 6,
       "summary": "Fixed 4 engine bugs uncovered by 11,412-assertion DeepRunner & 1,560-trial Monte Carlo sweep (Kaelen bond synergy flag mismatch, CombatEngine native difficulty scaling across all battle/raid modes, boss AoE/row skill target key alignment, authored boss phase threshold alignment); eliminated all 63 orphaned dialogue scenes (243/243 = 100% wired with L1d CI gate); tuned boss_red_lantern_captain & Lv 20-60 boss curves + War Commander anti-snipe AI to 0 balance flags across Story/Classic/Tactician"
+    },
+    {
+      "cycle": 14,
+      "ts": 1797209105,
+      "domain": "narrative_world",
+      "reviewer": "literary_critic",
+      "score": 9.8,
+      "findings": 5,
+      "fixed": 5,
+      "summary": "Wave 7 complete: added 11 bespoke dungeon rune-switch puzzles (21 switches + 11 secret vaults), 14 monument lore plaques, and Act III/IV wartime atmosphere + bgm_overworld_war; completed Literary Polish Pass 2 across Acts 0-4 & 3 Endings (+2,392 words threading Liora's ribbon, russet apple riddle, Soren's brass compass, and willow bark carvings); expanded all 44 World NPC scenes (4-6 lines each, 20 choice branches) and all 36 Fortress banter scenes (92 speaking Stars, 87,611 total words, 0 errors/warnings/orphans)"
     }
   ]
 }

@@ -1907,5 +1907,33 @@
       "role": "lore",
       "chatter": "Sealed tax charters of the Six Leagues lie locked behind these marble colonnades. Lord Corvus's tribunal waits at the northern dais."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_senate_undercroft",
+      "title": "Six-Leagues Treasury Cipher",
+      "flag": "flag_puzzle_senate_undercroft_solved",
+      "switches": [
+        {
+          "x": 6,
+          "y": 17,
+          "label": "West Treasury Sigil"
+        },
+        {
+          "x": 29,
+          "y": 17,
+          "label": "East Treasury Sigil"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 5,
+        "item_id": "acc_gold_emblem",
+        "qty": 1,
+        "potch": 1800,
+        "description": "A gilded Senator's Signet hidden beneath Orenthia's marble tribunal."
+      }
+    }
+  ],
+  "plaques": []
 }

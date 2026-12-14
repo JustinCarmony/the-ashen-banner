@@ -1859,5 +1859,15 @@
       "chatter": "Before Malakor sealed the passes, families walked down from Frostwatch every spring to thank the Abbey healers.",
       "dialogue_id": "npc_highspire_abbey_03"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_highspire_abbey",
+      "x": 16,
+      "y": 8,
+      "title": "Highspire Bell-Tower Chronicle",
+      "inscription": "Engraved on slate beneath the soaring abbey belfry:\n\n\"Cast in the Year of Three Snows, the Great Bronze Bells of Highspire toll thrice for the newborn, twice for lost mountain travelers, and once\u2014without faction or flag\u2014for every soldier laid beneath the clover.\"\n\n\"Lay down your steel at the cloister threshold; within these walls, Orenthian and Vaelorian alike share the same warm broth.\""
+    }
   ]
 }

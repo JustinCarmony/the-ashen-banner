@@ -22,7 +22,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Inside, Liora Vance lies beneath a clean wool quilt, her dark hair fanned across the pillow. Over her collarbone, faint violet veins of frost still pulse beneath Isolde's linen bandages—the lingering venom of the cursed Seal-bolt."
+          "text": "Inside, Liora Vance lies beneath a clean wool quilt, dark hair fanned across the pillow. Beside the water pitcher rests her half-mended red wool ribbon, washed clean of Iron Pass snow and folded neatly by Isolde's hand. Over Liora's collarbone, faint violet veins of frost still pulse beneath the linen—the lingering malice of the cursed Seal-bolt."
         },
         {
           "speaker_id": "isolde",
@@ -52,7 +52,7 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "...Hold on a little longer, Liora. You don't get to leave me alone in this giant stone castle. Wait for morning."
+          "text": "[i]He touches the neatly folded red ribbon beside her bed, then closes both hands gently over hers.[/i] ...Hold on a little longer, Liora. You still owe me the punchline to that apple joke. Don't leave me alone in this giant stone house. Wait for morning."
         },
         {
           "speaker_id": "narrator",
@@ -193,37 +193,37 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "I tried. Every time I closed my eyes, I saw the chessboards Soren and I traded across eight battles—Emerald Bridge, Mirefen, Brassgate, Iron Pass. I kept wondering if there was one brilliant maneuver I missed that could have saved Liora from stepping into that arrow."
+          "text": "I tried. Every time my eyes shut, I saw the chessboards Soren and I traded across eight rivers—Emerald Bridge, Mirefen, Brassgate, Iron Pass. I kept replaying the causeway in the snow, moving pieces one inch left, one second earlier, hunting for the single clever flank that would have kept Liora off that bridge."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "That wasn't your fault, Elena. None of us could have predicted those fanatics would fire under Soren's own white banner."
+          "text": "That wasn't your fault, Elena. Nobody could have predicted those fanatics would fire under Soren's own white banner."
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Perhaps not. And yet I am the one who asked a nineteen-year-old boy from Greenhollow to raise a flag over a ruined island and bleed for six quarrelsome cities."
+          "text": "Perhaps not. And yet I am the woman who found a nineteen-year-old boy bleeding in a flooded ruin, put a flag in his hand, and asked him to carry six quarrelsome cities on his back."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Elena turns from the parapet. For the first time since Sunhaven Port, the cool, unflappable naval scholar looks heartbreakingly human—her voice dropping barely above the rush of the river below."
+          "text": "Elena turns from the wet stone parapet. For the first time since the attic loft in Sunhaven, the razor-sharp naval scholar looks terribly, achingly tired—her voice dropping barely above the rush of the dark river below."
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Look at me, Kaelen—not as your strategist, just as your friend. Tomorrow morning we march on Ironcrown. There is no road back once the river horns sound. You will have to storm your brother's palace, confront the shadow beneath his throne, and face Soren himself at the end of it all."
+          "text": "Look at me, Kaelen—not as your strategist, just as someone who has counted too many coffins already. At sunrise we march on Ironcrown. There is no road back once the river horns blow. You will have to storm your brother's capital, face whatever ancient hunger waits under his throne, and stand opposite Soren himself at the very end."
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "And Liora is lying in that room downstairs fighting for every breath. I have asked more of you than anyone had a right to ask of one person."
+          "text": "And downstairs, your sister is fighting for every shallow breath. I have asked more of you than any country has a right to ask of one human heart."
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "So I am going to tell you something no general should ever tell her commander. There is a small cedar skiff moored at the hidden south cove, stocked with provisions and two cloaks. If this burden has become too heavy—if you want to slip into the dark tonight and never hear another war-horn again—say the word."
+          "text": "So I am going to tell you something no general should ever whisper to her commander. There is a cedar skiff moored in the hidden south cove, stocked with two dry cloaks, bread, and silver. If the weight has finally grown too cruel—if you want to slip into the fog before dawn and never hear another war-horn again—say the word."
         },
         {
           "speaker_id": "kaelen",
@@ -332,83 +332,83 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Late on the eve before the march, a small brazier crackles beside the Stone Tablet of Embers. Half a dozen Stars sit cross-legged on the warm limestone steps, trading quiet confessions about the morning after the war.",
+          "text": "Past midnight on the eve before Ironcrown, a low iron brazier pops and crackles beside the Stone Tablet of Embers. Half a dozen Stars sit cross-legged on the warm limestone steps, voices hushed—speaking not of battle plans, only of the small, ordinary mornings they are praying to wake up to.",
           "bgm": "bgm_hope_reunion"
         },
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "When the ink dries on the peace treaty, I intend to spend three uninterrupted years cataloging the Glacier Sanctum tablets—and never once dodge a crossbow bolt while taking notes."
+          "text": "When the wax cools on the peace charter, I am locking myself inside the Grand Library for three uninterrupted winters to translate the Glacier Sanctum rubbings—with a kettle always hot and not a single crossbow bolt whistling past my inkwell."
         },
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Cedarvale's north ridge will need ten thousand new saplings. Saplings take thirty years to cast real shade, Cedric, which means I'll be an old gray-bearded fool still hauling water buckets up those hills."
+          "text": "Cedarvale's north ridge will need ten thousand cedar saplings before the rains wash the ash downhill. A cedar takes thirty years to throw honest shade, Cedric, which means I'll be a crooked old greybeard still lugging wooden water-pails up those slopes."
         },
         {
           "speaker_id": "nyx",
           "speaker": "Nyx Veil",
-          "text": "Then I'll help haul half the buckets, Rowan. Mirefen's boardwalks are steady again, and honestly... I've grown used to dry boots."
+          "text": "[i]Nyx pokes a stray ember back into the coals with a twig, smiling faintly at the floor.[/i] Then I'll carry half the pails, Rowan. Mirefen's planks are mended, and to be honest... I've grown dangerously fond of dry socks."
         },
         {
           "speaker_id": "vesper",
           "speaker": "Vesper Vane",
-          "text": "Don't look at me for respectable retirements. Somebody has to keep an eye on the next generation of Orenthian senators so we don't grow another Lord Corvus. Though I might open a little tea-house in Sunhaven as a front—good jasmine, terrible gossip."
+          "text": "Don't look at me for quiet pastoral retirements. Somebody has to keep an ear pressed to the Senate gallery walls so Orenthia doesn't sprout another Lord Corvus in five years. Though I might open a little harbor tea-house in Sunhaven as a front—impeccable jasmine, shameless gossip."
         },
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "A fencing academy open to commoners and nobles alike—no tuition for border orphans. Too many boys learned how to die with a spear before anyone taught them how to live."
+          "text": "A fencing hall beside the docks, open to guild-children and river orphans alike—zero tuition, wooden foils only. Too many boys along this border learned how to die holding a spear before anyone ever showed them how to carry themselves in peace."
         },
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! And I'm hosting the biggest highland feast Brassgate has seen in a century! Whole roasted boar, honey-mead by the barrel, and a friendly wrestling ring—and yes, Vaelorian lads are invited too, once they stop shooting at us!"
+          "text": "Hah! And I'm throwing the loudest highland feast Brassgate has heard in a hundred winters! Whole spit-roasted boar, honey-mead by the hogshead, and a friendly wrestling ring—and aye, Vaelorian farm-lads get first crack at the belt once they lay down their pikes!"
         },
         {
           "speaker_id": "aeliana",
           "speaker": "Aeliana Voss",
-          "text": "Careful what you promise, Fenris. Northern barley-cutters have shoulders like draft oxen—you might lose your champion's belt on the first night."
+          "text": "Be careful what you promise, Fenris. Northern barley-threshers have shoulders like winter oxen—you'll be staring up at the tavern rafters before the first keg is tapped."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Listening to all of you... it almost feels like spring is already here."
+          "text": "[i]Kaelen looks around the warm circle—ink-stained fingers, scarred knuckles, quiet laughs bouncing softly off the carved Tablet.[/i] Listening to all of you... for half a second, I can almost smell spring rain on the orchards."
         },
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "Stay a moment after the others turn in, Kaelen. Look closely at the reflection of the Tablet's light in my astrolabe."
+          "text": "Stay a moment after the others turn in, Kaelen. Come look closely at how the Tablet's ember-light catches the brass rings of my astrolabe."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "The others drift gently toward their quarters with murmured goodnights, leaving Kaelen and the blind-in-one-eye astronomer beside the glowing bronze rings."
+          "text": "One by one, the others rise, patting Kaelen's shoulder or bumping his fist with murmured goodnights, leaving Kaelen and the one-eyed stargazer alone beside the softly humming stone."
         },
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "You remember what we read inside the Glacier Sanctum—about the final clash beneath the weeping willow. When you stand before Soren Halstead at the very end, he will beg you to strike him down."
+          "text": "You remember the fourth panel we stood beneath in the Glacier Sanctum—two brothers under a weeping tree. When the palace falls and the dust settles, Soren Halstead will meet you there, and he will beg you to drive your weapon through his heart."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Because he believes the Seal of Crown won't rest until one of us dies."
+          "text": "Because he believes the Seal of Crown won't sleep until one of us is buried."
         },
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "Yes. And every instinct of a soldier will tell you to answer steel with steel. Yet hear an old stargazer's final counsel: a blade can shatter a crown, Kaelen, and win a war—but only a shield held steady without hatred, turning aside his grief blow after blow without striking back, can shatter an ancient curse."
+          "text": "Yes—and because guilt makes proud boys hunger for a clean ending. Every instinct war has hammered into your bones will scream at you to answer steel with steel. Yet hear an old stargazer's final counsel: a blade can shatter a crown and finish a campaign, Kaelen, but it can never unmake a curse."
         },
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "Three breaths of unbroken mercy, carried by all one hundred and eight lights. Remember that beneath the willow, my boy... when the whole world expects you to swing."
+          "text": "Only a shield held open without hatred—turning aside his grief blow after blow, refusing to swing back even when the steel bites inches from your throat—can break a thousand years of blood-magic. Three breaths of unbroken mercy, borne up by all one hundred and eight hearthfires. Remember that beneath the willow... when the whole valley expects you to strike."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Three breaths without striking back... I'll remember, Orion. I promise."
+          "text": "Three breaths without striking back... Even when he begs me to. I'll remember, Orion. I swear I will."
         }
       ]
     },
@@ -573,38 +573,38 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "The Throne Hall of Ironcrown is vast, freezing, and utterly empty—save for one solitary figure sitting on the lowest marble step below the obsidian dais, his imperial crown resting untouched on the stone beside him.",
+          "text": "The Throne Hall of Ironcrown is cavernous, freezing, and utterly still—save for one lone figure seated on the lowest marble step beneath the obsidian dais. His iron crown rests upside-down on the stone beside his boot like an abandoned helmet.",
           "bgm": "bgm_theme_soren"
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "...Cassian opened the East Gate, didn't he? Good. I told him last night that if the Purists tried to burn the lower city, he had my quiet leave to put them down."
+          "text": "...Cassian lifted the East Gate, didn't he? Good. I left word with him last night that if the Purists put a single torch to the lower tenements, he had my quiet leave to put them in irons."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Soren! You're alone... you sent everyone away. Come with us—right now! The siege is over, Cassian is holding the city, and we can end the fighting before another soldier dies!"
+          "text": "Soren... You sent the whole palace staff down to Cassian's quarter. You didn't even bar the doors. Come with us—right now! The fighting is finished, Cassian holds the wall, and nobody else has to die!"
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Tell me first, Kaelen. Don't lie to me... Is Liora alive?"
+          "text": "[i]He doesn't look at the throne or the broken doors. He looks straight into Kaelen's eyes, his voice barely louder than breath.[/i] Tell me first, Kael. Don't spare me... Is Liora breathing?"
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "...She's holding on at Fortress Alabaster. Barely. The cursed bolt they fired at me took her instead—and Isolde says only breaking the Twin Seals' curse can save her."
+          "text": "...She's hanging on at Fortress Alabaster. Barely. The Seal-bolt they aimed at me took her instead—and Isolde says only breaking the Twin Seals' curse can thaw what's freezing her chest."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Soren closes his eyes. His fingers tighten around a faded, frayed braid of dried willow leaves until his knuckles turn white."
+          "text": "Soren shuts his eyes for a long, silent moment. Between his scarred fingers, he slowly turns the frayed, dried willow braid Liora once wove for him until his knuckles bleach white."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "I executed the officer who smuggled that cursed bolt out of the Vault. It didn't bring back a single drop of her blood. Nothing I've done since the day we jumped off that gorge ever undid a single ounce of grief—it only stacked higher."
+          "text": "I hanged the Purist officer who stole that bolt from the Vault. It didn't warm her hands by a single degree. Nothing I built since the night we leapt off that bridge ever unmade one drop of grief—it only piled the bills higher."
         },
         {
           "speaker_id": "elena",
@@ -693,22 +693,22 @@
         {
           "speaker_id": "covenant_shade",
           "speaker": "The Shattered Covenant",
-          "text": "At last... Ember and Crown stand upon the altar together! Come, my broken children—why do you tremble? You were never meant to carry half a truth in mortal clay!"
+          "text": "At last... Ember and Crown stand upon the fractured ring together. Look at your hands, little mortals—why do you flinch from the truth? You were never fashioned to hold half a law in fragile clay."
         },
         {
           "speaker_id": "covenant_shade",
           "speaker": "The Shattered Covenant",
-          "text": "Hearth without Iron is slaughtered in the dark—remember Red Lantern! Iron without Hearth turns the world to bone—remember Frostwatch! Slay one another upon my threshold, fuse the Seals in blood, and I shall give this bleeding valley eternal stillness!"
+          "text": "Hearth without Iron is butchered in its blankets—remember Red Lantern! Iron without Hearth starves its own soul to winter bone—remember Frostwatch! Shed one brother's blood upon my altar, weld the broken halves in crimson, and I shall give your trembling valley silence forever."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Ngh—! Get out of my head! I thought I was using the Crown... you were using my fear the entire time!"
+          "text": "Ngh—! Get out of my skull! Every winter night I thought I was forging a wall to keep Vaelor fed... and it was your frost whispering behind my eyes the entire time!"
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "You're not a god, and you're not justice! You're just a parasite dressed up in our worst memories! We didn't unite the Silver-Weir to bow to a ghost—everyone, shatter it NOW!"
+          "text": "You're no god, and you aren't order! You're just the voice of every bolted granary and every frightened wall pretending cruelty is wisdom! We didn't cross the Silver-Weir to kneel to a wound—everyone, shatter it NOW!"
         },
         {
           "speaker_id": "elena",
@@ -849,99 +849,109 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Days later, at the hushed golden edge of sunset, Kaelen climbs the familiar meadow path above Greenhollow Village. The scent of wild clover and river water rises through the cool air, untouched by smoke.",
+          "text": "Days later, at the hushed golden rim of sunset, Kaelen climbs the familiar orchard meadow above Greenhollow Village alone. The wind smells of crushed wild clover, wet cedar, and cold Silver-Weir water—untouched at last by pitch or smoke.",
           "bgm": "bgm_theme_soren",
           "cg": "cg_final_duel"
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Beneath the sweeping boughs of the ancient weeping willow, amber petals and pale leaves drift across the weathered stone shrine where three children once carved their names with a borrowed kitchen knife."
+          "text": "Beneath the wide, sweeping boughs of the ancient weeping willow, amber evening light sifts across the mossy shrine stone where three barefoot children once carved their names with Liora's mother's dull paring knife."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Soren Halstead stands waiting by the mossy altar. His imperial coat is torn and dusty from the road; his hair hangs loose across his brow. He looks almost like the boy from Red Lantern Camp again—except for the terrible, quiet exhaustion in his eyes."
+          "text": "Soren Halstead stands waiting beside the weathered altar, his back half-turned to the sunset. His charcoal imperial coat is torn at the hem and grey with road dust; his hair falls loose across his brow. For a heartbeat he looks so painfully like the boy who shared a crust of rye bread at Red Lantern Camp that Kaelen's chest tightens."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "You made good time, Kaelen. I almost thought I'd have to wait until moonrise. Look—our names are still on the back of the stone. Liora carved hers deepest, remember? Kept complaining your letters were crooked."
+          "text": "[i]Soren traces his fingertips lightly across the back of the mossy stone without turning around.[/i] You made good time, Kael. Almost thought I'd be watching the first stars come out alone. Look—our carvings are still here."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "Liora dug hers deepest—kept elbowing you because your letters slanted downhill toward the river. And remember how mad she got when the knife-tip snapped on that crooked little compass rose I cut beside mine?"
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Soren... The war is over. Cassian and Elena are already drafting the grain charter. You don't have to run anymore—come back to Fortress Alabaster with me. Liora needs to see you."
-        },
-        {
-          "speaker_id": "soren",
-          "speaker": "Soren Halstead",
-          "text": "Don't say her name like I have any right to stand beside her bed, Kaelen."
+          "text": "You blamed me for breaking that knife all summer. [i]Kaelen takes one quiet step onto the clover, hands empty at his sides.[/i] Soren... the war is over. Elena and Cassian are already writing the Emerald Bridge grain charter. Come back to Fortress Alabaster with me. Mireille still has your compass. Liora still has your empty chair by the fire."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Soren's voice cracks violently. He turns toward Kaelen, his hand rising to reveal the Seal of Crown still smoldering a dark, jagged crimson across his palm."
+          "text": "Silence stretches beneath the swaying fronds—long, aching, filled only by the faint rush of the Silver-Weir far down the valley. When Soren finally speaks, his voice is ragged."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "I watched her fall into the snow, Kaelen! The girl who used to braid willow twigs into my hair so I wouldn't look so serious! I swore I'd build a world where neither of you ever had to run from fire again—and my own banner put a cursed arrow straight through her chest!"
+          "text": "Don't say her name like I have any right to walk through her door, Kaelen."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Soren turns slowly to face him. Across his ungloved right palm, the Seal of Crown still smolders a jagged, feverish crimson—eating inward like frostbite against bare skin."
+        },
+        {
+          "speaker_id": "soren",
+          "speaker": "Soren Halstead",
+          "text": "I watched her drop into the snow, Kael! The girl who used to tie dry willow twigs into my collar so I'd stop scowling at books! I swore on everything we lost at Red Lantern that I would build a world where neither of you ever ran from fire again—and my own banners drove a cursed bolt straight into her chest!"
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "That wasn't your order, Soren! You tried to stop them—even Liora saw it in your eyes! She told me not to hate you!"
+          "text": "You didn't give that order, Soren! You tried to stop them—even Liora saw it in your face before she fell! She held my cheek in the snow and made me promise not to hate you!"
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "That only makes it worse! Don't you understand?! Look at my hand! Even with that thing in the Vault destroyed, the Seal of Crown won't go quiet while both of us are breathing!"
+          "text": "That only makes it unbearable! Don't you see?! Look at my hand! Even with that phantom in the Vault reduced to stardust, the Seal of Crown won't go cold while both of us are still breathing!"
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "It's burning through my ribs like frostbite every second I stand here! And even without the Seal—how long do you think peace lasts while the former Emperor of Vaelor walks around free? Every bitter noble in the north will whisper my name; every fearful senator in the south will sharpen knives!"
+          "text": "It's clawing through my ribs like winter ice every second I stand here! And even without the Seal—be honest with me, Kael, just once! How many months do you think your grain charter survives while the fallen Emperor of Vaelor walks loose in the valley? Every bitter northern lord will whisper my name; every frightened southern senator will sharpen knives!"
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "With a sharp hiss of steel, Soren draws his longsword from its scabbard. Tears cut shining tracks through the travel dust on his cheeks, yet his shoulders square with desperate, heartbreaking resolve."
+          "text": "With a soft, trembling hiss of steel, Soren draws his scarred longsword. Tears cut bright tracks through the travel dust on his cheeks, yet his stance settles with terrible, heartbreaking quiet—a brother asking for mercy in the only harsh language he has left."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "One Seal has to bury the other—that's the only law the Covenant left us. You built a better world than I could, Kaelen. You kept your heart when mine turned to iron. So don't leave me alive as a ghost waiting to ruin your peace!"
+          "text": "One Seal buries the other—that's the only way the Covenant shuts its eyes. You built something clean, Kaelen. You kept your friends, and you kept your heart when mine froze straight through. Don't leave me walking around as a ghost waiting to ruin the peace you bled for."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Raise your tonfas, Kaelen! Strike me down right here beneath the willow tree—let the Seal of Ember finish the Crown so I can finally rest!"
+          "text": "Raise your tonfas, Kaelen. End the Seal of Crown right here where we started—under the willow tree—before I lose the last piece of who I used to be."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Soren, look at the valley behind you! Greenhollow's mill wheel is turning again. Cedarvale is planting spring wheat. Frostwatch's granaries are full. You don't have to die to pay for winter!"
+          "text": "Look past my shoulder, Soren. Down at the valley. Greenhollow's mill wheel is turning again. Cedarvale is clearing its orchards. Frostwatch's granaries are full for the winter. You don't have to die to pay for thirty years of snow!"
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "And who is going to trust a peace while the Seal of Crown still ticks inside my chest like a lit fuse?! Even now I can feel it clawing at my ribs, begging me to take back the throne! I won't become another Malakor, Kaelen! I would rather die by your hand while I still remember who I was!"
+          "text": "And who can sleep safe while the Crown still ticks inside my chest like a burning fuse?! Even now it's whispering at the back of my throat—telling me to cut you down, retake Ironcrown, bolt every border forever! I will NOT become Malakor, Kaelen! Let me die by my brother's hand while I still know your name!"
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Kaelen feels the Seal of Ember pulse softly against his palm—not hot with vengeance, not hungry for blood, but warm and steady like a hundred and eight hearthfires burning against the twilight."
+          "text": "Beneath Kaelen's palm, the Seal of Ember answers—not fierce, not hungry for blood, simply warm and steady like a hundred and eight kitchen hearths lit against the dusk."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Through the rustling willow boughs drifts the faint, unforgettable echo of Orion's counsel and Liora's whisper in the snow: 'Don't hate him, Kael... Only a shield that refuses to strike back can shatter an ancient curse...'"
+          "text": "Through the rustling willow boughs drifts the faint, unforgettable memory of Orion's quiet voice beside the astrolabe and Liora's whisper in the snow: [i]'Don't hate him, Kael... Only a shield held steady without hatred can break a thousand years of blood...'[/i]"
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "You're still my brother, Soren. Even here. Even now.",
+          "text": "You're still my brother, Soren. Even with a sword between us. Even here.",
           "choices": [
             {
               "text": "I will never raise my hand to kill you, Soren. Even if I have to stand here and defend every blow you throw.",
@@ -956,19 +966,19 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "You stubborn fool...! Don't you dare just stand there and guard! If you won't strike me down, I'll force your hand until one of us doesn't get back up!",
+          "text": "You stubborn, impossible fool...! Don't you dare just stand there and guard! If you won't strike me down, I'll swing until one of us stays in the clover!",
           "require_flag": "flag_vowed_mercy_willow"
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Good... Thank you, Kaelen. At least at the very end, we don't have to pretend to be anything other than two boys who ran out of roads.",
+          "text": "Good... Thank you, Kael. At least at the very end, we don't have to pretend to be emperors or commanders—just two boys who ran out of road.",
           "require_flag": "flag_accepted_final_clash"
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Sunset gold floods the meadow as the weeping willow sways in the evening breeze. Two sworn brothers step into the circle of falling leaves—where steel or unbroken mercy will decide the fate of the Twin Seals forever."
+          "text": "Amber sunset pours across the ridge as willow leaves drift down between them like quiet rain. Two sworn brothers step onto the worn clover beside their carved childhood names—where cold steel or unbroken mercy will decide the fate of the Twin Seals forever."
         },
         {
           "speaker_id": "soren",

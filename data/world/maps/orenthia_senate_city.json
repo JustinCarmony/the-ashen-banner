@@ -2244,5 +2244,15 @@
       "role": "townsfolk",
       "chatter": "Six city-states, six speeches, and not a single relief column voted through while Lord Corvus chairs the committee."
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_orenthia_senate_city",
+      "x": 18,
+      "y": 9,
+      "title": "Orenthia Senate Steps",
+      "inscription": "Gilded marble stele flanking the Grand Senate processional:\n\n\"Here convene the Six City-States of Orenthia\u2014Sunhaven, Cedarvale, Greenhollow, Mirefen, Highspire, and Orenthia Prime\u2014bound by silver ledger and mutual defense. May commerce temper steel, and may the river locks serve all who hunger.\"\n\nA thin line of soot smudges the final clause\u2014left thirty years ago, when the locks were ordered shut during Vaelor's Great Winter."
+    }
   ]
 }

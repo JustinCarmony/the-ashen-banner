@@ -1975,5 +1975,15 @@
       "role": "townsfolk",
       "chatter": "Senator Corvus bought out every grain barge on the bay before war even started. Coincidence? Not on my ledger."
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_sunhaven_port",
+      "x": 17,
+      "y": 9,
+      "title": "Sunhaven Harbor Charter",
+      "inscription": "Weathered bronze harbor charter set beside the plaza fountain:\n\n\"Charter of the Free Port of Sunhaven, ratified Year 412 of the Basin Reckoning. Let no galleon, river-barge, or fishing skiff be barred from sanctuary within these breakwaters so long as its keel carries honest salt, grain, or mercy.\"\n\nRecent Senate tariff edicts have been riveted across the lower edge\u2014and pry-marks show where angry dockhands tried to wrench them loose."
+    }
   ]
 }

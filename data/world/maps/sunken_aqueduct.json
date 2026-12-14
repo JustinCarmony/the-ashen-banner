@@ -1907,5 +1907,33 @@
       "role": "lore",
       "chatter": "Sluice-gates divert Sunhaven's tide down these twin aqueduct canals. Cross the three staggered spans to reach the northeastern cistern."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_sunken_aqueduct",
+      "title": "Floodgate Seal Switch",
+      "flag": "flag_puzzle_sunken_aqueduct_solved",
+      "switches": [
+        {
+          "x": 5,
+          "y": 18,
+          "label": "West Sluice Rune"
+        },
+        {
+          "x": 30,
+          "y": 18,
+          "label": "East Sluice Rune"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 4,
+        "item_id": "rune_water",
+        "qty": 1,
+        "potch": 1200,
+        "description": "A crystalline Water Rune preserved behind Sunhaven's hidden floodgate."
+      }
+    }
+  ],
+  "plaques": []
 }

@@ -1850,5 +1850,15 @@
       "chatter": "Look upon the Ashen Banner, Commander! Every day new souls cross the Silver-Weir to stand with us.",
       "sprite_id": "mireille"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_fortress_courtyard",
+      "x": 8,
+      "y": 10,
+      "title": "Fortress Alabaster Stone Tablet Dedication",
+      "inscription": "Inscribed upon the white limestone plinth beside the Stone Tablet of 108 Stars:\n\n\"Raised upon the Silver-Weir's heart-isle when the First Covenant shattered into Ember and Crown. No single tyrant may claim this citadel; its pale walls open only when one hundred and eight disparate souls choose solidarity over fear.\"\n\nWarm amber light flickers along the chiselled letters whenever a new Star joins the banner."
+    }
   ]
 }

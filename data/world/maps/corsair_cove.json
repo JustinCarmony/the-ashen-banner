@@ -1587,5 +1587,15 @@
       "chatter": "Out here in Corsair Cove, everybody eats the same hot fish stew and splits the salvage fair. Count my oar in!",
       "dialogue_id": "npc_corsair_cove_02"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_corsair_cove",
+      "x": 16,
+      "y": 9,
+      "title": "Corsair Cove Captain's Code",
+      "inscription": "Salt-pitted brass plate bolted to the central mooring post:\n\n\"Articles of the Silver-Weir Free Fleet:\nI. Every oar pulls equal; every hand shares equal in the salvage kettle.\nII. Tax-collectors pay double; starving villages pay nothing.\nIII. A captain holds the helm only so long as she stands first in the boarding line.\""
+    }
   ]
 }

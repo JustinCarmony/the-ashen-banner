@@ -1947,5 +1947,15 @@
       "chatter": "When your parents watched half a valley freeze with empty bellies, a well-guarded granary becomes religion.",
       "dialogue_id": "npc_iron_pass_fort_02"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_iron_pass_fort",
+      "x": 18,
+      "y": 15,
+      "title": "Iron Pass War Cairn",
+      "inscription": "Stacked granite cairn bound with faded crimson and slate-blue ribbons:\n\n\"Here stands the watershed between the southern valleys and the Iron Marches. Three wars have broken upon this defile, and every spring the meltwater carries helmets of both realms down to the same river.\"\n\nFreshly carved beneath the oldest date: \"Remember the living before you spend them.\""
+    }
   ]
 }

@@ -1878,5 +1878,15 @@
       "chatter": "If you see Emperor Soren in Ironcrown, tell him Frostwatch's granary is full and he doesn't have to fight anymore!",
       "dialogue_id": "npc_frostwatch_village_03"
     }
+  ],
+  "puzzles": [],
+  "plaques": [
+    {
+      "id": "plaque_frostwatch_village",
+      "x": 16,
+      "y": 9,
+      "title": "Frostwatch Great Winter Ledger",
+      "inscription": "Tall frost-rimmed stone ledger embedded in the communal granary wall:\n\n\"In Memory of the Great Winter Famine \u2014 Four Hundred and Twelve Souls of Frostwatch who perished when the southern grain barges never came. Let every full harvest since be weighed first for the widow, the orphan, and the cold traveler.\"\n\nDried frostberries and pine sprigs have been tucked gently into the carved grooves."
+    }
   ]
 }

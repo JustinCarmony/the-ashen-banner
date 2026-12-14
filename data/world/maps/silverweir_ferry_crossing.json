@@ -1707,5 +1707,7 @@
       "chatter": "Three wagons of Cedarvale dyed wool stuck on the south bank since Tuesday! If your scouts cleared the crossing, count my wagons in!",
       "dialogue_id": "npc_silverweir_ferry_crossing_02"
     }
-  ]
+  ],
+  "puzzles": [],
+  "plaques": []
 }

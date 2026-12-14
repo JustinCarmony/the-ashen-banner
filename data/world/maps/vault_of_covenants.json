@@ -2067,5 +2067,41 @@
       "role": "echo",
       "chatter": "Ember without Crown scatters to ash; Crown without Ember freezes to iron. Only mercy unbroken by blood can unmake the Schism."
     }
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_vault_of_covenants",
+      "title": "Twin Covenant Resonance Seals",
+      "flag": "flag_puzzle_vault_of_covenants_solved",
+      "switches": [
+        {
+          "x": 6,
+          "y": 12,
+          "label": "Seal of Ember Pedestal"
+        },
+        {
+          "x": 29,
+          "y": 12,
+          "label": "Seal of Crown Pedestal"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 4,
+        "item_id": "acc_starlight_brooch",
+        "qty": 1,
+        "potch": 6000,
+        "description": "The Brooch of 108 Stars, materialized when Ember and Crown resonate in harmony."
+      }
+    }
+  ],
+  "plaques": [
+    {
+      "id": "plaque_vault_of_covenants",
+      "x": 20,
+      "y": 6,
+      "title": "Vault of Covenants First Seal",
+      "inscription": "Luminous starlight runes suspended in polished obsidian:\n\n\"Before there were nations on the Silver-Weir, one Covenant bound flame and law together. Fear split it into two True Runes: the Seal of Ember to kindle fellowship, and the Seal of Crown to impose order.\"\n\n\"Blood can never mend what fear divided. Only when a bearer refuses vengeance at the threshold of victory do the 108 Constellations answer.\""
+    }
   ]
 }

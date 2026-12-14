@@ -1920,5 +1920,33 @@
       "role": "lore",
       "chatter": "Hold fast to the switchback watchfires when the northern gale rises. Across the upper snow-bridge lies the crystalline Glacier Sanctum."
     }
-  ]
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_wolf_ridge_trail",
+      "title": "Highland Beacon Cairn Runes",
+      "flag": "flag_puzzle_wolf_ridge_trail_solved",
+      "switches": [
+        {
+          "x": 21,
+          "y": 19,
+          "label": "South Watchfire Rune"
+        },
+        {
+          "x": 18,
+          "y": 3,
+          "label": "Summit Beacon Rune"
+        }
+      ],
+      "reward_chest": {
+        "x": 18,
+        "y": 11,
+        "item_id": "armor_frost_mail",
+        "qty": 1,
+        "potch": 3800,
+        "description": "An insulated Frostwatch Hauberk hidden beneath Cassian's watch-beacon."
+      }
+    }
+  ],
+  "plaques": []
 }
