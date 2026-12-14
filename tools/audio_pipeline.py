@@ -890,6 +890,82 @@ def hall_reverb(stereo: np.ndarray, wet: float = 0.28, decay: float = 0.78, damp
     return out
 
 
+def circular_hall_convolution(
+    stereo: np.ndarray,
+    hall_size: str = "concert",
+    wet: float = 0.16,
+    seed: int = 108,
+) -> np.ndarray:
+    """Wrap-around circular stereo concert-hall / cathedral impulse convolution.
+
+    Exact modulo-N FFT circular convolution guarantees mathematically periodic tails
+    with zero seam discontinuity on seamlessly looping BGM tracks.
+    """
+    if wet <= 0.001 or len(stereo) < 4096:
+        return stereo
+    n = len(stereo)
+    cfg = {
+        "chamber": (0.95, 4.6, 8.2, 0.011, 220.0, 5800.0),
+        "concert": (1.65, 3.0, 5.8, 0.016, 170.0, 6400.0),
+        "cathedral": (2.35, 2.1, 4.4, 0.022, 145.0, 6800.0),
+    }
+    ir_sec, dec_warm, dec_air, predelay_sec, hp_hz, lp_hz = cfg.get(hall_size, cfg["concert"])
+    ir_len = min(int(ir_sec * SR), n // 2)
+    if ir_len < 1024:
+        return stereo
+
+    rng = np.random.default_rng(seed ^ 0x5A17C0DE)
+    t = np.arange(ir_len, dtype=np.float64) / SR
+    ir_l = np.zeros(ir_len, dtype=np.float64)
+    ir_r = np.zeros(ir_len, dtype=np.float64)
+
+    # 1. Lateral concert-hall early reflections (prime-offset L/R timings for rich stereo image)
+    er_taps_l = [(0.011, 0.55), (0.017, -0.44), (0.024, 0.38), (0.033, -0.32), (0.043, 0.26), (0.056, -0.20)]
+    er_taps_r = [(0.013, 0.52), (0.020, -0.42), (0.029, 0.36), (0.038, -0.30), (0.049, 0.24), (0.062, -0.19)]
+    for ms, amp in er_taps_l:
+        idx = int(ms * SR)
+        if idx < ir_len:
+            ir_l[idx] += amp
+    for ms, amp in er_taps_r:
+        idx = int(ms * SR)
+        if idx < ir_len:
+            ir_r[idx] += amp
+
+    # 2. Dual-band air-damped diffuse stereo late tail with smooth predelay bloom
+    n_l = rng.standard_normal(ir_len)
+    n_r = rng.standard_normal(ir_len)
+    warm_l = lowpass(highpass(n_l, hp_hz, order=2), 2100.0, order=2)
+    warm_r = lowpass(highpass(n_r, hp_hz, order=2), 2100.0, order=2)
+    air_l = bandpass(n_l, 2100.0, lp_hz, order=2)
+    air_r = bandpass(n_r, 2100.0, lp_hz, order=2)
+
+    bloom = np.clip((t - predelay_sec) / 0.045, 0.0, 1.0)
+    bloom = bloom * bloom * (3.0 - 2.0 * bloom)
+    fade_end = np.clip((ir_len - np.arange(ir_len)) / (0.12 * SR), 0.0, 1.0)
+    tail_l = (0.78 * warm_l * np.exp(-t * dec_warm) + 0.34 * air_l * np.exp(-t * dec_air)) * bloom * fade_end
+    tail_r = (0.78 * warm_r * np.exp(-t * dec_warm) + 0.34 * air_r * np.exp(-t * dec_air)) * bloom * fade_end
+
+    ir_l = lowpass(ir_l, lp_hz, order=1) * 0.24 + tail_l
+    ir_r = lowpass(ir_r, lp_hz, order=1) * 0.24 + tail_r
+
+    # Normalize IR energy so wet level is consistent across hall presets
+    norm_l = math.sqrt(float(np.sum(ir_l * ir_l)) + 1e-12)
+    norm_r = math.sqrt(float(np.sum(ir_r * ir_r)) + 1e-12)
+    ir_l /= norm_l
+    ir_r /= norm_r
+
+    # Circular FFT convolution (modulo-N periodic wrap -> 0.0000 seam discontinuity)
+    feed_l = 0.82 * stereo[:, 0] + 0.18 * stereo[:, 1]
+    feed_r = 0.82 * stereo[:, 1] + 0.18 * stereo[:, 0]
+    wet_l = np.fft.irfft(np.fft.rfft(feed_l, n=n) * np.fft.rfft(ir_l, n=n), n=n)
+    wet_r = np.fft.irfft(np.fft.rfft(feed_r, n=n) * np.fft.rfft(ir_r, n=n), n=n)
+
+    out = stereo.copy()
+    out[:, 0] = (1.0 - wet * 0.22) * stereo[:, 0] + wet * wet_l
+    out[:, 1] = (1.0 - wet * 0.22) * stereo[:, 1] + wet * wet_r
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Stereo Mix, Seamless Loop Tail-Wrap, Warm Mastering & OGG Encoding
 # ---------------------------------------------------------------------------
@@ -915,12 +991,25 @@ def master_audio(
     """Warm mastering chain: DC highpass, ultrasonic rolloff, RMS target, soft-knee peak ceiling."""
     out = stereo.astype(np.float64, copy=True)
     # Remove sub-24Hz DC/rumble and tame supersonic energy (>15.5 kHz) to prevent Vorbis overshoot.
-    # For seamless loops, circular-pad the filter prefix so IIR state matches across the wrap seam.
+    # For seamless loops, circular-pad the filter prefix so IIR state matches across the wrap seam,
+    # and apply warm orchestral mastering EQ + frequency-selective Mid/Side stereo bloom.
     if seamless_loop and len(out) > 2048:
-        pad = min(int(0.18 * SR), len(out) // 4)
+        pad = min(int(0.22 * SR), len(out) // 4)
         padded = np.vstack([out[-pad:], out])
-        padded[:, 0] = lowpass(highpass(padded[:, 0], 24.0, order=2), 15500.0, order=2)
-        padded[:, 1] = lowpass(highpass(padded[:, 1], 24.0, order=2), 15500.0, order=2)
+        for ch in (0, 1):
+            sig = lowpass(highpass(padded[:, ch], 24.0, order=2), 15500.0, order=2)
+            # Warm orchestral low-mid body, velvet upper-mid smoothing, silky concert-hall air
+            sig = peaking_eq(sig, 185.0, 0.85, 1.4)
+            sig = peaking_eq(sig, 2850.0, 1.40, -0.8)
+            sig = peaking_eq(sig, 9200.0, 0.75, 1.3)
+            padded[:, ch] = sig
+        # Mid/Side stereo richness: tighten sub-160Hz bass center, bloom upper-harmonic stereo stage
+        mid = 0.5 * (padded[:, 0] + padded[:, 1])
+        side = 0.5 * (padded[:, 0] - padded[:, 1])
+        side_hi = highpass(side, 160.0, order=2)
+        side_shaped = side * 0.86 + side_hi * 0.28
+        padded[:, 0] = mid + side_shaped
+        padded[:, 1] = mid - side_shaped
         out = padded[pad:]
     else:
         out[:, 0] = lowpass(highpass(out[:, 0], 24.0, order=2), 15500.0, order=2)
@@ -1097,6 +1186,8 @@ class TrackRenderer:
         reverb_wet: float = 0.30,
         reverb_decay: float = 0.80,
         tail_sec: float = 3.2,
+        hall_size: str = "concert",
+        hall_mix: float = 0.14,
     ):
         self.bpm = bpm
         self.bpb = beats_per_bar
@@ -1106,9 +1197,12 @@ class TrackRenderer:
         self.loop_samples = int(round(self.loop_dur * SR))
         self.tail_samples = int(round(tail_sec * SR))
         self.buf = np.zeros((self.loop_samples + self.tail_samples, 2), dtype=np.float64)
+        self.seed = seed
         self.rng = np.random.default_rng(seed)
         self.reverb_wet = reverb_wet
         self.reverb_decay = reverb_decay
+        self.hall_size = hall_size
+        self.hall_mix = hall_mix
 
     def beat_to_sample(self, beat: float, humanize_ms: float = 4.0) -> int:
         jitter = self.rng.uniform(-humanize_ms, humanize_ms) * 0.001 if humanize_ms > 0 else 0.0
@@ -1260,8 +1354,9 @@ class TrackRenderer:
         vel: float = 0.72,
         pan: float = 0.0,
         gain: float = 0.85,
+        start_beat: float = 0.0,
     ) -> None:
-        cur = 0.0
+        cur = start_beat
         for sym, d in progression:
             bass, voiced = parse_chord(sym, base_oct=3)
             fifth = bass + 7
@@ -1476,6 +1571,7 @@ class TrackRenderer:
     def finalize(self, target_rms_db: float = -15.5) -> np.ndarray:
         wet_buf = hall_reverb(self.buf, wet=self.reverb_wet, decay=self.reverb_decay, damp=0.32)
         loop = wrap_seamless_loop(wet_buf, self.loop_samples)
+        loop = circular_hall_convolution(loop, hall_size=self.hall_size, wet=self.hall_mix, seed=self.seed)
         return master_audio(loop, target_rms_db=target_rms_db, peak_ceiling=0.84, seamless_loop=True)
 
 
@@ -1494,18 +1590,24 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 1. TITLE: "The Ashen Banner" (Dm -> F, 84 BPM, 4/4, 12 bars = 34.29s)
     if track_id == "bgm_title":
-        tr = TrackRenderer(84, 4, 12, seed, reverb_wet=0.36, reverb_decay=0.82)
+        tr = TrackRenderer(84, 4, 12, seed, reverb_wet=0.34, reverb_decay=0.82, hall_size="cathedral", hall_mix=0.22)
         prog = [
             ("Dm", 4), ("Bb", 4), ("C", 4), ("Dm", 4),
             ("F", 4), ("C", 4), ("Bb", 4), ("A7", 4),
             ("Dm", 4), ("Bb", 4), ("Gm", 4), ("A", 4),
         ]
-        # Iconic Ashen Banner Leitmotif (A: wistful flute -> B: soaring strings + horn)
+        # Iconic Ashen Banner Leitmotif (A: wistful flute + oboe dialogue -> B: soaring strings + horn counterpoint)
         mel_a = [
             ("D5", 1.5), ("F5", 0.5), ("A5", 1.0), ("G5", 1.0),
             ("F5", 1.5), ("E5", 0.5), ("D5", 2.0),
             ("E5", 1.0), ("G5", 1.0), ("F5", 1.0), ("E5", 1.0),
             ("D5", 3.0), (None, 1.0),
+        ]
+        counter_oboe_a = [
+            (None, 2.0), ("F4", 1.0), ("E4", 1.0),
+            ("D4", 2.0), ("F4", 1.0), ("Bb4", 1.0),
+            ("G4", 1.5), ("E4", 0.5), ("A4", 1.0), ("G4", 1.0),
+            ("F4", 2.0), ("A4", 1.5), (None, 0.5),
         ]
         mel_b = [
             ("A5", 1.5), ("G5", 0.5), ("F5", 1.0), ("A5", 1.0),
@@ -1517,13 +1619,29 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("G5", 1.5), ("F5", 0.5), ("E5", 1.0), ("D5", 1.0),
             ("E5", 3.0), (None, 1.0),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.58, pan=0.28, gain=0.72)
-        tr.play_chords_pad("strings_pad", prog, vel=0.52, pan=-0.1, gain=0.82)
-        tr.play_bass("cello", prog, style="sustained", vel=0.75, pan=0.0, gain=0.85)
-        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.84, pan=-0.18, gain=0.92)
-        tr.play_melody("strings_lead", mel_b, start_beat=16.0, vel=0.82, pan=-0.15, gain=0.88)
-        tr.play_melody("brass_horn", mel_b, start_beat=16.0, vel=0.68, pan=0.18, gain=0.68, octave_shift=-1)
-        tr.play_chords_pad("choir", prog[4:], vel=0.45, pan=0.0, gain=0.60, base_oct=4, spread=0.5, start_beat=16.0)
+        counter_horn_b = [
+            ("C4", 2.0), ("F4", 1.0), ("C4", 1.0),
+            ("E4", 2.0), ("G4", 1.5), ("E4", 0.5),
+            ("F4", 2.0), ("D4", 1.0), ("F4", 1.0),
+            ("E4", 2.0), ("C#4", 2.0),
+            ("A3", 1.5), ("D4", 0.5), ("F4", 1.5), ("A4", 0.5),
+            ("F4", 2.0), ("D4", 2.0),
+            ("Bb3", 1.5), ("D4", 0.5), ("G4", 1.0), ("F4", 1.0),
+            ("E4", 2.0), ("A4", 1.5), (None, 0.5),
+        ]
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.58, pan=0.30, gain=0.72)
+        tr.play_chords_pad("strings_pad", prog, vel=0.52, pan=-0.12, gain=0.80)
+        tr.play_bass("cello", prog, style="sustained", vel=0.76, pan=0.0, gain=0.84)
+        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.84, pan=-0.20, gain=0.92)
+        tr.play_melody("oboe", counter_oboe_a, start_beat=0.0, vel=0.62, pan=0.22, gain=0.58)
+        tr.play_melody("strings_lead", mel_b, start_beat=16.0, vel=0.84, pan=-0.18, gain=0.88)
+        tr.play_melody("brass_horn", counter_horn_b, start_beat=16.0, vel=0.76, pan=0.24, gain=0.76)
+        tr.play_melody("brass_horn", mel_b, start_beat=16.0, vel=0.54, pan=0.14, gain=0.44, octave_shift=-1)
+        tr.play_arpeggio("pizzicato", prog[8:], step_beats=0.5, pattern="alberti", vel=0.50, pan=-0.28, gain=0.46, start_beat=32.0)
+        # Shimmering celesta + harp climax crest accents
+        for bt, n_c in [(0.0, "A5"), (8.0, "G5"), (16.0, "C6"), (32.0, "A5"), (44.0, "A5")]:
+            tr.play_note("celesta", n_c, bt, 1.8, vel=0.44, pan=-0.34, gain=0.42)
+        tr.play_chords_pad("choir", prog[4:], vel=0.46, pan=0.0, gain=0.60, base_oct=4, spread=0.55, start_beat=16.0)
         tr.play_percussion("timpani_dramatic", prog, gain=0.70)
         return tr.finalize(-15.0), {"title": "The Ashen Banner", "category": "title", "key": "D minor", "bpm": 84, "meter": "4/4"}
 
@@ -1556,7 +1674,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 3. OVERWORLD: "Across Orenthia" (G major, 112 BPM, 4/4, 16 bars = 34.29s)
     if track_id == "bgm_overworld":
-        tr = TrackRenderer(112, 4, 16, seed, reverb_wet=0.28, reverb_decay=0.78)
+        tr = TrackRenderer(112, 4, 16, seed, reverb_wet=0.26, reverb_decay=0.78, hall_size="concert", hall_mix=0.18)
         prog = [
             ("G", 4), ("D", 4), ("Em", 4), ("Bm", 4),
             ("C", 4), ("G", 4), ("Am", 4), ("D", 4),
@@ -1573,6 +1691,16 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("E5", 1.0), ("F#5", 1.0), ("G5", 1.0), ("A5", 1.0),
             ("A5", 3.0), (None, 1.0),
         ]
+        counter_oboe_a = [
+            (None, 2.0), ("B4", 1.0), ("D5", 1.0),
+            ("F#5", 2.0), ("A4", 2.0),
+            ("G4", 1.5), ("B4", 0.5), ("G4", 1.0), ("E4", 1.0),
+            ("D4", 2.0), ("F#4", 2.0),
+            ("G4", 2.0), ("E5", 1.0), ("D5", 1.0),
+            ("D5", 1.5), ("B4", 0.5), ("B4", 2.0),
+            ("C5", 1.5), ("A4", 0.5), ("B4", 1.0), ("C5", 1.0),
+            ("D5", 2.5), (None, 1.5),
+        ]
         mel_b = [
             ("B5", 1.5), ("A5", 0.5), ("G5", 1.0), ("B5", 1.0),
             ("C6", 1.5), ("B5", 0.5), ("A5", 1.0), ("G5", 1.0),
@@ -1583,12 +1711,32 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("E5", 1.0), ("G5", 1.0), ("A5", 1.0), ("B5", 1.0),
             ("A5", 3.0), (None, 1.0),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.52, pan=0.30, gain=0.62)
-        tr.play_chords_pad("strings_pad", prog, vel=0.48, pan=-0.12, gain=0.72)
+        descant_flute_b = [
+            (None, 2.0), ("E6", 1.0), ("D6", 1.0),
+            ("E6", 2.0), ("C6", 1.5), ("B5", 0.5),
+            ("D6", 1.5), ("E6", 0.5), ("D6", 1.0), ("A5", 1.0),
+            ("B5", 2.5), (None, 1.5),
+            ("E6", 1.5), ("D6", 0.5), ("C6", 1.0), ("E6", 1.0),
+            ("D6", 1.5), ("B5", 0.5), ("G5", 2.0),
+            ("A5", 1.0), ("B5", 1.0), ("C6", 1.0), ("D6", 1.0),
+            ("F#6", 2.5), (None, 1.5),
+        ]
+        horn_calls = [
+            (None, 12.0), ("D4", 1.0), ("F#4", 1.0), ("A4", 1.5), (None, 0.5),
+            (None, 12.0), ("D4", 1.0), ("E4", 0.5), ("F#4", 0.5), ("A4", 1.5), (None, 0.5),
+            (None, 12.0), ("G4", 1.0), ("B4", 1.0), ("D5", 1.5), (None, 0.5),
+            (None, 12.0), ("A4", 1.0), ("G4", 0.5), ("F#4", 0.5), ("D4", 1.5), (None, 0.5),
+        ]
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.52, pan=0.32, gain=0.62)
+        tr.play_arpeggio("mandolin", prog, step_beats=0.5, pattern="alberti", vel=0.40, pan=-0.34, gain=0.42, base_oct=4, add_octave=False)
+        tr.play_chords_pad("strings_pad", prog, vel=0.48, pan=-0.12, gain=0.70)
         tr.play_bass("cello", prog, style="march", vel=0.72, pan=0.0, gain=0.80)
-        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.82, pan=-0.18, gain=0.88)
-        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.84, pan=-0.10, gain=0.85)
-        tr.play_melody("brass_horn", mel_b, start_beat=32.0, vel=0.65, pan=0.22, gain=0.60, octave_shift=-1)
+        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.82, pan=-0.20, gain=0.88)
+        tr.play_melody("oboe", counter_oboe_a, start_beat=0.0, vel=0.58, pan=0.22, gain=0.52)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.84, pan=-0.14, gain=0.84)
+        tr.play_melody("flute", descant_flute_b, start_beat=32.0, vel=0.66, pan=-0.28, gain=0.58)
+        tr.play_melody("brass_horn", mel_b, start_beat=32.0, vel=0.64, pan=0.22, gain=0.58, octave_shift=-1)
+        tr.play_melody("brass_horn", horn_calls, start_beat=0.0, vel=0.68, pan=0.28, gain=0.56)
         tr.play_percussion("march", prog, gain=0.58)
         return tr.finalize(-14.5), {"title": "Across Orenthia", "category": "overworld", "key": "G major", "bpm": 112, "meter": "4/4"}
 
@@ -2108,7 +2256,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 20. BATTLE NORMAL: "Blades of Destiny" (Em, 144 BPM, 4/4, 20 bars = 33.33s)
     if track_id == "bgm_battle_normal":
-        tr = TrackRenderer(144, 4, 20, seed, reverb_wet=0.24, reverb_decay=0.72)
+        tr = TrackRenderer(144, 4, 20, seed, reverb_wet=0.22, reverb_decay=0.70, hall_size="chamber", hall_mix=0.14)
         prog = [
             ("Em", 4), ("C", 4), ("D", 4), ("Em", 4),
             ("Em", 4), ("C", 4), ("D", 4), ("B7", 4),
@@ -2140,18 +2288,38 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("E6", 1.5), ("B5", 0.5), ("G5", 1.0), ("E5", 1.0),
             ("F#5", 3.0), (None, 1.0),
         ]
-        tr.play_chords_pad("strings_pad", prog, vel=0.50, pan=-0.12, gain=0.70)
-        tr.play_bass("cello", prog, style="driving", vel=0.80, pan=0.0, gain=0.86)
-        tr.play_melody("strings_lead", mel_a, start_beat=0.0, vel=0.85, pan=-0.16, gain=0.86)
-        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.72, pan=0.22, gain=0.68)
-        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.80, pan=0.14, gain=0.76, octave_shift=-1)
-        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.84, pan=-0.16, gain=0.82)
+        horn_battle_fills = [
+            (None, 12.0), ("B4", 0.5), ("A4", 0.5), ("G4", 1.0), ("E4", 2.0),
+            (None, 12.0), ("B4", 1.0), ("A4", 0.5), ("G4", 0.5), ("F#4", 2.0),
+            (None, 28.0), ("F#4", 0.5), ("A4", 0.5), ("B4", 1.0), ("D#5", 2.0),
+            ("G4", 2.0), ("C5", 2.0),
+            ("A4", 2.0), ("D5", 2.0),
+            ("B4", 2.0), ("E5", 2.0),
+            ("D#5", 2.0), ("B4", 1.5), (None, 0.5),
+        ]
+        flute_climax_harm = [
+            ("G5", 1.0), ("E5", 0.5), ("G5", 0.5), ("C6", 1.0), ("G5", 1.0),
+            ("A5", 1.0), ("F#5", 0.5), ("A5", 0.5), ("D6", 1.0), ("A5", 1.0),
+            ("B5", 1.5), ("G5", 0.5), ("E5", 1.0), ("B5", 1.0),
+            ("B5", 3.0), (None, 1.0),
+        ]
+        tr.play_chords_pad("strings_pad", prog, vel=0.48, pan=-0.14, gain=0.68)
+        tr.play_arpeggio("harpsichord", prog[:16], step_beats=0.5, pattern="alberti", vel=0.46, pan=0.32, gain=0.42)
+        tr.play_arpeggio("pizzicato", prog[:8], step_beats=0.5, pattern="updown", vel=0.50, pan=-0.30, gain=0.44)
+        tr.play_bass("cello", prog, style="driving", vel=0.80, pan=0.0, gain=0.84)
+        tr.play_bass("low_brass", prog[8:], style="half", vel=0.62, pan=-0.20, gain=0.52, start_beat=32.0)
+        tr.play_melody("strings_lead", mel_a, start_beat=0.0, vel=0.85, pan=-0.18, gain=0.86)
+        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.72, pan=0.24, gain=0.68)
+        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.80, pan=0.16, gain=0.76, octave_shift=-1)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.84, pan=-0.18, gain=0.82)
+        tr.play_melody("brass_horn", horn_battle_fills, start_beat=0.0, vel=0.76, pan=0.26, gain=0.64)
+        tr.play_melody("flute", flute_climax_harm, start_beat=64.0, vel=0.76, pan=-0.28, gain=0.62)
         tr.play_percussion("battle", prog, gain=0.86)
         return tr.finalize(-13.6), {"title": "Blades of Destiny", "category": "battle", "key": "E minor", "bpm": 144, "meter": "4/4"}
 
     # 21. BATTLE BOSS: "Steel Against Tyranny" (Dm, 150 BPM, 4/4, 20 bars = 32.00s)
     if track_id == "bgm_battle_boss":
-        tr = TrackRenderer(150, 4, 20, seed, reverb_wet=0.28, reverb_decay=0.76)
+        tr = TrackRenderer(150, 4, 20, seed, reverb_wet=0.26, reverb_decay=0.76, hall_size="cathedral", hall_mix=0.18)
         prog = [
             ("Dm", 4), ("Bb", 4), ("C", 4), ("Dm", 4),
             ("Gm", 4), ("Dm", 4), ("Bb", 4), ("A7", 4),
@@ -2183,11 +2351,31 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("G5", 1.0), ("Bb5", 1.0), ("A5", 1.0), ("G5", 1.0),
             ("E5", 3.0), (None, 1.0),
         ]
-        tr.play_chords_pad("organ", prog, vel=0.52, pan=0.0, gain=0.62)
-        tr.play_chords_pad("choir", prog[8:], vel=0.52, pan=0.0, gain=0.62, base_oct=4, spread=0.5, start_beat=32.0)
-        tr.play_bass("cello", prog, style="ostinato", vel=0.84, pan=0.0, gain=0.88)
-        tr.play_melody("strings_lead", mel_a + mel_b, start_beat=0.0, vel=0.86, pan=-0.16, gain=0.84)
-        tr.play_melody("trumpet", mel_a + mel_b, start_beat=0.0, vel=0.76, pan=0.18, gain=0.72, octave_shift=-1)
+        # Broad heroic French horn counter-melody quoting The Ashen Banner leitmotif across Dm -> Fm -> Dm!
+        horn_leitmotif_counter = [
+            ("D4", 2.0), ("F4", 2.0), ("Bb4", 2.0), ("F4", 2.0),
+            ("G4", 2.0), ("E4", 2.0), ("D4", 3.0), (None, 1.0),
+            ("G4", 2.0), ("Bb4", 2.0), ("A4", 2.0), ("F4", 2.0),
+            ("D4", 2.0), ("F4", 2.0), ("E4", 2.0), ("A4", 2.0),
+            # Fm modulation broad brass theme
+            ("F4", 2.0), ("Ab4", 2.0), ("Db5", 2.0), ("Ab4", 2.0),
+            ("Bb4", 2.0), ("G4", 2.0), ("F4", 3.0), (None, 1.0),
+            ("Bb4", 2.0), ("Db5", 2.0), ("C5", 2.0), ("Ab4", 2.0),
+            ("F4", 2.0), ("Ab4", 2.0), ("G4", 2.0), ("C5", 2.0),
+            # Triumphant Dm return
+            ("D4", 2.0), ("A4", 2.0), ("Bb4", 2.0), ("F4", 2.0),
+            ("G4", 2.0), ("Bb4", 2.0), ("A4", 3.0), (None, 1.0),
+        ]
+        tr.play_chords_pad("organ", prog, vel=0.50, pan=0.0, gain=0.60)
+        tr.play_arpeggio("harpsichord", prog[:16], step_beats=0.5, pattern="updown", vel=0.44, pan=0.30, gain=0.38)
+        tr.play_chords_pad("choir", prog[8:], vel=0.52, pan=0.0, gain=0.62, base_oct=4, spread=0.55, start_beat=32.0)
+        tr.play_bass("cello", prog, style="ostinato", vel=0.84, pan=0.0, gain=0.86)
+        tr.play_bass("low_brass", prog, style="half", vel=0.66, pan=-0.22, gain=0.58)
+        tr.play_melody("strings_lead", mel_a + mel_b, start_beat=0.0, vel=0.86, pan=-0.18, gain=0.84)
+        tr.play_melody("trumpet", mel_a + mel_b, start_beat=0.0, vel=0.76, pan=0.20, gain=0.70, octave_shift=-1)
+        tr.play_melody("brass_horn", horn_leitmotif_counter, start_beat=0.0, vel=0.74, pan=0.28, gain=0.62)
+        for bt, bell_n in [(0.0, "D3"), (32.0, "F3"), (64.0, "D3")]:
+            tr.play_note("bell", bell_n, bt, 2.2, vel=0.56, pan=-0.28, gain=0.52)
         tr.play_percussion("boss", prog, gain=0.90)
         return tr.finalize(-13.2), {"title": "Steel Against Tyranny", "category": "battle", "key": "D minor", "bpm": 150, "meter": "4/4"}
 
@@ -2344,7 +2532,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 26. THEME SOREN: "Soren's Burden" (Am -> C, 88 BPM, 4/4, 12 bars = 32.73s)
     if track_id == "bgm_theme_soren":
-        tr = TrackRenderer(88, 4, 12, seed, reverb_wet=0.36, reverb_decay=0.82)
+        tr = TrackRenderer(88, 4, 12, seed, reverb_wet=0.34, reverb_decay=0.82, hall_size="cathedral", hall_mix=0.24)
         prog = [
             ("Am", 4), ("F", 4), ("C", 4), ("G", 4),
             ("Dm", 4), ("Am", 4), ("F", 4), ("E7", 4),
@@ -2360,17 +2548,38 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("A4", 1.0), ("C5", 1.0), ("B4", 1.0), ("A4", 1.0),
             ("G#4", 3.0), (None, 1.0),
         ]
+        counter_oboe_soren = [
+            (None, 2.0), ("A4", 1.0), ("G4", 1.0),
+            ("F4", 1.5), ("E4", 0.5), ("C4", 2.0),
+            (None, 1.5), ("E4", 0.5), ("G4", 1.0), ("A4", 1.0),
+            ("G4", 2.5), ("D4", 1.5),
+            (None, 1.0), ("A4", 1.0), ("G4", 1.0), ("F4", 1.0),
+            ("E4", 1.5), ("D4", 0.5), ("C4", 2.0),
+            ("F4", 1.5), ("E4", 0.5), ("D4", 1.0), ("C4", 1.0),
+            ("B3", 2.5), (None, 1.5),
+        ]
         mel_b = [
             ("E5", 1.5), ("G5", 0.5), ("C5", 1.0), ("E5", 1.0),
             ("D5", 1.5), ("B4", 0.5), ("G4", 2.0),
             ("A4", 1.5), ("C5", 0.5), ("F5", 1.0), ("E5", 1.0),
             ("B4", 3.0), (None, 1.0),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.54, pan=0.28, gain=0.68)
-        tr.play_chords_pad("strings_pad", prog, vel=0.50, pan=-0.12, gain=0.76)
-        tr.play_bass("cello", prog, style="sustained", vel=0.74, pan=0.0, gain=0.80)
-        tr.play_melody("brass_horn", mel_a + mel_b, start_beat=0.0, vel=0.82, pan=0.14, gain=0.90)
-        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.78, pan=-0.16, gain=0.78)
+        strings_echo_b = [
+            (None, 1.0), ("C6", 1.0), ("B5", 1.0), ("G5", 1.0),
+            ("A5", 1.5), ("G5", 0.5), ("D5", 2.0),
+            ("C5", 1.0), ("E5", 1.0), ("A5", 1.0), ("G5", 1.0),
+            ("E5", 2.5), (None, 1.5),
+        ]
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.54, pan=0.30, gain=0.68)
+        tr.play_arpeggio("celesta", prog[4:8], step_beats=1.0, pattern="down", vel=0.38, pan=-0.34, gain=0.44, base_oct=4, start_beat=16.0)
+        tr.play_chords_pad("strings_pad", prog, vel=0.50, pan=-0.14, gain=0.76)
+        tr.play_chords_pad("choir", prog[8:], vel=0.44, pan=0.0, gain=0.56, base_oct=4, spread=0.55, start_beat=32.0)
+        tr.play_bass("cello", prog, style="sustained", vel=0.76, pan=0.0, gain=0.82)
+        tr.play_melody("brass_horn", mel_a + mel_b, start_beat=0.0, vel=0.82, pan=0.16, gain=0.90)
+        tr.play_melody("oboe", counter_oboe_soren, start_beat=0.0, vel=0.60, pan=-0.24, gain=0.56)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.78, pan=-0.18, gain=0.76)
+        tr.play_melody("flute", strings_echo_b, start_beat=32.0, vel=0.56, pan=-0.30, gain=0.48)
+        tr.play_note("bell", "C4", 32.0, 2.5, vel=0.48, pan=0.28, gain=0.46)
         return tr.finalize(-15.2), {"title": "Soren's Burden", "category": "character", "key": "A minor", "bpm": 88, "meter": "4/4"}
 
     # 27. THEME LIORA: "Liora's Promise" (Eb major, 86 BPM, 3/4, 16 bars = 33.49s)
@@ -2579,7 +2788,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 33. TRUE ENDING: "Where the 108 Stars Gather" (D major, 84 BPM, 4/4, 12 bars = 34.29s)
     if track_id == "bgm_true_ending":
-        tr = TrackRenderer(84, 4, 12, seed, reverb_wet=0.38, reverb_decay=0.84)
+        tr = TrackRenderer(84, 4, 12, seed, reverb_wet=0.36, reverb_decay=0.84, hall_size="cathedral", hall_mix=0.24)
         prog = [
             # Ashen Banner leitmotif reborn in radiant D major!
             ("D", 4), ("G", 4), ("A", 4), ("D", 4),
@@ -2592,6 +2801,12 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("E5", 1.0), ("G5", 1.0), ("F#5", 1.0), ("E5", 1.0),
             ("D5", 3.0), (None, 1.0),
         ]
+        counter_oboe_a = [
+            (None, 2.0), ("F#4", 1.0), ("E4", 1.0),
+            ("D4", 1.5), ("B4", 0.5), ("G4", 2.0),
+            ("C#5", 1.5), ("B4", 0.5), ("A4", 1.0), ("G4", 1.0),
+            ("F#4", 2.5), ("A4", 1.0), (None, 0.5),
+        ]
         mel_b = [
             ("B5", 1.5), ("A5", 0.5), ("F#5", 1.0), ("D5", 1.0),
             ("G5", 1.5), ("A5", 0.5), ("B5", 2.0),
@@ -2602,14 +2817,39 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("A5", 1.5), ("C#6", 0.5), ("B5", 1.0), ("A5", 1.0),
             ("F#5", 3.0), (None, 1.0),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.58, pan=0.28, gain=0.70)
-        tr.play_arpeggio("celesta", prog, step_beats=1.0, pattern="updown", vel=0.40, pan=-0.30, gain=0.48, base_oct=4)
+        descant_flute_b = [
+            (None, 2.0), ("D6", 1.0), ("F#6", 1.0),
+            ("D6", 1.5), ("E6", 0.5), ("G6", 2.0),
+            ("F#6", 1.5), ("D6", 0.5), ("A5", 2.0),
+            ("C#6", 2.5), (None, 1.5),
+            ("B5", 1.5), ("D6", 0.5), ("G6", 1.0), ("F#6", 1.0),
+            ("E6", 1.5), ("C#6", 0.5), ("A5", 2.0),
+            ("C#6", 1.5), ("E6", 0.5), ("D6", 1.0), ("C#6", 1.0),
+            ("D6", 3.0), (None, 1.0),
+        ]
+        horn_counter_b = [
+            ("F#4", 2.0), ("B4", 1.0), ("F#4", 1.0),
+            ("D4", 2.0), ("G4", 2.0),
+            ("F#4", 2.0), ("A4", 2.0),
+            ("E4", 2.0), ("A4", 1.5), (None, 0.5),
+            ("D4", 2.0), ("G4", 1.0), ("B4", 1.0),
+            ("A4", 2.0), ("E4", 2.0),
+            ("F#4", 2.0), ("A4", 2.0),
+            ("B4", 2.0), ("D5", 1.5), (None, 0.5),
+        ]
+        tr.add_river_shimmer(level=0.020)
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.58, pan=0.30, gain=0.70)
+        tr.play_arpeggio("lute", prog, step_beats=0.5, pattern="alberti", vel=0.40, pan=-0.30, gain=0.40)
+        tr.play_arpeggio("celesta", prog, step_beats=1.0, pattern="updown", vel=0.42, pan=-0.32, gain=0.48, base_oct=4)
         tr.play_chords_pad("strings_pad", prog, vel=0.54, pan=0.0, gain=0.80)
-        tr.play_chords_pad("choir", prog, vel=0.46, pan=0.0, gain=0.64, base_oct=4, spread=0.5)
+        tr.play_chords_pad("choir", prog, vel=0.46, pan=0.0, gain=0.62, base_oct=4, spread=0.55)
         tr.play_bass("cello", prog, style="sustained", vel=0.76, pan=0.0, gain=0.82)
-        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.86, pan=-0.16, gain=0.92)
-        tr.play_melody("strings_lead", mel_b, start_beat=16.0, vel=0.86, pan=-0.14, gain=0.88)
-        tr.play_melody("brass_horn", mel_b, start_beat=16.0, vel=0.72, pan=0.18, gain=0.70, octave_shift=-1)
+        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.86, pan=-0.18, gain=0.92)
+        tr.play_melody("oboe", counter_oboe_a, start_beat=0.0, vel=0.62, pan=0.22, gain=0.58)
+        tr.play_melody("strings_lead", mel_b, start_beat=16.0, vel=0.86, pan=-0.16, gain=0.88)
+        tr.play_melody("flute", descant_flute_b, start_beat=16.0, vel=0.64, pan=-0.30, gain=0.54)
+        tr.play_melody("brass_horn", horn_counter_b, start_beat=16.0, vel=0.74, pan=0.24, gain=0.72)
+        tr.play_melody("brass_horn", mel_b, start_beat=16.0, vel=0.52, pan=0.14, gain=0.42, octave_shift=-1)
         tr.play_percussion("timpani_dramatic", prog, gain=0.58)
         return tr.finalize(-14.5), {"title": "Where the 108 Stars Gather", "category": "ending", "key": "D major", "bpm": 84, "meter": "4/4"}
 
@@ -3810,20 +4050,47 @@ def cmd_verify(workers: int) -> int:
     return 0
 
 
+def cmd_generate_bgm(workers: int, track_filter: list[str] | None = None) -> int:
+    t_start = time.time()
+    BGM_DIR.mkdir(parents=True, exist_ok=True)
+    targets = [tid for tid in BGM_IDS if not track_filter or tid in track_filter]
+    print(f"Rendering {len(targets)} BGM tracks using {workers} worker processes...")
+    with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as ex:
+        futs = [ex.submit(_render_bgm_job, tid) for tid in targets]
+        done = 0
+        total = len(futs)
+        for fut in concurrent.futures.as_completed(futs):
+            res = fut.result()
+            done += 1
+            e = res["entry"]
+            if done % 10 == 0 or done == total or total <= 10:
+                print(f"  [{done:2d}/{total}] {res['id']:26s} dur={e['duration']:6.2f}s  rms={e['rms_dbfs']:6.2f} dBFS  peak={e['peak']:.3f}  ({res['dt']}s)")
+    elapsed = round(time.time() - t_start, 2)
+    print(f"Generated {len(targets)} BGM OGG tracks in {elapsed}s.")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="The Ashen Banner — 32-bit JRPG Audio Pipeline")
     ap.add_argument("--generate", action="store_true", help=f"Synthesize all {len(BGM_IDS)} BGM + {len(SFX_IDS)} SFX and write manifest")
+    ap.add_argument("--generate-bgm", action="store_true", help="Synthesize BGM OGG tracks only (preserves SFX & manifest)")
+    ap.add_argument("--tracks", type=str, default="", help="Optional comma-separated BGM track IDs for --generate-bgm")
     ap.add_argument("--verify", action="store_true", help="Verify all audio assets and manifest")
     ap.add_argument("--workers", type=int, default=min(20, os.cpu_count() or 4), help="Parallel worker processes")
     args = ap.parse_args()
 
-    if not args.generate and not args.verify:
+    if not args.generate and not args.generate_bgm and not args.verify:
         ap.print_help()
         return 2
 
     rc = 0
     if args.generate:
         rc = cmd_generate(args.workers)
+        if rc != 0:
+            return rc
+    elif args.generate_bgm:
+        tfilter = [t.strip() for t in args.tracks.split(",") if t.strip()] if args.tracks else None
+        rc = cmd_generate_bgm(args.workers, track_filter=tfilter)
         if rc != 0:
             return rc
     if args.verify:

@@ -177,6 +177,22 @@ func get_character_stats(star_id: String) -> Dictionary:
 			skl_v += int(bonuses.get("skl", 0))
 			lck_v += int(bonuses.get("lck", 0))
 
+	# Torin's Elemental Weapon Tempering bonuses
+	var temper_id: String = str(st.get("temper", flags.get("temper_" + star_id, "")))
+	match temper_id:
+		"ember":
+			str_v += 6
+		"frost":
+			mag_v += 6
+		"gale":
+			spd_v += 6
+		"ironclad":
+			def_v += 6
+		"starlight":
+			str_v += 4
+			mag_v += 4
+			lck_v += 4
+
 	# 4-tier Suikoden MP charges scale from MAG and level
 	var mp1 := clampi(int(mag_v / 9) + int(lv / 6), 1, 9)
 	var mp2 := clampi(int((mag_v - 10) / 12) + int(lv / 10), 0, 9)

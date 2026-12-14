@@ -1,8 +1,135 @@
 class_name CastleEngine
 extends RefCounted
-## Fortress Alabaster 4-Tier HQ logic: Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice.
+## Fortress Alabaster 4-Tier HQ logic: Masterwork Blacksmith Lv 1-16 & Elemental Tempering, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice.
 
-var rng := RandomNumberGenerator.new()
+const FORGE_HAMMERS: Array[Dictionary] = [
+	{
+		"id": "hammer_bronze",
+		"tier": 1,
+		"name": "Bronze Hammer",
+		"short_name": "Bronze",
+		"badge": "Tier I • Bronze Hammer",
+		"max_level": 6,
+		"required_castle_tier": 1,
+		"required_act": 1,
+		"unlock_flag": "",
+		"unlock_hint": "Starter Forge Hammer (Lv.1–6)",
+		"lore": "Torin Ironbrow's trusted Cinderpeak bronze shaping hammer. Draws a clean battle-temper up to Weapon Lv.6.",
+		"accent": Color(0.84, 0.56, 0.32, 1.0),
+	},
+	{
+		"id": "hammer_silver",
+		"tier": 2,
+		"name": "Silver Hammer",
+		"short_name": "Silver",
+		"badge": "Tier II • Silver Hammer",
+		"max_level": 10,
+		"required_castle_tier": 2,
+		"required_act": 2,
+		"unlock_flag": "flag_hammer_silver",
+		"unlock_hint": "Fortress Tier 2, Act II, or Silver Hammer relic",
+		"lore": "Balanced with Silver-Weir alloy for crisp high-carbon folds. Raises Fortress Alabaster's forging cap to Weapon Lv.10.",
+		"accent": Color(0.76, 0.86, 0.96, 1.0),
+	},
+	{
+		"id": "hammer_gold",
+		"tier": 3,
+		"name": "Gold Hammer",
+		"short_name": "Gold",
+		"badge": "Tier III • Gold Hammer",
+		"max_level": 14,
+		"required_castle_tier": 3,
+		"required_act": 3,
+		"unlock_flag": "flag_hammer_gold",
+		"unlock_hint": "Fortress Tier 3, Act III, or Gold Hammer relic",
+		"lore": "Weighted in Brassgate dwarven gold to fold mythical steel without micro-fracture. Raises the forge cap to Weapon Lv.14.",
+		"accent": Color(1.0, 0.84, 0.34, 1.0),
+	},
+	{
+		"id": "hammer_starlight",
+		"tier": 4,
+		"name": "Starlight Hammer",
+		"short_name": "Starlight",
+		"badge": "Tier IV • Starlight Hammer (Masterwork Peak)",
+		"max_level": 16,
+		"required_castle_tier": 4,
+		"required_act": 4,
+		"unlock_flag": "flag_hammer_starlight",
+		"unlock_hint": "Fortress Tier 4, Act IV, or Starlight Hammer relic",
+		"lore": "Quenched in celestial Starlight ore at Fortress Alabaster's radiant peak. Unlocks Masterwork Peak Weapon Lv.16!",
+		"accent": Color(0.86, 0.72, 1.0, 1.0),
+	},
+]
+
+const WEAPON_TEMPERS: Array[Dictionary] = [
+	{
+		"id": "ember",
+		"name": "Ember-Tempered",
+		"short_name": "Ember",
+		"icon": "🔥",
+		"bonus_label": "+6 ATK",
+		"bonuses": {"str": 6},
+		"min_weapon_level": 5,
+		"cost": 800,
+		"color": Color(1.0, 0.42, 0.30, 1.0),
+		"bg_color": Color(0.30, 0.10, 0.08, 0.96),
+		"description": "Quenched in Cinderpeak ember-oil for searing strike power (+6 ATK).",
+	},
+	{
+		"id": "frost",
+		"name": "Frost-Quenched",
+		"short_name": "Frost",
+		"icon": "❄",
+		"bonus_label": "+6 MAG",
+		"bonuses": {"mag": 6},
+		"min_weapon_level": 5,
+		"cost": 800,
+		"color": Color(0.42, 0.84, 1.0, 1.0),
+		"bg_color": Color(0.08, 0.19, 0.30, 0.96),
+		"description": "Cooled in Frostwatch glacial meltwater to channel rune resonance (+6 MAG).",
+	},
+	{
+		"id": "gale",
+		"name": "Gale-Honed",
+		"short_name": "Gale",
+		"icon": "🌪",
+		"bonus_label": "+6 SPD",
+		"bonuses": {"spd": 6},
+		"min_weapon_level": 5,
+		"cost": 800,
+		"color": Color(0.38, 0.92, 0.62, 1.0),
+		"bg_color": Color(0.08, 0.25, 0.16, 0.96),
+		"description": "Feather-balanced along a razor fuller for swift first-strike footing (+6 SPD).",
+	},
+	{
+		"id": "ironclad",
+		"name": "Ironclad-Folded",
+		"short_name": "Ironclad",
+		"icon": "🛡",
+		"bonus_label": "+6 DEF",
+		"bonuses": {"def": 6},
+		"min_weapon_level": 5,
+		"cost": 800,
+		"color": Color(0.78, 0.84, 0.92, 1.0),
+		"bg_color": Color(0.16, 0.19, 0.25, 0.96),
+		"description": "Double-folded Brassgate steel spine reinforced to turn heavy blows (+6 DEF).",
+	},
+	{
+		"id": "starlight",
+		"name": "Starlight-Gilded",
+		"short_name": "Starlight",
+		"icon": "✦",
+		"bonus_label": "+4 ATK / +4 MAG / +4 LCK",
+		"bonuses": {"str": 4, "mag": 4, "lck": 4},
+		"min_weapon_level": 12,
+		"cost": 2400,
+		"color": Color(0.94, 0.80, 1.0, 1.0),
+		"bg_color": Color(0.24, 0.14, 0.32, 0.96),
+		"description": "Inlaid with celestial Starlight filigree at Lv.12+ (+4 ATK, +4 MAG, +4 LCK).",
+	},
+]
+
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _init(seed_val: int = 0) -> void:
@@ -28,6 +155,66 @@ func is_facility_unlocked(role_name: String) -> bool:
 	return false
 
 
+func get_current_act() -> int:
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	return int(ch.get("act", 0))
+
+
+func get_forge_hammers() -> Array[Dictionary]:
+	return FORGE_HAMMERS
+
+
+func is_forge_hammer_unlocked(hammer: Dictionary) -> bool:
+	var tier: int = int(hammer.get("tier", 1))
+	if tier <= 1:
+		return true
+	var req_castle: int = int(hammer.get("required_castle_tier", tier))
+	var req_act: int = int(hammer.get("required_act", tier))
+	var flag_name: String = str(hammer.get("unlock_flag", ""))
+	if GameState.castle_tier >= req_castle:
+		return true
+	if get_current_act() >= req_act:
+		return true
+	if flag_name != "" and GameState.has_flag(flag_name):
+		return true
+	return false
+
+
+func get_active_forge_hammer() -> Dictionary:
+	var active: Dictionary = FORGE_HAMMERS[0]
+	for hammer in FORGE_HAMMERS:
+		if is_forge_hammer_unlocked(hammer):
+			active = hammer
+	return active
+
+
+func get_next_forge_hammer() -> Dictionary:
+	for hammer in FORGE_HAMMERS:
+		if not is_forge_hammer_unlocked(hammer):
+			return hammer
+	return {}
+
+
+func get_weapon_level_cap() -> int:
+	var active: Dictionary = get_active_forge_hammer()
+	return mini(GameState.MAX_WEAPON_LEVEL, maxi(6, int(active.get("max_level", 6))))
+
+
+func get_weapon_tier_title(weapon_lv: int) -> String:
+	for bt_v in DataRegistry.blacksmith_tiers:
+		if typeof(bt_v) == TYPE_DICTIONARY:
+			var bt: Dictionary = bt_v as Dictionary
+			if int(bt.get("level", 0)) == weapon_lv:
+				return str(bt.get("tier_title", "Forged Steel"))
+	return "Masterwork Steel"
+
+
+func get_sharpen_atk_delta(current_weapon_lv: int) -> int:
+	if current_weapon_lv >= GameState.MAX_WEAPON_LEVEL:
+		return 0
+	return 4
+
+
 func get_sharpen_cost(current_weapon_lv: int) -> int:
 	if current_weapon_lv >= GameState.MAX_WEAPON_LEVEL:
 		return -1
@@ -42,17 +229,123 @@ func get_sharpen_cost(current_weapon_lv: int) -> int:
 func sharpen_weapon(star_id: String) -> Dictionary:
 	GameState._ensure_roster_entry(star_id)
 	var st: Dictionary = GameState.roster_state[star_id]
-	var cur_lv := int(st.get("weapon_level", 1))
-	var max_allowed := 5 + GameState.castle_tier * 3  # Tier 1->8, Tier 2->11, Tier 3->14, Tier 4->16!
-	max_allowed = min(GameState.MAX_WEAPON_LEVEL, max(8, max_allowed))
+	var cur_lv: int = int(st.get("weapon_level", 1))
+	if cur_lv >= GameState.MAX_WEAPON_LEVEL:
+		return {"ok": false, "reason": "Weapon is already at Masterwork Peak (Lv.%d)!" % GameState.MAX_WEAPON_LEVEL}
+	var max_allowed: int = get_weapon_level_cap()
 	if cur_lv >= max_allowed:
-		return {"ok": false, "reason": "Upgrade Fortress Alabaster or recruit more smiths to forge past Lv %d." % max_allowed}
-	var cost := get_sharpen_cost(cur_lv)
+		var next_h: Dictionary = get_next_forge_hammer()
+		var next_name: String = str(next_h.get("name", "a stronger Forge Hammer"))
+		var next_hint: String = str(next_h.get("unlock_hint", "Upgrade Fortress Alabaster"))
+		return {
+			"ok": false,
+			"reason": "Current hammer cap is Lv.%d. Unlock %s (%s) to forge past Lv.%d." % [max_allowed, next_name, next_hint, max_allowed],
+		}
+	var cost: int = get_sharpen_cost(cur_lv)
+	if cost < 0:
+		return {"ok": false, "reason": "Weapon is already at maximum level."}
 	if not GameState.add_potch(-cost):
 		return {"ok": false, "reason": "Need %d Potch." % cost}
 	st["weapon_level"] = cur_lv + 1
 	GameState.recalculate_character_stats(star_id, false)
-	return {"ok": true, "new_level": cur_lv + 1, "cost": cost}
+	var active_h: Dictionary = get_active_forge_hammer()
+	return {
+		"ok": true,
+		"new_level": cur_lv + 1,
+		"cost": cost,
+		"hammer": str(active_h.get("name", "Bronze Hammer")),
+	}
+
+
+func upgrade_weapon(star_id: String) -> Dictionary:
+	return sharpen_weapon(star_id)
+
+
+func get_all_weapon_tempers() -> Array[Dictionary]:
+	return WEAPON_TEMPERS
+
+
+func get_weapon_temper_def(temper_id: String) -> Dictionary:
+	for td in WEAPON_TEMPERS:
+		if str(td.get("id", "")) == temper_id:
+			return td
+	return {}
+
+
+func get_weapon_temper_id(star_id: String) -> String:
+	if star_id == "":
+		return ""
+	var roster_tid: String = ""
+	if GameState.roster_state.has(star_id):
+		var st: Dictionary = GameState.roster_state[star_id]
+		roster_tid = str(st.get("temper", ""))
+	if roster_tid != "" and not get_weapon_temper_def(roster_tid).is_empty():
+		return roster_tid
+	var flag_v: Variant = GameState.flags.get("temper_" + star_id, "")
+	if typeof(flag_v) == TYPE_STRING:
+		var flag_tid: String = str(flag_v)
+		if flag_tid != "" and not get_weapon_temper_def(flag_tid).is_empty():
+			return flag_tid
+	return ""
+
+
+func get_weapon_temper_info(star_id: String) -> Dictionary:
+	var tid: String = get_weapon_temper_id(star_id)
+	if tid == "":
+		return {}
+	return get_weapon_temper_def(tid)
+
+
+func get_weapon_temper_bonuses(star_id: String) -> Dictionary:
+	var info: Dictionary = get_weapon_temper_info(star_id)
+	if info.is_empty():
+		return {}
+	var b_v: Variant = info.get("bonuses", {})
+	if typeof(b_v) == TYPE_DICTIONARY:
+		return (b_v as Dictionary).duplicate()
+	return {}
+
+
+func can_temper_weapon(star_id: String, temper_id: String) -> Dictionary:
+	GameState._ensure_roster_entry(star_id)
+	var tdef: Dictionary = get_weapon_temper_def(temper_id)
+	if tdef.is_empty():
+		return {"ok": false, "reason": "Unknown elemental temper '%s'." % temper_id}
+	var st: Dictionary = GameState.roster_state[star_id]
+	var cur_lv: int = int(st.get("weapon_level", 1))
+	var req_lv: int = int(tdef.get("min_weapon_level", 5))
+	var t_name: String = str(tdef.get("name", temper_id))
+	if cur_lv < req_lv:
+		return {"ok": false, "reason": "%s requires Weapon Lv.%d+ (currently Lv.%d)." % [t_name, req_lv, cur_lv]}
+	if get_weapon_temper_id(star_id) == temper_id:
+		return {"ok": false, "reason": "Weapon is already %s." % t_name}
+	var cost: int = int(tdef.get("cost", 800))
+	if GameState.potch < cost:
+		return {"ok": false, "reason": "Need %d Potch for %s." % [cost, t_name]}
+	return {"ok": true, "cost": cost, "temper": tdef}
+
+
+func temper_weapon(star_id: String, temper_id: String) -> Dictionary:
+	var chk: Dictionary = can_temper_weapon(star_id, temper_id)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var tdef: Dictionary = chk.get("temper", {}) as Dictionary
+	var cost: int = int(chk.get("cost", 800))
+	if not GameState.add_potch(-cost):
+		return {"ok": false, "reason": "Need %d Potch." % cost}
+	var st: Dictionary = GameState.roster_state[star_id]
+	st["temper"] = temper_id
+	GameState.set_flag("temper_" + star_id, temper_id)
+	GameState.recalculate_character_stats(star_id, false)
+	var bonuses: Dictionary = get_weapon_temper_bonuses(star_id)
+	return {
+		"ok": true,
+		"temper_id": temper_id,
+		"temper_name": str(tdef.get("name", temper_id)),
+		"bonus_label": str(tdef.get("bonus_label", "")),
+		"cost": cost,
+		"bonuses": bonuses,
+	}
 
 
 func attach_rune(star_id: String, slot_name: String, rune_id: String) -> Dictionary:

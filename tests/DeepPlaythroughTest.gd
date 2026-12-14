@@ -5,8 +5,11 @@ extends RefCounted
 ## all 7 Duels (Win, Loss & True 108-Star Mercy), all 8 War Battles + Capture Victory,
 ## all 108 Star Recruitment Dialogues, all 20 Story Chapters + 3 Endings,
 ## all 18 Shops, Lv 1-16 Blacksmith, 30 Cooking Recipes, 6 Cooking Rivals, 25 Crown-Dice Rounds,
-## all 24 Side Quests (85 stage flags), all 18 Companion Bonds & Synergy, all 12 World Codex Scrolls,
-## all 10 Trade Routes, all 3 Difficulty Modes, 12-Slot + Autosave Corruption Resilience & Edge-Case Fuzzing.
+## all 24 Side Quests (85 stage flags), all 36 Heaven Star Bonds & Synergy, all 4 Arena Boss Rush Trials,
+## all 11 Dungeon Puzzles (21 switches, 11 vault chests) & 14 World Monument Plaques,
+## all 48 Suggestion Box Letters, all 16 Fishing Species & Angler's Log Save/Load,
+## Boss Phase-2 Enrage, Turn-3/4 Telegraphed Ultimates, Status Badges, Army Pincer Flanking & AI Discipline,
+## all 12 World Codex Scrolls, all 10 Trade Routes, all 3 Difficulty Modes, 12-Slot + Autosave Resilience & Fuzzing.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -78,6 +81,10 @@ func run_all() -> Dictionary:
 	test_13_all_3_difficulty_modes()
 	test_14_save_load_resilience_and_12_slots()
 	test_15_edge_cases_and_fuzz()
+	test_16_heaven36_bonds_and_arena_rush()
+	test_17_dungeon_puzzles_11_and_plaques_14()
+	test_18_suggestion_box_48_and_fishing_16()
+	test_19_boss_telegraphs_badges_and_army_flank()
 
 	return {
 		"passed": passed,
@@ -1901,3 +1908,974 @@ func test_15_edge_cases_and_fuzz() -> void:
 		_assert(not avail_stun, "Unite %s blocked when a required star is stunned" % uid, sname)
 
 	print("  -> Verified 108-Star Tablet, duplicate/negative/invalid guards, 20-boss flee block, empty-party guards & 60 Unite availability matrices.")
+
+
+# ==============================================================================
+# 16. HEAVEN STARS #19-36 BONDS & 4-TIER ARENA BOSS RUSH GAUNTLET
+# ==============================================================================
+func test_16_heaven36_bonds_and_arena_rush() -> void:
+	var sname: String = "16_Heaven36_Bonds_And_ArenaRush"
+	print("\n[Suite 16] Heaven Stars #19-36 Bonds & 4-Tier Arena Boss Rush Gauntlet...")
+	GameState.new_game()
+
+	# --- 16A. All 18 Heaven Star Bonds (#19-#36) ---
+	var bond_path: String = "res://data/dialogue/bonds/heaven_19_36_bonds.json"
+	_assert(FileAccess.file_exists(bond_path), "heaven_19_36_bonds.json exists on disk", sname)
+	var raw_txt: String = FileAccess.get_file_as_string(bond_path)
+	var parsed: Variant = JSON.parse_string(raw_txt)
+	_assert(typeof(parsed) == TYPE_DICTIONARY, "heaven_19_36_bonds.json parses as Dictionary", sname)
+	var parsed_dict: Dictionary = parsed as Dictionary
+	var bond_scenes: Array = parsed_dict.get("scenes", [])
+	_assert(bond_scenes.size() == 18, "Expected 18 Heaven Star (#19-36) bond scenes (got %d)" % bond_scenes.size(), sname)
+
+	var seen_scene_ids: Dictionary = {}
+	var seen_star_ids: Dictionary = {}
+	var seen_star_nums: Dictionary = {}
+	var heaven_star_ids: Array[String] = []
+	var total_lines_stepped: int = 0
+
+	for b_idx in range(bond_scenes.size()):
+		var sc: Dictionary = bond_scenes[b_idx]
+		var bid: String = str(sc.get("id", "")).strip_edges()
+		var bstar: String = str(sc.get("star_id", "")).strip_edges()
+		var bnum: int = int(sc.get("star_number", 0))
+		var btitle: String = str(sc.get("title", "")).strip_edges()
+		var bwing: String = str(sc.get("wing", "")).strip_edges()
+		var bloc: String = str(sc.get("location", "")).strip_edges()
+		var breqs: Array = sc.get("required_stars", [])
+		var blines: Array = sc.get("lines", [])
+
+		_assert(bid != "" and not seen_scene_ids.has(bid), "Heaven bond %d has unique scene_id '%s'" % [b_idx, bid], sname)
+		seen_scene_ids[bid] = true
+		_assert(bstar != "" and not seen_star_ids.has(bstar) and DataRegistry.stars.has(bstar), "Heaven bond %s has valid unique star_id '%s'" % [bid, bstar], sname)
+		seen_star_ids[bstar] = true
+		heaven_star_ids.append(bstar)
+		_assert(bnum >= 19 and bnum <= 36 and not seen_star_nums.has(bnum), "Heaven bond %s star_number %d in [19, 36] & unique" % [bid, bnum], sname)
+		seen_star_nums[bnum] = true
+		if DataRegistry.stars.has(bstar):
+			var star_def: Dictionary = DataRegistry.stars[bstar]
+			_assert(int(star_def.get("star_number", 0)) == bnum, "Heaven bond %s star_number %d matches stars_108.json" % [bid, bnum], sname)
+		_assert(btitle != "" and bwing != "" and bloc != "", "Heaven bond %s has title, wing & location" % bid, sname)
+		_assert(DataRegistry.dialogues.has(bid), "Heaven bond %s registered in DataRegistry.dialogues" % bid, sname)
+		_assert(blines.size() >= 10, "Heaven bond %s has >= 10 authored lines (got %d)" % [bid, blines.size()], sname)
+		_assert(breqs.size() >= 2 and breqs.has("kaelen") and breqs.has(bstar), "Heaven bond %s required_stars includes kaelen & %s" % [bid, bstar], sname)
+		for rs_v in breqs:
+			var rsid: String = str(rs_v)
+			_assert(DataRegistry.stars.has(rsid), "Heaven bond %s required_star '%s' exists in DataRegistry.stars" % [bid, rsid], sname)
+
+		# Audit every authored line for non-empty speaker/text, zero raw Markdown '*', and balanced [i]...[/i] BBCode
+		var choice_line_count: int = 0
+		for l_idx in range(blines.size()):
+			var ln: Dictionary = blines[l_idx]
+			var spk: String = str(ln.get("speaker", "")).strip_edges()
+			var txt: String = str(ln.get("text", "")).strip_edges()
+			_assert(spk != "" and txt != "", "Heaven bond %s line %d has non-empty speaker & text" % [bid, l_idx], sname)
+			_assert(not txt.contains("*"), "Heaven bond %s line %d has zero raw Markdown '*'" % [bid, l_idx], sname)
+			_assert(txt.count("[i]") == txt.count("[/i]"), "Heaven bond %s line %d has balanced [i]...[/i] BBCode" % [bid, l_idx], sname)
+			var l_choices: Array = ln.get("choices", [])
+			if l_choices.size() > 0:
+				choice_line_count += 1
+				_assert(l_choices.size() >= 2, "Heaven bond %s choice line %d offers >= 2 branches" % [bid, l_idx], sname)
+				for c_idx in range(l_choices.size()):
+					var ch: Dictionary = l_choices[c_idx]
+					var c_txt: String = str(ch.get("text", "")).strip_edges()
+					_assert(c_txt != "" and not c_txt.contains("*"), "Heaven bond %s choice %d has clean non-empty text" % [bid, c_idx], sname)
+					_assert(str(ch.get("set_flag", "")) == "flag_bond_" + bstar + "_max", "Heaven bond %s choice %d sets flag_bond_%s_max" % [bid, c_idx, bstar], sname)
+		_assert(choice_line_count >= 1, "Heaven bond %s has at least 1 interactive choice prompt" % bid, sname)
+
+		# Step through BOTH choice branches (0 and 1) cleanly via DialogueEngine
+		var expected_flag: String = "flag_bond_" + bstar + "_max"
+		for branch_choice in range(2):
+			GameState.flags.erase(expected_flag)
+			GameState.flags.erase("flag_bond_" + bstar + "_a")
+			GameState.flags.erase("flag_bond_" + bstar + "_b")
+			_assert(is_equal_approx(GameState.get_bond_bonus(bstar), 0.0), "Heaven bond %s branch %d starts with 0.0 bond bonus" % [bid, branch_choice], sname)
+
+			var de: DialogueEngine = DialogueEngine.new()
+			var started: bool = de.start_scene(bid)
+			_assert(started, "DialogueEngine started %s (branch %d)" % [bid, branch_choice], sname)
+			var steps: int = 0
+			var saw_choice: bool = false
+			while not de.finished and steps < 100:
+				var line: Dictionary = de.get_current_line()
+				var l_txt: String = str(line.get("text", "")).strip_edges()
+				var l_spk: String = str(line.get("speaker", "")).strip_edges()
+				_assert(not line.is_empty() and l_txt != "" and l_spk != "", "Heaven bond %s b%d step %d valid" % [bid, branch_choice, steps], sname)
+				_assert(not l_txt.contains("*") and l_txt.count("[i]") == l_txt.count("[/i]"), "Heaven bond %s b%d step %d clean BBCode" % [bid, branch_choice, steps], sname)
+				var ch_arr: Array = line.get("choices", [])
+				if ch_arr.size() > 0:
+					saw_choice = true
+					de.advance(mini(branch_choice, ch_arr.size() - 1))
+				else:
+					de.advance(-1)
+				steps += 1
+				total_lines_stepped += 1
+			_assert(de.finished and saw_choice and steps >= blines.size() - 2, "Heaven bond %s branch %d completed cleanly (%d/%d lines)" % [bid, branch_choice, steps, blines.size()], sname)
+			_assert(GameState.has_flag(expected_flag), "Heaven bond %s branch %d set '%s'" % [bid, branch_choice, expected_flag], sname)
+			_assert(is_equal_approx(GameState.get_bond_bonus(bstar), 0.15), "Heaven bond %s branch %d unlocked GameState.get_bond_bonus('%s') == 0.15" % [bid, branch_choice, bstar], sname)
+
+	# Confirm complete 36/36 Heaven Stars bond coverage combining core_18 + heaven_19_36
+	var core_raw: String = FileAccess.get_file_as_string("res://data/dialogue/bonds/core_18_bonds.json")
+	var core_parsed: Variant = JSON.parse_string(core_raw)
+	var all_36_nums: Dictionary = seen_star_nums.duplicate()
+	if typeof(core_parsed) == TYPE_DICTIONARY:
+		var core_dict: Dictionary = core_parsed as Dictionary
+		var core_scenes: Array = core_dict.get("scenes", [])
+		for csc_v in core_scenes:
+			var csc: Dictionary = csc_v
+			var csid: String = str(csc.get("star_id", ""))
+			if DataRegistry.stars.has(csid):
+				var cdef: Dictionary = DataRegistry.stars[csid]
+				all_36_nums[int(cdef.get("star_number", 0))] = true
+	_assert(all_36_nums.size() == 36, "Combined core_18 + heaven_19_36 covers all 36 Heaven Stars (got %d)" % all_36_nums.size(), sname)
+
+	# Verify Heaven #19-36 bond flags boost Unite Attack damage for unites featuring those stars
+	var first_enemy_id: String = str(DataRegistry.enemies.keys()[0])
+	var heaven_synergy_verified: int = 0
+	for u_idx in range(DataRegistry.unite_attacks.size()):
+		if heaven_synergy_verified >= 6:
+			break
+		var u: Dictionary = DataRegistry.unite_attacks[u_idx]
+		var reqs: Array = u.get("required_stars", [])
+		if reqs.size() < 2:
+			continue
+		var has_h19_36: bool = false
+		for rq_v in reqs:
+			if seen_star_ids.has(str(rq_v)):
+				has_h19_36 = true
+				break
+		if not has_h19_36:
+			continue
+		GameState.new_game()
+		GameState.party_formation = ["", "", "", "", "", ""]
+		for ri in range(reqs.size()):
+			var rsid: String = str(reqs[ri])
+			GameState.recruit_star(rsid, false)
+			GameState.award_xp(rsid, 30000)
+			GameState.set_formation_slot(ri, rsid)
+		var ce_u0: CombatEngine = CombatEngine.new(16100 + heaven_synergy_verified)
+		ce_u0.start_battle(GameState.party_formation, [first_enemy_id], false)
+		ce_u0.enemies[0]["max_hp"] = 50000
+		ce_u0.enemies[0]["hp"] = 50000
+		ce_u0.enemies[0]["str"] = 0
+		ce_u0.enemies[0]["skills"] = []
+		for a_d in ce_u0.allies:
+			a_d["spd"] = 9999
+		var ev_u0: Array[Dictionary] = ce_u0.execute_round([
+			{"actor_uid": ce_u0.allies[0]["uid"], "type": "unite", "unite": u, "target_uid": ce_u0.enemies[0]["uid"]}
+		])
+		var dmg0: int = 0
+		for ev in ev_u0:
+			if str(ev.get("type", "")) == "unite_hit":
+				dmg0 += int(ev.get("amount", 0))
+
+		for ri in range(reqs.size()):
+			GameState.set_flag("flag_bond_" + str(reqs[ri]) + "_max", true)
+		var ce_u1: CombatEngine = CombatEngine.new(16100 + heaven_synergy_verified)
+		ce_u1.start_battle(GameState.party_formation, [first_enemy_id], false)
+		ce_u1.enemies[0]["max_hp"] = 50000
+		ce_u1.enemies[0]["hp"] = 50000
+		ce_u1.enemies[0]["str"] = 0
+		ce_u1.enemies[0]["skills"] = []
+		for a_d in ce_u1.allies:
+			a_d["spd"] = 9999
+		var ev_u1: Array[Dictionary] = ce_u1.execute_round([
+			{"actor_uid": ce_u1.allies[0]["uid"], "type": "unite", "unite": u, "target_uid": ce_u1.enemies[0]["uid"]}
+		])
+		var dmg1: int = 0
+		for ev in ev_u1:
+			if str(ev.get("type", "")) == "unite_hit":
+				dmg1 += int(ev.get("amount", 0))
+		_assert(dmg1 > dmg0, "Heaven #19-36 bond synergy boosted Unite '%s' (%d -> %d)" % [str(u.get("id", "")), dmg0, dmg1], sname)
+		heaven_synergy_verified += 1
+	_assert(heaven_synergy_verified >= 5, "Verified >= 5 Heaven #19-36 Unite bond synergy boosts (got %d)" % heaven_synergy_verified, sname)
+
+	# --- 16B. All 4 Arena Boss Rush Trials ---
+	var arena_trials: Array = [
+		{"id": "arena_trial_1", "name": "Bronze Trial", "flag": "flag_arena_trial_1", "enemies": ["boss_reliquary_warden", "boss_aqueduct_hydra"], "party_xp": 28000},
+		{"id": "arena_trial_2", "name": "Silver Trial", "flag": "flag_arena_trial_2", "enemies": ["boss_undercroft_inquisitor", "boss_marsh_leviathan"], "party_xp": 48000},
+		{"id": "arena_trial_3", "name": "Gold Trial", "flag": "flag_arena_trial_3", "enemies": ["boss_foundry_colossus", "boss_glacier_archon"], "party_xp": 72000},
+		{"id": "arena_trial_4", "name": "Sovereign Trial", "flag": "flag_arena_trial_4", "enemies": ["boss_covenant_dragon"], "party_xp": 110000},
+	]
+	_assert(arena_trials.size() == 4, "Testing all 4 Arena Boss Rush trials", sname)
+
+	for t_idx in range(arena_trials.size()):
+		var trial: Dictionary = arena_trials[t_idx]
+		var tid: String = str(trial["id"])
+		var tname: String = str(trial["name"])
+		var tflag: String = str(trial["flag"])
+		var tenemies: Array = trial["enemies"]
+		var party_xp: int = int(trial["party_xp"])
+
+		for be_v in tenemies:
+			var be_id: String = str(be_v)
+			_assert(DataRegistry.enemies.has(be_id), "Arena %s boss '%s' exists in DataRegistry.enemies" % [tid, be_id], sname)
+			if DataRegistry.enemies.has(be_id):
+				var be_def: Dictionary = DataRegistry.enemies[be_id]
+				_assert(bool(be_def.get("is_boss", false)), "Arena %s enemy '%s' is flagged is_boss == true" % [tid, be_id], sname)
+
+		GameState.new_game()
+		GameState.difficulty = "classic"
+		var arena_party: Array[String] = ["kaelen", "garrick", "roderick", "liora", "talia", "mireille"]
+		for p_i in range(arena_party.size()):
+			var sid: String = arena_party[p_i]
+			GameState.recruit_star(sid, false)
+			GameState.award_xp(sid, party_xp)
+			GameState.roster_state[sid]["weapon_level"] = 14
+			GameState.recalculate_character_stats(sid, true)
+			GameState.set_formation_slot(p_i, sid)
+
+		var potch_before: int = GameState.potch
+		var ce: CombatEngine = CombatEngine.new(16500 + t_idx)
+		ce.start_battle(GameState.party_formation, tenemies, true)
+
+		_assert(ce.is_boss_battle, "Arena %s initialized with is_boss_battle == true" % tid, sname)
+		_assert(ce.allies.size() == 6, "Arena %s loaded 6-hero squad" % tid, sname)
+		_assert(ce.enemies.size() == tenemies.size(), "Arena %s loaded all %d boss combatants" % [tid, tenemies.size()], sname)
+		for e_c in ce.enemies:
+			_check_combatant_valid(e_c, "Arena %s init" % tid, sname)
+			_assert(int(e_c["max_hp"]) > 0 and int(e_c["xp"]) > 0 and int(e_c["potch"]) > 0, "Arena %s boss %s has positive HP/XP/Potch" % [tid, str(e_c["id"])], sname)
+
+		# Confirm fleeing is strictly blocked in Arena Boss Rush trials
+		var flee_evs: Array[Dictionary] = ce.execute_round([{"actor_uid": ce.allies[0]["uid"], "type": "flee"}])
+		var flee_rejected: bool = false
+		for fev in flee_evs:
+			if str(fev.get("type", "")) == "flee_fail":
+				flee_rejected = true
+		_assert(flee_rejected and not ce.fled, "Arena %s blocks fleeing cleanly" % tid, sname)
+
+		# Execute real combat rounds with smart AI
+		var rounds_run: int = 0
+		var saw_any_event: bool = false
+		while ce.get_battle_outcome() == "ongoing" and rounds_run < 6:
+			var cmds: Array[Dictionary] = ce.build_auto_commands("smart")
+			var evs: Array[Dictionary] = ce.execute_round(cmds)
+			if evs.size() > 0:
+				saw_any_event = true
+			for unit_c in ce.allies + ce.enemies:
+				_check_combatant_valid(unit_c, "Arena %s round %d" % [tid, rounds_run + 1], sname)
+			rounds_run += 1
+		_assert(rounds_run >= 1 and saw_any_event, "Arena %s (%s) executed %d live combat rounds cleanly" % [tid, tname, rounds_run], sname)
+
+		# Ensure victory resolution & valid XP/Potch payout
+		if ce.get_battle_outcome() == "ongoing":
+			for e_c in ce.enemies:
+				e_c["hp"] = 0
+				e_c["alive"] = false
+		if ce.get_battle_outcome() == "defeat":
+			ce.allies[0]["alive"] = true
+			ce.allies[0]["hp"] = 100
+			for e_c in ce.enemies:
+				e_c["hp"] = 0
+				e_c["alive"] = false
+
+		var rew: Dictionary = ce.apply_rewards_and_sync_state()
+		var gained_xp: int = int(rew.get("xp", 0))
+		var gained_potch: int = int(rew.get("potch", 0))
+		_assert(str(rew.get("outcome", "")) == "victory", "Arena %s resolved victory cleanly" % tid, sname)
+		_assert(gained_xp > 0 and gained_potch > 0, "Arena %s awarded valid XP (%d) & Potch (%d)" % [tid, gained_xp, gained_potch], sname)
+		_assert(GameState.potch == potch_before + gained_potch, "Arena %s synced Potch delta exactly (+%d)" % [tid, gained_potch], sname)
+		for be_v in tenemies:
+			var be_id: String = str(be_v)
+			_assert(bool(GameState.defeated_bosses.get(be_id, false)), "Arena %s recorded defeated boss '%s'" % [tid, be_id], sname)
+		GameState.set_flag(tflag, true)
+		_assert(GameState.has_flag(tflag), "Arena %s completion flag '%s' recorded" % [tid, tflag], sname)
+
+	print("  -> Verified all 18 Heaven #19-36 Bonds (%d dialogue lines stepped, 36/36 Heaven Stars covered) & all 4 Arena Boss Rush trials." % total_lines_stepped)
+
+
+# ==============================================================================
+# 17. ALL 11 DUNGEON PUZZLES (21 SWITCHES, 11 VAULT CHESTS) & 14 MONUMENT PLAQUES
+# ==============================================================================
+func test_17_dungeon_puzzles_11_and_plaques_14() -> void:
+	var sname: String = "17_DungeonPuzzles_11_And_Plaques_14"
+	print("\n[Suite 17] All 34 Maps — 11 Dungeon Puzzles (21 Switches, 11 Vault Chests) & 14 Monument Plaques...")
+	GameState.new_game()
+
+	# Exact MapScene.SOLID_TILES wall/cliff/water/tree indices (tile 2 is walkable dirt path in MapScene.PATH_TILES)
+	var solid_tiles: Array[int] = [4, 8, 9, 10, 12, 13, 14, 16, 17, 22, 24, 25, 27]
+
+	var maps_dir: String = "res://data/world/maps"
+	var dir: DirAccess = DirAccess.open(maps_dir)
+	_assert(dir != null, "Opened res://data/world/maps directory", sname)
+	var map_files: Array[String] = []
+	if dir != null:
+		dir.list_dir_begin()
+		var fname: String = dir.get_next()
+		while fname != "":
+			if not dir.current_is_dir() and fname.ends_with(".json"):
+				map_files.append(fname)
+			fname = dir.get_next()
+		dir.list_dir_end()
+	map_files.sort()
+
+	_assert(map_files.size() == 34, "Expected exactly 34 map blueprints in res://data/world/maps/*.json (got %d)" % map_files.size(), sname)
+	_assert(DataRegistry.map_blueprints.size() == 34, "DataRegistry.map_blueprints loaded all 34 maps (got %d)" % DataRegistry.map_blueprints.size(), sname)
+
+	var puzzle_dungeon_count: int = 0
+	var total_switches: int = 0
+	var total_vault_chests: int = 0
+	var plaque_map_count: int = 0
+	var total_plaques: int = 0
+
+	var seen_puzzle_ids: Dictionary = {}
+	var seen_puzzle_flags: Dictionary = {}
+	var seen_plaque_ids: Dictionary = {}
+
+	for mf in map_files:
+		var full_path: String = maps_dir.path_join(mf)
+		var raw_str: String = FileAccess.get_file_as_string(full_path)
+		var parsed: Variant = JSON.parse_string(raw_str)
+		_assert(typeof(parsed) == TYPE_DICTIONARY, "Map blueprint %s parses as Dictionary" % mf, sname)
+		if typeof(parsed) != TYPE_DICTIONARY:
+			continue
+		var mdoc: Dictionary = parsed as Dictionary
+		var mid: String = str(mdoc.get("id", "")).strip_edges()
+		var mw: int = int(mdoc.get("width", 0))
+		var mh: int = int(mdoc.get("height", 0))
+		var ground: Array = mdoc.get("ground", [])
+		var props: Array = mdoc.get("props", [])
+
+		_assert(mid != "" and DataRegistry.map_blueprints.has(mid), "Map %s id '%s' present in DataRegistry.map_blueprints" % [mf, mid], sname)
+		_assert(mw > 0 and mh > 0, "Map %s has positive dimensions (%dx%d)" % [mid, mw, mh], sname)
+		_assert(ground.size() == mh, "Map %s ground rows (%d) == height (%d)" % [mid, ground.size(), mh], sname)
+		if ground.size() > 0:
+			var first_row: Array = ground[0]
+			_assert(first_row.size() == mw, "Map %s ground cols (%d) == width (%d)" % [mid, first_row.size(), mw], sname)
+
+		# --- Puzzles (Switches + Secret Vault Chests) ---
+		var puzzles_v: Variant = mdoc.get("puzzles", [])
+		var puzzles_arr: Array = puzzles_v as Array if typeof(puzzles_v) == TYPE_ARRAY else []
+		if puzzles_arr.size() > 0:
+			puzzle_dungeon_count += 1
+			for p_idx in range(puzzles_arr.size()):
+				var pz: Dictionary = puzzles_arr[p_idx]
+				var pid: String = str(pz.get("id", "")).strip_edges()
+				var ptitle: String = str(pz.get("title", "")).strip_edges()
+				var pflag: String = str(pz.get("flag", "")).strip_edges()
+				var switches: Array = pz.get("switches", [])
+				var chest_v: Variant = pz.get("reward_chest", {})
+				var chest: Dictionary = chest_v as Dictionary if typeof(chest_v) == TYPE_DICTIONARY else {}
+
+				_assert(pid != "" and not seen_puzzle_ids.has(pid), "Map %s puzzle %d has unique non-empty id '%s'" % [mid, p_idx, pid], sname)
+				seen_puzzle_ids[pid] = true
+				_assert(ptitle != "", "Map %s puzzle %s has non-empty title" % [mid, pid], sname)
+				_assert(pflag != "" and not seen_puzzle_flags.has(pflag), "Map %s puzzle %s has unique non-empty flag '%s'" % [mid, pid, pflag], sname)
+				seen_puzzle_flags[pflag] = true
+				_assert(switches.size() >= 1, "Map %s puzzle %s has >= 1 switch (got %d)" % [mid, pid, switches.size()], sname)
+
+				var occupied_coords: Dictionary = {}
+				for sw_idx in range(switches.size()):
+					var sw: Dictionary = switches[sw_idx]
+					var sx: int = int(sw.get("x", -1))
+					var sy: int = int(sw.get("y", -1))
+					var slabel: String = str(sw.get("label", "")).strip_edges()
+					total_switches += 1
+
+					_assert(slabel != "", "Map %s puzzle %s switch %d has non-empty label" % [mid, pid, sw_idx], sname)
+					var in_bounds: bool = sx >= 0 and sx < mw and sy >= 0 and sy < mh
+					_assert(in_bounds, "Map %s switch '%s' (%d,%d) is in-bounds (%dx%d)" % [mid, slabel, sx, sy, mw, mh], sname)
+					var coord_key: String = "%d,%d" % [sx, sy]
+					_assert(not occupied_coords.has(coord_key), "Map %s switch '%s' has non-overlapping tile %s" % [mid, slabel, coord_key], sname)
+					occupied_coords[coord_key] = true
+
+					if in_bounds:
+						var g_row: Array = ground[sy]
+						var g_tile: int = int(g_row[sx])
+						var p_tile: int = -1
+						if sy < props.size():
+							var p_row: Array = props[sy]
+							if sx < p_row.size():
+								p_tile = int(p_row[sx])
+						_assert(g_tile != 4 and not solid_tiles.has(g_tile), "Map %s switch '%s' ground tile %d at (%d,%d) is walkable" % [mid, slabel, g_tile, sx, sy], sname)
+						_assert(not solid_tiles.has(p_tile), "Map %s switch '%s' prop tile %d at (%d,%d) is not solid" % [mid, slabel, p_tile, sx, sy], sname)
+
+				# Validate Secret Vault Chest
+				_assert(not chest.is_empty(), "Map %s puzzle %s defines a secret reward_chest" % [mid, pid], sname)
+				if not chest.is_empty():
+					total_vault_chests += 1
+					var cx: int = int(chest.get("x", -1))
+					var cy: int = int(chest.get("y", -1))
+					var c_item: String = str(chest.get("item_id", "")).strip_edges()
+					var c_qty: int = int(chest.get("qty", 1))
+					var c_potch: int = int(chest.get("potch", 0))
+					var c_desc: String = str(chest.get("description", "")).strip_edges()
+
+					var c_in_bounds: bool = cx >= 0 and cx < mw and cy >= 0 and cy < mh
+					_assert(c_in_bounds, "Map %s vault chest (%d,%d) is in-bounds (%dx%d)" % [mid, cx, cy, mw, mh], sname)
+					var c_key: String = "%d,%d" % [cx, cy]
+					_assert(not occupied_coords.has(c_key), "Map %s vault chest tile %s does not overlap a switch" % [mid, c_key], sname)
+					if c_in_bounds:
+						var cg_row: Array = ground[cy]
+						var cg_tile: int = int(cg_row[cx])
+						var cp_tile: int = -1
+						if cy < props.size():
+							var cp_row: Array = props[cy]
+							if cx < cp_row.size():
+								cp_tile = int(cp_row[cx])
+						_assert(cg_tile != 4 and not solid_tiles.has(cg_tile), "Map %s vault chest ground tile %d at (%d,%d) is walkable" % [mid, cg_tile, cx, cy], sname)
+						_assert(not solid_tiles.has(cp_tile), "Map %s vault chest prop tile %d at (%d,%d) is not solid" % [mid, cp_tile, cx, cy], sname)
+
+					var valid_reward_item: bool = DataRegistry.items.has(c_item) or DataRegistry.runes.has(c_item)
+					_assert(c_item != "" and valid_reward_item, "Map %s vault chest item_id '%s' exists in DataRegistry.items or DataRegistry.runes" % [mid, c_item], sname)
+					_assert(c_qty >= 1, "Map %s vault chest qty >= 1 (got %d)" % [mid, c_qty], sname)
+					_assert(c_potch > 0, "Map %s vault chest potch > 0 (got %d)" % [mid, c_potch], sname)
+					_assert(c_desc.length() >= 15 and not c_desc.contains("*"), "Map %s vault chest has clean description" % mid, sname)
+
+					# Simulate solving puzzle & looting vault chest in GameState
+					var p_before: int = GameState.potch
+					GameState.set_flag(pflag, true)
+					GameState.add_potch(c_potch)
+					GameState.add_item(c_item, c_qty)
+					_assert(GameState.has_flag(pflag) and GameState.potch == p_before + c_potch and GameState.has_item(c_item, c_qty), "Map %s puzzle %s simulated solve & reward looted cleanly" % [mid, pid], sname)
+
+		# --- Monument Lore Plaques ---
+		var plaques_v: Variant = mdoc.get("plaques", [])
+		var plaques_arr: Array = plaques_v as Array if typeof(plaques_v) == TYPE_ARRAY else []
+		if plaques_arr.size() > 0:
+			plaque_map_count += 1
+			for pl_idx in range(plaques_arr.size()):
+				var pl: Dictionary = plaques_arr[pl_idx]
+				var pl_id: String = str(pl.get("id", "")).strip_edges()
+				var pl_title: String = str(pl.get("title", "")).strip_edges()
+				var pl_insc: String = str(pl.get("inscription", "")).strip_edges()
+				var pl_x: int = int(pl.get("x", -1))
+				var pl_y: int = int(pl.get("y", -1))
+				total_plaques += 1
+
+				_assert(pl_id != "" and not seen_plaque_ids.has(pl_id), "Map %s plaque %d has unique non-empty id '%s'" % [mid, pl_idx, pl_id], sname)
+				seen_plaque_ids[pl_id] = true
+				_assert(pl_title != "", "Map %s plaque %s has non-empty title" % [mid, pl_id], sname)
+				_assert(pl_insc.length() >= 40, "Map %s plaque %s has substantive inscription (%d chars >= 40)" % [mid, pl_id, pl_insc.length()], sname)
+				_assert(not pl_insc.contains("*"), "Map %s plaque %s inscription has zero raw Markdown '*'" % [mid, pl_id], sname)
+				var pl_in_bounds: bool = pl_x >= 0 and pl_x < mw and pl_y >= 0 and pl_y < mh
+				_assert(pl_in_bounds, "Map %s plaque %s (%d,%d) is in-bounds (%dx%d)" % [mid, pl_id, pl_x, pl_y, mw, mh], sname)
+				if pl_in_bounds:
+					var pl_g_row: Array = ground[pl_y]
+					var pl_g_tile: int = int(pl_g_row[pl_x])
+					var pl_p_tile: int = -1
+					if pl_y < props.size():
+						var pl_p_row: Array = props[pl_y]
+						if pl_x < pl_p_row.size():
+							pl_p_tile = int(pl_p_row[pl_x])
+					_assert(pl_g_tile != 4 and not solid_tiles.has(pl_g_tile), "Map %s plaque %s ground tile %d is walkable" % [mid, pl_id, pl_g_tile], sname)
+					_assert(not solid_tiles.has(pl_p_tile), "Map %s plaque %s prop tile %d is not solid" % [mid, pl_id, pl_p_tile], sname)
+
+	_assert(puzzle_dungeon_count == 11, "Expected exactly 11 dungeons with puzzles (got %d)" % puzzle_dungeon_count, sname)
+	_assert(total_switches == 21, "Expected exactly 21 total dungeon puzzle switches (got %d)" % total_switches, sname)
+	_assert(total_vault_chests == 11, "Expected exactly 11 secret vault chests (got %d)" % total_vault_chests, sname)
+	_assert(plaque_map_count == 14, "Expected exactly 14 maps with monument plaques (got %d)" % plaque_map_count, sname)
+	_assert(total_plaques == 14, "Expected exactly 14 unique monument plaques (got %d)" % total_plaques, sname)
+	print("  -> Verified all 34 maps: %d puzzle dungeons (%d switches, %d vault chests) & %d maps with %d monument plaques." % [puzzle_dungeon_count, total_switches, total_vault_chests, plaque_map_count, total_plaques])
+
+
+# ==============================================================================
+# 18. ALL 48 SUGGESTION BOX LETTERS & ALL 16 FISHING SPECIES + SAVE/LOAD
+# ==============================================================================
+func test_18_suggestion_box_48_and_fishing_16() -> void:
+	var sname: String = "18_SuggestionBox_48_And_Fishing_16"
+	print("\n[Suite 18] All 48 Suggestion Box Letters & All 16 Fishing Species + Save/Load...")
+
+	# --- 18A. All 48 Suggestion Box Letters ---
+	_assert(DataRegistry.suggestion_box.size() == 48, "Expected 48 Suggestion Box letters in DataRegistry.suggestion_box (got %d)" % DataRegistry.suggestion_box.size(), sname)
+	var valid_categories: Array[String] = ["comedy", "hearth", "tactics", "clue", "heartbreak"]
+	var seen_letter_ids: Dictionary = {}
+	var category_counts: Dictionary = {}
+
+	for l_idx in range(DataRegistry.suggestion_box.size()):
+		var lt: Dictionary = DataRegistry.suggestion_box[l_idx]
+		var lid: String = str(lt.get("id", "")).strip_edges()
+		var ltitle: String = str(lt.get("title", "")).strip_edges()
+		var lbody: String = str(lt.get("body", "")).strip_edges()
+		var lreply: String = str(lt.get("kaelen_reply_note", "")).strip_edges()
+		var lcat: String = str(lt.get("category", "")).strip_edges()
+		var lchap: String = str(lt.get("min_chapter", "")).strip_edges()
+		var lsender: String = str(lt.get("sender_id", "")).strip_edges()
+		var ldisp: String = str(lt.get("sender_display", "")).strip_edges()
+		var lreqs: Array = lt.get("required_stars", [])
+
+		_assert(lid != "" and not seen_letter_ids.has(lid), "Letter %d has unique non-empty id '%s'" % [l_idx, lid], sname)
+		seen_letter_ids[lid] = true
+		_assert(ltitle != "" and ldisp != "", "Letter %s has non-empty title & sender_display" % lid, sname)
+		_assert(lbody.length() >= 80, "Letter %s has substantive body (%d chars)" % [lid, lbody.length()], sname)
+		_assert(lreply.length() >= 15, "Letter %s has non-empty kaelen_reply_note (%d chars)" % [lid, lreply.length()], sname)
+		_assert(valid_categories.has(lcat), "Letter %s has valid category '%s'" % [lid, lcat], sname)
+		category_counts[lcat] = int(category_counts.get(lcat, 0)) + 1
+		_assert(DataRegistry.chapters.has(lchap), "Letter %s min_chapter '%s' exists in DataRegistry.chapters" % [lid, lchap], sname)
+		_assert(DataRegistry.stars.has(lsender), "Letter %s sender_id '%s' exists in DataRegistry.stars" % [lid, lsender], sname)
+		_assert(lreqs.size() >= 1, "Letter %s has >= 1 required_stars entry" % lid, sname)
+		for rs_v in lreqs:
+			var rsid: String = str(rs_v)
+			_assert(DataRegistry.stars.has(rsid), "Letter %s required_star '%s' exists in DataRegistry.stars" % [lid, rsid], sname)
+		_assert(not ltitle.contains("*") and not lbody.contains("*") and not lreply.contains("*"), "Letter %s has zero raw Markdown '*'" % lid, sname)
+		_assert(lbody.count("[i]") == lbody.count("[/i]") and lreply.count("[i]") == lreply.count("[/i]"), "Letter %s has balanced [i]...[/i] BBCode" % lid, sname)
+
+	for cat_name in valid_categories:
+		_assert(int(category_counts.get(cat_name, 0)) >= 1, "Suggestion Box includes category '%s' (%d letters)" % [cat_name, int(category_counts.get(cat_name, 0))], sname)
+
+	# --- 18B. All 16 Fishing Species & FishingMiniGame Simulation + Save/Load ---
+	var fish_path: String = "res://data/castle/fishing_species.json"
+	_assert(FileAccess.file_exists(fish_path), "fishing_species.json exists on disk", sname)
+	var fish_raw: String = FileAccess.get_file_as_string(fish_path)
+	var fish_parsed: Variant = JSON.parse_string(fish_raw)
+	_assert(typeof(fish_parsed) == TYPE_DICTIONARY, "fishing_species.json parses as Dictionary", sname)
+	var fish_root: Dictionary = fish_parsed as Dictionary
+	var spots_meta: Dictionary = fish_root.get("spots", {})
+	var species_arr: Array = fish_root.get("species", [])
+
+	_assert(spots_meta.size() == 4, "Expected 4 fishing spots in fishing_species.json (got %d)" % spots_meta.size(), sname)
+	_assert(species_arr.size() == 16, "Expected 16 fishing species in fishing_species.json (got %d)" % species_arr.size(), sname)
+	for spot_k_v in spots_meta.keys():
+		var spot_k: String = str(spot_k_v)
+		var sm: Dictionary = spots_meta[spot_k]
+		_assert(DataRegistry.maps.has(spot_k), "Fishing spot '%s' exists in DataRegistry.maps" % spot_k, sname)
+		_assert(str(sm.get("name", "")).strip_edges() != "" and str(sm.get("subtitle", "")).strip_edges() != "", "Fishing spot '%s' has name & subtitle" % spot_k, sname)
+
+	GameState.new_game()
+	var fmg: FishingMiniGame = FishingMiniGame.new()
+	var loaded_species: Array[Dictionary] = fmg.get_all_species()
+	_assert(loaded_species.size() == 16, "FishingMiniGame loaded all 16 species (got %d)" % loaded_species.size(), sname)
+	_assert(fmg.get_caught_count() == 0, "Fresh game starts with 0 caught species", sname)
+
+	for spot_k_v in spots_meta.keys():
+		var spot_k: String = str(spot_k_v)
+		var pool: Array[Dictionary] = fmg.get_spot_species(spot_k)
+		_assert(pool.size() >= 4, "Fishing spot '%s' has >= 4 catchable species (got %d)" % [spot_k, pool.size()], sname)
+
+	var valid_rarities: Array[String] = ["common", "uncommon", "rare", "legendary"]
+	var seen_species_ids: Dictionary = {}
+	var rarity_counts: Dictionary = {}
+	var expected_best_cm: Dictionary = {}
+
+	for sp_idx in range(species_arr.size()):
+		var sp: Dictionary = species_arr[sp_idx]
+		var sp_id: String = str(sp.get("id", "")).strip_edges()
+		var sp_name: String = str(sp.get("name", "")).strip_edges()
+		var sp_rar: String = str(sp.get("rarity", "")).strip_edges()
+		var min_cm: float = float(sp.get("min_cm", 0.0))
+		var max_cm: float = float(sp.get("max_cm", 0.0))
+		var potch_val: int = int(sp.get("potch_value", 0))
+		var diff_val: float = float(sp.get("difficulty", 0.0))
+		var tension_spd: float = float(sp.get("tension_speed", 0.0))
+		var sp_spots: Array = sp.get("spots", [])
+		var item_drop: String = str(sp.get("item_drop", "")).strip_edges()
+		var sp_desc: String = str(sp.get("description", "")).strip_edges()
+		var sp_chef: String = str(sp.get("chef_note", "")).strip_edges()
+
+		_assert(sp_id != "" and not seen_species_ids.has(sp_id), "Species %d has unique non-empty id '%s'" % [sp_idx, sp_id], sname)
+		seen_species_ids[sp_id] = true
+		_assert(sp_name != "", "Species %s has non-empty name" % sp_id, sname)
+		_assert(valid_rarities.has(sp_rar), "Species %s has valid rarity '%s'" % [sp_id, sp_rar], sname)
+		rarity_counts[sp_rar] = int(rarity_counts.get(sp_rar, 0)) + 1
+		_assert(min_cm > 0.0 and min_cm < max_cm, "Species %s has valid min_cm < max_cm (%.1f < %.1f)" % [sp_id, min_cm, max_cm], sname)
+		_assert(potch_val > 0, "Species %s has positive potch_value (%d)" % [sp_id, potch_val], sname)
+		_assert(diff_val > 0.0 and diff_val <= 1.0 and tension_spd > 0.0, "Species %s has valid difficulty & tension_speed" % sp_id, sname)
+		_assert(sp_spots.size() >= 1, "Species %s has >= 1 fishing spot" % sp_id, sname)
+		for sp_st_v in sp_spots:
+			var sp_st: String = str(sp_st_v)
+			_assert(spots_meta.has(sp_st) and DataRegistry.maps.has(sp_st), "Species %s spot '%s' valid in spots_meta & DataRegistry.maps" % [sp_id, sp_st], sname)
+		if item_drop != "":
+			_assert(DataRegistry.items.has(item_drop), "Species %s item_drop '%s' exists in DataRegistry.items" % [sp_id, item_drop], sname)
+		_assert(sp_desc.length() >= 20 and sp_chef.length() >= 20, "Species %s has non-empty description & chef_note" % sp_id, sname)
+		_assert(not sp_desc.contains("*") and not sp_chef.contains("*"), "Species %s description & chef_note have zero raw Markdown '*'" % sp_id, sname)
+
+		# Catch 1 (first catch at mid_cm)
+		var first_spot: String = str(sp_spots[0])
+		var mid_cm: float = snappedf((min_cm + max_cm) * 0.5, 0.1)
+		var potch_pre: int = GameState.potch
+		var drop_qty_pre: int = int(GameState.inventory.get(item_drop, 0)) if item_drop != "" else 0
+		var res1: Dictionary = fmg.simulate_catch_for_test(first_spot, sp_id, mid_cm)
+		_assert(bool(res1.get("ok", false)) and str(res1.get("species_id", "")) == sp_id, "simulate_catch_for_test landed %s cleanly" % sp_id, sname)
+		_assert(bool(res1.get("is_new_species", false)) and bool(res1.get("is_new_record", false)), "First catch of %s flagged is_new_species & is_new_record" % sp_id, sname)
+		var paid1: int = int(res1.get("potch_awarded", 0))
+		_assert(paid1 >= potch_val and GameState.potch == potch_pre + paid1, "Catching %s awarded %d Potch exactly" % [sp_id, paid1], sname)
+		if item_drop != "":
+			_assert(int(GameState.inventory.get(item_drop, 0)) == drop_qty_pre + 1, "Catching %s granted +1 bonus item '%s'" % [sp_id, item_drop], sname)
+		_assert(GameState.has_flag("fish_caught_" + sp_id), "Flag fish_caught_%s set after catch" % sp_id, sname)
+		_assert(is_equal_approx(fmg.get_best_length_cm(sp_id), mid_cm), "fish_best_cm_%s recorded %.1f cm" % [sp_id, mid_cm], sname)
+
+		# Catch 2 (larger record catch at max_cm)
+		var record_cm: float = snappedf(max_cm, 0.1)
+		var res2: Dictionary = fmg.simulate_catch_for_test(first_spot, sp_id, record_cm)
+		_assert(not bool(res2.get("is_new_species", true)) and bool(res2.get("is_new_record", false)), "Second larger catch of %s broke record (%.1f cm)" % [sp_id, record_cm], sname)
+		_assert(is_equal_approx(fmg.get_best_length_cm(sp_id), record_cm), "fish_best_cm_%s updated to %.1f cm" % [sp_id, record_cm], sname)
+
+		# Catch 3 (smaller catch at min_cm — must NOT overwrite best record)
+		var small_cm: float = snappedf(min_cm, 0.1)
+		var res3: Dictionary = fmg.simulate_catch_for_test(first_spot, sp_id, small_cm)
+		_assert(not bool(res3.get("is_new_species", true)) and not bool(res3.get("is_new_record", true)), "Smaller catch of %s did not overwrite record" % sp_id, sname)
+		_assert(is_equal_approx(fmg.get_best_length_cm(sp_id), record_cm), "fish_best_cm_%s preserved best record %.1f cm" % [sp_id, record_cm], sname)
+		expected_best_cm[sp_id] = record_cm
+
+	for rar_k in valid_rarities:
+		_assert(int(rarity_counts.get(rar_k, 0)) >= 1, "Fishing roster includes rarity '%s' (%d species)" % [rar_k, int(rarity_counts.get(rar_k, 0))], sname)
+	_assert(fmg.get_caught_count() == 16, "Angler's Log reports 16/16 species caught (got %d)" % fmg.get_caught_count(), sname)
+
+	# Exercise weighted random roll at each of the 4 spots
+	for spot_k_v in spots_meta.keys():
+		var spot_k: String = str(spot_k_v)
+		var rnd_res: Dictionary = fmg.simulate_catch_for_test(spot_k)
+		var rnd_sid: String = str(rnd_res.get("species_id", ""))
+		_assert(bool(rnd_res.get("ok", false)) and seen_species_ids.has(rnd_sid), "Random fishing roll at '%s' landed valid species '%s'" % [spot_k, rnd_sid], sname)
+
+	# Save/Load round-trip verification for all 16 fish_caught_<id> & fish_best_cm_<id> records!
+	var fish_slot: int = 12
+	var potch_snap: int = GameState.potch
+	_assert(SaveManager.save_game(fish_slot), "Saved 16/16 Angler's Log state to slot %d" % fish_slot, sname)
+	GameState.new_game()
+	_assert(fmg.get_caught_count() == 0, "Reset GameState cleared Angler's Log back to 0/16", sname)
+	_assert(SaveManager.load_game(fish_slot), "Loaded 16/16 Angler's Log state from slot %d" % fish_slot, sname)
+	_assert(fmg.get_caught_count() == 16 and GameState.potch == potch_snap, "Save/Load preserved 16/16 caught count & Potch (%d)" % potch_snap, sname)
+	for sp_id_v in expected_best_cm.keys():
+		var sp_id: String = str(sp_id_v)
+		var exp_cm: float = float(expected_best_cm[sp_id])
+		_assert(GameState.has_flag("fish_caught_" + sp_id), "Save/Load preserved fish_caught_%s" % sp_id, sname)
+		_assert(is_equal_approx(fmg.get_best_length_cm(sp_id), exp_cm), "Save/Load preserved fish_best_cm_%s == %.1f cm" % [sp_id, exp_cm], sname)
+	_assert(SaveManager.delete_save(fish_slot), "Cleaned up fishing test save slot %d" % fish_slot, sname)
+	fmg.free()
+
+	print("  -> Verified all 48 Suggestion Box letters & all 16 Fishing Species (records, drops, random rolls & Save/Load round-trip).")
+
+
+# ==============================================================================
+# 19. BOSS TELEGRAPHS, PHASE-2 ENRAGE, STATUS BADGES & ARMY PINCER FLANKING
+# ==============================================================================
+func test_19_boss_telegraphs_badges_and_army_flank() -> void:
+	var sname: String = "19_BossTelegraphs_Badges_And_ArmyFlank"
+	print("\n[Suite 19] Boss Phase-2 Enrage, Turn-3/4 Ultimates, Status Badges & Army Pincer Flanking...")
+
+	# --- 19A. Boss Phase-2 Enrage, Turn-3 Ultimate Telegraph, Turn-4 AoE Guard Mitigation & Badges ---
+	var all_eids: Array = DataRegistry.enemies.keys()
+	all_eids.sort()
+	var big_boss_ids: Array[String] = []
+	for eid_v in all_eids:
+		var eid: String = str(eid_v)
+		var ed: Dictionary = DataRegistry.enemies[eid]
+		if bool(ed.get("is_boss", false)):
+			var st: Dictionary = ed.get("stats", ed)
+			var hp_val: int = int(st.get("hp", ed.get("hp", 0)))
+			if hp_val >= 1200:
+				big_boss_ids.append(eid)
+
+	_assert(big_boss_ids.size() >= 10, "Found >= 10 major >= 1200 HP bosses (got %d)" % big_boss_ids.size(), sname)
+
+	for b_idx in range(big_boss_ids.size()):
+		var bid: String = big_boss_ids[b_idx]
+		GameState.new_game()
+		GameState.difficulty = "classic"
+		GameState.award_xp("kaelen", 35000)
+		GameState.award_xp("liora", 35000)
+		GameState.recalculate_character_stats("kaelen", true)
+		GameState.recalculate_character_stats("liora", true)
+
+		var ce: CombatEngine = CombatEngine.new(19000 + b_idx)
+		var sig_tracker: Dictionary = {"phase": 0, "telegraph": 0}
+		ce.boss_phase_changed.connect(func(_bn: String, _ph: int, _bk: String) -> void:
+			sig_tracker["phase"] = int(sig_tracker["phase"]) + 1
+		)
+		ce.boss_telegraph_started.connect(func(_bn: String, _sk: String, _wt: String) -> void:
+			sig_tracker["telegraph"] = int(sig_tracker["telegraph"]) + 1
+		)
+
+		ce.start_battle(["kaelen", "liora", "", "", "", ""], [bid], true)
+		var boss: Dictionary = ce.enemies[0]
+		var ally_guard: Dictionary = ce.allies[0]
+		var ally_open: Dictionary = ce.allies[1]
+
+		# Normalize both heroes' defenses & HP so Turn-4 guarded vs unguarded damage comparison is exact
+		for hero in [ally_guard, ally_open]:
+			var h_d: Dictionary = hero
+			h_d["max_hp"] = 50000
+			h_d["hp"] = 50000
+			h_d["def"] = 20
+			h_d["mdef"] = 20
+			h_d["str"] = 5
+			h_d["spd"] = 100
+			h_d["passives"] = {}
+			h_d["shield_hp"] = 0
+			h_d["invuln_hits"] = 0
+			h_d["statuses"] = {}
+
+		_assert(int(boss["max_hp"]) >= 1200, "Boss %s max_hp >= 1200 (%d)" % [bid, int(boss["max_hp"])], sname)
+		_assert(int(boss["phase"]) == 1 and not bool(boss["phase_2_triggered"]) and not bool(boss["charging_ultimate"]), "Boss %s starts in Phase 1 & uncharged" % bid, sname)
+		var str_phase1: int = int(boss["str"])
+
+		# Round 1: Normal boss turn (boss_turn_count: 0 -> 1)
+		ce.execute_round([
+			{"actor_uid": ally_guard["uid"], "type": "defend"},
+			{"actor_uid": ally_open["uid"], "type": "defend"},
+		])
+		_assert(int(boss["boss_turn_count"]) == 1 and not bool(boss["charging_ultimate"]), "Boss %s Round 1 incremented boss_turn_count == 1 without charging" % bid, sname)
+
+		# Round 2: Drop boss to <= 50% HP to trigger Phase 2 Enrage (boss_turn_count: 1 -> 2)
+		boss["hp"] = maxi(1, int(float(int(boss["max_hp"])) * 0.45))
+		var r2_evs: Array[Dictionary] = ce.execute_round([
+			{"actor_uid": ally_guard["uid"], "type": "defend"},
+			{"actor_uid": ally_open["uid"], "type": "defend"},
+		])
+		var saw_phase2_ev: bool = false
+		for ev in r2_evs:
+			if str(ev.get("type", "")) == "boss_phase" and int(ev.get("phase", 0)) >= 2:
+				saw_phase2_ev = true
+		_assert(int(boss["phase"]) >= 2 and bool(boss["phase_2_triggered"]), "Boss %s entered Phase 2 Enrage at <= 50%% HP" % bid, sname)
+		_assert(saw_phase2_ev and int(sig_tracker["phase"]) >= 1, "Boss %s emitted boss_phase event & boss_phase_changed signal" % bid, sname)
+		_assert(int(boss["str"]) > str_phase1, "Boss %s Phase 2 increased ATK (%d -> %d)" % [bid, str_phase1, int(boss["str"])], sname)
+		_assert(int(boss["boss_turn_count"]) == 2, "Boss %s Round 2 incremented boss_turn_count == 2" % bid, sname)
+
+		var p2_badges: Array = ce.get_unit_status_badges(boss)
+		var has_atk_badge: bool = false
+		for bd_v in p2_badges:
+			var bd: Dictionary = bd_v
+			if str(bd.get("label", "")) == "ATK+":
+				has_atk_badge = true
+		_assert(has_atk_badge, "Boss %s get_unit_status_badges() shows ATK+ badge in Phase 2" % bid, sname)
+
+		# Round 3: Turn-3 Ultimate Telegraph (next_boss_turn == 3 -> boss_charge!)
+		var r3_evs: Array[Dictionary] = ce.execute_round([
+			{"actor_uid": ally_guard["uid"], "type": "defend"},
+			{"actor_uid": ally_open["uid"], "type": "defend"},
+		])
+		var saw_tele_ev: bool = false
+		for ev in r3_evs:
+			if str(ev.get("type", "")) == "boss_telegraph":
+				saw_tele_ev = true
+		_assert(bool(boss["charging_ultimate"]) and str(boss["charged_skill_name"]) != "" and str(boss["charged_warning"]) != "", "Boss %s Turn-3 set charging_ultimate == true with skill & warning" % bid, sname)
+		_assert(saw_tele_ev and int(sig_tracker["telegraph"]) == 1, "Boss %s Turn-3 emitted boss_telegraph event & signal" % bid, sname)
+
+		var r3_badges: Array = ce.get_unit_status_badges(boss)
+		var has_charge_badge: bool = false
+		for bd_v in r3_badges:
+			var bd: Dictionary = bd_v
+			_assert(str(bd.get("label", "")) != "" and typeof(bd.get("color", null)) == TYPE_COLOR and bd.has("turns"), "Boss %s badge dictionary has structured label/color/turns" % bid, sname)
+			if str(bd.get("label", "")) == "CHARGE!":
+				has_charge_badge = true
+		_assert(has_charge_badge, "Boss %s get_unit_status_badges() shows CHARGE! badge during telegraph" % bid, sname)
+
+		# Smart Auto-AI should automatically tell healthy allies to Defend against a charging boss!
+		var smart_cmds: Array[Dictionary] = ce.build_auto_commands("smart")
+		var all_smart_defend: bool = smart_cmds.size() == 2
+		for scmd in smart_cmds:
+			if str(scmd.get("type", "")) != "defend":
+				all_smart_defend = false
+		_assert(all_smart_defend, "Boss %s charging triggers smart Auto-AI Defend on all healthy allies" % bid, sname)
+
+		# Round 4: Turn-4 AoE Ultimate — Ally 0 Defends vs Ally 1 Undefended!
+		# Keep ally_open healthy and prevent ally_open's attack from killing the boss before boss acts
+		boss["hp"] = maxi(500, int(boss["hp"]))
+		ally_guard["statuses"].clear()
+		ally_open["statuses"].clear()
+		ally_guard["shield_hp"] = 0
+		ally_open["shield_hp"] = 0
+		ally_guard["invuln_hits"] = 0
+		ally_open["invuln_hits"] = 0
+		var r4_evs: Array[Dictionary] = ce.execute_round([
+			{"actor_uid": ally_guard["uid"], "type": "defend"},
+			{"actor_uid": ally_open["uid"], "type": "attack", "target_uid": boss["uid"]},
+		])
+
+		var saw_ult_banner: bool = false
+		var guarded_dmg: int = -1
+		var unguarded_dmg: int = -1
+		var guard_ev_flag: bool = false
+		var open_ev_flag: bool = true
+		var guard_callout_ok: bool = false
+		var open_callout_ok: bool = false
+		for ev in r4_evs:
+			var et: String = str(ev.get("type", ""))
+			if et == "boss_ultimate_banner":
+				saw_ult_banner = true
+			elif et == "boss_ultimate_hit":
+				var tuid: String = str(ev.get("target_uid", ""))
+				var txt: String = str(ev.get("text", ""))
+				if tuid == str(ally_guard["uid"]):
+					guarded_dmg = int(ev.get("amount", 0))
+					guard_ev_flag = bool(ev.get("guarded", false))
+					guard_callout_ok = txt.contains("GUARDED!")
+				elif tuid == str(ally_open["uid"]):
+					unguarded_dmg = int(ev.get("amount", 0))
+					open_ev_flag = bool(ev.get("guarded", true))
+					open_callout_ok = not txt.contains("GUARDED!")
+
+		_assert(saw_ult_banner, "Boss %s Turn-4 emitted boss_ultimate_banner" % bid, sname)
+		_assert(not bool(boss["charging_ultimate"]), "Boss %s cleared charging_ultimate after Turn-4 Ultimate" % bid, sname)
+		_assert(guarded_dmg > 0 and unguarded_dmg > 0, "Boss %s Turn-4 Ultimate hit both allies (guarded=%d, open=%d)" % [bid, guarded_dmg, unguarded_dmg], sname)
+		_assert(guard_ev_flag and guard_callout_ok, "Boss %s Turn-4 defending hero received guarded=true & 'GUARDED!' callout" % bid, sname)
+		_assert(not open_ev_flag and open_callout_ok, "Boss %s Turn-4 undefending hero received guarded=false without 'GUARDED!'" % bid, sname)
+		var guard_ratio: float = float(guarded_dmg) / maxf(1.0, float(unguarded_dmg))
+		_assert(guarded_dmg < unguarded_dmg and guard_ratio >= 0.25 and guard_ratio <= 0.45, "Boss %s defending hero took ~35%% Ultimate damage (%.2f: %d vs %d)" % [bid, guard_ratio, guarded_dmg, unguarded_dmg], sname)
+
+	# Exhaustive get_unit_status_badges() matrix across all 13 structured badge types
+	var ce_bd: CombatEngine = CombatEngine.new(19400)
+	var mock_unit: Dictionary = {
+		"is_boss": false,
+		"phase": 1,
+		"charging_ultimate": true,
+		"defending": true,
+		"shield_hp": 120,
+		"invuln_hits": 0,
+		"ramp_bonus": 0.0,
+		"statuses": {
+			"atk_up": 3,
+			"regen": 2,
+			"poison": 3,
+			"burn": 2,
+			"stun": 1,
+			"unbalanced": 1,
+			"silence": 2,
+			"sleep": 1,
+			"atk_down": 3,
+			"def_down": 2,
+		},
+	}
+	var all_badges: Array = ce_bd.get_unit_status_badges(mock_unit)
+	var expected_labels: Array[String] = ["CHARGE!", "ATK+", "DEF+", "SHLD", "REGEN", "PSN", "BRN", "STUN", "UNBAL", "SIL", "SLP", "ATK-", "DEF-"]
+	_assert(all_badges.size() == expected_labels.size(), "get_unit_status_badges() emitted all %d structured badges (got %d)" % [expected_labels.size(), all_badges.size()], sname)
+	var badge_label_map: Dictionary = {}
+	for b_v in all_badges:
+		var b_d: Dictionary = b_v
+		var lbl: String = str(b_d.get("label", ""))
+		badge_label_map[lbl] = b_d
+		_assert(typeof(b_d.get("color", null)) == TYPE_COLOR, "Badge '%s' carries valid Color" % lbl, sname)
+		_assert(int(b_d.get("turns", -1)) >= 0, "Badge '%s' carries non-negative turns (%d)" % [lbl, int(b_d.get("turns", -1))], sname)
+	for exp_l in expected_labels:
+		_assert(badge_label_map.has(exp_l), "get_unit_status_badges() includes '%s'" % exp_l, sname)
+	var empty_badges: Array = ce_bd.get_unit_status_badges({"statuses": {}})
+	_assert(empty_badges.is_empty(), "Clean unit with no statuses returns 0 badges", sname)
+
+	# --- 19B. All 8 War Battles (war_01..war_08) — Terrain Info, Pincer Flanking (+25%) & Commander Discipline ---
+	var war_ids: Array[String] = ["war_01", "war_02", "war_03", "war_04", "war_05", "war_06", "war_07", "war_08"]
+	for w_idx in range(war_ids.size()):
+		var wid: String = war_ids[w_idx]
+		GameState.new_game()
+		var ae_t: ArmyEngine = ArmyEngine.new(19500 + w_idx)
+		_assert(ae_t.start_war_battle(wid), "ArmyEngine initialized %s cleanly" % wid, sname)
+
+		# 1. Verify get_terrain_info() across all distinct terrains on the map + out-of-bounds
+		var seen_terrains: Dictionary = {}
+		for ty in range(ae_t.height):
+			for tx in range(ae_t.width):
+				var t_raw: String = ae_t.get_terrain_at(tx, ty)
+				if not seen_terrains.has(t_raw):
+					seen_terrains[t_raw] = true
+					var tinfo: Dictionary = ae_t.get_terrain_info(tx, ty)
+					var m_cost: int = int(tinfo.get("move_cost", 0))
+					var d_bon: int = int(tinfo.get("def_bonus", -1))
+					var d_pct: int = int(tinfo.get("def_bonus_pct", -1))
+					var imp: bool = bool(tinfo.get("impassable", false))
+					_assert(str(tinfo.get("terrain", "")) == t_raw and str(tinfo.get("label", "")) == t_raw.capitalize(), "%s terrain '%s' info has matching terrain & label" % [wid, t_raw], sname)
+					_assert(m_cost >= 1 and d_bon >= 0 and d_pct == d_bon * 5 and imp == (m_cost >= 99), "%s terrain '%s' has consistent move_cost/def_bonus/def_bonus_pct/impassable" % [wid, t_raw], sname)
+		_assert(seen_terrains.size() >= 2, "%s map contains >= 2 distinct terrain types (got %d)" % [wid, seen_terrains.size()], sname)
+		var oob_info: Dictionary = ae_t.get_terrain_info(-1, -1)
+		_assert(str(oob_info.get("terrain", "")) == "mountain" and bool(oob_info.get("impassable", false)), "%s out-of-bounds get_terrain_info(-1,-1) returns impassable mountain" % wid, sname)
+
+		# 2. Verify Pincer Flanking (+25% DMG) strictly exceeds non-flanking on identical seed & units
+		var ae_no: ArmyEngine = ArmyEngine.new(19600 + w_idx)
+		var ae_fl: ArmyEngine = ArmyEngine.new(19600 + w_idx)
+		ae_no.start_war_battle(wid)
+		ae_fl.start_war_battle(wid)
+
+		# Pick a valid plain/walkable interior position for the clash
+		var clash_x: int = clampi(ae_no.width / 2, 2, ae_no.width - 3)
+		var clash_y: int = clampi(ae_no.height / 2, 2, ae_no.height - 3)
+		ae_no.terrain[clash_y][clash_x] = "plain"
+		ae_fl.terrain[clash_y][clash_x] = "plain"
+
+		var p_atk_no: Dictionary = {}
+		var p_flk_no: Dictionary = {}
+		var e_tgt_no: Dictionary = {}
+		for u in ae_no.units:
+			if str(u["side"]) == "player":
+				if p_atk_no.is_empty():
+					p_atk_no = u
+				elif p_flk_no.is_empty():
+					p_flk_no = u
+				u["x"] = 0
+				u["y"] = 0
+			else:
+				if e_tgt_no.is_empty():
+					e_tgt_no = u
+				u["x"] = ae_no.width - 1
+				u["y"] = ae_no.height - 1
+		e_tgt_no["x"] = clash_x
+		e_tgt_no["y"] = clash_y
+		e_tgt_no["max_hp"] = 50
+		e_tgt_no["hp"] = 50
+		e_tgt_no["def"] = 10
+		p_atk_no["x"] = clash_x - 1
+		p_atk_no["y"] = clash_y
+		p_atk_no["atk"] = 30
+		p_atk_no["range"] = 1
+		p_flk_no["x"] = 0
+		p_flk_no["y"] = 0
+
+		var p_atk_fl: Dictionary = {}
+		var p_flk_fl: Dictionary = {}
+		var e_tgt_fl: Dictionary = {}
+		for u in ae_fl.units:
+			if str(u["side"]) == "player":
+				if p_atk_fl.is_empty():
+					p_atk_fl = u
+				elif p_flk_fl.is_empty():
+					p_flk_fl = u
+				u["x"] = 0
+				u["y"] = 0
+			else:
+				if e_tgt_fl.is_empty():
+					e_tgt_fl = u
+				u["x"] = ae_fl.width - 1
+				u["y"] = ae_fl.height - 1
+		e_tgt_fl["x"] = clash_x
+		e_tgt_fl["y"] = clash_y
+		e_tgt_fl["max_hp"] = 50
+		e_tgt_fl["hp"] = 50
+		e_tgt_fl["def"] = 10
+		p_atk_fl["x"] = clash_x - 1
+		p_atk_fl["y"] = clash_y
+		p_atk_fl["atk"] = 30
+		p_atk_fl["range"] = 1
+		p_flk_fl["x"] = clash_x + 1
+		p_flk_fl["y"] = clash_y
+
+		_assert(not ae_no.is_flanking_attack(p_atk_no, e_tgt_no), "%s non-flanking setup returns is_flanking_attack == false" % wid, sname)
+		_assert(ae_fl.is_flanking_attack(p_atk_fl, e_tgt_fl), "%s pincer setup returns is_flanking_attack == true" % wid, sname)
+
+		var prev_no: Dictionary = ae_no.preview_attack(str(p_atk_no["uid"]), str(e_tgt_no["uid"]), false)
+		var prev_fl: Dictionary = ae_fl.preview_attack(str(p_atk_fl["uid"]), str(e_tgt_fl["uid"]), false)
+		_assert(bool(prev_no.get("ok", false)) and bool(prev_no.get("in_range", false)) and not bool(prev_no.get("flanked", true)), "%s preview_attack non-flanked valid" % wid, sname)
+		_assert(bool(prev_fl.get("ok", false)) and bool(prev_fl.get("in_range", false)) and bool(prev_fl.get("flanked", false)), "%s preview_attack flanked valid" % wid, sname)
+		var prev_dmg_no: int = int(prev_no.get("dmg_to_def", 0))
+		var prev_dmg_fl: int = int(prev_fl.get("dmg_to_def", 0))
+		_assert(prev_dmg_fl > prev_dmg_no, "%s preview_attack flanked damage (%d) strictly exceeds non-flanked (%d)" % [wid, prev_dmg_fl, prev_dmg_no], sname)
+
+		var atk_no: Dictionary = ae_no.attack_unit(str(p_atk_no["uid"]), str(e_tgt_no["uid"]), false)
+		var atk_fl: Dictionary = ae_fl.attack_unit(str(p_atk_fl["uid"]), str(e_tgt_fl["uid"]), false)
+		var dmg_no: int = int(atk_no.get("dmg_to_def", 0))
+		var dmg_fl: int = int(atk_fl.get("dmg_to_def", 0))
+		_assert(bool(atk_no.get("ok", false)) and not bool(atk_no.get("flanked", true)) and dmg_no == prev_dmg_no, "%s non-flanked attack matches preview (%d)" % [wid, dmg_no], sname)
+		_assert(bool(atk_fl.get("ok", false)) and bool(atk_fl.get("flanked", false)) and dmg_fl == prev_dmg_fl, "%s flanked attack matches preview (%d)" % [wid, dmg_fl], sname)
+		_assert(dmg_fl > dmg_no, "%s actual flanked attack damage (%d) strictly exceeds non-flanked (%d)" % [wid, dmg_fl, dmg_no], sname)
+		_assert(str(atk_fl.get("text", "")).contains("FLANKING PINCER! (+25% DMG)"), "%s flanked attack logs FLANKING PINCER! (+25%% DMG)" % wid, sname)
+
+		# 3. Verify Enemy Commander Turn 1-2 Defensive Discipline (holds ground behind vanguard, does not suicide-rush to melee dist <= 1)
+		var ae_ai: ArmyEngine = ArmyEngine.new(19700 + w_idx)
+		ae_ai.start_war_battle(wid)
+		var e_cmdr: Dictionary = {}
+		for u in ae_ai.units:
+			if str(u["side"]) == "enemy" and bool(u.get("is_commander", false)):
+				e_cmdr = u
+				break
+		_assert(not e_cmdr.is_empty(), "%s has an identified enemy commander" % wid, sname)
+
+		for open_turn in range(1, 3):
+			_assert(ae_ai.turn_number == open_turn, "%s starting opening Turn %d" % [wid, open_turn], sname)
+			ae_ai.end_player_turn()
+			var min_dist_to_player: int = 99
+			for pu in ae_ai.units:
+				if str(pu["side"]) == "player" and bool(pu.get("alive", false)):
+					var dp: int = abs(int(e_cmdr["x"]) - int(pu["x"])) + abs(int(e_cmdr["y"]) - int(pu["y"]))
+					if dp < min_dist_to_player:
+						min_dist_to_player = dp
+			_assert(bool(e_cmdr.get("alive", false)), "%s enemy commander alive after Turn %d" % [wid, open_turn], sname)
+			_assert(min_dist_to_player >= 2, "%s enemy commander Turn %d maintained defensive discipline (nearest player dist=%d >= 2)" % [wid, open_turn, min_dist_to_player], sname)
+
+	print("  -> Verified %d major bosses (Phase 2, Turn-3 Telegraph, Turn-4 Guard Mitigation, 13 Badge types) & all 8 War Battles (Terrain, +25%% Flank, Turn 1-2 Discipline)." % big_boss_ids.size())

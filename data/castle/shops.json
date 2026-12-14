@@ -1194,5 +1194,47 @@
       "sell_high_at": "orenthia_senate_city",
       "profit_mult": 1.95
     }
+  ],
+  "forge_hammers": [
+    {
+      "id": "hammer_bronze",
+      "tier": 1,
+      "name": "Bronze Hammer",
+      "max_level": 6,
+      "required_castle_tier": 1,
+      "required_act": 1,
+      "unlock_flag": "",
+      "lore": "Torin Ironbrow's trusted Cinderpeak bronze shaping hammer. Draws a clean battle-temper up to Weapon Lv.6."
+    },
+    {
+      "id": "hammer_silver",
+      "tier": 2,
+      "name": "Silver Hammer",
+      "max_level": 10,
+      "required_castle_tier": 2,
+      "required_act": 2,
+      "unlock_flag": "flag_hammer_silver",
+      "lore": "Balanced with Silver-Weir alloy for crisp high-carbon folds. Raises Fortress Alabaster's forging cap to Weapon Lv.10."
+    },
+    {
+      "id": "hammer_gold",
+      "tier": 3,
+      "name": "Gold Hammer",
+      "max_level": 14,
+      "required_castle_tier": 3,
+      "required_act": 3,
+      "unlock_flag": "flag_hammer_gold",
+      "lore": "Weighted in Brassgate dwarven gold to fold mythical steel without micro-fracture. Raises the forge cap to Weapon Lv.14."
+    },
+    {
+      "id": "hammer_starlight",
+      "tier": 4,
+      "name": "Starlight Hammer",
+      "max_level": 16,
+      "required_castle_tier": 4,
+      "required_act": 4,
+      "unlock_flag": "flag_hammer_starlight",
+      "lore": "Quenched in celestial Starlight ore at Fortress Alabaster's radiant peak. Unlocks Masterwork Peak Weapon Lv.16!"
+    }
   ]
 }

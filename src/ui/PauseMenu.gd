@@ -724,13 +724,23 @@ func _show_equipment() -> void:
 	hero_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_vb.add_theme_constant_override("separation", 4)
 	hero_hb.add_child(hero_vb)
+	var ce_eq: CastleEngine = CastleEngine.new()
+	var temper_info: Dictionary = ce_eq.get_weapon_temper_info(_equip_star_id)
+	var temper_suffix: String = ""
+	if not temper_info.is_empty():
+		temper_suffix = "  •  %s %s (%s)" % [
+			str(temper_info.get("icon", "✦")),
+			str(temper_info.get("name", "")),
+			str(temper_info.get("bonus_label", "")),
+		]
 	hero_vb.add_child(UITheme.make_label(
-		"%s  Lv.%d  —  %s (Lv.%d, Range %s)" % [
+		"%s  Lv.%d  —  %s (Lv.%d, Range %s)%s" % [
 			str(sdef.get("name", _equip_star_id)),
 			int(st.get("level", 1)),
 			str(sdef.get("weapon_name", "Weapon")),
 			int(st.get("weapon_level", 1)),
 			str(sdef.get("weapon_range", "S")),
+			temper_suffix,
 		],
 		17, UITheme.TEXT_GOLD
 	))
@@ -1354,6 +1364,32 @@ func _count_bestiary_logged() -> int:
 	return cnt
 
 
+func _count_suggestion_box_read(max_total: int = 48) -> int:
+	var read_ids: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if bool(GameState.flags.get(fk, false)) and fk.begins_with("flag_letter_read_"):
+			read_ids[fk.trim_prefix("flag_letter_read_")] = true
+	return mini(max_total, read_ids.size())
+
+
+func _count_anglers_log_caught() -> int:
+	var caught_ids: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if bool(GameState.flags.get(fk, false)) and fk.begins_with("fish_caught_"):
+			caught_ids[fk.trim_prefix("fish_caught_")] = true
+	return mini(16, caught_ids.size())
+
+
+func _count_arena_boss_trials() -> int:
+	var cnt: int = 0
+	for trial_idx in range(1, 5):
+		if GameState.has_flag("flag_arena_trial_%d" % trial_idx):
+			cnt += 1
+	return cnt
+
+
 func _format_difficulty_display() -> String:
 	match GameState.difficulty:
 		"story": return "Story"
@@ -1361,11 +1397,11 @@ func _format_difficulty_display() -> String:
 		_: return "Classic"
 
 
-func _build_campaign_mastery_card() -> PanelContainer:
-	var stars_done: int = GameState.get_star_count()
+func get_campaign_mastery_summary() -> Dictionary:
+	var stars_done: int = mini(108, GameState.get_star_count())
 	var stars_tot: int = 108
-	var sq_done: int = SideQuestEngine.get_completed_count()
-	var sq_tot: int = maxi(24, DataRegistry.side_quests.size()) if DataRegistry.side_quests.is_empty() else DataRegistry.side_quests.size()
+	var sq_tot: int = 24 if DataRegistry.side_quests.is_empty() else DataRegistry.side_quests.size()
+	var sq_done: int = mini(sq_tot, SideQuestEngine.get_completed_count())
 	var puzzles_done: int = _count_puzzles_solved()
 	var puzzles_tot: int = 11
 	var plaques_done: int = _count_monument_plaques_read()
@@ -1373,15 +1409,84 @@ func _build_campaign_mastery_card() -> PanelContainer:
 	var cooking_done: int = mini(GameState.cooking_wins, 6)
 	var cooking_tot: int = 6
 	var all_bond_ids: Array[String] = _get_all_bond_ids()
-	var bonds_done: int = _count_companion_bonds_forged()
-	var bonds_tot: int = maxi(36, all_bond_ids.size()) if all_bond_ids.is_empty() else all_bond_ids.size()
-	var bestiary_done: int = _count_bestiary_logged()
-	var bestiary_tot: int = maxi(78, DataRegistry.enemies.size()) if DataRegistry.enemies.is_empty() else DataRegistry.enemies.size()
-	var diff_txt: String = _format_difficulty_display()
+	var bonds_tot: int = 36 if all_bond_ids.is_empty() else all_bond_ids.size()
+	var bonds_done: int = mini(bonds_tot, _count_companion_bonds_forged())
+	var bestiary_tot: int = 78 if DataRegistry.enemies.is_empty() else DataRegistry.enemies.size()
+	var bestiary_done: int = mini(bestiary_tot, _count_bestiary_logged())
+	var letters_tot: int = 48 if DataRegistry.suggestion_box.is_empty() else DataRegistry.suggestion_box.size()
+	var letters_done: int = _count_suggestion_box_read(letters_tot)
+	var fish_tot: int = 16
+	var fish_done: int = _count_anglers_log_caught()
+	var arena_tot: int = 4
+	var arena_done: int = _count_arena_boss_trials()
 
-	var total_pts: int = stars_done + sq_done + puzzles_done + plaques_done + cooking_done + bonds_done + bestiary_done
-	var max_pts: int = stars_tot + sq_tot + puzzles_tot + plaques_tot + cooking_tot + bonds_tot + bestiary_tot
+	var total_pts: int = (
+		stars_done + sq_done + puzzles_done + plaques_done + cooking_done
+		+ bonds_done + bestiary_done + letters_done + fish_done + arena_done
+	)
+	var max_pts: int = (
+		stars_tot + sq_tot + puzzles_tot + plaques_tot + cooking_tot
+		+ bonds_tot + bestiary_tot + letters_tot + fish_tot + arena_tot
+	)
 	var pct: float = (float(total_pts) / float(maxi(1, max_pts))) * 100.0
+
+	var pillars_done: int = 0
+	if stars_done >= stars_tot: pillars_done += 1
+	if sq_done >= sq_tot: pillars_done += 1
+	if puzzles_done >= puzzles_tot: pillars_done += 1
+	if plaques_done >= plaques_tot: pillars_done += 1
+	if cooking_done >= cooking_tot: pillars_done += 1
+	if bonds_done >= bonds_tot: pillars_done += 1
+	if bestiary_done >= bestiary_tot: pillars_done += 1
+	if letters_done >= letters_tot: pillars_done += 1
+	if fish_done >= fish_tot: pillars_done += 1
+	if arena_done >= arena_tot: pillars_done += 1
+
+	return {
+		"stars_done": stars_done, "stars_tot": stars_tot,
+		"sq_done": sq_done, "sq_tot": sq_tot,
+		"puzzles_done": puzzles_done, "puzzles_tot": puzzles_tot,
+		"plaques_done": plaques_done, "plaques_tot": plaques_tot,
+		"cooking_done": cooking_done, "cooking_tot": cooking_tot,
+		"bonds_done": bonds_done, "bonds_tot": bonds_tot,
+		"bestiary_done": bestiary_done, "bestiary_tot": bestiary_tot,
+		"letters_done": letters_done, "letters_tot": letters_tot,
+		"fish_done": fish_done, "fish_tot": fish_tot,
+		"arena_done": arena_done, "arena_tot": arena_tot,
+		"total_pts": total_pts,
+		"max_pts": max_pts,
+		"percent": pct,
+		"pillars_done": pillars_done,
+		"pillars_tot": 10,
+	}
+
+
+func _build_campaign_mastery_card() -> PanelContainer:
+	var summary: Dictionary = get_campaign_mastery_summary()
+	var stars_done: int = int(summary["stars_done"])
+	var stars_tot: int = int(summary["stars_tot"])
+	var sq_done: int = int(summary["sq_done"])
+	var sq_tot: int = int(summary["sq_tot"])
+	var puzzles_done: int = int(summary["puzzles_done"])
+	var puzzles_tot: int = int(summary["puzzles_tot"])
+	var plaques_done: int = int(summary["plaques_done"])
+	var plaques_tot: int = int(summary["plaques_tot"])
+	var cooking_done: int = int(summary["cooking_done"])
+	var cooking_tot: int = int(summary["cooking_tot"])
+	var bonds_done: int = int(summary["bonds_done"])
+	var bonds_tot: int = int(summary["bonds_tot"])
+	var bestiary_done: int = int(summary["bestiary_done"])
+	var bestiary_tot: int = int(summary["bestiary_tot"])
+	var letters_done: int = int(summary["letters_done"])
+	var letters_tot: int = int(summary["letters_tot"])
+	var fish_done: int = int(summary["fish_done"])
+	var fish_tot: int = int(summary["fish_tot"])
+	var arena_done: int = int(summary["arena_done"])
+	var arena_tot: int = int(summary["arena_tot"])
+	var pillars_done: int = int(summary["pillars_done"])
+	var pillars_tot: int = int(summary["pillars_tot"])
+	var pct: float = float(summary["percent"])
+	var diff_txt: String = _format_difficulty_display()
 
 	var card: PanelContainer = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), UITheme.BORDER_GOLD, 6, 2))
@@ -1391,7 +1496,7 @@ func _build_campaign_mastery_card() -> PanelContainer:
 
 	var head_hb: HBoxContainer = HBoxContainer.new()
 	head_hb.add_theme_constant_override("separation", 10)
-	var h_lbl: Label = UITheme.make_label("★ CAMPAIGN MASTERY & 100% TRACKER", 17, UITheme.TEXT_GOLD)
+	var h_lbl: Label = UITheme.make_label("★ CAMPAIGN MASTERY & 100% TRACKER (10 PILLARS)", 17, UITheme.TEXT_GOLD)
 	h_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_hb.add_child(h_lbl)
 	head_hb.add_child(UITheme.make_label("Overall Mastery: %.1f%%" % pct, 15, UITheme.HP_GREEN if pct >= 99.9 else UITheme.TEXT_GOLD))
@@ -1419,6 +1524,10 @@ func _build_campaign_mastery_card() -> PanelContainer:
 		{"label": "Cooking Rivals Defeated: %d / %d" % [cooking_done, cooking_tot], "complete": cooking_done >= cooking_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Companion Bonds Forged: %d / %d" % [bonds_done, bonds_tot], "complete": bonds_done >= bonds_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Bestiary Logged: %d / %d" % [bestiary_done, bestiary_tot], "complete": bestiary_done >= bestiary_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Suggestion Box Read: %d / %d" % [letters_done, letters_tot], "complete": letters_done >= letters_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Angler's Log Caught: %d / %d" % [fish_done, fish_tot], "complete": fish_done >= fish_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Arena Boss Trials: %d / %d" % [arena_done, arena_tot], "complete": arena_done >= arena_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Mastery Pillars Cleared: %d / %d" % [pillars_done, pillars_tot], "complete": pillars_done >= pillars_tot, "color": UITheme.TEXT_GOLD},
 		{"label": "Difficulty: %s" % diff_txt, "complete": false, "color": diff_col},
 	]
 	for r_info in rows:

@@ -148,6 +148,8 @@ var _letter_filter: String = "all" # all | unread | comedy | hearth | tactics | 
 var _selected_letter_id: String = ""
 var _audio_manifest_tracks: Array[Dictionary] = []
 var _audio_manifest_loaded: bool = false
+var _blacksmith_feedback: String = ""
+var _blacksmith_feedback_color: Color = UITheme.TEXT_GOLD
 
 
 func _ready() -> void:
@@ -248,7 +250,9 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 	_clear()
 	match ftype:
 		"inn": _open_inn()
-		"blacksmith": _open_blacksmith()
+		"blacksmith":
+			_blacksmith_feedback = ""
+			_open_blacksmith()
 		"rune_master": _open_rune_master()
 		"detective": _open_detective()
 		"cooking": _open_cooking()
@@ -396,28 +400,330 @@ func _open_hearthside_archive() -> void:
 
 func _open_blacksmith() -> void:
 	_clear()
-	_title.text = "Torin's Forge — Weapon Sharpening Lv 1-16  •  %d Potch" % GameState.potch
-	var max_lv: int = min(GameState.MAX_WEAPON_LEVEL, max(8, 5 + GameState.castle_tier * 3))
-	_body.add_child(UITheme.make_label("Current Forge Cap: Weapon Lv.%d (Upgrade Fortress Alabaster Tiers 1→4 to unlock Lv.16!)" % max_lv, 14, UITheme.TEXT_MUTED))
+	_title.text = "Torin Ironbrow's Masterwork Forge  •  %d Potch" % GameState.potch
+
+	var active_hammer: Dictionary = castle_engine.get_active_forge_hammer()
+	var next_hammer: Dictionary = castle_engine.get_next_forge_hammer()
+	var max_lv: int = castle_engine.get_weapon_level_cap()
+	var hammer_accent: Color = active_hammer.get("accent", UITheme.BORDER_GOLD) as Color
+	var hammer_badge_txt: String = str(active_hammer.get("badge", "Tier I • Bronze Hammer"))
+	var hammer_lore: String = str(active_hammer.get("lore", ""))
+
+	# Torin Ironbrow Portrait & Active Masterwork Hammer Header Card
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.12, 0.09, 0.14, 0.96), hammer_accent, 6, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 12)
+	head_card.add_child(head_hb)
+
+	var torin_frame: PanelContainer = PanelContainer.new()
+	torin_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), hammer_accent, 5, 2))
+	torin_frame.custom_minimum_size = Vector2(74, 74)
+	var torin_pt: TextureRect = TextureRect.new()
+	torin_pt.custom_minimum_size = Vector2(66, 66)
+	torin_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	torin_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	torin_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	torin_pt.texture = DataRegistry.get_portrait_texture("torin")
+	torin_frame.add_child(torin_pt)
+	head_hb.add_child(torin_frame)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 5)
+	head_hb.add_child(head_vb)
+
+	var title_row: HBoxContainer = HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 10)
+	var smith_lbl: Label = UITheme.make_label("Master Smith Torin Ironbrow — Alabaster Master Forge", 16, UITheme.TEXT_GOLD)
+	smith_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(smith_lbl)
+
+	var active_pill: PanelContainer = PanelContainer.new()
+	var active_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.12, 0.08, 0.98), hammer_accent, 5, 2)
+	active_sb.content_margin_left = 10
+	active_sb.content_margin_right = 10
+	active_sb.content_margin_top = 3
+	active_sb.content_margin_bottom = 3
+	active_pill.add_theme_stylebox_override("panel", active_sb)
+	active_pill.add_child(UITheme.make_label("🔨 %s  •  Cap Lv.%d" % [hammer_badge_txt, max_lv], 12, hammer_accent))
+	title_row.add_child(active_pill)
+	head_vb.add_child(title_row)
+
+	var lore_lbl: Label = UITheme.make_label(hammer_lore, 13, UITheme.TEXT_CREAM)
+	lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(lore_lbl)
+
+	# 4-Hammer Progression Tier Strip
+	var tier_row: HBoxContainer = HBoxContainer.new()
+	tier_row.add_theme_constant_override("separation", 6)
+	var active_hid: String = str(active_hammer.get("id", "hammer_bronze"))
+	for h_dict in castle_engine.get_forge_hammers():
+		var hid: String = str(h_dict.get("id", ""))
+		var unlocked: bool = castle_engine.is_forge_hammer_unlocked(h_dict)
+		var is_cur: bool = (hid == active_hid)
+		var h_acc: Color = h_dict.get("accent", UITheme.BORDER_GOLD) as Color
+		var h_cap: int = int(h_dict.get("max_level", 6))
+		var h_short: String = str(h_dict.get("short_name", "Hammer"))
+		var pill: PanelContainer = PanelContainer.new()
+		var psb: StyleBoxFlat = UITheme.make_panel_style(
+			Color(0.20, 0.16, 0.12, 0.98) if is_cur else (Color(0.12, 0.11, 0.16, 0.94) if unlocked else Color(0.07, 0.06, 0.10, 0.85)),
+			h_acc if is_cur else (Color(h_acc.r, h_acc.g, h_acc.b, 0.65) if unlocked else Color(0.32, 0.30, 0.38, 0.70)),
+			4,
+			2 if is_cur else 1
+		)
+		psb.content_margin_left = 8
+		psb.content_margin_right = 8
+		psb.content_margin_top = 3
+		psb.content_margin_bottom = 3
+		pill.add_theme_stylebox_override("panel", psb)
+		var prefix: String = "★ " if is_cur else ("✓ " if unlocked else "🔒 ")
+		pill.add_child(UITheme.make_label("%s%s (Lv.%d)" % [prefix, h_short, h_cap], 12, h_acc if unlocked else UITheme.TEXT_MUTED))
+		tier_row.add_child(pill)
+	head_vb.add_child(tier_row)
+
+	if next_hammer.is_empty():
+		head_vb.add_child(UITheme.make_label("★ MASTERWORK PEAK ACTIVE — Starlight Hammer unlocks Weapon Lv.16 across Fortress Alabaster!", 12, UITheme.TEXT_GOLD))
+	else:
+		head_vb.add_child(UITheme.make_label(
+			"Next Forge Hammer: %s (Cap Lv.%d) — Unlocks via %s" % [
+				str(next_hammer.get("name", "Next Hammer")),
+				int(next_hammer.get("max_level", 16)),
+				str(next_hammer.get("unlock_hint", "Fortress Upgrade")),
+			],
+			12, UITheme.TEXT_MUTED
+		))
+	_body.add_child(head_card)
+
+	if _blacksmith_feedback != "":
+		var fb_card: PanelContainer = PanelContainer.new()
+		var fb_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.09, 0.15, 0.96), _blacksmith_feedback_color, 5, 2)
+		fb_sb.content_margin_left = 10
+		fb_sb.content_margin_right = 10
+		fb_sb.content_margin_top = 5
+		fb_sb.content_margin_bottom = 5
+		fb_card.add_theme_stylebox_override("panel", fb_sb)
+		fb_card.add_child(UITheme.make_label(_blacksmith_feedback, 13, _blacksmith_feedback_color))
+		_body.add_child(fb_card)
+
+	var all_tempers: Array[Dictionary] = castle_engine.get_all_weapon_tempers()
+
 	for sid in GameState.get_active_party_ids():
+		GameState._ensure_roster_entry(sid)
 		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
 		var st: Dictionary = GameState.roster_state[sid]
-		var wlv := int(st.get("weapon_level", 1))
-		var cost := castle_engine.get_sharpen_cost(wlv)
-		var b := Button.new()
-		b.text = "%s — %s Lv.%d → Lv.%d (+4 STR | %d Potch)" % [sdef.get("name", sid), sdef.get("weapon_name", "Weapon"), wlv, wlv + 1, cost]
-		b.disabled = wlv >= max_lv
-		UITheme.style_button(b)
-		b.pressed.connect(func():
-			var res := castle_engine.sharpen_weapon(sid)
-			if res.get("ok", false):
-				AudioManager.play_sfx("sfx_anvil_hammer")
+		var calc: Dictionary = GameState.get_character_stats(sid)
+		var hero_name: String = str(sdef.get("name", sid))
+		var weapon_name: String = str(sdef.get("weapon_name", "Weapon"))
+		var wlv: int = int(st.get("weapon_level", 1))
+		var cost: int = castle_engine.get_sharpen_cost(wlv)
+		var atk_delta: int = castle_engine.get_sharpen_atk_delta(wlv)
+		var cur_tier_title: String = castle_engine.get_weapon_tier_title(wlv)
+		var next_tier_title: String = castle_engine.get_weapon_tier_title(wlv + 1) if wlv < GameState.MAX_WEAPON_LEVEL else cur_tier_title
+		var temper_info: Dictionary = castle_engine.get_weapon_temper_info(sid)
+		var temper_id: String = str(temper_info.get("id", ""))
+		var temper_bonuses: Dictionary = castle_engine.get_weapon_temper_bonuses(sid)
+		var cur_atk: int = int(calc.get("str", 1)) + int(temper_bonuses.get("str", 0))
+		var next_atk: int = cur_atk + atk_delta
+
+		var card_border: Color = (temper_info.get("color", UITheme.BORDER_GOLD) as Color) if not temper_info.is_empty() else UITheme.BORDER_GOLD
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.08, 0.14, 0.96), card_border, 6, 2))
+		var card_vb: VBoxContainer = VBoxContainer.new()
+		card_vb.add_theme_constant_override("separation", 8)
+		card.add_child(card_vb)
+
+		var top_hb: HBoxContainer = HBoxContainer.new()
+		top_hb.add_theme_constant_override("separation", 12)
+		card_vb.add_child(top_hb)
+
+		var pt_frame: PanelContainer = PanelContainer.new()
+		pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), card_border, 4, 1))
+		pt_frame.custom_minimum_size = Vector2(62, 62)
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(54, 54)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(sid)
+		pt_frame.add_child(pt)
+		top_hb.add_child(pt_frame)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 4)
+		top_hb.add_child(info_vb)
+
+		var name_row: HBoxContainer = HBoxContainer.new()
+		name_row.add_theme_constant_override("separation", 8)
+		var w_lbl: Label = UITheme.make_label("%s — %s (%s)" % [hero_name, weapon_name, cur_tier_title], 15, UITheme.TEXT_GOLD)
+		w_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_row.add_child(w_lbl)
+
+		if not temper_info.is_empty():
+			var t_col: Color = temper_info.get("color", UITheme.TEXT_GOLD) as Color
+			var t_bg: Color = temper_info.get("bg_color", Color(0.18, 0.14, 0.22, 0.96)) as Color
+			var t_pill: PanelContainer = PanelContainer.new()
+			var t_sb: StyleBoxFlat = UITheme.make_panel_style(t_bg, t_col, 4, 2)
+			t_sb.content_margin_left = 8
+			t_sb.content_margin_right = 8
+			t_sb.content_margin_top = 2
+			t_sb.content_margin_bottom = 2
+			t_pill.add_theme_stylebox_override("panel", t_sb)
+			t_pill.add_child(UITheme.make_label(
+				"%s %s (%s)" % [str(temper_info.get("icon", "✦")), str(temper_info.get("name", "")), str(temper_info.get("bonus_label", ""))],
+				12,
+				t_col
+			))
+			name_row.add_child(t_pill)
+		info_vb.add_child(name_row)
+
+		# Weapon Level Progress Bar (Lv X / 16)
+		var bar_row: HBoxContainer = HBoxContainer.new()
+		bar_row.add_theme_constant_override("separation", 10)
+		var wbar: ProgressBar = ProgressBar.new()
+		wbar.custom_minimum_size = Vector2(220, 16)
+		wbar.min_value = 0.0
+		wbar.max_value = float(GameState.MAX_WEAPON_LEVEL)
+		wbar.value = float(wlv)
+		wbar.show_percentage = false
+		var wbar_bg: StyleBoxFlat = StyleBoxFlat.new()
+		wbar_bg.bg_color = Color(0.06, 0.05, 0.10, 0.96)
+		wbar_bg.border_color = Color(0.36, 0.32, 0.44, 0.90)
+		wbar_bg.set_border_width_all(1)
+		wbar_bg.set_corner_radius_all(4)
+		var wbar_fill: StyleBoxFlat = StyleBoxFlat.new()
+		wbar_fill.bg_color = UITheme.TEXT_GOLD if wlv >= GameState.MAX_WEAPON_LEVEL else hammer_accent
+		wbar_fill.set_corner_radius_all(3)
+		wbar.add_theme_stylebox_override("background", wbar_bg)
+		wbar.add_theme_stylebox_override("fill", wbar_fill)
+		bar_row.add_child(wbar)
+
+		var lv_txt: String = "Lv %d / %d" % [wlv, GameState.MAX_WEAPON_LEVEL]
+		if max_lv < GameState.MAX_WEAPON_LEVEL:
+			lv_txt += "  (Cap Lv.%d)" % max_lv
+		bar_row.add_child(UITheme.make_label(lv_txt, 13, UITheme.TEXT_GOLD if wlv >= GameState.MAX_WEAPON_LEVEL else UITheme.TEXT_CREAM))
+		info_vb.add_child(bar_row)
+
+		# Exact Next-Level ATK Preview & Potch Cost
+		if wlv >= GameState.MAX_WEAPON_LEVEL:
+			info_vb.add_child(UITheme.make_label("★ MASTERWORK PEAK (Lv.16 / 16)  •  Total ATK: %d" % cur_atk, 13, UITheme.TEXT_GOLD))
+		elif wlv >= max_lv:
+			var req_h_name: String = str(next_hammer.get("name", "a higher Forge Hammer"))
+			info_vb.add_child(UITheme.make_label(
+				"Current ATK: %d  •  Hammer Cap Reached (Lv.%d) — Unlock %s to forge Lv.%d" % [cur_atk, max_lv, req_h_name, wlv + 1],
+				13, Color(1.0, 0.78, 0.42, 1.0)
+			))
+		else:
+			var can_afford: bool = GameState.potch >= cost
+			info_vb.add_child(UITheme.make_label(
+				"Next Level Preview: ATK %d → %d (+%d ATK)  •  %s  •  Cost: %d Potch" % [cur_atk, next_atk, atk_delta, next_tier_title, cost],
+				13, UITheme.HP_GREEN if can_afford else Color(1.0, 0.56, 0.52, 1.0)
+			))
+
+		var sharpen_b: Button = Button.new()
+		sharpen_b.custom_minimum_size = Vector2(180, 56)
+		if wlv >= GameState.MAX_WEAPON_LEVEL:
+			sharpen_b.text = "★ MAX Lv.16"
+			sharpen_b.disabled = true
+			UITheme.style_button(sharpen_b, UITheme.BORDER_GOLD)
+		elif wlv >= max_lv:
+			sharpen_b.text = "🔒 Cap Lv.%d" % max_lv
+			sharpen_b.disabled = true
+			UITheme.style_button(sharpen_b, Color(0.45, 0.40, 0.50, 0.90))
+		else:
+			sharpen_b.text = "🔨 Sharpen → Lv.%d\n%d Potch" % [wlv + 1, cost]
+			UITheme.style_button(sharpen_b, UITheme.BORDER_GOLD if GameState.potch >= cost else UITheme.BORDER_CRIMSON)
+			var cap_sid: String = sid
+			var cap_hero: String = hero_name
+			var cap_wpn: String = weapon_name
+			sharpen_b.pressed.connect(func() -> void:
+				var res: Dictionary = castle_engine.sharpen_weapon(cap_sid)
+				if bool(res.get("ok", false)):
+					AudioManager.play_sfx("sfx_anvil_hammer")
+					_blacksmith_feedback = "🔨 Forged %s's %s to Lv.%d (+4 ATK) using %s!" % [
+						cap_hero, cap_wpn, int(res.get("new_level", 1)), str(res.get("hammer", "Forge Hammer"))
+					]
+					_blacksmith_feedback_color = UITheme.HP_GREEN
+				else:
+					AudioManager.play_sfx("sfx_error")
+					_blacksmith_feedback = str(res.get("reason", "Cannot sharpen weapon."))
+					_blacksmith_feedback_color = UITheme.HP_DANGER
 				_open_blacksmith()
+			)
+		top_hb.add_child(sharpen_b)
+
+		# Elemental Weapon Tempering Strip (5 Infusions)
+		var sep: HSeparator = HSeparator.new()
+		card_vb.add_child(sep)
+
+		if wlv < 5:
+			card_vb.add_child(UITheme.make_label(
+				"Elemental Weapon Tempering: Unlocks at Weapon Lv.5 (Currently Lv.%d) — 800 Potch | Starlight-Gilded at Lv.12+ (2,400 Potch)" % wlv,
+				12, UITheme.TEXT_MUTED
+			))
+		else:
+			card_vb.add_child(UITheme.make_label(
+				"Elemental Weapon Tempering (Lv.5+ • 800 Potch  |  Starlight-Gilded Lv.12+ • 2,400 Potch):",
+				12, UITheme.TEXT_GOLD
+			))
+
+		var tgrid: GridContainer = GridContainer.new()
+		tgrid.columns = 5
+		tgrid.add_theme_constant_override("h_separation", 6)
+		tgrid.add_theme_constant_override("v_separation", 6)
+		for tdef in all_tempers:
+			var tid: String = str(tdef.get("id", ""))
+			var t_short: String = str(tdef.get("short_name", tid))
+			var t_name: String = str(tdef.get("name", tid))
+			var t_icon: String = str(tdef.get("icon", "✦"))
+			var t_bonus: String = str(tdef.get("bonus_label", ""))
+			var t_req: int = int(tdef.get("min_weapon_level", 5))
+			var t_cost: int = int(tdef.get("cost", 800))
+			var t_col: Color = tdef.get("color", UITheme.TEXT_GOLD) as Color
+			var is_active: bool = (tid == temper_id)
+			var lv_locked: bool = (wlv < t_req)
+
+			var tb: Button = Button.new()
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.add_theme_font_size_override("font_size", 11)
+			if is_active:
+				tb.text = "✓ %s %s\n%s" % [t_icon, t_short, t_bonus]
+				tb.disabled = true
+				UITheme.style_button(tb, t_col)
+				tb.add_theme_color_override("font_disabled_color", t_col)
+			elif lv_locked:
+				tb.text = "🔒 %s %s\nLv.%d+ • %dP" % [t_icon, t_short, t_req, t_cost]
+				tb.disabled = true
+				UITheme.style_button(tb, Color(0.34, 0.32, 0.42, 0.80))
 			else:
-				AudioManager.play_sfx("sfx_error")
-				_body.add_child(UITheme.make_label(str(res.get("reason", "Cannot sharpen")), 14, UITheme.HP_DANGER))
-		)
-		_body.add_child(b)
+				tb.text = "%s %s\n%s • %dP" % [t_icon, t_short, t_bonus, t_cost]
+				UITheme.style_button(tb, t_col if GameState.potch >= t_cost else UITheme.BORDER_CRIMSON)
+				tb.add_theme_color_override("font_color", t_col)
+				var cap_sid_t: String = sid
+				var cap_tid: String = tid
+				var cap_hero_t: String = hero_name
+				var cap_wpn_t: String = weapon_name
+				var cap_tname: String = t_name
+				var cap_tcol: Color = t_col
+				tb.pressed.connect(func() -> void:
+					var tres: Dictionary = castle_engine.temper_weapon(cap_sid_t, cap_tid)
+					if bool(tres.get("ok", false)):
+						AudioManager.play_sfx("sfx_anvil_hammer")
+						_blacksmith_feedback = "✦ Tempered %s's %s — %s (%s)!" % [
+							cap_hero_t, cap_wpn_t, cap_tname, str(tres.get("bonus_label", ""))
+						]
+						_blacksmith_feedback_color = cap_tcol
+					else:
+						AudioManager.play_sfx("sfx_error")
+						_blacksmith_feedback = str(tres.get("reason", "Cannot temper weapon."))
+						_blacksmith_feedback_color = UITheme.HP_DANGER
+					_open_blacksmith()
+				)
+			tgrid.add_child(tb)
+		card_vb.add_child(tgrid)
+
+		_body.add_child(card)
 
 
 func _open_rune_master() -> void:
