@@ -297,8 +297,11 @@ def scan_gd_scripts(known_ids: set[str]) -> dict[str, Any]:
         ),
         "has_recruit_archive_hook": has_recruit_archive_hook,
         "has_bond_archive_hook": bool(
-            "core_18_bonds.json" in castle_ui_src
-            and "heaven_19_36_bonds.json" in castle_ui_src
+            (
+                "data/dialogue/bonds" in castle_ui_src
+                or "BOND_DATA_PATHS" in castle_ui_src
+                or bool(re.search(r'bonds/[^"\s]+\.json', castle_ui_src))
+            )
             and ('begins_with("bond_")' in castle_ui_src or "_load_companion_bond_scenes" in castle_ui_src)
         ),
         "has_banter_star_hook": bool(
@@ -431,15 +434,19 @@ def audit_dialogue_wiring() -> dict[str, Any]:
                 wiring[rid].append(("wired_recruitment", f"star_recruitment_graph:{sid}@{map_id} (MapScene)"))
 
     # 3. Companion bond scenes (CastleFacilityUI.gd Library Bonds Archive)
+    bond_dir = DIALOGUE_DIR / "bonds"
+    bond_files = (
+        {p.relative_to(ROOT).as_posix() for p in sorted(bond_dir.glob("*.json"))}
+        if bond_dir.exists()
+        else set()
+    )
     if gd["has_bond_archive_hook"]:
         for sid, meta in scenes.items():
             sc = meta["data"]
             cat = str(sc.get("category", "")).lower()
             is_bond = (
-                meta["file"] in {
-                    "data/dialogue/bonds/core_18_bonds.json",
-                    "data/dialogue/bonds/heaven_19_36_bonds.json",
-                }
+                meta["file"] in bond_files
+                or meta["file"].startswith("data/dialogue/bonds/")
                 or sid.startswith("bond_")
                 or sid.startswith("h2h_")
                 or cat in {"bond", "bonds", "heart_to_heart", "companion_bond"}

@@ -26,6 +26,7 @@ const FOUNDING_MEMORY_IDS: Array[String] = [
 	"recruit_liora",
 ]
 
+const BONDS_DIR_PATH: String = "res://data/dialogue/bonds"
 const BOND_DATA_PATHS: Array[String] = [
 	"res://data/dialogue/bonds/core_18_bonds.json",
 	"res://data/dialogue/bonds/heaven_19_36_bonds.json",
@@ -130,6 +131,7 @@ const LIBRARY_CG_ENTRIES: Array[Dictionary] = [
 ]
 
 var castle_engine: CastleEngine = CastleEngine.new()
+var _frame: PanelContainer
 var _title: Label
 var _body: VBoxContainer
 var _close_btn: Button
@@ -150,6 +152,8 @@ var _audio_manifest_tracks: Array[Dictionary] = []
 var _audio_manifest_loaded: bool = false
 var _blacksmith_feedback: String = ""
 var _blacksmith_feedback_color: Color = UITheme.TEXT_GOLD
+var _harvest_feedback: String = ""
+var _harvest_feedback_color: Color = UITheme.HP_GREEN
 
 
 func _ready() -> void:
@@ -164,18 +168,18 @@ func _build_ui() -> void:
 	bg.color = Color(0.03, 0.02, 0.05, 0.80)
 	add_child(bg)
 
-	var frame := PanelContainer.new()
-	UITheme.style_panel(frame)
-	frame.set_anchors_preset(Control.PRESET_CENTER)
-	frame.offset_left = -500
-	frame.offset_right = 500
-	frame.offset_top = -310
-	frame.offset_bottom = 310
-	add_child(frame)
+	_frame = PanelContainer.new()
+	UITheme.style_panel(_frame)
+	_frame.set_anchors_preset(Control.PRESET_CENTER)
+	_frame.offset_left = -500
+	_frame.offset_right = 500
+	_frame.offset_top = -310
+	_frame.offset_bottom = 310
+	add_child(_frame)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
-	frame.add_child(vb)
+	_frame.add_child(vb)
 
 	var top := HBoxContainer.new()
 	vb.add_child(top)
@@ -246,6 +250,11 @@ func _find_first_enabled_button(node: Node) -> Button:
 
 func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 	AudioManager.play_sfx("sfx_menu_open")
+	if _frame != null:
+		UITheme.style_panel(_frame)
+	if _close_btn != null:
+		UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+	_harvest_feedback = ""
 	visible = true
 	_clear()
 	match ftype:
@@ -258,6 +267,7 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"cooking": _open_cooking()
 		"dice": _open_dice()
 		"bathhouse": _open_bathhouse()
+		"orchard", "garden": _open_orchard()
 		"gallery": _open_gallery()
 		"bestiary": _open_gallery("bestiary")
 		"music_hall": _open_gallery("music")
@@ -322,6 +332,7 @@ func _open_inn() -> void:
 	_body.add_child(b_trade)
 
 	if GameState.current_map.begins_with("fortress_"):
+		_body.add_child(_build_orchard_harvest_card(func() -> void: _open_inn()))
 		var b_bath: Button = Button.new()
 		b_bath.text = "Visit Master Orlov's Cedar Bathhouse"
 		UITheme.style_button(b_bath)
@@ -332,8 +343,10 @@ func _open_inn() -> void:
 		UITheme.style_button(b_arena, UITheme.BORDER_GOLD)
 		b_arena.pressed.connect(_open_arena)
 		_body.add_child(b_arena)
+		var bond_cnt: int = _load_companion_bond_scenes().size()
+		var bond_lbl_n: int = bond_cnt if bond_cnt > 0 else 36
 		var b_gal: Button = Button.new()
-		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, 36 Bonds & Music Hall"
+		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, %d Bonds & Music Hall" % bond_lbl_n
 		UITheme.style_button(b_gal)
 		b_gal.pressed.connect(func() -> void: _open_gallery("cg"))
 		_body.add_child(b_gal)
@@ -1471,6 +1484,9 @@ func _open_bathhouse() -> void:
 	svb.add_child(steam_desc)
 	_body.add_child(steam_card)
 
+	# Quick-Access Orchard & Herb Garden Harvest Card (Docks & Garden Wing)
+	_body.add_child(_build_orchard_harvest_card(func() -> void: _open_bathhouse()))
+
 	var unlocked_list: Array[Dictionary] = []
 	var locked_list: Array[Dictionary] = []
 	var new_count: int = 0
@@ -1711,10 +1727,98 @@ func _count_unlocked_codex() -> int:
 	return cnt
 
 
+func _build_orchard_harvest_card(refresh_cb: Callable) -> PanelContainer:
+	var st: Dictionary = castle_engine.get_castle_harvest_status()
+	var tier: int = int(st.get("tier", 1))
+	var ready: bool = bool(st.get("ready", false))
+	var rem: int = int(st.get("battles_remaining", 0))
+	var has_maren: bool = bool(st.get("has_maren", false))
+	var has_florian: bool = bool(st.get("has_florian", false))
+
+	var card: PanelContainer = PanelContainer.new()
+	var border_col: Color = Color(0.38, 0.84, 0.52, 1.0) if ready else Color(0.45, 0.48, 0.42, 0.88)
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.09, 0.15, 0.11, 0.95), border_col, 7, 2))
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
+
+	var top_hb: HBoxContainer = HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 10)
+	vb.add_child(top_hb)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	top_hb.add_child(info_vb)
+
+	info_vb.add_child(UITheme.make_label(
+		"🌿 Orchard & Herb Garden  •  Fortress Tier %d Yield" % tier,
+		16,
+		Color(0.62, 0.96, 0.68, 1.0) if ready else UITheme.TEXT_GOLD
+	))
+
+	var status_txt: String = "Fresh medicinal herbs & culinary ingredients are ripe and ready to gather!" if ready else (
+		"Beds are regrowing — win %d more battle(s) or begin a new chapter to harvest again." % rem
+	)
+	var status_lbl: Label = UITheme.make_label(status_txt, 13, UITheme.TEXT_CREAM if ready else UITheme.TEXT_MUTED)
+	status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(status_lbl)
+
+	var maren_tag: String = "✓ Maren Clover (+Herbs & Truffles)" if has_maren else "○ Maren Clover (Unrecruited)"
+	var florian_tag: String = "✓ Florian Briar (+Saffron & Frostberries)" if has_florian else "○ Florian Briar (Unrecruited)"
+	info_vb.add_child(UITheme.make_label(
+		"Garden Stewards: %s   •   %s" % [maren_tag, florian_tag],
+		12,
+		Color(0.76, 0.92, 0.78, 0.95) if (has_maren or has_florian) else UITheme.TEXT_MUTED
+	))
+
+	var harvest_b: Button = Button.new()
+	harvest_b.custom_minimum_size = Vector2(210, 44)
+	if ready:
+		harvest_b.text = "🌿 Gather Harvest"
+		UITheme.style_button(harvest_b, Color(0.38, 0.86, 0.54, 1.0))
+	else:
+		harvest_b.text = "⏳ Regrowing (%d Battles)" % rem
+		harvest_b.disabled = true
+		UITheme.style_button(harvest_b, Color(0.42, 0.44, 0.42, 0.85))
+	harvest_b.pressed.connect(func() -> void:
+		var res: Dictionary = castle_engine.collect_castle_harvest()
+		if bool(res.get("ok", false)):
+			AudioManager.play_sfx("sfx_confirm")
+			_harvest_feedback = "✓ " + str(res.get("summary", "Harvest gathered!"))
+			_harvest_feedback_color = UITheme.HP_GREEN
+		else:
+			AudioManager.play_sfx("sfx_error")
+			_harvest_feedback = str(res.get("reason", "Harvest not ready yet."))
+			_harvest_feedback_color = UITheme.HP_WARN
+		if refresh_cb.is_valid():
+			refresh_cb.call()
+	)
+	top_hb.add_child(harvest_b)
+
+	if _harvest_feedback != "":
+		var fb_lbl: Label = UITheme.make_label(_harvest_feedback, 13, _harvest_feedback_color)
+		fb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(fb_lbl)
+
+	return card
+
+
+func _open_orchard() -> void:
+	_clear()
+	_title.text = "Fortress Alabaster — Orchard & Herb Garden"
+	_body.add_child(_build_orchard_harvest_card(func() -> void: _open_orchard()))
+	var bath_b: Button = Button.new()
+	bath_b.text = "Visit Master Orlov's Cedar Bathhouse"
+	UITheme.style_button(bath_b)
+	bath_b.pressed.connect(_open_bathhouse)
+	_body.add_child(bath_b)
+
+
 func _count_forged_bonds(bond_scenes: Array[Dictionary]) -> int:
 	var cnt: int = 0
 	for sc in bond_scenes:
-		var bid: String = str(sc.get("id", ""))
+		var bid: String = str(sc.get("id", sc.get("scene_id", "")))
 		if bid != "" and (GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid) or GameState.has_flag("flag_" + bid + "_max")):
 			cnt += 1
 	return cnt
@@ -2103,10 +2207,34 @@ func _is_bond_maxed(sc: Dictionary) -> bool:
 	return false
 
 
+func _discover_bond_data_paths() -> Array[String]:
+	var paths: Array[String] = []
+	var seen: Dictionary = {}
+	var dir: DirAccess = DirAccess.open(BONDS_DIR_PATH)
+	if dir != null:
+		dir.list_dir_begin()
+		var fname: String = dir.get_next()
+		while fname != "":
+			if not dir.current_is_dir() and fname.ends_with(".json"):
+				var full_path: String = BONDS_DIR_PATH + "/" + fname
+				if not seen.has(full_path):
+					seen[full_path] = true
+					paths.append(full_path)
+			fname = dir.get_next()
+		dir.list_dir_end()
+	for fallback_path in BOND_DATA_PATHS:
+		if not seen.has(fallback_path) and FileAccess.file_exists(fallback_path):
+			seen[fallback_path] = true
+			paths.append(fallback_path)
+	paths.sort()
+	return paths
+
+
 func _load_companion_bond_scenes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary = {}
-	for bond_path in BOND_DATA_PATHS:
+	var bond_paths: Array[String] = _discover_bond_data_paths()
+	for bond_path in bond_paths:
 		if not FileAccess.file_exists(bond_path):
 			continue
 		var raw_txt: String = FileAccess.get_file_as_string(bond_path)
@@ -2115,27 +2243,33 @@ func _load_companion_bond_scenes() -> Array[Dictionary]:
 		var parsed: Variant = JSON.parse_string(raw_txt)
 		var raw_list: Array = []
 		if typeof(parsed) == TYPE_ARRAY:
-			raw_list = parsed
+			raw_list = parsed as Array
 		elif typeof(parsed) == TYPE_DICTIONARY:
-			var pdict: Dictionary = parsed
+			var pdict: Dictionary = parsed as Dictionary
 			var list_v: Variant = pdict.get("scenes", pdict.get("bonds", pdict.get("dialogues", [])))
 			if typeof(list_v) == TYPE_ARRAY:
-				raw_list = list_v
+				raw_list = list_v as Array
 			elif typeof(list_v) == TYPE_DICTIONARY:
-				var ldict: Dictionary = list_v
+				var ldict: Dictionary = list_v as Dictionary
 				for k_v in ldict.keys():
 					var item_v: Variant = ldict[k_v]
 					if typeof(item_v) == TYPE_DICTIONARY:
 						var sc_copy: Dictionary = (item_v as Dictionary).duplicate(true)
-						if not sc_copy.has("id"):
+						if not sc_copy.has("id") and not sc_copy.has("scene_id"):
 							sc_copy["id"] = str(k_v)
 						raw_list.append(sc_copy)
 		for sc_v in raw_list:
 			if typeof(sc_v) == TYPE_DICTIONARY:
-				var sc: Dictionary = sc_v
-				var sid: String = str(sc.get("id", "bond_%02d" % (out.size() + 1)))
+				var sc_raw: Dictionary = sc_v as Dictionary
+				var sid: String = str(sc_raw.get("id", sc_raw.get("scene_id", "")))
+				if sid == "":
+					sid = "bond_%02d" % (out.size() + 1)
 				if not seen.has(sid):
 					seen[sid] = true
+					var sc: Dictionary = sc_raw
+					if not sc_raw.has("id"):
+						sc = sc_raw.duplicate(true)
+						sc["id"] = sid
 					out.append(sc)
 
 	# Also pick up any bond scenes loaded into DataRegistry.dialogues
@@ -2146,10 +2280,20 @@ func _load_companion_bond_scenes() -> Array[Dictionary]:
 		var sc_v: Variant = DataRegistry.dialogues[dlg_id]
 		if typeof(sc_v) != TYPE_DICTIONARY:
 			continue
-		var sc: Dictionary = sc_v
-		var cat: String = str(sc.get("category", "")).to_lower()
+		var sc_raw: Dictionary = sc_v as Dictionary
+		var cat: String = str(sc_raw.get("category", "")).to_lower()
 		if dlg_id.begins_with("bond_") or dlg_id.begins_with("h2h_") or cat in ["bond", "bonds", "heart_to_heart", "companion_bond"]:
+			var canonical_id: String = str(sc_raw.get("id", sc_raw.get("scene_id", dlg_id)))
+			if canonical_id == "":
+				canonical_id = dlg_id
+			if seen.has(canonical_id):
+				continue
+			seen[canonical_id] = true
 			seen[dlg_id] = true
+			var sc: Dictionary = sc_raw
+			if not sc_raw.has("id"):
+				sc = sc_raw.duplicate(true)
+				sc["id"] = canonical_id
 			out.append(sc)
 
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -2157,7 +2301,9 @@ func _load_companion_bond_scenes() -> Array[Dictionary]:
 		var nb: int = _get_bond_star_number(b)
 		if na != nb:
 			return na < nb
-		return str(a.get("id", "")) < str(b.get("id", ""))
+		var ia: String = str(a.get("id", a.get("scene_id", "")))
+		var ib: String = str(b.get("id", b.get("scene_id", "")))
+		return ia < ib
 	)
 	return out
 
@@ -2254,9 +2400,9 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 		_body.add_child(fcard)
 
 	if bond_scenes.is_empty():
-		_body.add_child(UITheme.make_label("Companion Bonds (0/36) — All 36 Heaven Stars of Destiny", 16, UITheme.TEXT_GOLD))
+		_body.add_child(UITheme.make_label("Companion Bonds (0/36) — Stars of Destiny Heart-to-Heart Archive", 16, UITheme.TEXT_GOLD))
 		var empty_lbl: Label = UITheme.make_label(
-			"Heart-to-Heart Bond archives (core_18_bonds.json & heaven_19_36_bonds.json) will populate here automatically as you bond with all 36 Heaven Stars across Fortress Alabaster.",
+			"Heart-to-Heart Bond archives in res://data/dialogue/bonds/ will populate here automatically as you bond with the Stars of Destiny across Fortress Alabaster.",
 			14,
 			UITheme.TEXT_MUTED
 		)
@@ -2267,16 +2413,20 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 		var forged_cnt: int = _count_forged_bonds(bond_scenes)
 		var core_18_list: Array[Dictionary] = []
 		var heaven_19_36_list: Array[Dictionary] = []
+		var earth_37_108_list: Array[Dictionary] = []
 		for sc in bond_scenes:
 			if _is_bond_unlocked(sc):
 				unlocked_cnt += 1
-			if _get_bond_star_number(sc) <= 18:
+			var snum: int = _get_bond_star_number(sc)
+			if snum <= 18:
 				core_18_list.append(sc)
-			else:
+			elif snum <= 36:
 				heaven_19_36_list.append(sc)
+			else:
+				earth_37_108_list.append(sc)
 
 		_body.add_child(UITheme.make_label(
-			"Companion Bonds (%d/%d) — All 36 Heaven Stars of Destiny  •  %d / %d Unlocked  (Forged Bonds grant +15%% Unite Synergy!)" % [
+			"Companion Bonds (%d/%d) — Stars of Destiny  •  %d / %d Unlocked  (Forged Bonds grant +15%% Unite Synergy!)" % [
 				forged_cnt, bond_scenes.size(), unlocked_cnt, bond_scenes.size()
 			],
 			15,
@@ -2288,7 +2438,7 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 			var core_hdr: PanelContainer = PanelContainer.new()
 			core_hdr.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.16, 0.12, 0.08, 0.96), UITheme.BORDER_GOLD, 5, 1))
 			core_hdr.add_child(UITheme.make_label(
-				"★ Core 18 — Founding Circle (Heaven Stars #1–#18)  •  %d / %d Forged" % [core_forged, core_18_list.size()],
+				"★ Core 1–18 — Founding Circle (Heaven Stars #1–#18)  •  %d / %d Forged" % [core_forged, core_18_list.size()],
 				15,
 				UITheme.TEXT_GOLD
 			))
@@ -2308,6 +2458,19 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 			_body.add_child(h19_hdr)
 			for i in range(heaven_19_36_list.size()):
 				_render_bond_scene_card(heaven_19_36_list[i], 19 + i)
+
+		if not earth_37_108_list.is_empty():
+			var e37_forged: int = _count_forged_bonds(earth_37_108_list)
+			var e37_hdr: PanelContainer = PanelContainer.new()
+			e37_hdr.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.09, 0.16, 0.13, 0.96), Color(0.42, 0.86, 0.58, 1.0), 5, 1))
+			e37_hdr.add_child(UITheme.make_label(
+				"❖ Earth 37–108 — Stars of the Earth (Earth Stars #37–#108)  •  %d / %d Forged" % [e37_forged, earth_37_108_list.size()],
+				15,
+				Color(0.64, 0.96, 0.74, 1.0)
+			))
+			_body.add_child(e37_hdr)
+			for i in range(earth_37_108_list.size()):
+				_render_bond_scene_card(earth_37_108_list[i], 37 + i)
 
 	# Hearthside Memories (Chapter Campfires, War Council & Stargazer's Vigil)
 	_body.add_child(UITheme.make_label(

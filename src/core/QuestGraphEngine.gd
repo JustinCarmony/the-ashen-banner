@@ -40,13 +40,36 @@ static func complete_current_chapter(chosen_next: String = "") -> String:
 	return target
 
 
+const LEGACY_FLAG_MIN_ACT: Dictionary = {
+	"flag_red_lantern_escape": 1,
+	"flag_border_skirmish": 1,
+	"flag_sunhaven_arrival": 1,
+	"flag_corsair_treaty": 1,
+	"flag_senate_fracture": 2,
+	"flag_emerald_bridge_open": 2,
+	"flag_abbey_cured": 2,
+	"flag_brassgate_allied": 2,
+	"flag_cinderpeak_freed": 2,
+	"flag_frostwatch_pact": 3,
+	"flag_iron_pass_breached": 3,
+}
+
+
+static func _has_story_flag_or_progress(flag_name: String, cur_act: int) -> bool:
+	if GameState.has_flag(flag_name):
+		return true
+	if LEGACY_FLAG_MIN_ACT.has(flag_name) and cur_act >= int(LEGACY_FLAG_MIN_ACT[flag_name]):
+		return true
+	return false
+
+
 static func is_star_recruitable_now(star_id: String) -> bool:
 	if GameState.recruited_stars.has(star_id):
 		return false
 	var node: Dictionary = DataRegistry.star_recruitment.get(star_id, {})
 	if node.is_empty():
 		return false
-	var cur_act := int(get_current_chapter_data().get("act", 0))
+	var cur_act: int = int(get_current_chapter_data().get("act", 0))
 	if cur_act < int(node.get("available_act", 0)):
 		return false
 	if GameState.castle_tier < int(node.get("requires_castle_tier", 0)):
@@ -55,7 +78,7 @@ static func is_star_recruitable_now(star_id: String) -> bool:
 		if not GameState.recruited_stars.has(str(req_s)):
 			return false
 	var req_flag = node.get("requires_flag", null)
-	if req_flag != null and str(req_flag) != "" and not GameState.has_flag(str(req_flag)):
+	if req_flag != null and str(req_flag) != "" and not _has_story_flag_or_progress(str(req_flag), cur_act):
 		return false
 	var req_item = node.get("requires_item", null)
 	if req_item != null and str(req_item) != "" and not GameState.has_item(str(req_item)):

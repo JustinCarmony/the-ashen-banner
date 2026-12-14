@@ -42,6 +42,8 @@ def main() -> int:
         steps.append(("L2_godot_unit_and_playthrough", "godot --headless --path . res://tests/TestRunner.tscn -- --suite all"))
     if (ROOT / "tests" / "DeepRunner.tscn").exists():
         steps.append(("L2b_godot_deep_7000_stress", "godot --headless --path . res://tests/DeepRunner.tscn"))
+    if (ROOT / "tests" / "CampaignRunner.tscn").exists():
+        steps.append(("L2c_full_campaign_3_endings", "godot --headless --path . res://tests/CampaignRunner.tscn"))
     if args.full or args.release:
         if (ROOT / "tools" / "art_pipeline.py").exists():
             steps.append(("L4_art_assets", "python3 tools/art_pipeline.py --verify"))

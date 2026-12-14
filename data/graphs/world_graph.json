@@ -620,7 +620,7 @@
       "connections": [
         { "target_map": "world_overworld", "direction": "outside", "label": "Silver-Weir Overworld", "unlock_flag": null },
         { "target_map": "frostwatch_village", "direction": "southwest", "label": "Frostwatch Village", "unlock_flag": null },
-        { "target_map": "ironcrown_palace", "direction": "north", "label": "Ironcrown Palace Gates", "unlock_flag": "flag_war_08_completed" }
+        { "target_map": "ironcrown_palace", "direction": "north", "label": "Ironcrown Palace Gates", "unlock_flag": null }
       ]
     },
     {

@@ -504,3 +504,155 @@ func _roll_chinchirorin() -> Dictionary:
 		if dice[1] == dice[2]:
 			return {"dice": dice, "rank": 5 + dice[0], "mult": 1, "label": "Point %d" % dice[0]}
 	return {"dice": [1, 3, 5], "rank": 2, "mult": 1, "label": "No Point"}
+
+
+# ==============================================================================
+# FORTRESS ALABASTER ORCHARD & HERB GARDEN HARVEST
+# ==============================================================================
+
+const HARVEST_BATTLE_COOLDOWN: int = 3
+
+
+func get_harvest_battles_count() -> int:
+	var explicit_battles: int = int(GameState.flags.get("battles_won", 0))
+	var milestone_battles: int = GameState.defeated_bosses.size() + GameState.completed_wars.size() + GameState.completed_duels.size()
+	return maxi(explicit_battles, milestone_battles)
+
+
+func has_orchard_gardener_maren() -> bool:
+	return GameState.recruited_stars.has("maren_clover")
+
+
+func has_orchard_botanist_florian() -> bool:
+	return GameState.recruited_stars.has("florian_rose") or GameState.recruited_stars.has("florian_briar")
+
+
+func _get_current_chapter_harvest_key() -> int:
+	if DataRegistry.chapters.has(GameState.current_chapter):
+		var ch_def: Dictionary = DataRegistry.chapters[GameState.current_chapter] as Dictionary
+		return int(ch_def.get("chapter_number", GameState.current_chapter.hash()))
+	return GameState.current_chapter.hash()
+
+
+func can_collect_castle_harvest() -> bool:
+	if not GameState.flags.has("last_harvest_battles"):
+		return true
+	if GameState.flags.has("last_harvest_chapter_key"):
+		var last_ch_key: int = int(GameState.flags.get("last_harvest_chapter_key", -1))
+		if last_ch_key != _get_current_chapter_harvest_key():
+			return true
+	var last_battles: int = int(GameState.flags.get("last_harvest_battles", -HARVEST_BATTLE_COOLDOWN))
+	var cur_battles: int = get_harvest_battles_count()
+	return (cur_battles - last_battles) >= HARVEST_BATTLE_COOLDOWN
+
+
+func get_castle_harvest_status() -> Dictionary:
+	var tier: int = clampi(maxi(1, GameState.castle_tier), 1, 4)
+	var ready: bool = can_collect_castle_harvest()
+	var cur_battles: int = get_harvest_battles_count()
+	var last_battles: int = int(GameState.flags.get("last_harvest_battles", 0))
+	var battles_rem: int = 0
+	if not ready:
+		battles_rem = maxi(1, HARVEST_BATTLE_COOLDOWN - (cur_battles - last_battles))
+	return {
+		"ready": ready,
+		"tier": tier,
+		"battles_remaining": battles_rem,
+		"current_battles": cur_battles,
+		"last_harvest_battles": last_battles,
+		"has_maren": has_orchard_gardener_maren(),
+		"has_florian": has_orchard_botanist_florian(),
+		"harvest_count": int(GameState.flags.get("castle_harvest_count", 0)),
+	}
+
+
+func collect_castle_harvest() -> Dictionary:
+	## Gathers verified herbs & cooking ingredients from Fortress Alabaster's Orchard & Herb Garden.
+	## Yield scales by castle_tier (1..4) with bonus bundles when Maren Clover and/or Florian Briar are recruited.
+	var status: Dictionary = get_castle_harvest_status()
+	var tier: int = int(status["tier"])
+	if not bool(status["ready"]):
+		var rem: int = int(status["battles_remaining"])
+		return {
+			"ok": false,
+			"tier": tier,
+			"battles_remaining": rem,
+			"items": [],
+			"bonuses": [],
+			"total_count": 0,
+			"reason": "The Orchard & Herb Garden is regrowing. Win %d more battle(s) or advance to a new chapter." % rem,
+		}
+
+	var bundle: Dictionary = {}
+	var ordered_ids: Array[String] = []
+	var add_bundle := func(item_id: String, qty: int) -> void:
+		if qty <= 0 or not DataRegistry.items.has(item_id):
+			return
+		if not bundle.has(item_id):
+			ordered_ids.append(item_id)
+			bundle[item_id] = 0
+		bundle[item_id] = int(bundle[item_id]) + qty
+
+	# Base yield scaling by Fortress Alabaster Tier (1..4)
+	add_bundle.call("item_herb", 1 + tier)
+	add_bundle.call("item_antidote", 1 if tier <= 2 else 2)
+	add_bundle.call("ing_wheat", 1 if tier <= 2 else 2)
+	add_bundle.call("ing_honey", 1 if tier <= 3 else 2)
+
+	if tier >= 2:
+		add_bundle.call("item_medicine", 1 if tier == 2 else 2)
+		add_bundle.call("ing_pepper", 1 if tier <= 3 else 2)
+		add_bundle.call("ing_truffle", 1)
+	if tier >= 3:
+		add_bundle.call("ing_saffron", 1 if tier == 3 else 2)
+		add_bundle.call("ing_frostberry", 1 if tier == 3 else 2)
+	if tier >= 4:
+		add_bundle.call("item_mega_medicine", 1)
+
+	# Companion botanist/gardener bonus bundles
+	var bonus_notes: Array[String] = []
+	if bool(status["has_maren"]):
+		add_bundle.call("item_herb", 2)
+		add_bundle.call("ing_honey", 1)
+		add_bundle.call("ing_truffle", 1)
+		if tier >= 2:
+			add_bundle.call("item_medicine", 1)
+		bonus_notes.append("Maren Clover's Silver Orchard Bonus")
+
+	if bool(status["has_florian"]):
+		add_bundle.call("item_antidote", 2)
+		add_bundle.call("ing_saffron", 1)
+		add_bundle.call("ing_frostberry", 1)
+		bonus_notes.append("Florian Briar's Botanical Oil Bonus")
+
+	var granted_items: Array[Dictionary] = []
+	var summary_parts: Array[String] = []
+	var total_count: int = 0
+	for iid in ordered_ids:
+		var qty: int = int(bundle.get(iid, 0))
+		if qty <= 0:
+			continue
+		GameState.add_item(iid, qty)
+		var idef: Dictionary = DataRegistry.items.get(iid, {})
+		var iname: String = str(idef.get("name", iid))
+		granted_items.append({"id": iid, "name": iname, "qty": qty})
+		summary_parts.append("%s x%d" % [iname, qty])
+		total_count += qty
+
+	var cur_battles: int = get_harvest_battles_count()
+	GameState.flags["last_harvest_battles"] = cur_battles
+	GameState.flags["last_harvest_chapter_key"] = _get_current_chapter_harvest_key()
+	GameState.flags["castle_harvest_count"] = int(GameState.flags.get("castle_harvest_count", 0)) + 1
+
+	var summary_txt: String = "Harvested (Tier %d): %s" % [tier, ", ".join(summary_parts)]
+	if not bonus_notes.is_empty():
+		summary_txt += "  [%s]" % " + ".join(bonus_notes)
+
+	return {
+		"ok": true,
+		"tier": tier,
+		"items": granted_items,
+		"bonuses": bonus_notes,
+		"total_count": total_count,
+		"summary": summary_txt,
+	}

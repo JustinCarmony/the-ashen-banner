@@ -25,11 +25,19 @@ const EQUIP_SLOTS: Array[Array] = [
 	["accessory", "Accessory"],
 ]
 
+const BONDS_DIR_PATH: String = "res://data/dialogue/bonds"
+const FALLBACK_BOND_PATHS: Array[String] = [
+	"res://data/dialogue/bonds/core_18_bonds.json",
+	"res://data/dialogue/bonds/heaven_19_36_bonds.json",
+]
+
 var _root: Control
+var _frame: PanelContainer
 var _scroll: ScrollContainer
 var _content: VBoxContainer
 var _title_lbl: Label
 var _nav_summary_lbl: Label
+var _title_btn: Button
 var _close_btn: Button
 var _nav_buttons: Dictionary = {}
 var _tab_order: Array[String] = []
@@ -53,6 +61,7 @@ var _heal_target_id: String = ""
 
 func _ready() -> void:
 	layer = 40
+	UITheme.load_window_theme()
 	_build_ui()
 	visible = false
 
@@ -67,18 +76,18 @@ func _build_ui() -> void:
 	bg.color = Color(0.03, 0.02, 0.05, 0.82)
 	_root.add_child(bg)
 
-	var frame := PanelContainer.new()
-	UITheme.style_panel(frame)
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.offset_left = 40
-	frame.offset_right = -40
-	frame.offset_top = 28
-	frame.offset_bottom = -28
-	_root.add_child(frame)
+	_frame = PanelContainer.new()
+	UITheme.style_panel(_frame)
+	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frame.offset_left = 40
+	_frame.offset_right = -40
+	_frame.offset_top = 28
+	_frame.offset_bottom = -28
+	_root.add_child(_frame)
 
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 16)
-	frame.add_child(hb)
+	_frame.add_child(hb)
 
 	# Left Nav Column
 	var nav := VBoxContainer.new()
@@ -130,14 +139,14 @@ func _build_ui() -> void:
 	_nav_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nav.add_child(_nav_summary_lbl)
 
-	var title_btn := Button.new()
-	title_btn.text = "Return to Title"
-	UITheme.style_button(title_btn, UITheme.BORDER_CRIMSON)
-	title_btn.pressed.connect(func():
+	_title_btn = Button.new()
+	_title_btn.text = "Return to Title"
+	UITheme.style_button(_title_btn, UITheme.BORDER_CRIMSON)
+	_title_btn.pressed.connect(func():
 		close_menu()
 		SceneRouter.goto_title()
 	)
-	nav.add_child(title_btn)
+	nav.add_child(_title_btn)
 
 	_close_btn = Button.new()
 	_close_btn.text = "Close Menu [Esc]"
@@ -269,8 +278,20 @@ func _ensure_focus_valid() -> void:
 	_focus_active_nav()
 
 
+func _apply_window_theme() -> void:
+	if _frame != null:
+		UITheme.style_panel(_frame)
+	if _title_btn != null:
+		UITheme.style_button(_title_btn, UITheme.BORDER_CRIMSON)
+	if _close_btn != null:
+		UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+	_set_active_nav(_active_tab)
+
+
 func open_menu() -> void:
 	AudioManager.play_sfx("sfx_menu_open")
+	_bond_ids_loaded = false
+	_apply_window_theme()
 	visible = true
 	_equip_slot_open = ""
 	_refresh_nav_summary()
@@ -1286,16 +1307,58 @@ func _get_core_bond_ids() -> Array[String]:
 	return _get_all_bond_ids()
 
 
-func _get_all_bond_ids() -> Array[String]:
-	if _bond_ids_loaded:
+func _discover_bond_data_paths() -> Array[String]:
+	var paths: Array[String] = []
+	var seen: Dictionary = {}
+	var dir: DirAccess = DirAccess.open(BONDS_DIR_PATH)
+	if dir != null:
+		dir.list_dir_begin()
+		var fname: String = dir.get_next()
+		while fname != "":
+			if not dir.current_is_dir() and fname.ends_with(".json"):
+				var full_path: String = BONDS_DIR_PATH + "/" + fname
+				if not seen.has(full_path):
+					seen[full_path] = true
+					paths.append(full_path)
+			fname = dir.get_next()
+		dir.list_dir_end()
+	for fallback_path in FALLBACK_BOND_PATHS:
+		if not seen.has(fallback_path) and FileAccess.file_exists(fallback_path):
+			seen[fallback_path] = true
+			paths.append(fallback_path)
+	paths.sort()
+	return paths
+
+
+func _get_bond_scene_star_number(sc: Dictionary) -> int:
+	var explicit_num: int = int(sc.get("star_number", 0))
+	if explicit_num > 0:
+		return explicit_num
+	var sid: String = str(sc.get("star_id", sc.get("companion_id", sc.get("character_id", ""))))
+	if sid == "":
+		var req_v: Variant = sc.get("required_stars", [])
+		if typeof(req_v) == TYPE_ARRAY:
+			for r_v in (req_v as Array):
+				var rsid: String = str(r_v)
+				if rsid != "" and rsid != "kaelen":
+					sid = rsid
+					break
+	if sid != "" and DataRegistry.stars.has(sid):
+		var sdef: Dictionary = DataRegistry.stars[sid] as Dictionary
+		var reg_num: int = int(sdef.get("star_number", 999))
+		if reg_num > 0:
+			return reg_num
+	return 999
+
+
+func _get_all_bond_ids(force_reload: bool = false) -> Array[String]:
+	if _bond_ids_loaded and not force_reload:
 		return _cached_bond_ids
 	_bond_ids_loaded = true
 	_cached_bond_ids.clear()
 	var seen: Dictionary = {}
-	var bond_paths: Array[String] = [
-		"res://data/dialogue/bonds/core_18_bonds.json",
-		"res://data/dialogue/bonds/heaven_19_36_bonds.json",
-	]
+	var collected: Array[Dictionary] = []
+	var bond_paths: Array[String] = _discover_bond_data_paths()
 	for bond_path in bond_paths:
 		if not FileAccess.file_exists(bond_path):
 			continue
@@ -1303,32 +1366,78 @@ func _get_all_bond_ids() -> Array[String]:
 		if raw_txt.is_empty():
 			continue
 		var parsed: Variant = JSON.parse_string(raw_txt)
-		if typeof(parsed) != TYPE_DICTIONARY:
-			continue
-		var pdict: Dictionary = parsed
-		var list_v: Variant = pdict.get("scenes", pdict.get("bonds", []))
-		if typeof(list_v) != TYPE_ARRAY:
-			continue
-		for sc_v in (list_v as Array):
+		var raw_list: Array = []
+		if typeof(parsed) == TYPE_ARRAY:
+			raw_list = parsed as Array
+		elif typeof(parsed) == TYPE_DICTIONARY:
+			var pdict: Dictionary = parsed as Dictionary
+			var list_v: Variant = pdict.get("scenes", pdict.get("bonds", pdict.get("dialogues", [])))
+			if typeof(list_v) == TYPE_ARRAY:
+				raw_list = list_v as Array
+			elif typeof(list_v) == TYPE_DICTIONARY:
+				var ldict: Dictionary = list_v as Dictionary
+				for k_v in ldict.keys():
+					var item_v: Variant = ldict[k_v]
+					if typeof(item_v) == TYPE_DICTIONARY:
+						var sc_copy: Dictionary = (item_v as Dictionary).duplicate(true)
+						if not sc_copy.has("id") and not sc_copy.has("scene_id"):
+							sc_copy["id"] = str(k_v)
+						raw_list.append(sc_copy)
+		for sc_v in raw_list:
 			if typeof(sc_v) == TYPE_DICTIONARY:
-				var sc: Dictionary = sc_v
-				var bid: String = str(sc.get("id", ""))
+				var sc: Dictionary = sc_v as Dictionary
+				var bid: String = str(sc.get("id", sc.get("scene_id", "")))
 				if bid != "" and not seen.has(bid):
 					seen[bid] = true
-					_cached_bond_ids.append(bid)
+					collected.append({"id": bid, "star_number": _get_bond_scene_star_number(sc)})
 	for dlg_id_v in DataRegistry.dialogues.keys():
 		var dlg_id: String = str(dlg_id_v)
-		if dlg_id.begins_with("bond_") and not seen.has(dlg_id):
-			seen[dlg_id] = true
-			_cached_bond_ids.append(dlg_id)
+		if seen.has(dlg_id):
+			continue
+		var sc_v: Variant = DataRegistry.dialogues[dlg_id]
+		if typeof(sc_v) != TYPE_DICTIONARY:
+			continue
+		var sc: Dictionary = sc_v as Dictionary
+		var cat: String = str(sc.get("category", "")).to_lower()
+		if dlg_id.begins_with("bond_") or dlg_id.begins_with("h2h_") or cat in ["bond", "bonds", "heart_to_heart", "companion_bond"]:
+			var canonical_id: String = str(sc.get("id", sc.get("scene_id", dlg_id)))
+			if canonical_id == "":
+				canonical_id = dlg_id
+			if not seen.has(canonical_id):
+				seen[canonical_id] = true
+				seen[dlg_id] = true
+				collected.append({"id": canonical_id, "star_number": _get_bond_scene_star_number(sc)})
+	collected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var na: int = int(a.get("star_number", 999))
+		var nb: int = int(b.get("star_number", 999))
+		if na != nb:
+			return na < nb
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	for entry in collected:
+		_cached_bond_ids.append(str(entry.get("id", "")))
 	return _cached_bond_ids
+
+
+func _is_truthy_flag_value(val: Variant) -> bool:
+	match typeof(val):
+		TYPE_BOOL:
+			return val as bool
+		TYPE_INT:
+			return int(val) != 0
+		TYPE_FLOAT:
+			return float(val) != 0.0
+		TYPE_STRING:
+			return not str(val).is_empty()
+		_:
+			return val != null
 
 
 func _count_puzzles_solved() -> int:
 	var solved: Dictionary = {}
 	for fk_v in GameState.flags.keys():
 		var fk: String = str(fk_v)
-		if bool(GameState.flags.get(fk, false)) and fk.begins_with("flag_puzzle_") and fk.ends_with("_solved"):
+		if fk.begins_with("flag_puzzle_") and fk.ends_with("_solved") and _is_truthy_flag_value(GameState.flags.get(fk, false)):
 			solved[fk] = true
 	return mini(11, solved.size())
 
@@ -1337,11 +1446,9 @@ func _count_monument_plaques_read() -> int:
 	var read_ids: Dictionary = {}
 	for fk_v in GameState.flags.keys():
 		var fk: String = str(fk_v)
-		if not bool(GameState.flags.get(fk, false)):
-			continue
-		if fk.begins_with("read_plaque_"):
+		if fk.begins_with("read_plaque_") and _is_truthy_flag_value(GameState.flags.get(fk, false)):
 			read_ids[fk.trim_prefix("read_plaque_")] = true
-		elif fk.begins_with("flag_plaque_"):
+		elif fk.begins_with("flag_plaque_") and _is_truthy_flag_value(GameState.flags.get(fk, false)):
 			read_ids[fk.trim_prefix("flag_plaque_")] = true
 	return mini(14, read_ids.size())
 
@@ -1368,7 +1475,7 @@ func _count_suggestion_box_read(max_total: int = 48) -> int:
 	var read_ids: Dictionary = {}
 	for fk_v in GameState.flags.keys():
 		var fk: String = str(fk_v)
-		if bool(GameState.flags.get(fk, false)) and fk.begins_with("flag_letter_read_"):
+		if fk.begins_with("flag_letter_read_") and _is_truthy_flag_value(GameState.flags.get(fk, false)):
 			read_ids[fk.trim_prefix("flag_letter_read_")] = true
 	return mini(max_total, read_ids.size())
 
@@ -1377,7 +1484,7 @@ func _count_anglers_log_caught() -> int:
 	var caught_ids: Dictionary = {}
 	for fk_v in GameState.flags.keys():
 		var fk: String = str(fk_v)
-		if bool(GameState.flags.get(fk, false)) and fk.begins_with("fish_caught_"):
+		if fk.begins_with("fish_caught_") and _is_truthy_flag_value(GameState.flags.get(fk, false)):
 			caught_ids[fk.trim_prefix("fish_caught_")] = true
 	return mini(16, caught_ids.size())
 
@@ -2311,6 +2418,87 @@ func _show_settings() -> void:
 	_clear()
 	_refresh_nav_summary()
 	_title_lbl.text = "System Settings"
+
+	# Window Theme Selector Card (Classic Suikoden II Frame & Palette Customization)
+	var active_theme: Dictionary = UITheme.get_active_window_theme()
+	var theme_card: PanelContainer = PanelContainer.new()
+	UITheme.style_panel(theme_card)
+	var wvb: VBoxContainer = VBoxContainer.new()
+	wvb.add_theme_constant_override("separation", 8)
+	theme_card.add_child(wvb)
+	wvb.add_child(UITheme.make_label(
+		"Window Theme (Current: %s — %s)" % [
+			str(active_theme.get("name", "Alabaster Classic")),
+			str(active_theme.get("subtitle", "Deep Slate & Antique Gold")),
+		],
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var theme_grid: GridContainer = GridContainer.new()
+	theme_grid.columns = 2
+	theme_grid.add_theme_constant_override("h_separation", 10)
+	theme_grid.add_theme_constant_override("v_separation", 8)
+	wvb.add_child(theme_grid)
+
+	var all_themes: Array = UITheme.get_window_themes()
+	for t_v in all_themes:
+		if typeof(t_v) != TYPE_DICTIONARY:
+			continue
+		var tdef: Dictionary = t_v as Dictionary
+		var tid: String = str(tdef.get("id", ""))
+		var tname: String = str(tdef.get("name", tid))
+		var tsub: String = str(tdef.get("subtitle", ""))
+		var t_bg: Color = tdef.get("bg_dark", UITheme.BG_DARK) as Color
+		var t_border: Color = tdef.get("border", UITheme.BORDER_GOLD) as Color
+		var is_cur_theme: bool = (UITheme.current_theme_id == tid)
+
+		var row_card: PanelContainer = PanelContainer.new()
+		row_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(t_bg, t_border, 6, 3 if is_cur_theme else 2))
+		var row_hb: HBoxContainer = HBoxContainer.new()
+		row_hb.add_theme_constant_override("separation", 10)
+		row_card.add_child(row_hb)
+
+		# Dual-color frame swatch (border outer + bg inner)
+		var sw_outer: ColorRect = ColorRect.new()
+		sw_outer.custom_minimum_size = Vector2(34, 34)
+		sw_outer.color = t_border
+		var sw_inner: ColorRect = ColorRect.new()
+		sw_inner.color = t_bg
+		sw_inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sw_inner.offset_left = 4
+		sw_inner.offset_right = -4
+		sw_inner.offset_top = 4
+		sw_inner.offset_bottom = -4
+		sw_outer.add_child(sw_inner)
+		row_hb.add_child(sw_outer)
+
+		var lbl_vb: VBoxContainer = VBoxContainer.new()
+		lbl_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl_vb.add_theme_constant_override("separation", 2)
+		row_hb.add_child(lbl_vb)
+		lbl_vb.add_child(UITheme.make_label(
+			("✓ " if is_cur_theme else "") + tname,
+			14,
+			UITheme.TEXT_GOLD if is_cur_theme else UITheme.TEXT_CREAM
+		))
+		lbl_vb.add_child(UITheme.make_label(tsub, 12, UITheme.TEXT_MUTED))
+
+		var pick_t: Button = Button.new()
+		pick_t.text = "Active" if is_cur_theme else "Apply"
+		pick_t.disabled = is_cur_theme
+		UITheme.style_button(pick_t, t_border)
+		pick_t.add_theme_font_size_override("font_size", 13)
+		var cap_tid: String = tid
+		pick_t.pressed.connect(func() -> void:
+			if UITheme.set_window_theme(cap_tid):
+				AudioManager.play_sfx("sfx_confirm")
+				_apply_window_theme()
+				_show_settings()
+		)
+		row_hb.add_child(pick_t)
+		theme_grid.add_child(row_card)
+	_content.add_child(theme_card)
 
 	# Difficulty Mode Card
 	var diff_card := PanelContainer.new()
