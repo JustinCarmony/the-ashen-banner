@@ -1,0 +1,268 @@
+{
+  "version": "1.0",
+  "hunts": [
+    {
+      "id": "hunt_01_reliquary_wisp_pack",
+      "rank": "D",
+      "title": "Amber-Lit Lurkers of the Reliquary",
+      "poster_star_id": "brennan",
+      "poster_name": "Brennan Oakhart",
+      "region": "Greenhollow Borderlands",
+      "map_id": "sunken_reliquary",
+      "backdrop": "bg_sunken_reliquary",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 8,
+      "min_chapter": "ch02_sunken_seals",
+      "enemies": [
+        "en_stone_sentinel",
+        "en_reliquary_wisp",
+        "en_reliquary_wisp"
+      ],
+      "potch_reward": 1800,
+      "reward_item_id": "acc_power_glove",
+      "briefing": "Border farmers salvaging cut timber near the Sunken Reliquary heard heavy stone footsteps echoing up the flooded stairwell. A [i]Mossy Rune Golem[/i] and a pair of [i]Reliquary Ember-Wisps[/i] have sealed the outer causeway. Clear them out before a stray spark burns the Greenhollow wheat carts.",
+      "victory_note": "Brennan Oakhart wipes sawdust from his palms with a grateful grin: \"Every wagon from Greenhollow rolled past the ruins without a scratch today. Take these weighted gauntlets—I stitched the leather myself!\""
+    },
+    {
+      "id": "hunt_02_sunhaven_cistern_terror",
+      "rank": "D",
+      "title": "Tide-Chokers of Sunhaven Aqueduct",
+      "poster_star_id": "vesper",
+      "poster_name": "Vesper Vane",
+      "region": "Sunhaven Coast",
+      "map_id": "sunken_aqueduct",
+      "backdrop": "bg_sunhaven_port",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 12,
+      "min_chapter": "ch03_sunhaven_betrayal",
+      "enemies": [
+        "en_river_serpent",
+        "en_aqueduct_slime",
+        "en_harbor_harpy"
+      ],
+      "potch_reward": 2600,
+      "reward_item_id": "acc_willow_charm",
+      "briefing": "Half the fresh-water sluices feeding Sunhaven Docks are backed up because a [i]Silver-Weir Serpent[/i], an [i]Aqueduct Mire-Ooze[/i], and a screeching [i]Sea-Cliff Harpy[/i] turned the main cistern arch into a feeding den. Put them down and I might actually knock ten Potch off your ferry tab.",
+      "victory_note": "Vesper Vane tips his captain's tricorne with a theatrical flourish: \"Clean cisterns, calm harbor, and my deckhands stopped threatening mutiny. Keep this Woven Willow Charm—lucky cargo for a lucky commander.\""
+    },
+    {
+      "id": "hunt_03_alabaster_drake_echo",
+      "rank": "C",
+      "title": "River-Drake Echoes of Alabaster Isle",
+      "poster_star_id": "garrick",
+      "poster_name": "Garrick Thorne",
+      "region": "Fortress Alabaster",
+      "map_id": "fortress_courtyard",
+      "backdrop": "bg_fortress_alabaster",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 16,
+      "min_chapter": "ch04_the_ashen_banner",
+      "enemies": [
+        "boss_alabaster_sentinel",
+        "en_alabaster_wraith"
+      ],
+      "potch_reward": 3800,
+      "reward_item_id": "acc_speed_ring",
+      "briefing": "Thought we'd swept the island clean when we raised the Ashen Banner? Think again, kid. Another territorial [i]Alabaster Island Drake[/i] and an [i]Alabaster Echo-Knight[/i] crawled out of the old river-vaults beneath the battlements at midnight. Show them whose fortress this is!",
+      "victory_note": "Garrick Thorne lets out a booming laugh that rattles the courtyard braziers: \"BWAHAHA! Now THAT'S how you break in a headquarters! Take these Winged Boots—you'll need quick feet for the road to Orenthia.\""
+    },
+    {
+      "id": "hunt_04_senate_vault_syndicate",
+      "rank": "C",
+      "title": "Black-Ink Enforcers of the Undercroft",
+      "poster_star_id": "nyx",
+      "poster_name": "Nyx Veil",
+      "region": "Orenthian Heartland",
+      "map_id": "senate_undercroft",
+      "backdrop": "bg_senate_city",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 21,
+      "min_chapter": "ch05_senate_of_vipers",
+      "enemies": [
+        "en_undercroft_warlock",
+        "en_senate_enforcer",
+        "en_vaelor_battlemage"
+      ],
+      "potch_reward": 5000,
+      "reward_item_id": "acc_magic_ring",
+      "briefing": "My canal-quarter informants spotted a rogue liquidation cell burning tax ledgers inside the Senate Undercroft—an [i]Undercroft Arcanist[/i], a [i]Corvus Velvet-Guard[/i], and a hired [i]Vaelorian War-Mage[/i]. Neutralize them before they erase the paper trail linking Lord Corvus's shell guilds to the grain blockade.",
+      "victory_note": "Nyx Veil snaps her leather notebook shut with a satisfied tap of her stiletto pen: \"Three forged manifests recovered intact, and not a drop of ink wasted. This Runecaster Ring was sitting in their lockbox—consider it your finder's fee.\""
+    },
+    {
+      "id": "hunt_05_sovereign_mist_stag",
+      "rank": "B",
+      "title": "The Sovereign Mist-Stag of Cedarvale",
+      "poster_star_id": "talia",
+      "poster_name": "Talia Wren",
+      "region": "Orenthian Heartland",
+      "map_id": "whispering_woods",
+      "backdrop": "bg_whispering_woods",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 26,
+      "min_chapter": "ch06_mist_of_mirefen",
+      "enemies": [
+        "boss_whispering_stag",
+        "en_whisper_stalker",
+        "en_treant_elder"
+      ],
+      "potch_reward": 6800,
+      "reward_item_id": "rune_killer",
+      "briefing": "Smoke from the war has driven the oldest spirit of Whispering Woods into a frenzy. From the high cedar boughs I tracked the [i]Sovereign Mist-Stag[/i] leading a [i]Cedar Shadow-Lynx[/i] and a [i]Whispering Bark-Golem[/i] straight toward Cedarvale's lumber road. Face it with respect and end its rampage cleanly.",
+      "victory_note": "Talia Wren rests her Cedar-Horn Longbow against the bounty post, voice quiet and steady: \"The canopy fell silent the moment the stag bowed. Cedarvale's woodcutters can breathe again—and this Killer Rune was shed where its antlers struck the moss.\""
+    },
+    {
+      "id": "hunt_06_mirefen_highspire_blight",
+      "rank": "B",
+      "title": "Marsh-Wyrm & Blight-Coven of the Ridge",
+      "poster_star_id": "vesper",
+      "poster_name": "Vesper Vane",
+      "region": "Mirefen Wetlands",
+      "map_id": "mist_marsh_ruins",
+      "backdrop": "bg_mirefen_marsh",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 29,
+      "min_chapter": "ch07_bell_of_highspire",
+      "enemies": [
+        "en_marsh_drake",
+        "en_abbey_gargoyle",
+        "en_blood_acolyte"
+      ],
+      "potch_reward": 8200,
+      "reward_item_id": "acc_sun_medal",
+      "briefing": "Stragglers from Malakor's alchemical blight-cult slipped down from Highspire into Mist Marsh Ruins, taming a [i]Mirefen Fen-Wyrm[/i] alongside a [i]Sanctum Stone-Griffon[/i] and a [i]Crimson Blight-Priest[/i]. They are poisoning the reed-channels my supply skiffs use every night—sink their whole operation.",
+      "victory_note": "Vesper Vane tosses a gleaming gold medallion across the table: \"River reeds are glowing clean blue again, Commander. Highspire's bell-ringers sent down this Abbey Sun Medal in gratitude—and yes, your ferry tab is still running.\""
+    },
+    {
+      "id": "hunt_07_cinderpeak_magma_swarm",
+      "rank": "A",
+      "title": "Molten Core Rampage in Ember Foundry",
+      "poster_star_id": "brennan",
+      "poster_name": "Brennan Oakhart",
+      "region": "Brassgate Forge-Marches",
+      "map_id": "ember_foundry_depths",
+      "backdrop": "bg_cinderpeak_mines",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 33,
+      "min_chapter": "ch08_iron_and_ember",
+      "enemies": [
+        "en_lava_elemental",
+        "en_ember_salamander",
+        "en_forge_automaton"
+      ],
+      "potch_reward": 10500,
+      "reward_item_id": "shield_cinder_aegis",
+      "briefing": "The mountain forge-clans sent word to Torin Ironbrow: a surging [i]Molten Core Elemental[/i], an [i]Ember-Crest Salamander[/i], and a haywire [i]Dwarven Forge Automaton[/i] have cut off the lower basalt bridges in Ember Foundry Depths. Bring water magic and cool them down before the bellows collapse!",
+      "victory_note": "Brennan Oakhart hefts a basalt-rimmed kite shield with awe: \"The Brassgate miners cheered loud enough to shake the soot off the rafters! They quenched this Cinderpeak Aegis in your honor—not even dragonfire will dent it.\""
+    },
+    {
+      "id": "hunt_08_iron_vanguard_pack",
+      "rank": "A",
+      "title": "Stray Warhounds of Red Lantern Gorge",
+      "poster_star_id": "garrick",
+      "poster_name": "Garrick Thorne",
+      "region": "Greenhollow Borderlands",
+      "map_id": "red_lantern_camp",
+      "backdrop": "bg_red_lantern_night",
+      "bgm": "bgm_battle_raid_vanguard",
+      "recommended_level": 38,
+      "min_chapter": "ch10_scourge_of_malakor",
+      "enemies": [
+        "en_vanguard_captain",
+        "en_crimson_reaver",
+        "en_crimson_hound"
+      ],
+      "potch_reward": 13500,
+      "reward_item_id": "rune_exertion",
+      "briefing": "A fanatic holdout squadron from Prince Malakor's Iron Vanguard is still prowling the charred gorge at Red Lantern Camp—an [i]Iron Vanguard Centurion[/i], a [i]Malakor's Crimson Reaver[/i], and a [i]War-Armored Hellhound[/i]. They swore to torch the Willow Shrine next. Don't leave a single ember of their banner standing.",
+      "victory_note": "Garrick Thorne sheaths his Ashen Cleaver and claps a heavy hand on Kaelen's shoulder: \"Red Lantern Gorge belongs to the living again. Pulled this Exertion Rune right off the centurion's breastplate—put it to honest work.\""
+    },
+    {
+      "id": "hunt_09_wolf_ridge_alpha_pack",
+      "rank": "S",
+      "title": "The Frostwatch Alpha of Wolf Ridge",
+      "poster_star_id": "fenris",
+      "poster_name": "Fenris Ashenpaw",
+      "region": "Vaelorian North",
+      "map_id": "wolf_ridge_trail",
+      "backdrop": "bg_frostwatch_glacier",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 45,
+      "min_chapter": "ch13_frostwatch_oath",
+      "enemies": [
+        "boss_wolf_ridge_behemoth",
+        "en_snow_yeti",
+        "en_frost_wolf"
+      ],
+      "potch_reward": 18000,
+      "reward_item_id": "rune_cyclone",
+      "briefing": "I caught blood-iron on the north wind above Frostwatch Village. The [i]Frostwatch Alpha Behemoth[/i] has rallied a [i]Wolf Ridge Yeti[/i] and a rabid [i]Frostwatch Direwolf[/i], trapping grain sleds along Wolf Ridge Trail. My Silverfang pack refuses to watch northern villagers starve—hunt them down with me in spirit.",
+      "victory_note": "Fenris Ashenpaw inclines his silver-maned head in rare highland respect: \"The mountain wind blows clean across Wolf Ridge tonight, Commander. This Cyclone Rune sang in the glacier drift where the Alpha fell—it chooses a swift hand.\""
+    },
+    {
+      "id": "hunt_10_glacier_aurora_wyvern",
+      "rank": "S",
+      "title": "Aurora Sky-Wyvern of Glacier Sanctum",
+      "poster_star_id": "isolde",
+      "poster_name": "Isolde Frost",
+      "region": "Vaelorian North",
+      "map_id": "glacier_sanctum",
+      "backdrop": "bg_frostwatch_glacier",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 48,
+      "min_chapter": "ch14_glacier_sanctum",
+      "enemies": [
+        "en_glacier_wyvern",
+        "en_crystal_colossus",
+        "en_glacier_wraith"
+      ],
+      "potch_reward": 22000,
+      "reward_item_id": "acc_frost_brooch",
+      "briefing": "Since the Vault seals stirred, an ancient [i]Aurora Sky-Wyvern[/i] has nested atop the broken dome of Glacier Sanctum, flanked by a [i]Glacier Rune-Colossus[/i] and a [i]Sanctum Frost-Revenant[/i]. Highland clan oaths forbid leaving a sky-drake unchallenged above our shrines. Meet them blade for fang!",
+      "victory_note": "Isolde Frost strikes the floor once with the butt of Rimefang, beaming fiercely: \"Magnificent steel! Not a warrior in Frostwatch could fault that victory. Wear this Aurora Clasp—it remembers the cleanest sky in the North.\""
+    },
+    {
+      "id": "hunt_11_ironcrown_obsidian_pride",
+      "rank": "SS",
+      "title": "Obsidian Pride of Ironcrown Palace",
+      "poster_star_id": "nyx",
+      "poster_name": "Nyx Veil",
+      "region": "Vaelorian North",
+      "map_id": "ironcrown_palace",
+      "backdrop": "bg_ironcrown_palace",
+      "bgm": "bgm_battle_boss",
+      "recommended_level": 53,
+      "min_chapter": "ch17_siege_of_ironcrown",
+      "enemies": [
+        "en_palace_behemoth",
+        "en_palace_templar",
+        "en_palace_pyromancer"
+      ],
+      "potch_reward": 30000,
+      "reward_item_id": "acc_warlord_band",
+      "briefing": "Even with Ironcrown's outer gates breached, an imperial inner-ward strike pack is stalking the palace colonnades—an [i]Obsidian Lion-Behemoth[/i] backed by an [i]Obsidian Palace Templar[/i] and a [i]Throne-Hall Pyromancer[/i]. My dossier marks them Rank SS lethal. Break their formation before they flank our siege engineers.",
+      "victory_note": "Nyx Veil draws a crisp crimson line through the final page of her dossier: \"Case closed with zero allied casualties—Elena Maris will frame this report. Keep the Warlord's Armband from the palace armory; you earned every ounce of it.\""
+    },
+    {
+      "id": "hunt_12_celestial_vault_wyrm",
+      "rank": "SS",
+      "title": "Celestial Vault Wyrm & Star-Arbiters",
+      "poster_star_id": "isolde",
+      "poster_name": "Isolde Frost",
+      "region": "Vaelorian North",
+      "map_id": "vault_of_covenants",
+      "backdrop": "bg_vault_of_covenants",
+      "bgm": "bgm_superboss_dragon",
+      "recommended_level": 58,
+      "min_chapter": "ch18_vault_of_covenants",
+      "enemies": [
+        "en_vault_wyrm",
+        "en_ashen_knight",
+        "en_void_cherub"
+      ],
+      "potch_reward": 45000,
+      "reward_item_id": "rune_blue_gate",
+      "briefing": "Beyond the shattered plinths of the Vault of Covenants sleeps a triad of mythic horrors older than either nation: a [i]Celestial Vault Wyrm[/i], an [i]Ashen Oathbreaker[/i], and a [i]Covenant Twilight Orb[/i]. This is the apex contract of Fortress Alabaster's Bounty Board—bring your finest six Stars and shatter the heavens!",
+      "victory_note": "Isolde Frost raises a horn of spiced northern mead before the entire Great Hall: \"To the Commander who felled the Celestial Vault Wyrm! Every bounty on this board stands answered—take this Blue Gate Rune and etch your name into legend!\""
+    }
+  ]
+}

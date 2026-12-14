@@ -11,7 +11,8 @@ extends RefCounted
 ## Boss Phase-2 Enrage, Turn-3/4 Telegraphed Ultimates, Status Badges, Army Pincer Flanking & AI Discipline,
 ## all 12 World Codex Scrolls, all 10 Trade Routes, all 3 Difficulty Modes, 12-Slot + Autosave Resilience & Fuzzing,
 ## all 72 Earth Star Bonds (108/108 Bijective), 4 Forge Hammers, 5 Weapon Tempers, Orchard Harvest, 5 UI Themes,
-## 4 Fortress Alabaster Theater Plays (128 lines), 108-Star Epilogue Roll Call, Campaign Chronicle & NG+ Clear Data Round-Trip.
+## 4 Fortress Alabaster Theater Plays (128 lines), 108-Star Epilogue Roll Call, Campaign Chronicle & NG+ Clear Data Round-Trip,
+## all 12 Collectible Old Books, all 4 Party Formation Synergy Auras, One-Click Optimize Gear & Unequip All, Battle QoL & Living World.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -89,6 +90,7 @@ func run_all() -> Dictionary:
 	test_19_boss_telegraphs_badges_and_army_flank()
 	test_20_earth72_bonds_forge_harvest_themes()
 	test_21_fortress_theater_and_epilogue_roll_call()
+	test_22_old_books_auras_quick_equip_and_qol()
 
 	return {
 		"passed": passed,
@@ -3823,3 +3825,716 @@ func test_21_fortress_theater_and_epilogue_roll_call() -> void:
 			DirAccess.remove_absolute(ng_abs)
 
 	print("  -> Verified 4 Theater Plays (%d lines), all 108 Star Epilogues & Portraits, EpilogueScene.tscn across 3 Endings + Campaign Chronicle Ledger, and NG+ Clear-Data Round-Trip." % total_theater_lines)
+
+
+# ==============================================================================
+# 22. ALL 12 OLD BOOKS, 4 FORMATION AURAS, QUICK-EQUIP CONSERVATION & BATTLE QOL
+# ==============================================================================
+func _build_gear_conservation_ledger(star_ids: Array[String]) -> Dictionary:
+	var ledger: Dictionary = {}
+	for k_v in GameState.inventory.keys():
+		var iid: String = str(k_v)
+		var qty: int = int(GameState.inventory.get(iid, 0))
+		if qty > 0:
+			ledger[iid] = int(ledger.get(iid, 0)) + qty
+	for sid in star_ids:
+		if not GameState.roster_state.has(sid):
+			continue
+		var st: Dictionary = GameState.roster_state[sid] as Dictionary
+		var eq_v: Variant = st.get("equipment", {})
+		if typeof(eq_v) != TYPE_DICTIONARY:
+			continue
+		var eq: Dictionary = eq_v as Dictionary
+		for slot_v in eq.keys():
+			var eq_iid: String = str(eq.get(slot_v, ""))
+			if eq_iid != "":
+				ledger[eq_iid] = int(ledger.get(eq_iid, 0)) + 1
+	return ledger
+
+
+func _ledgers_equal(a: Dictionary, b: Dictionary) -> bool:
+	if a.size() != b.size():
+		return false
+	for k_v in a.keys():
+		if not b.has(k_v):
+			return false
+		if int(a[k_v]) != int(b[k_v]):
+			return false
+	return true
+
+
+func _aura_ids_from_list(auras: Array) -> Array[String]:
+	var ids: Array[String] = []
+	for av in auras:
+		if typeof(av) == TYPE_DICTIONARY:
+			ids.append(str((av as Dictionary).get("id", "")))
+	ids.sort()
+	return ids
+
+
+func test_22_old_books_auras_quick_equip_and_qol() -> void:
+	var sname: String = "22_OldBooks_FormationAuras_QuickEquip_BattleQoL"
+	print("\n[Suite 22] 12 Old Books, 4 Formation Auras, Quick-Equip Conservation & Battle/World QoL...")
+
+	var main_loop: MainLoop = Engine.get_main_loop()
+	var tree: SceneTree = main_loop as SceneTree
+	var tree_root: Window = tree.root if tree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+
+	# --------------------------------------------------------------------------
+	# 1. All 12 Collectible Old Books (Data Integrity + Progressive Unlock 0 -> 12)
+	# --------------------------------------------------------------------------
+	var books: Array = DataRegistry.old_books
+	_assert(books.size() == 12, "DataRegistry.old_books contains exactly 12 volumes (got %d)" % books.size(), sname)
+	_assert(CastleFacilityUI.get_old_books_total() == 12, "CastleFacilityUI.get_old_books_total() returns 12", sname)
+	_assert(CastleFacilityUI.get_old_book_by_id("nonexistent_book_xyz").is_empty(), "get_old_book_by_id() returns empty dict for unknown id", sname)
+
+	var seen_vols: Dictionary = {}
+	var seen_book_ids: Dictionary = {}
+	var total_book_words: int = 0
+	var books_by_vol: Dictionary = {}
+
+	for b_v in books:
+		_assert(typeof(b_v) == TYPE_DICTIONARY, "Old Book entry is a Dictionary", sname)
+		if typeof(b_v) != TYPE_DICTIONARY:
+			continue
+		var book: Dictionary = b_v as Dictionary
+		var bid: String = str(book.get("id", "")).strip_edges()
+		var vol: int = int(book.get("volume", 0))
+		var roman: String = str(book.get("volume_roman", "")).strip_edges()
+		var title: String = str(book.get("title", "")).strip_edges()
+		var author: String = str(book.get("author", "")).strip_edges()
+		var region: String = str(book.get("region", "")).strip_edges()
+		var hint: String = str(book.get("unlock_hint", "")).strip_edges()
+		var cond_v: Variant = book.get("unlock_condition", {})
+
+		_assert(bid != "" and not seen_book_ids.has(bid), "Old Book '%s' has unique non-empty id" % bid, sname)
+		_assert(vol >= 1 and vol <= 12 and not seen_vols.has(vol), "Old Book '%s' has unique volume %d in 1..12" % [bid, vol], sname)
+		_assert(roman != "", "Old Book Vol.%d has non-empty volume_roman" % vol, sname)
+		_assert(title != "", "Old Book Vol.%d has non-empty title" % vol, sname)
+		_assert(author != "", "Old Book Vol.%d has non-empty author" % vol, sname)
+		_assert(region != "", "Old Book Vol.%d has non-empty region" % vol, sname)
+		_assert(hint != "", "Old Book Vol.%d has non-empty unlock_hint" % vol, sname)
+		_assert(typeof(cond_v) == TYPE_DICTIONARY and not (cond_v as Dictionary).is_empty(), "Old Book Vol.%d has valid unlock_condition" % vol, sname)
+
+		var lookup_b: Dictionary = CastleFacilityUI.get_old_book_by_id(bid)
+		_assert(str(lookup_b.get("id", "")) == bid, "CastleFacilityUI.get_old_book_by_id('%s') resolves cleanly" % bid, sname)
+
+		seen_book_ids[bid] = true
+		seen_vols[vol] = true
+		books_by_vol[vol] = book
+
+		var pages_v: Variant = book.get("pages", [])
+		_assert(typeof(pages_v) == TYPE_ARRAY and (pages_v as Array).size() == 3, "Old Book Vol.%d ('%s') has exactly 3 pages" % [vol, bid], sname)
+		var book_words: int = 0
+		if typeof(pages_v) == TYPE_ARRAY:
+			var pages: Array = pages_v as Array
+			for pi in range(pages.size()):
+				var ptxt: String = str(pages[pi]).strip_edges()
+				_assert(ptxt.length() > 40, "Old Book Vol.%d page %d has substantive prose" % [vol, pi + 1], sname)
+				_assert(not ptxt.contains("*"), "Old Book Vol.%d page %d has zero raw Markdown '*'" % [vol, pi + 1], sname)
+				var open_i: int = ptxt.count("[i]")
+				var close_i: int = ptxt.count("[/i]")
+				_assert(open_i == close_i, "Old Book Vol.%d page %d has balanced [i]...[/i] BBCode (%d vs %d)" % [vol, pi + 1, open_i, close_i], sname)
+				# Verify proper nesting order (never closing before opening, never nested [i])
+				var depth_ok: bool = true
+				var depth: int = 0
+				var scan_pos: int = 0
+				while scan_pos < ptxt.length():
+					var next_open: int = ptxt.find("[i]", scan_pos)
+					var next_close: int = ptxt.find("[/i]", scan_pos)
+					if next_open == -1 and next_close == -1:
+						break
+					if next_open != -1 and (next_close == -1 or next_open < next_close):
+						depth += 1
+						if depth > 1:
+							depth_ok = false
+							break
+						scan_pos = next_open + 3
+					else:
+						depth -= 1
+						if depth < 0:
+							depth_ok = false
+							break
+						scan_pos = next_close + 4
+				_assert(depth_ok and depth == 0, "Old Book Vol.%d page %d BBCode [i] tags are strictly balanced & non-nested" % [vol, pi + 1], sname)
+				var words: PackedStringArray = ptxt.split(" ", false)
+				book_words += words.size()
+
+		_assert(book_words >= 200, "Old Book Vol.%d ('%s') has >= 200 words (got %d)" % [vol, bid, book_words], sname)
+		total_book_words += book_words
+
+	for v_check in range(1, 13):
+		_assert(seen_vols.has(v_check), "Volume %d present in DataRegistry.old_books" % v_check, sname)
+
+	# Progressive unlock verification: 0 -> 1 -> 2 -> ... -> 12
+	GameState.new_game()
+	_assert(CastleFacilityUI.count_unlocked_old_books() == 0, "Fresh game starts with 0/12 Old Books unlocked", sname)
+	for v_idx in range(1, 13):
+		var bk_locked: Dictionary = books_by_vol[v_idx] as Dictionary
+		_assert(not CastleFacilityUI.is_old_book_unlocked(bk_locked), "Fresh game has Vol.%d locked initially" % v_idx, sname)
+
+	for v_idx in range(1, 13):
+		var bk: Dictionary = books_by_vol[v_idx] as Dictionary
+		var cond: Dictionary = bk.get("unlock_condition", {}) as Dictionary
+		var ctype: String = str(cond.get("type", "")).to_lower()
+		var cval: Variant = cond.get("value", "")
+		match ctype:
+			"puzzle_solved":
+				GameState.set_flag(str(cval), true)
+			"visited_map":
+				GameState.discovered_maps[str(cval)] = true
+			"stars_count":
+				var req_stars: int = int(cval)
+				for s_v in DataRegistry.stars_ordered:
+					if GameState.get_star_count() >= req_stars:
+						break
+					GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+			"boss_defeated":
+				GameState.defeated_bosses[str(cval)] = true
+			"chapter_reached":
+				GameState.current_chapter = str(cval)
+			"flag":
+				GameState.set_flag(str(cval), true)
+		_assert(CastleFacilityUI.is_old_book_unlocked(bk), "Vol.%d ('%s') unlocks after satisfying '%s'" % [v_idx, str(bk.get("id", "")), ctype], sname)
+		_assert(CastleFacilityUI.count_unlocked_old_books() == v_idx, "Progressive Old Books count reached %d/12 after Vol.%d" % [v_idx, v_idx], sname)
+
+	# Verify direct flag override & NG+ unlock override + interactive reader pagination in CastleFacilityUI
+	GameState.new_game()
+	var vol1_book: Dictionary = books_by_vol[1] as Dictionary
+	var vol1_id: String = str(vol1_book.get("id", ""))
+	var vol2_id: String = str((books_by_vol[2] as Dictionary).get("id", ""))
+	GameState.set_flag("flag_old_book_" + vol1_id, true)
+	_assert(CastleFacilityUI.is_old_book_unlocked(vol1_book) and CastleFacilityUI.count_unlocked_old_books() == 1, "Direct flag_old_book_<id> unlocks single volume (1/12)", sname)
+
+	var fac_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(fac_ui)
+	fac_ui.open_facility("old_books")
+	_assert(not fac_ui.open_old_book_reader(vol2_id, 0), "Locked Old Book Vol.2 cannot open in reader", sname)
+	_assert(fac_ui.open_old_book_reader(vol1_id, 0), "Unlocked Old Book Vol.1 opens cleanly in reader", sname)
+	_assert(GameState.has_flag("flag_old_book_read_" + vol1_id), "Opening Old Book Vol.1 records flag_old_book_read_<id>", sname)
+	_assert(fac_ui.turn_old_book_page(1) == 1, "Old Book reader turns page 0 -> 1", sname)
+	_assert(fac_ui.turn_old_book_page(1) == 2, "Old Book reader turns page 1 -> 2", sname)
+	_assert(fac_ui.turn_old_book_page(1) == 2, "Old Book reader clamps at final page index 2", sname)
+	_assert(fac_ui.turn_old_book_page(-1) == 1, "Old Book reader turns page 2 -> 1", sname)
+	_assert(fac_ui.turn_old_book_page(-5) == 0, "Old Book reader clamps at first page index 0", sname)
+	if tree_root != null and fac_ui.get_parent() == tree_root:
+		tree_root.remove_child(fac_ui)
+	fac_ui.free()
+
+	GameState.set_flag("ng_plus_unlocked", true)
+	_assert(CastleFacilityUI.count_unlocked_old_books() == 12, "ng_plus_unlocked flag unlocks all 12/12 Old Books", sname)
+
+	# --------------------------------------------------------------------------
+	# 2. All 4 Party Formation Synergy Auras (Positive, Negative & CombatEngine Math)
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	var aura_test_stars: Array[String] = [
+		"kaelen", "liora", "garrick", "brennan", "torin", "vesper",
+		"dante", "talia", "seraphina", "orion", "mireille", "rowan", "elena",
+	]
+	for sid in aura_test_stars:
+		GameState.recruit_star(sid, false)
+		GameState.award_xp(sid, 12000)
+		# Strip runes & equipment so CombatEngine stat/passive deltas isolate pure formation aura math
+		var st_a: Dictionary = GameState.roster_state[sid] as Dictionary
+		st_a["runes"] = {"head": "", "right_hand": "", "left_hand": ""}
+		st_a["equipment"] = {"helm": "", "armor": "", "shield": "", "accessory": ""}
+		GameState.recalculate_character_stats(sid, true)
+
+	var all_aura_defs: Array = GameState.get_all_formation_aura_defs()
+	_assert(all_aura_defs.size() == 4, "GameState.get_all_formation_aura_defs() defines 4 formation auras", sname)
+
+	var test_enemy: String = "enemy_vaelor_footman"
+
+	# 2a. Negative non-activation cases (zero auras & near-miss formations)
+	var neg_cases: Array = [
+		{"name": "empty_party", "form": ["", "", "", "", "", ""], "forbidden": ["iron_phalanx", "silver_volley", "twin_seal_resonance", "balanced_banner"]},
+		{"name": "minimal_no_aura", "form": ["garrick", "vesper", "", "dante", "", ""], "forbidden": ["iron_phalanx", "silver_volley", "twin_seal_resonance", "balanced_banner"]},
+		{"name": "iron_phalanx_near_miss_striker_in_front", "form": ["garrick", "brennan", "vesper", "", "", ""], "forbidden": ["iron_phalanx"]},
+		{"name": "silver_volley_near_miss_striker_in_back", "form": ["", "", "", "talia", "seraphina", "vesper"], "forbidden": ["silver_volley"]},
+		{"name": "twin_seal_kaelen_alone", "form": ["kaelen", "garrick", "", "talia", "", ""], "forbidden": ["twin_seal_resonance"]},
+		{"name": "twin_seal_liora_mireille_without_kaelen", "form": ["liora", "", "", "mireille", "", ""], "forbidden": ["twin_seal_resonance"]},
+		{"name": "balanced_banner_missing_support", "form": ["garrick", "brennan", "", "talia", "seraphina", ""], "forbidden": ["balanced_banner"]},
+		{"name": "balanced_banner_only_1_back", "form": ["garrick", "brennan", "vesper", "mireille", "", ""], "forbidden": ["balanced_banner"]},
+	]
+	for nc_v in neg_cases:
+		var nc: Dictionary = nc_v as Dictionary
+		var nform: Array = nc["form"] as Array
+		var nauras: Array = GameState.compute_formation_auras(nform)
+		var naura_ids: Array[String] = _aura_ids_from_list(nauras)
+		var forbidden: Array = nc["forbidden"] as Array
+		for f_id_v in forbidden:
+			var f_id: String = str(f_id_v)
+			_assert(not naura_ids.has(f_id), "Negative aura case '%s' does NOT activate '%s'" % [str(nc["name"]), f_id], sname)
+
+	# Baseline CombatEngine with zero auras
+	var ce_none: CombatEngine = CombatEngine.new(2200)
+	ce_none.start_battle(["garrick", "vesper", "", "dante", "", ""], [test_enemy], false)
+	_assert(ce_none.active_formation_auras.is_empty(), "Baseline zero-aura party has empty active_formation_auras in CombatEngine", sname)
+	_assert(is_equal_approx(float(ce_none.get("_formation_unite_bonus_pct")), 0.0), "Baseline zero-aura party has 0.0 _formation_unite_bonus_pct", sname)
+	var base_garrick_def: int = int(GameState.get_character_stats("garrick")["def"])
+	_assert(int(ce_none.allies[0]["def"]) == base_garrick_def, "Baseline zero-aura Garrick DEF equals exact base DEF (%d)" % base_garrick_def, sname)
+
+	# 2b. Iron Phalanx (+10% Front-Row DEF only; back row untouched)
+	var phalanx_form: Array = ["garrick", "brennan", "torin", "vesper", "", ""]
+	var phalanx_ids: Array[String] = _aura_ids_from_list(GameState.compute_formation_auras(phalanx_form))
+	_assert(phalanx_ids == ["iron_phalanx"], "Iron Phalanx formation activates ONLY iron_phalanx (got %s)" % str(phalanx_ids), sname)
+	var ce_ph: CombatEngine = CombatEngine.new(2201)
+	ce_ph.start_battle(phalanx_form, [test_enemy], false)
+	_assert(ce_ph.active_formation_auras.size() == 1, "CombatEngine applies Iron Phalanx aura", sname)
+	for a_d in ce_ph.allies:
+		var aid: String = str(a_d["id"])
+		var b_def: int = int(GameState.get_character_stats(aid)["def"])
+		if str(a_d["row"]) == "front":
+			var exp_def: int = maxi(b_def + 1, int(round(float(b_def) * 1.10)))
+			_assert(int(a_d["def"]) == exp_def, "Iron Phalanx boosts front-row %s DEF %d -> %d (got %d)" % [aid, b_def, exp_def, int(a_d["def"])], sname)
+		else:
+			_assert(int(a_d["def"]) == b_def, "Iron Phalanx leaves back-row %s DEF unchanged (%d)" % [aid, b_def], sname)
+
+	# 2c. Silver Volley (+10% Back-Row MAG & +5% Back-Row Accuracy; front row untouched)
+	var volley_form: Array = ["vesper", "", "", "talia", "seraphina", "orion"]
+	var volley_ids: Array[String] = _aura_ids_from_list(GameState.compute_formation_auras(volley_form))
+	_assert(volley_ids == ["silver_volley"], "Silver Volley formation activates ONLY silver_volley (got %s)" % str(volley_ids), sname)
+	var ce_sv: CombatEngine = CombatEngine.new(2202)
+	ce_sv.start_battle(volley_form, [test_enemy], false)
+	_assert(ce_sv.active_formation_auras.size() == 1, "CombatEngine applies Silver Volley aura", sname)
+	for a_d in ce_sv.allies:
+		var aid: String = str(a_d["id"])
+		var b_mag: int = int(GameState.get_character_stats(aid)["mag"])
+		var passives: Dictionary = a_d["passives"] as Dictionary
+		if str(a_d["row"]) == "back":
+			var exp_mag: int = maxi(b_mag + 1, int(round(float(b_mag) * 1.10)))
+			_assert(int(a_d["mag"]) == exp_mag, "Silver Volley boosts back-row %s MAG %d -> %d (got %d)" % [aid, b_mag, exp_mag, int(a_d["mag"])], sname)
+			_assert(is_equal_approx(float(passives.get("accuracy_bonus", 0.0)), 0.05), "Silver Volley grants back-row %s +5%% accuracy_bonus" % aid, sname)
+		else:
+			_assert(int(a_d["mag"]) == b_mag, "Silver Volley leaves front-row %s MAG unchanged (%d)" % [aid, b_mag], sname)
+			_assert(is_equal_approx(float(passives.get("accuracy_bonus", 0.0)), 0.0), "Silver Volley leaves front-row %s accuracy_bonus at 0.0" % aid, sname)
+
+	# 2d. Twin-Seal Resonance (+8% Unite Power & +5% Crit; both Kaelen+Liora and Kaelen+Mireille)
+	var twin_form_a: Array = ["kaelen", "liora", "", "", "", ""]
+	var twin_form_b: Array = ["kaelen", "", "", "mireille", "", ""]
+	_assert(_aura_ids_from_list(GameState.compute_formation_auras(twin_form_a)) == ["twin_seal_resonance"], "Kaelen + Liora activates ONLY twin_seal_resonance", sname)
+	_assert(_aura_ids_from_list(GameState.compute_formation_auras(twin_form_b)) == ["twin_seal_resonance"], "Kaelen + Mireille activates ONLY twin_seal_resonance", sname)
+
+	var ce_tw: CombatEngine = CombatEngine.new(2203)
+	ce_tw.start_battle(twin_form_a, [test_enemy], false)
+	_assert(is_equal_approx(float(ce_tw.get("_formation_unite_bonus_pct")), 0.08), "Twin-Seal Resonance sets _formation_unite_bonus_pct == 0.08", sname)
+	for a_d in ce_tw.allies:
+		var passives: Dictionary = a_d["passives"] as Dictionary
+		_assert(is_equal_approx(float(passives.get("crit_rate_bonus", 0.0)), 0.05), "Twin-Seal Resonance grants %s +5%% crit_rate_bonus" % str(a_d["id"]), sname)
+		_assert(is_equal_approx(float(passives.get("unite_power_pct", 0.0)), 0.08), "Twin-Seal Resonance grants %s +8%% unite_power_pct" % str(a_d["id"]), sname)
+
+	# Live Unite Attack damage comparison with Twin-Seal Resonance (+8%) vs zeroed aura bonus
+	var avail_tw_unites: Array[Dictionary] = ce_tw.get_available_unites()
+	_assert(not avail_tw_unites.is_empty(), "Kaelen + Liora have an available Unite Attack for Twin-Seal damage check", sname)
+	if not avail_tw_unites.is_empty():
+		var u_def: Dictionary = avail_tw_unites[0]
+		var ce_u_boost: CombatEngine = CombatEngine.new(2299)
+		ce_u_boost.start_battle(twin_form_a, [test_enemy], false)
+		ce_u_boost.enemies[0]["max_hp"] = 50000
+		ce_u_boost.enemies[0]["hp"] = 50000
+		ce_u_boost.enemies[0]["str"] = 0
+		ce_u_boost.enemies[0]["skills"] = []
+		var cmds_ub: Array[Dictionary] = []
+		cmds_ub.append({"actor_uid": ce_u_boost.allies[0]["uid"], "type": "unite", "unite": u_def, "target_uid": ce_u_boost.enemies[0]["uid"]})
+		ce_u_boost.execute_round(cmds_ub)
+		var dmg_with_aura: int = 50000 - int(ce_u_boost.enemies[0]["hp"])
+
+		var ce_u_base: CombatEngine = CombatEngine.new(2299)
+		ce_u_base.start_battle(twin_form_a, [test_enemy], false)
+		ce_u_base.set("_formation_unite_bonus_pct", 0.0)
+		ce_u_base.enemies[0]["max_hp"] = 50000
+		ce_u_base.enemies[0]["hp"] = 50000
+		ce_u_base.enemies[0]["str"] = 0
+		ce_u_base.enemies[0]["skills"] = []
+		var cmds_u0: Array[Dictionary] = []
+		cmds_u0.append({"actor_uid": ce_u_base.allies[0]["uid"], "type": "unite", "unite": u_def, "target_uid": ce_u_base.enemies[0]["uid"]})
+		ce_u_base.execute_round(cmds_u0)
+		var dmg_without_aura: int = 50000 - int(ce_u_base.enemies[0]["hp"])
+
+		_assert(dmg_without_aura > 0 and dmg_with_aura > dmg_without_aura, "Twin-Seal Resonance increases live Unite damage (%d vs baseline %d)" % [dmg_with_aura, dmg_without_aura], sname)
+
+	# 2e. Balanced Banner (+6% Party SPD & +4% Turn Regen)
+	var bal_form: Array = ["garrick", "brennan", "", "talia", "rowan", ""]
+	var bal_ids: Array[String] = _aura_ids_from_list(GameState.compute_formation_auras(bal_form))
+	_assert(bal_ids == ["balanced_banner"], "Balanced Banner formation activates ONLY balanced_banner (got %s)" % str(bal_ids), sname)
+	var ce_bal: CombatEngine = CombatEngine.new(2204)
+	ce_bal.start_battle(bal_form, [test_enemy], false)
+	for a_d in ce_bal.allies:
+		var aid: String = str(a_d["id"])
+		var b_spd: int = int(GameState.get_character_stats(aid)["spd"])
+		var exp_spd: int = maxi(b_spd + 1, int(round(float(b_spd) * 1.06)))
+		var passives: Dictionary = a_d["passives"] as Dictionary
+		_assert(int(a_d["spd"]) == exp_spd, "Balanced Banner boosts %s SPD %d -> %d (got %d)" % [aid, b_spd, exp_spd, int(a_d["spd"])], sname)
+		_assert(is_equal_approx(float(passives.get("hp_regen_pct", 0.0)), 0.04), "Balanced Banner grants %s +4%% hp_regen_pct" % aid, sname)
+
+	# Verify end-of-round +4% HP regen actually ticks on damaged ally
+	ce_bal.enemies[0]["str"] = 0
+	ce_bal.enemies[0]["mag"] = 0
+	ce_bal.enemies[0]["skills"] = []
+	ce_bal.allies[0]["hp"] = maxi(1, int(float(ce_bal.allies[0]["max_hp"]) * 0.5))
+	var hp_before_regen: int = int(ce_bal.allies[0]["hp"])
+	var cmds_def: Array[Dictionary] = []
+	cmds_def.append({"actor_uid": ce_bal.allies[0]["uid"], "type": "defend"})
+	ce_bal.execute_round(cmds_def)
+	_assert(int(ce_bal.allies[0]["hp"]) > hp_before_regen, "Balanced Banner +4%% Turn Regen heals damaged ally at round end (%d -> %d)" % [hp_before_regen, int(ce_bal.allies[0]["hp"])], sname)
+
+	# 2f. All 4 Auras Stacked Simultaneously
+	var full_synergy_form: Array = ["kaelen", "liora", "garrick", "talia", "seraphina", "mireille"]
+	var full_ids: Array[String] = _aura_ids_from_list(GameState.compute_formation_auras(full_synergy_form))
+	_assert(full_ids == ["balanced_banner", "iron_phalanx", "silver_volley", "twin_seal_resonance"], "Full 6-Hero synergy party activates ALL 4 auras simultaneously", sname)
+	var ce_all4: CombatEngine = CombatEngine.new(2205)
+	ce_all4.start_battle(full_synergy_form, [test_enemy], false)
+	_assert(ce_all4.active_formation_auras.size() == 4, "CombatEngine applies all 4 formation auras simultaneously", sname)
+	var has_aura_log: bool = false
+	for log_v in ce_all4.battle_log:
+		if str(log_v).contains("Formation Synergy Active:"):
+			has_aura_log = true
+			break
+	_assert(has_aura_log, "CombatEngine logs 'Formation Synergy Active:' banner when auras trigger", sname)
+	for a_d in ce_all4.allies:
+		var aid: String = str(a_d["id"])
+		var b_st: Dictionary = GameState.get_character_stats(aid)
+		var p: Dictionary = a_d["passives"] as Dictionary
+		var exp_spd: int = maxi(int(b_st["spd"]) + 1, int(round(float(b_st["spd"]) * 1.06)))
+		_assert(int(a_d["spd"]) == exp_spd, "4-Aura stack boosts %s SPD +6%%" % aid, sname)
+		_assert(is_equal_approx(float(p.get("crit_rate_bonus", 0.0)), 0.05), "4-Aura stack grants %s +5%% crit" % aid, sname)
+		_assert(is_equal_approx(float(p.get("hp_regen_pct", 0.0)), 0.04), "4-Aura stack grants %s +4%% regen" % aid, sname)
+		_assert(is_equal_approx(float(p.get("unite_power_pct", 0.0)), 0.08), "4-Aura stack grants %s +8%% unite" % aid, sname)
+		if str(a_d["row"]) == "front":
+			var exp_def: int = maxi(int(b_st["def"]) + 1, int(round(float(b_st["def"]) * 1.10)))
+			_assert(int(a_d["def"]) == exp_def, "4-Aura stack boosts front %s DEF +10%%" % aid, sname)
+		else:
+			var exp_mag: int = maxi(int(b_st["mag"]) + 1, int(round(float(b_st["mag"]) * 1.10)))
+			_assert(int(a_d["mag"]) == exp_mag, "4-Aura stack boosts back %s MAG +10%%" % aid, sname)
+			_assert(is_equal_approx(float(p.get("accuracy_bonus", 0.0)), 0.05), "4-Aura stack grants back %s +5%% accuracy" % aid, sname)
+
+	# --------------------------------------------------------------------------
+	# 3. One-Click Optimize Gear & Unequip All (12 Diverse Stars + Conservation)
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	var equip_stars: Array[String] = [
+		"kaelen", "garrick",          # Vanguard (2)
+		"seraphina", "orion",         # Mage (2)
+		"mireille", "magdalena",      # Healer (2)
+		"vesper", "dante",            # Striker (2)
+		"talia", "tomas_reed",        # Archer (2)
+		"elena", "marcus_valerius",   # Strategist (2)
+	]
+	for sid in equip_stars:
+		GameState.recruit_star(sid, false)
+		GameState.award_xp(sid, 15000)
+		GameState.unequip_all_for_star(sid)
+
+	# Stock Convoy with varied starter + mid + high gear across all 4 slots
+	var stock_items: Dictionary = {
+		"helm_bandana": 6,
+		"helm_iron_cap": 4,
+		"helm_steel_helm": 4,
+		"helm_silver_circlet": 4,
+		"helm_wolf_hood": 4,
+		"armor_tunic": 6,
+		"armor_robe": 4,
+		"armor_chainmail": 4,
+		"armor_mist_robe": 4,
+		"armor_ranger_cloak": 4,
+		"shield_wooden": 6,
+		"shield_iron": 4,
+		"shield_steel_tower": 4,
+		"shield_abbey_ward": 4,
+		"shield_brassgate": 4,
+		"acc_leather_boots": 6,
+		"acc_power_glove": 4,
+		"acc_magic_ring": 4,
+		"acc_speed_ring": 4,
+	}
+	for iid_v in stock_items.keys():
+		var iid: String = str(iid_v)
+		_assert(DataRegistry.items.has(iid), "Seeded equipment item '%s' exists in DataRegistry.items" % iid, sname)
+		GameState.add_item(iid, int(stock_items[iid]))
+
+	var master_ledger: Dictionary = _build_gear_conservation_ledger(equip_stars)
+	var bare_stats_by_star: Dictionary = {}
+
+	# 3a. Optimize every Star from bare slots -> assert 4 upgrades, live stat gain, idempotence, exact conservation
+	for sid in equip_stars:
+		var bare_st: Dictionary = GameState.get_character_stats(sid)
+		bare_stats_by_star[sid] = bare_st
+		var bare_sum: int = int(bare_st["max_hp"]) + int(bare_st["str"]) + int(bare_st["def"]) + int(bare_st["mag"]) + int(bare_st["mdef"]) + int(bare_st["spd"]) + int(bare_st["skl"]) + int(bare_st["lck"])
+
+		var opt_res: Dictionary = GameState.optimize_equipment_for_star(sid)
+		_assert(int(opt_res.get("changed", 0)) == 4, "optimize_equipment_for_star('%s') equips all 4 slots (got %d)" % [sid, int(opt_res.get("changed", 0))], sname)
+		_assert(str(opt_res.get("summary", "")) != "", "optimize_equipment_for_star('%s') returns readable summary" % sid, sname)
+
+		var st_after: Dictionary = GameState.roster_state[sid] as Dictionary
+		var eq_after: Dictionary = st_after["equipment"] as Dictionary
+		for slot_key in ["helm", "armor", "shield", "accessory"]:
+			var eq_id: String = str(eq_after.get(slot_key, ""))
+			_assert(eq_id != "" and DataRegistry.items.has(eq_id), "Star '%s' slot '%s' equipped with valid item '%s'" % [sid, slot_key, eq_id], sname)
+			if eq_id != "" and DataRegistry.items.has(eq_id):
+				_assert(GameState._item_matches_equip_slot(DataRegistry.items[eq_id] as Dictionary, slot_key), "Item '%s' matches slot '%s' on '%s'" % [eq_id, slot_key, sid], sname)
+
+		var live_st: Dictionary = GameState.get_character_stats(sid)
+		var live_sum: int = int(live_st["max_hp"]) + int(live_st["str"]) + int(live_st["def"]) + int(live_st["mag"]) + int(live_st["mdef"]) + int(live_st["spd"]) + int(live_st["skl"]) + int(live_st["lck"])
+		_assert(int(live_st["def"]) > int(bare_st["def"]) and live_sum > bare_sum, "optimize_equipment_for_star('%s') increases live get_character_stats() (DEF %d->%d, sum %d->%d)" % [sid, int(bare_st["def"]), int(live_st["def"]), bare_sum, live_sum], sname)
+
+		var cur_ledger: Dictionary = _build_gear_conservation_ledger(equip_stars)
+		_assert(_ledgers_equal(master_ledger, cur_ledger), "Zero item duplication/loss after optimizing '%s'" % sid, sname)
+
+		# Idempotence check: optimizing again with same Convoy yields 0 changes
+		var opt_again: Dictionary = GameState.optimize_equipment_for_star(sid)
+		_assert(int(opt_again.get("changed", -1)) == 0, "Second optimize_equipment_for_star('%s') is idempotent (changed == 0)" % sid, sname)
+		_assert(_ledgers_equal(master_ledger, _build_gear_conservation_ledger(equip_stars)), "Zero item duplication/loss after idempotent re-optimize on '%s'" % sid, sname)
+
+	# 3b. Unequip All across all 12 Stars -> exact return to Convoy & exact baseline stat restoration
+	for sid in equip_stars:
+		var removed_n: int = GameState.unequip_all_for_star(sid)
+		_assert(removed_n == 4, "unequip_all_for_star('%s') unequips all 4 items (got %d)" % [sid, removed_n], sname)
+		var eq_now: Dictionary = (GameState.roster_state[sid] as Dictionary)["equipment"] as Dictionary
+		for slot_key in ["helm", "armor", "shield", "accessory"]:
+			_assert(str(eq_now.get(slot_key, "")) == "", "Star '%s' slot '%s' cleared after unequip_all" % [sid, slot_key], sname)
+		var restored_st: Dictionary = GameState.get_character_stats(sid)
+		var bare_st: Dictionary = bare_stats_by_star[sid] as Dictionary
+		_assert(int(restored_st["def"]) == int(bare_st["def"]) and int(restored_st["mag"]) == int(bare_st["mag"]) and int(restored_st["spd"]) == int(bare_st["spd"]) and int(restored_st["str"]) == int(bare_st["str"]), "Star '%s' stats return cleanly to exact bare baseline after unequip_all" % sid, sname)
+		_assert(GameState.unequip_all_for_star(sid) == 0, "Second unequip_all_for_star('%s') returns 0" % sid, sname)
+		_assert(_ledgers_equal(master_ledger, _build_gear_conservation_ledger(equip_stars)), "Zero item duplication/loss after unequipping '%s'" % sid, sname)
+
+	# 3c. Role-aware upgrade swap test (Vanguard vs Mage vs Striker accessory preference + swap-back conservation)
+	var role_check_cases: Array = [
+		{"sid": "kaelen", "expected_acc": "acc_power_glove"},
+		{"sid": "seraphina", "expected_acc": "acc_magic_ring"},
+		{"sid": "mireille", "expected_acc": "acc_magic_ring"},
+		{"sid": "elena", "expected_acc": "acc_magic_ring"},
+		{"sid": "vesper", "expected_acc": "acc_speed_ring"},
+		{"sid": "talia", "expected_acc": "acc_speed_ring"},
+	]
+	for rc_v in role_check_cases:
+		var rc: Dictionary = rc_v as Dictionary
+		var r_sid: String = str(rc["sid"])
+		var exp_acc: String = str(rc["expected_acc"])
+		# First equip weak starter gear across all 4 slots
+		_assert(GameState.equip_item(r_sid, "helm", "helm_bandana"), "Equipped starter helm on '%s'" % r_sid, sname)
+		_assert(GameState.equip_item(r_sid, "armor", "armor_tunic"), "Equipped starter armor on '%s'" % r_sid, sname)
+		_assert(GameState.equip_item(r_sid, "shield", "shield_wooden"), "Equipped starter shield on '%s'" % r_sid, sname)
+		_assert(GameState.equip_item(r_sid, "accessory", "acc_leather_boots"), "Equipped starter accessory on '%s'" % r_sid, sname)
+		var starter_stats: Dictionary = GameState.get_character_stats(r_sid)
+		var swap_res: Dictionary = GameState.optimize_equipment_for_star(r_sid)
+		_assert(int(swap_res.get("changed", 0)) == 4, "Upgrade swap replaces all 4 weak starter items on '%s'" % r_sid, sname)
+		var eq_sw: Dictionary = (GameState.roster_state[r_sid] as Dictionary)["equipment"] as Dictionary
+		_assert(str(eq_sw.get("accessory", "")) == exp_acc, "Role-aware optimizer chooses '%s' for '%s' (got '%s')" % [exp_acc, r_sid, str(eq_sw.get("accessory", ""))], sname)
+		var upgraded_stats: Dictionary = GameState.get_character_stats(r_sid)
+		_assert(int(upgraded_stats["def"]) > int(starter_stats["def"]), "Upgrade swap boosts DEF over starter gear on '%s'" % r_sid, sname)
+		_assert(_ledgers_equal(master_ledger, _build_gear_conservation_ledger(equip_stars)), "Exact item conservation holds after starter->optimal swap on '%s'" % r_sid, sname)
+		GameState.unequip_all_for_star(r_sid)
+		_assert(_ledgers_equal(master_ledger, _build_gear_conservation_ledger(equip_stars)), "Exact item conservation holds after post-swap unequip on '%s'" % r_sid, sname)
+
+	# --------------------------------------------------------------------------
+	# 4. Battle QoL (Fast Mode, Repeat Last Turn + Fallbacks, Enemy Intel) & Living World
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	for sid_b in ["talia", "mireille"]:
+		GameState.recruit_star(sid_b, false)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "liora")
+	GameState.set_formation_slot(3, "talia")
+	GameState.set_formation_slot(4, "mireille")
+	for sid_lv in GameState.get_active_party_ids():
+		GameState.award_xp(sid_lv, 8000)
+	GameState.add_item("item_herb", 2)
+
+	_assert(not bool(GameState.flags.get("battle_fast_mode", false)), "battle_fast_mode defaults to false on new game", sname)
+
+	var battle_packed: PackedScene = load("res://src/battle/BattleScene.tscn") as PackedScene
+	_assert(battle_packed != null, "BattleScene.tscn loads cleanly", sname)
+	if battle_packed != null:
+		SceneRouter.pending_context = {
+			"enemies": ["enemy_vaelor_footman", "enemy_vaelor_archer"],
+			"is_boss": false,
+			"return_map": "fortress_courtyard",
+		}
+		var b_inst: Control = battle_packed.instantiate() as Control
+		_assert(b_inst != null, "BattleScene.tscn instantiates cleanly", sname)
+		if b_inst != null:
+			if tree_root != null:
+				tree_root.add_child(b_inst)
+
+			# 4a. Battle Fast Mode toggle & Save/Load persistence
+			_assert(not bool(b_inst.call("_is_fast_mode")), "BattleScene starts in 1x speed mode", sname)
+			_assert(is_equal_approx(float(b_inst.call("_speed_scale")), 1.0), "BattleScene 1x speed_scale == 1.0", sname)
+			var toggled_on: bool = bool(b_inst.call("toggle_battle_speed"))
+			_assert(toggled_on and bool(GameState.flags.get("battle_fast_mode", false)), "toggle_battle_speed() enables GameState.flags['battle_fast_mode']", sname)
+			_assert(is_equal_approx(float(b_inst.call("_speed_scale")), 0.5), "BattleScene 2x speed_scale == 0.5", sname)
+			var spd_btn: Button = b_inst.get("_speed_btn") as Button
+			_assert(spd_btn != null and spd_btn.text.contains("2×"), "Speed toggle button displays '2×' when fast mode is active", sname)
+
+			# Save/load persistence of battle_fast_mode flag (use slot 12, then clean up)
+			var prev_slot12_path: String = SaveManager._slot_path(12)
+			var prev_slot12_exists: bool = FileAccess.file_exists(prev_slot12_path)
+			var prev_slot12_txt: String = FileAccess.get_file_as_string(prev_slot12_path) if prev_slot12_exists else ""
+			var ok_sv_fm: bool = SaveManager.save_game(12)
+			_assert(ok_sv_fm, "SaveManager.save_game(12) persists battle_fast_mode flag", sname)
+			GameState.flags["battle_fast_mode"] = false
+			var ok_ld_fm: bool = SaveManager.load_game(12)
+			_assert(ok_ld_fm and bool(GameState.flags.get("battle_fast_mode", false)), "SaveManager.load_game(12) restores battle_fast_mode == true", sname)
+			if prev_slot12_exists:
+				var rf12: FileAccess = FileAccess.open(prev_slot12_path, FileAccess.WRITE)
+				if rf12 != null:
+					rf12.store_string(prev_slot12_txt)
+					rf12.close()
+			else:
+				SaveManager.delete_save(12)
+
+			var toggled_off: bool = bool(b_inst.call("toggle_battle_speed"))
+			_assert(not toggled_off and not bool(GameState.flags.get("battle_fast_mode", false)), "Second toggle_battle_speed() returns to 1x speed mode", sname)
+
+			# 4b. build_repeat_commands() + dead-target / out-of-MP / out-of-item fallbacks
+			var b_eng: CombatEngine = b_inst.get("engine") as CombatEngine
+			_assert(b_eng != null and b_eng.enemies.size() == 2 and b_eng.allies.size() >= 4, "BattleScene engine initialized with 2 enemies and 4+ allies", sname)
+			var empty_rep: Array = b_inst.call("build_repeat_commands") as Array
+			_assert(empty_rep.is_empty(), "build_repeat_commands() returns empty before first round recorded", sname)
+
+			var e0: Dictionary = b_eng.enemies[0]
+			var e1: Dictionary = b_eng.enemies[1]
+			var e0_uid: String = str(e0["uid"])
+			var e1_uid: String = str(e1["uid"])
+			var a_kaelen: Dictionary = b_eng.allies[0]
+			var a_liora: Dictionary = b_eng.allies[1]
+			var a_talia: Dictionary = b_eng.allies[2]
+			var a_mireille: Dictionary = b_eng.allies[3]
+			var m_spells: Array[Dictionary] = b_eng.get_available_spells(a_mireille)
+			var castable_sp: Dictionary = {}
+			for sp in m_spells:
+				if bool(sp.get("can_cast", false)):
+					castable_sp = sp
+					break
+
+			var sample_round: Array[Dictionary] = []
+			sample_round.append({"actor_uid": str(a_kaelen["uid"]), "type": "attack", "target_uid": e0_uid})
+			sample_round.append({"actor_uid": str(a_liora["uid"]), "type": "defend"})
+			sample_round.append({"actor_uid": str(a_talia["uid"]), "type": "item", "item_id": "item_herb", "target_uid": str(a_kaelen["uid"])})
+			if not castable_sp.is_empty():
+				sample_round.append({"actor_uid": str(a_mireille["uid"]), "type": "rune", "spell": castable_sp, "target_uid": str(a_kaelen["uid"])})
+			else:
+				sample_round.append({"actor_uid": str(a_mireille["uid"]), "type": "attack", "target_uid": e0_uid})
+
+			b_inst.call("_record_last_round_commands", sample_round)
+			var rep1: Array = b_inst.call("build_repeat_commands") as Array
+			_assert(rep1.size() == 4, "build_repeat_commands() builds 4 commands for 4 living allies", sname)
+			_assert(str((rep1[0] as Dictionary).get("type", "")) == "attack" and str((rep1[0] as Dictionary).get("target_uid", "")) == e0_uid, "Repeat preserves Kaelen attack target while e0 alive", sname)
+			_assert(str((rep1[1] as Dictionary).get("type", "")) == "defend", "Repeat preserves Liora defend stance", sname)
+			_assert(str((rep1[2] as Dictionary).get("type", "")) == "item" and str((rep1[2] as Dictionary).get("item_id", "")) == "item_herb", "Repeat preserves Talia item command while herb stocked", sname)
+
+			# Kill e0 + deplete item_herb + zero Mireille MP -> verify clean dead-target & resource fallbacks!
+			e0["hp"] = 0
+			e0["alive"] = false
+			GameState.inventory.erase("item_herb")
+			a_mireille["mp"] = [0, 0, 0, 0]
+
+			var rep2: Array = b_inst.call("build_repeat_commands") as Array
+			_assert(rep2.size() == 4, "build_repeat_commands() still builds 4 commands after target death & depletion", sname)
+			_assert(str((rep2[0] as Dictionary).get("type", "")) == "attack" and str((rep2[0] as Dictionary).get("target_uid", "")) == e1_uid, "Dead-target fallback retargets Kaelen from dead e0 to living e1", sname)
+			_assert(str((rep2[1] as Dictionary).get("type", "")) == "defend", "Defend command remains unchanged during fallback", sname)
+			_assert(str((rep2[2] as Dictionary).get("type", "")) == "attack" and str((rep2[2] as Dictionary).get("target_uid", "")) == e1_uid, "Depleted-item fallback degrades Talia cleanly to attack on living e1", sname)
+			_assert(str((rep2[3] as Dictionary).get("type", "")) == "attack" and str((rep2[3] as Dictionary).get("target_uid", "")) == e1_uid, "Out-of-MP fallback degrades Mireille cleanly to attack on living e1", sname)
+
+			# 4c. show_enemy_intel() live HUD inspection
+			e1["weaknesses"] = ["fire", "lightning"]
+			e1["resistances"] = ["water"]
+			e1["statuses"] = {"poison": 2}
+			b_inst.call("show_enemy_intel", e1)
+			var intel_strip: PanelContainer = b_inst.get("_intel_strip") as PanelContainer
+			var intel_name: Label = b_inst.get("_intel_name_lbl") as Label
+			var intel_hp: Label = b_inst.get("_intel_hp_lbl") as Label
+			var intel_weak: Label = b_inst.get("_intel_weak_lbl") as Label
+			var intel_res: Label = b_inst.get("_intel_resist_lbl") as Label
+			var intel_st_box: HBoxContainer = b_inst.get("_intel_status_box") as HBoxContainer
+			_assert(intel_strip != null and intel_strip.visible, "show_enemy_intel() makes Enemy Intel strip visible", sname)
+			_assert(intel_name != null and intel_name.text.contains(str(e1.get("name", ""))), "Enemy Intel displays target enemy name", sname)
+			_assert(intel_hp != null and intel_hp.text.contains("HP"), "Enemy Intel displays live HP readout", sname)
+			_assert(intel_weak != null and intel_weak.visible and intel_weak.text.contains("Fire") and intel_weak.text.contains("Lightning"), "Enemy Intel displays enemy elemental weaknesses", sname)
+			_assert(intel_res != null and intel_res.visible and intel_res.text.contains("Water"), "Enemy Intel displays enemy elemental resistances", sname)
+			_assert(intel_st_box != null and intel_st_box.visible and intel_st_box.get_child_count() >= 1, "Enemy Intel populates active status badges", sname)
+
+			b_inst.call("show_enemy_intel", {})
+			_assert(intel_strip != null and not intel_strip.visible, "show_enemy_intel({}) hides Enemy Intel strip cleanly", sname)
+
+			if tree_root != null and b_inst.get_parent() == tree_root:
+				tree_root.remove_child(b_inst)
+			b_inst.free()
+
+	# 4d. MapScene Living World: is_safe_stroll_tile() + AmbientWildlifeLayer across harbor/shrine/town/dungeon
+	var map_packed: PackedScene = load("res://src/world/MapScene.tscn") as PackedScene
+	_assert(map_packed != null, "MapScene.tscn loads cleanly", sname)
+	if map_packed != null:
+		var wildlife_cases: Array = [
+			{"map_id": "sunhaven_port", "mode": "gulls", "min_actors": 5, "expect_visible": true},
+			{"map_id": "willow_shrine", "mode": "fireflies", "min_actors": 12, "expect_visible": true},
+			{"map_id": "greenhollow_village", "mode": "leaves", "min_actors": 10, "expect_visible": true},
+			{"map_id": "sunken_reliquary", "mode": "", "min_actors": 0, "expect_visible": false},
+		]
+		for wc_v in wildlife_cases:
+			var wc: Dictionary = wc_v as Dictionary
+			var mid: String = str(wc["map_id"])
+			var exp_mode: String = str(wc["mode"])
+			var min_actors: int = int(wc["min_actors"])
+			var exp_vis: bool = bool(wc["expect_visible"])
+
+			GameState.new_game()
+			SceneRouter.pending_context = {"map_id": mid, "spawn_id": "default"}
+			var m_inst: Node2D = map_packed.instantiate() as Node2D
+			_assert(m_inst != null, "MapScene.tscn instantiates cleanly for '%s'" % mid, sname)
+			if m_inst == null:
+				continue
+			if tree_root != null:
+				tree_root.add_child(m_inst)
+
+			var wl_layer: Node2D = m_inst.call("get_ambient_wildlife_layer") as Node2D
+			_assert(wl_layer != null, "MapScene '%s' creates AmbientWildlifeLayer" % mid, sname)
+			if wl_layer != null:
+				var actual_mode: String = str(wl_layer.call("get_wildlife_mode"))
+				var actual_cnt: int = int(wl_layer.call("get_actor_count"))
+				_assert(actual_mode == exp_mode, "MapScene '%s' wildlife mode is '%s' (got '%s')" % [mid, exp_mode, actual_mode], sname)
+				_assert(wl_layer.visible == exp_vis, "MapScene '%s' AmbientWildlifeLayer.visible == %s" % [mid, str(exp_vis)], sname)
+				if exp_vis:
+					_assert(actual_cnt >= min_actors, "MapScene '%s' AmbientWildlifeLayer spawns >= %d actors (got %d)" % [mid, min_actors, actual_cnt], sname)
+				else:
+					_assert(actual_cnt == 0, "Dungeon MapScene '%s' spawns 0 wildlife actors" % mid, sname)
+
+			# Exercise is_safe_stroll_tile() boundaries, player tile, NPC radius, and open tiles
+			var mw: int = int(m_inst.get("width"))
+			var mh: int = int(m_inst.get("height"))
+			_assert(not bool(m_inst.call("is_safe_stroll_tile", -1, -1, -1)), "is_safe_stroll_tile rejects (-1, -1) on '%s'" % mid, sname)
+			_assert(not bool(m_inst.call("is_safe_stroll_tile", 0, 0, -1)), "is_safe_stroll_tile rejects map border (0, 0) on '%s'" % mid, sname)
+			_assert(not bool(m_inst.call("is_safe_stroll_tile", mw - 1, mh - 1, -1)), "is_safe_stroll_tile rejects far border on '%s'" % mid, sname)
+
+			var p_pos: Vector2 = m_inst.get("_player_pos") as Vector2
+			var ptx: int = int(p_pos.x / 48.0)
+			var pty: int = int(p_pos.y / 48.0)
+			_assert(not bool(m_inst.call("is_safe_stroll_tile", ptx, pty, -1)), "is_safe_stroll_tile rejects player's current tile (%d,%d) on '%s'" % [ptx, pty, mid], sname)
+
+			# Verify NPC stroll radius guard (> 2 Manhattan tiles from home rejected)
+			var npcs_arr: Array = m_inst.get("_npcs") as Array
+			if not npcs_arr.is_empty():
+				var n0: Dictionary = npcs_arr[0] as Dictionary
+				var hx: int = int(n0.get("home_x", 5))
+				var hy: int = int(n0.get("home_y", 5))
+				var far_x: int = clampi(hx + 5, 1, mw - 2) if hx + 5 < mw - 1 else clampi(hx - 5, 1, mw - 2)
+				_assert(not bool(m_inst.call("is_safe_stroll_tile", far_x, hy, 0)), "is_safe_stroll_tile rejects tile > 2 steps from NPC home on '%s'" % mid, sname)
+
+			# On harbor/shrine/town maps, confirm valid walkable stroll tiles exist
+			if exp_vis:
+				var safe_found: int = 0
+				for ty in range(1, mh - 1):
+					for tx in range(1, mw - 1):
+						if bool(m_inst.call("is_safe_stroll_tile", tx, ty, -1)):
+							safe_found += 1
+				_assert(safe_found > 0, "MapScene '%s' exposes open safe stroll tiles (found %d)" % [mid, safe_found], sname)
+
+			if tree_root != null and m_inst.get_parent() == tree_root:
+				tree_root.remove_child(m_inst)
+			m_inst.free()
+
+	SceneRouter.pending_context = prev_pending_ctx
+	print("  -> Verified 12 Old Books (%d total words, 0->12 progressive unlock), 4 Formation Auras + CombatEngine math, Quick-Equip conservation across 12 Stars, Battle QoL & Living World wildlife/stroll." % total_book_words)

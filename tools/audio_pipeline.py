@@ -398,6 +398,53 @@ def synth_cello(freq: float, dur: float, vel: float, rng: np.random.Generator) -
     return out * env * vel * 0.72
 
 
+def synth_solo_cello(freq: float, dur: float, vel: float, rng: np.random.Generator) -> np.ndarray:
+    """Expressive, devastating solo cello with wooden singing resonance, rosin bow onset, and deep vibrato."""
+    rel = 0.38
+    n = int((dur + rel) * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    # Gentle expressive bow pitch bloom into the note
+    scoop = 1.0 - 0.008 * np.exp(-t / 0.035)
+    out = np.zeros(n, dtype=np.float64)
+    for i, c in enumerate((-2.8, 2.8)):
+        f_i = freq * (2.0 ** (c / 1200.0))
+        ramp = np.clip((t - 0.14) / 0.22, 0.0, 1.0)
+        ramp = ramp * ramp * (3.0 - 2.0 * ramp)
+        vib = 1.0 + ramp * (15.0 / 1200.0) * np.log(2.0) * np.sin(TWO_PI * (5.05 + 0.12 * i) * t)
+        ph = np.cumsum(TWO_PI * f_i * scoop * vib / SR) + rng.uniform(0, TWO_PI)
+        out += bandlimited_saw(ph, f_i, max_harm=12)
+    out = out * 0.52 + 0.32 * np.sin(TWO_PI * freq * t + rng.uniform(0, TWO_PI))
+    # Subtle warm bow rosin texture at attack and gentle sustain breath
+    rosin = bandpass(rng.standard_normal(n), 1200.0, 3600.0) * (0.09 * np.exp(-t / 0.055) + 0.014)
+    out = lowpass(out + rosin, min(2500.0, max(780.0, freq * 6.2)), order=2)
+    out = peaking_eq(out, 255.0, 1.15, 3.2)
+    out = peaking_eq(out, 780.0, 1.40, 2.5)
+    env = adsr_env(n, attack=min(0.11, dur * 0.28), decay=0.18, sustain=0.86, release=rel, note_dur=dur)
+    return out * env * vel * 0.70
+
+
+def synth_strings_tremolo(freq: float, dur: float, vel: float, rng: np.random.Generator) -> np.ndarray:
+    """Tense orchestral bowed tremolando strings for dramatic suspense, duels, and dark villains."""
+    rel = 0.28
+    n = int((dur + rel) * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    out = np.zeros(n, dtype=np.float64)
+    for i, c in enumerate((-6.8, 0.0, 7.2)):
+        f_i = freq * (2.0 ** (c / 1200.0))
+        ph = make_vibrato_phase(t, f_i, rate=6.1 + 0.2 * i, depth_cents=9.0, delay=0.10) + rng.uniform(0, TWO_PI)
+        out += bandlimited_saw(ph, f_i, max_harm=11)
+    out /= 3.0
+    # Rapid organic bowed tremolando amplitude modulation (dual-rate for natural ensemble shimmer)
+    p1 = rng.uniform(0, TWO_PI)
+    p2 = rng.uniform(0, TWO_PI)
+    trem = 0.68 + 0.22 * np.sin(TWO_PI * 11.4 * t + p1) + 0.10 * np.sin(TWO_PI * 16.9 * t + p2)
+    rosin = bandpass(rng.standard_normal(n), 1900.0, 5200.0) * (0.032 + 0.025 * np.abs(np.sin(TWO_PI * 11.4 * t + p1)))
+    out = lowpass((out * trem) + rosin, min(3800.0, max(1400.0, freq * 5.8)), order=2)
+    out = peaking_eq(out, 1150.0, 1.2, 1.8)
+    env = adsr_env(n, attack=min(0.09, dur * 0.30), decay=0.14, sustain=0.85, release=rel, note_dur=dur)
+    return out * env * vel * 0.50
+
+
 def synth_flute(freq: float, dur: float, vel: float, rng: np.random.Generator) -> np.ndarray:
     """Celtic wooden flute: soft harmonic sine/tri, chiff breath attack, warm singing vibrato."""
     rel = 0.24
@@ -793,7 +840,9 @@ def synth_anvil_perc(vel: float, rng: np.random.Generator, pitch_scale: float = 
 INSTRUMENTS: dict[str, Callable[..., np.ndarray]] = {
     "strings_pad": synth_strings_pad,
     "strings_lead": synth_strings_lead,
+    "strings_tremolo": synth_strings_tremolo,
     "cello": synth_cello,
+    "solo_cello": synth_solo_cello,
     "flute": synth_flute,
     "oboe": synth_oboe,
     "harp": synth_harp,
@@ -1542,6 +1591,78 @@ class TrackRenderer:
                 if bar % 4 == 0 or bar == self.num_bars - 1:
                     add_mono_to_stereo(self.buf, synth_cymbal(0.86, self.rng, crash=True), self.beat_to_sample(b0, 1.0), -0.24 if bar % 8 == 0 else 0.24, gain * 0.72)
 
+            elif style == "duel_cadence":
+                # Crisp 1v1 duel cadence: taut military snare rudiments + dramatic taiko/timpani strikes
+                add_mono_to_stereo(self.buf, synth_taiko(64.0, 0.55, 0.86, self.rng), self.beat_to_sample(b0, 1.8), -0.16, gain * 0.80)
+                add_mono_to_stereo(self.buf, synth_timpani(root_hz, 0.65, 0.76, self.rng), self.beat_to_sample(b0 + 2.0, 1.8), 0.16, gain * 0.74)
+                if bar % 2 == 1:
+                    add_mono_to_stereo(self.buf, synth_taiko(86.0, 0.35, 0.56, self.rng), self.beat_to_sample(b0 + 3.5, 1.8), -0.12, gain * 0.62)
+                # Crisp snare cadence with grace flam into beat 1 & beat 3, plus tight offbeat tension
+                snare_hits = [(0.0, 0.62), (0.75, 0.34), (1.0, 0.72), (1.75, 0.28), (2.0, 0.66), (2.5, 0.38), (3.0, 0.76), (3.5, 0.44), (3.75, 0.52)]
+                for sub, v in snare_hits:
+                    add_mono_to_stereo(self.buf, synth_snare(v, self.rng, tight=True), self.beat_to_sample(b0 + sub, 1.6), 0.18, gain * 0.74)
+                if is_section_hit:
+                    add_mono_to_stereo(self.buf, synth_cymbal(0.72, self.rng, crash=True), self.beat_to_sample(b0, 1.0), 0.22, gain * 0.56)
+
+            elif style == "war_drums_tactical":
+                # Tactical marching snare/timpani cadence + antiphonal battlefield war taikos
+                for sub, v, p in [(0.0, 0.94, -0.20), (0.5, 0.48, 0.18), (1.0, 0.76, 0.20), (2.0, 0.90, -0.18), (2.75, 0.54, 0.16), (3.0, 0.82, 0.20)]:
+                    add_mono_to_stereo(self.buf, synth_taiko(62.0, 0.52, v, self.rng), self.beat_to_sample(b0 + sub, 1.8), p, gain * 0.88)
+                add_mono_to_stereo(self.buf, synth_timpani(root_hz, 0.70, 0.86, self.rng), self.beat_to_sample(b0, 1.8), -0.14, gain * 0.84)
+                add_mono_to_stereo(self.buf, synth_timpani(root_hz * 1.498, 0.58, 0.70, self.rng), self.beat_to_sample(b0 + 2.0, 1.8), 0.14, gain * 0.76)
+                # Crisp military marching snare cadence (double-stroke rudiments on 4th beat!)
+                marching_snare = [
+                    (0.0, 0.64), (0.75, 0.38), (1.0, 0.78), (1.5, 0.36),
+                    (2.0, 0.68), (2.5, 0.42), (3.0, 0.82), (3.5, 0.50), (3.75, 0.60),
+                ]
+                for sub, v in marching_snare:
+                    add_mono_to_stereo(self.buf, synth_snare(v, self.rng, tight=True), self.beat_to_sample(b0 + sub, 1.6), 0.16, gain * 0.76)
+                if is_section_hit or bar % 4 == 0:
+                    add_mono_to_stereo(self.buf, synth_cymbal(0.78, self.rng, crash=True), self.beat_to_sample(b0, 1.0), -0.22 if bar % 8 == 0 else 0.22, gain * 0.62)
+
+    def play_timpani_roll(
+        self,
+        pitch: str | int,
+        start_beat: float,
+        dur_beats: float,
+        vel_start: float = 0.24,
+        vel_end: float = 0.88,
+        pan: float = 0.0,
+        gain: float = 0.78,
+        step_beats: float = 0.25,
+    ) -> None:
+        """Render an orchestral crescendo/decrescendo timpani roll with alternating mallet panning."""
+        hz = note_to_hz(pitch)
+        n_hits = max(2, int(round(dur_beats / step_beats)))
+        for k in range(n_hits):
+            frac = k / max(n_hits - 1, 1)
+            vel = vel_start + (vel_end - vel_start) * (frac ** 1.35)
+            p_k = float(np.clip(pan + (-0.07 if k % 2 == 0 else 0.07), -0.95, 0.95))
+            sig = synth_timpani(hz, 0.46, vel, self.rng)
+            idx = self.beat_to_sample(start_beat + k * step_beats, humanize_ms=2.2)
+            add_mono_to_stereo(self.buf, sig, idx, pan=p_k, gain=gain)
+
+    def play_snare_roll(
+        self,
+        start_beat: float,
+        dur_beats: float,
+        vel_start: float = 0.20,
+        vel_end: float = 0.82,
+        pan: float = 0.16,
+        gain: float = 0.72,
+        step_beats: float = 0.25,
+        tight: bool = True,
+    ) -> None:
+        """Render a crisp crescendo military/orchestral snare roll pickup."""
+        n_hits = max(2, int(round(dur_beats / step_beats)))
+        for k in range(n_hits):
+            frac = k / max(n_hits - 1, 1)
+            vel = vel_start + (vel_end - vel_start) * (frac ** 1.25)
+            p_k = float(np.clip(pan + (-0.04 if k % 2 == 0 else 0.04), -0.95, 0.95))
+            sig = synth_snare(vel, self.rng, tight=tight)
+            idx = self.beat_to_sample(start_beat + k * step_beats, humanize_ms=1.8)
+            add_mono_to_stereo(self.buf, sig, idx, pan=p_k, gain=gain)
+
     def add_river_shimmer(self, level: float = 0.045) -> None:
         """Gentle, loop-periodic stereo brook/river shimmer texture for serene shrine themes."""
         n = self.loop_samples
@@ -1742,7 +1863,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 4. OVERWORLD WAR: "March of the Divided Realm" (Em, 118 BPM, 4/4, 16 bars = 32.54s)
     if track_id == "bgm_overworld_war":
-        tr = TrackRenderer(118, 4, 16, seed, reverb_wet=0.28, reverb_decay=0.78)
+        tr = TrackRenderer(118, 4, 16, seed, reverb_wet=0.28, reverb_decay=0.78, hall_size="concert", hall_mix=0.18)
         prog = [
             ("Em", 4), ("C", 4), ("D", 4), ("Em", 4),
             ("G", 4), ("D", 4), ("C", 4), ("B7", 4),
@@ -1750,32 +1871,63 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("Em", 4), ("C", 4), ("D", 4), ("B", 4),
         ]
         mel_a = [
-            ("E5", 1.5), ("G5", 0.5), ("B5", 1.0), ("A5", 1.0),
-            ("G5", 1.5), ("E5", 0.5), ("C5", 2.0),
-            ("D5", 1.0), ("F#5", 1.0), ("A5", 1.0), ("G5", 1.0),
-            ("E5", 3.0), (None, 1.0),
-            ("G5", 1.5), ("B5", 0.5), ("D6", 1.0), ("B5", 1.0),
-            ("A5", 1.5), ("F#5", 0.5), ("D5", 2.0),
-            ("E5", 1.0), ("G5", 1.0), ("F#5", 1.0), ("E5", 1.0),
-            ("F#5", 3.0), (None, 1.0),
+            ("E5", 1.5, 1.05), ("G5", 0.5, 0.94), ("B5", 1.0, 1.08), ("A5", 1.0, 1.00),
+            ("G5", 1.5, 1.04), ("E5", 0.5, 0.92), ("C5", 2.0, 0.96),
+            ("D5", 1.0, 0.98), ("F#5", 1.0, 1.02), ("A5", 1.0, 1.08), ("G5", 1.0, 1.00),
+            ("E5", 3.0, 1.04), (None, 1.0),
+            ("G5", 1.5, 1.06), ("B5", 0.5, 0.96), ("D6", 1.0, 1.12), ("B5", 1.0, 1.02),
+            ("A5", 1.5, 1.05), ("F#5", 0.5, 0.94), ("D5", 2.0, 0.96),
+            ("E5", 1.0, 1.00), ("G5", 1.0, 1.04), ("F#5", 1.0, 1.06), ("E5", 1.0, 0.98),
+            ("F#5", 3.0, 1.08), (None, 1.0),
+        ]
+        # Shadowed minor/modal quotation of the Orenthia Overworld motif (bgm_overworld)
+        orenthia_minor_quote_a = [
+            ("B4", 1.0, 0.92), ("E5", 1.5, 1.06), ("F#5", 0.5, 0.98), ("G5", 1.0, 1.08),
+            ("G5", 1.5, 1.02), ("E5", 0.5, 0.94), ("C5", 2.0, 0.92),
+            ("D5", 1.0, 0.96), ("F#5", 1.0, 1.02), ("A5", 1.0, 1.06), ("G5", 1.0, 0.98),
+            ("F#5", 1.5, 1.00), ("E5", 1.5, 0.92), (None, 1.0),
+            # Brief sunlit memory of G-major Orenthia before crashing into B7 wartime tension
+            ("D5", 1.0, 0.96), ("G5", 1.5, 1.08), ("A5", 0.5, 1.00), ("B5", 1.0, 1.10),
+            ("A5", 1.5, 1.04), ("F#5", 0.5, 0.94), ("D5", 2.0, 0.96),
+            ("E5", 1.0, 1.00), ("G5", 1.0, 1.06), ("C6", 1.0, 1.10), ("A5", 1.0, 1.02),
+            ("F#5", 1.5, 1.06), ("D#5", 1.5, 1.02), (None, 1.0),
         ]
         mel_b = [
-            ("A5", 1.5), ("G5", 0.5), ("E5", 1.0), ("A5", 1.0),
-            ("G5", 1.5), ("F#5", 0.5), ("E5", 2.0),
-            ("F5", 1.0), ("A5", 1.0), ("G5", 1.0), ("F5", 1.0),
-            ("F#5", 2.0), ("B5", 1.0), ("A5", 1.0),
-            ("G5", 1.5), ("F#5", 0.5), ("E5", 1.0), ("G5", 1.0),
-            ("A5", 1.5), ("G5", 0.5), ("E5", 2.0),
-            ("F#5", 1.0), ("A5", 1.0), ("G5", 1.0), ("F#5", 1.0),
-            ("B4", 3.0), (None, 1.0),
+            ("A5", 1.5, 1.08), ("G5", 0.5, 0.96), ("E5", 1.0, 1.02), ("A5", 1.0, 1.08),
+            ("G5", 1.5, 1.04), ("F#5", 0.5, 0.94), ("E5", 2.0, 0.98),
+            ("F5", 1.0, 1.08), ("A5", 1.0, 1.10), ("G5", 1.0, 1.04), ("F5", 1.0, 1.00),
+            ("F#5", 2.0, 1.10), ("B5", 1.0, 1.12), ("A5", 1.0, 1.02),
+            ("G5", 1.5, 1.06), ("F#5", 0.5, 0.96), ("E5", 1.0, 1.00), ("G5", 1.0, 1.04),
+            ("A5", 1.5, 1.08), ("G5", 0.5, 0.96), ("E5", 2.0, 0.98),
+            ("F#5", 1.0, 1.02), ("A5", 1.0, 1.06), ("G5", 1.0, 1.02), ("F#5", 1.0, 1.00),
+            ("B4", 3.0, 1.06), (None, 1.0),
         ]
-        tr.play_chords_pad("strings_pad", prog, vel=0.52, pan=-0.12, gain=0.76)
-        tr.play_bass("cello", prog, style="driving", vel=0.76, pan=0.0, gain=0.84)
-        tr.play_melody("brass_horn", mel_a, start_beat=0.0, vel=0.82, pan=0.14, gain=0.86, octave_shift=-1)
-        tr.play_melody("strings_lead", mel_a, start_beat=0.0, vel=0.72, pan=-0.18, gain=0.72)
-        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.78, pan=0.16, gain=0.78)
-        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.80, pan=-0.18, gain=0.80)
-        tr.play_percussion("march", prog, gain=0.80)
+        # Urgent wartime French horn counter-melody quoting Orenthia's leap with Phrygian F-natural tension
+        horn_war_counter_b = [
+            ("E4", 1.0, 0.96), ("A4", 1.5, 1.08), ("B4", 0.5, 1.00), ("C5", 1.0, 1.10),
+            ("B4", 1.5, 1.04), ("G4", 0.5, 0.94), ("E4", 2.0, 0.96),
+            ("F4", 1.0, 1.06), ("A4", 1.0, 1.10), ("C5", 1.0, 1.12), ("A4", 1.0, 1.02),
+            ("F#4", 2.0, 1.08), ("D#4", 1.5, 1.02), (None, 0.5),
+            ("B4", 1.5, 1.08), ("G4", 0.5, 0.96), ("E4", 1.0, 1.00), ("B4", 1.0, 1.06),
+            ("C5", 1.5, 1.08), ("G4", 0.5, 0.94), ("E4", 2.0, 0.96),
+            ("A4", 1.0, 1.04), ("F#4", 1.0, 1.00), ("D4", 1.0, 0.96), ("A4", 1.0, 1.04),
+            ("F#4", 2.5, 1.08), (None, 1.5),
+        ]
+        tr.play_chords_pad("strings_pad", prog, vel=0.46, pan=-0.12, gain=0.66)
+        tr.play_chords_pad("strings_tremolo", prog, vel=0.40, pan=0.14, gain=0.48, base_oct=4, spread=0.52)
+        tr.play_arpeggio("pizzicato", prog[:8], step_beats=0.5, pattern="alberti", vel=0.48, pan=-0.30, gain=0.44)
+        tr.play_bass("cello", prog, style="driving", vel=0.78, pan=0.0, gain=0.80)
+        tr.play_bass("low_brass", prog, style="march", vel=0.62, pan=-0.18, gain=0.54)
+        tr.play_melody("brass_horn", mel_a, start_beat=0.0, vel=0.78, pan=0.22, gain=0.76, octave_shift=-1)
+        tr.play_melody("strings_lead", mel_a, start_beat=0.0, vel=0.74, pan=-0.18, gain=0.70)
+        tr.play_melody("oboe", orenthia_minor_quote_a, start_beat=0.0, vel=0.68, pan=-0.26, gain=0.64)
+        tr.play_melody("flute", orenthia_minor_quote_a[14:], start_beat=16.0, vel=0.60, pan=0.28, gain=0.50)
+        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.78, pan=0.18, gain=0.74)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.80, pan=-0.18, gain=0.76)
+        tr.play_melody("brass_horn", horn_war_counter_b, start_beat=32.0, vel=0.76, pan=0.26, gain=0.72)
+        tr.play_timpani_roll("B2", 30.0, 2.0, vel_start=0.30, vel_end=0.86, pan=-0.10, gain=0.72)
+        tr.play_timpani_roll("B2", 62.0, 2.0, vel_start=0.30, vel_end=0.88, pan=0.10, gain=0.74)
+        tr.play_percussion("march", prog, gain=0.78)
         return tr.finalize(-14.0), {"title": "March of the Divided Realm", "category": "overworld", "key": "E minor", "bpm": 118, "meter": "4/4"}
 
     # 5-8. CASTLE TIERS 1..4 (Progressive orchestral evolution of Fortress Alabaster!)
@@ -1866,7 +2018,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         return tr.finalize(-14.6), {"title": "Bustling Citadel (Tier 3)", "category": "castle", "key": "D major", "bpm": 106, "meter": "4/4"}
 
     if track_id == "bgm_castle_t4":
-        tr = TrackRenderer(108, 4, 16, seed, reverb_wet=0.32, reverb_decay=0.80)
+        tr = TrackRenderer(108, 4, 16, seed, reverb_wet=0.30, reverb_decay=0.80, hall_size="concert", hall_mix=0.20)
         prog = [
             ("D", 4), ("A", 4), ("Bm", 4), ("F#m", 4),
             ("G", 4), ("D", 4), ("Em", 4), ("A", 4),
@@ -1874,34 +2026,89 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("G", 4), ("D", 4), ("Em", 4), ("A7", 4),
         ]
         mel_a = [
-            ("A4", 0.5), ("D5", 0.5), ("F#5", 1.5), ("G5", 0.5), ("A5", 1.0),
-            ("A5", 1.5), ("E5", 0.5), ("C#5", 2.0),
-            ("D5", 1.0), ("F#5", 1.0), ("B5", 1.0), ("A5", 1.0),
-            ("A5", 2.0), ("F#5", 1.0), ("D5", 1.0),
-            ("G5", 1.5), ("A5", 0.5), ("B5", 1.0), ("A5", 1.0),
-            ("A5", 1.0), ("F#5", 0.5), ("D5", 0.5), ("F#5", 2.0),
-            ("E5", 1.0), ("G5", 1.0), ("F#5", 1.0), ("D5", 1.0),
-            ("E5", 3.0), (None, 1.0),
+            ("A4", 0.5, 0.94), ("D5", 0.5, 1.00), ("F#5", 1.5, 1.08), ("G5", 0.5, 1.00), ("A5", 1.0, 1.10),
+            ("A5", 1.5, 1.06), ("E5", 0.5, 0.96), ("C#5", 2.0, 0.98),
+            ("D5", 1.0, 1.00), ("F#5", 1.0, 1.04), ("B5", 1.0, 1.10), ("A5", 1.0, 1.02),
+            ("A5", 2.0, 1.06), ("F#5", 1.0, 1.00), ("D5", 1.0, 0.96),
+            ("G5", 1.5, 1.06), ("A5", 0.5, 1.00), ("B5", 1.0, 1.10), ("A5", 1.0, 1.02),
+            ("A5", 1.0, 1.04), ("F#5", 0.5, 0.96), ("D5", 0.5, 0.94), ("F#5", 2.0, 1.02),
+            ("E5", 1.0, 0.98), ("G5", 1.0, 1.04), ("F#5", 1.0, 1.02), ("D5", 1.0, 0.96),
+            ("E5", 3.0, 1.04), (None, 1.0),
+        ]
+        # Warm pastoral oboe bustling courtyard counterpoint (contrary motion against flute)
+        counter_oboe_a = [
+            (None, 1.5), ("F#4", 0.5, 0.94), ("A4", 1.0, 1.02), ("F#4", 1.0, 0.96),
+            ("E4", 1.5, 0.98), ("A4", 0.5, 0.94), ("C#5", 1.0, 1.06), ("A4", 1.0, 0.98),
+            ("F#4", 1.0, 1.00), ("B4", 1.0, 1.06), ("D5", 1.0, 1.08), ("B4", 1.0, 0.98),
+            ("C#5", 1.5, 1.04), ("A4", 0.5, 0.94), ("F#4", 2.0, 0.96),
+            ("B4", 1.0, 1.02), ("D5", 1.0, 1.06), ("G4", 1.0, 0.96), ("B4", 1.0, 1.00),
+            ("A4", 1.5, 1.04), ("F#4", 0.5, 0.94), ("D4", 2.0, 0.96),
+            ("G4", 1.0, 0.98), ("B4", 1.0, 1.04), ("A4", 1.0, 1.02), ("G4", 1.0, 0.96),
+            ("A4", 2.0, 1.04), ("C#5", 1.0, 1.02), (None, 1.0),
+        ]
+        # Celebratory French horn independent counter-lines (Section A)
+        horn_celebrate_a = [
+            ("D4", 2.0, 1.04), ("F#4", 1.0, 1.02), ("A4", 1.0, 1.08),
+            ("E4", 2.0, 1.00), ("A4", 2.0, 1.04),
+            ("F#4", 2.0, 1.04), ("D4", 1.0, 0.96), ("F#4", 1.0, 1.02),
+            ("C#4", 2.0, 0.98), ("F#4", 2.0, 1.04),
+            ("G4", 2.0, 1.06), ("D4", 1.0, 0.96), ("B3", 1.0, 0.94),
+            ("D4", 2.0, 1.02), ("A4", 2.0, 1.06),
+            ("G4", 2.0, 1.02), ("E4", 2.0, 0.98),
+            ("E4", 1.0, 1.00), ("F#4", 0.5, 1.02), ("G4", 0.5, 1.04), ("A4", 1.5, 1.10), (None, 0.5),
         ]
         mel_b = [
-            ("B5", 1.5), ("A5", 0.5), ("G5", 1.0), ("B5", 1.0),
-            ("A5", 1.5), ("G5", 0.5), ("E5", 2.0),
-            ("A5", 1.5), ("B5", 0.5), ("C#6", 1.0), ("A5", 1.0),
-            ("B5", 2.5), (None, 0.5), ("A5", 1.0),
-            ("G5", 1.0), ("B5", 1.0), ("D6", 1.0), ("B5", 1.0),
-            ("A5", 1.5), ("F#5", 0.5), ("D5", 2.0),
-            ("E5", 1.0), ("F#5", 1.0), ("G5", 1.0), ("B5", 1.0),
-            ("A5", 3.0), (None, 1.0),
+            ("B5", 1.5, 1.08), ("A5", 0.5, 0.98), ("G5", 1.0, 1.02), ("B5", 1.0, 1.08),
+            ("A5", 1.5, 1.06), ("G5", 0.5, 0.96), ("E5", 2.0, 0.98),
+            ("A5", 1.5, 1.06), ("B5", 0.5, 1.02), ("C#6", 1.0, 1.12), ("A5", 1.0, 1.04),
+            ("B5", 2.5, 1.08), (None, 0.5), ("A5", 1.0, 1.02),
+            ("G5", 1.0, 1.04), ("B5", 1.0, 1.08), ("D6", 1.0, 1.14), ("B5", 1.0, 1.04),
+            ("A5", 1.5, 1.06), ("F#5", 0.5, 0.96), ("D5", 2.0, 0.98),
+            ("E5", 1.0, 1.00), ("F#5", 1.0, 1.04), ("G5", 1.0, 1.08), ("B5", 1.0, 1.10),
+            ("A5", 3.0, 1.08), (None, 1.0),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.56, pan=0.32, gain=0.60)
-        tr.play_arpeggio("celesta", prog[8:], step_beats=1.0, pattern="updown", vel=0.42, pan=-0.34, gain=0.48, base_oct=4, start_beat=32.0)
-        tr.play_chords_pad("strings_pad", prog, vel=0.52, pan=-0.10, gain=0.76)
-        tr.play_bass("cello", prog, style="march", vel=0.76, pan=0.0, gain=0.82)
-        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.80, pan=-0.18, gain=0.80)
-        tr.play_melody("brass_horn", mel_a, start_beat=0.0, vel=0.70, pan=0.20, gain=0.68, octave_shift=-1)
-        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.86, pan=-0.12, gain=0.84)
-        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.72, pan=0.18, gain=0.64)
-        tr.play_percussion("march", prog, gain=0.62)
+        # Radiant celebratory flute descant soaring over Section B
+        flute_descant_b = [
+            (None, 1.5), ("D6", 0.5, 1.02), ("B5", 1.0, 1.06), ("G5", 1.0, 0.98),
+            ("C#6", 1.5, 1.08), ("E6", 0.5, 1.04), ("A5", 2.0, 1.00),
+            ("C#6", 1.0, 1.04), ("F#6", 1.0, 1.10), ("E6", 1.0, 1.04), ("C#6", 1.0, 1.00),
+            ("D6", 2.5, 1.08), (None, 0.5), ("B5", 1.0, 0.98),
+            ("B5", 1.0, 1.02), ("D6", 1.0, 1.08), ("G6", 1.0, 1.12), ("D6", 1.0, 1.04),
+            ("F#6", 1.5, 1.10), ("D6", 0.5, 1.00), ("A5", 2.0, 0.98),
+            ("G5", 1.0, 0.98), ("A5", 1.0, 1.02), ("B5", 1.0, 1.06), ("D6", 1.0, 1.10),
+            ("C#6", 2.5, 1.08), (None, 1.5),
+        ]
+        # Triumphant Fortress Alabaster French horn counter-fanfare (Section B)
+        horn_celebrate_b = [
+            ("D4", 2.0, 1.04), ("G4", 1.0, 1.06), ("B4", 1.0, 1.10),
+            ("A4", 2.0, 1.06), ("E4", 2.0, 1.00),
+            ("F#4", 2.0, 1.04), ("A4", 1.0, 1.06), ("C#5", 1.0, 1.10),
+            ("B4", 2.0, 1.08), ("F#4", 2.0, 1.00),
+            ("D4", 1.5, 1.04), ("G4", 0.5, 1.02), ("B4", 1.0, 1.08), ("G4", 1.0, 1.02),
+            ("F#4", 2.0, 1.06), ("A4", 2.0, 1.08),
+            ("G4", 2.0, 1.04), ("B4", 1.0, 1.08), ("G4", 1.0, 1.02),
+            ("A4", 1.5, 1.08), ("G4", 0.5, 1.00), ("E4", 1.5, 0.98), (None, 0.5),
+        ]
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.56, pan=0.32, gain=0.62)
+        tr.play_arpeggio("mandolin", prog[:8], step_beats=0.5, pattern="alberti", vel=0.40, pan=-0.32, gain=0.38, base_oct=4, add_octave=False)
+        tr.play_arpeggio("celesta", prog[8:], step_beats=1.0, pattern="updown", vel=0.40, pan=-0.34, gain=0.44, base_oct=4, start_beat=32.0)
+        tr.play_chords_pad("strings_pad", prog, vel=0.48, pan=-0.10, gain=0.70)
+        tr.play_chords_pad("choir", prog[8:], vel=0.42, pan=0.0, gain=0.48, base_oct=4, spread=0.55, start_beat=32.0)
+        tr.play_bass("cello", prog, style="march", vel=0.76, pan=0.0, gain=0.80)
+        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.82, pan=-0.18, gain=0.82)
+        tr.play_melody("oboe", counter_oboe_a, start_beat=0.0, vel=0.64, pan=0.22, gain=0.58)
+        tr.play_melody("brass_horn", horn_celebrate_a, start_beat=0.0, vel=0.72, pan=0.26, gain=0.66)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.84, pan=-0.14, gain=0.80)
+        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.68, pan=0.18, gain=0.58)
+        tr.play_melody("flute", flute_descant_b, start_beat=32.0, vel=0.64, pan=-0.28, gain=0.54)
+        tr.play_melody("brass_horn", horn_celebrate_b, start_beat=32.0, vel=0.76, pan=0.24, gain=0.70)
+        # Celebratory castle courtyard bells & festival tambourine sparkle in Section B
+        for bt, b_note in [(0.0, "D5"), (32.0, "G4"), (48.0, "D5")]:
+            tr.play_note("bell", b_note, bt, 2.0, vel=0.46, pan=-0.28, gain=0.42)
+        for bar in range(8, 16):
+            for sub in (1.0, 3.0):
+                add_mono_to_stereo(tr.buf, synth_tambourine(0.52, tr.rng), tr.beat_to_sample(bar * 4.0 + sub, 2.5), 0.30, 0.44)
+        tr.play_percussion("march", prog, gain=0.60)
         return tr.finalize(-14.2), {"title": "Fortress of 108 Stars (Tier 4)", "category": "castle", "key": "D major", "bpm": 108, "meter": "4/4"}
 
     # 9. TOWN PEACEFUL: "Sunlit Hearth" (F major, 104 BPM, 4/4, 16 bars = 36.92s)
@@ -2381,7 +2588,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 22. BATTLE RAID VANGUARD: "Vanguard in the Smoke" (Fm, 156 BPM, 4/4, 20 bars = 30.77s)
     if track_id == "bgm_battle_raid_vanguard":
-        tr = TrackRenderer(156, 4, 20, seed, reverb_wet=0.26, reverb_decay=0.72)
+        tr = TrackRenderer(156, 4, 20, seed, reverb_wet=0.24, reverb_decay=0.72, hall_size="chamber", hall_mix=0.14)
         prog = [
             ("Fm", 4), ("Eb", 4), ("Db", 4), ("C7", 4),
             ("Fm", 4), ("Ab", 4), ("Bb", 4), ("C7", 4),
@@ -2390,38 +2597,84 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("Fm", 4), ("Eb", 4), ("Db", 4), ("C", 4),
         ]
         mel = [
-            ("C6", 0.5), ("Bb5", 0.5), ("Ab5", 0.5), ("G5", 0.5), ("F5", 1.0), ("C5", 1.0),
-            ("Eb5", 0.5), ("G5", 0.5), ("Bb5", 1.0), ("G5", 1.0), ("Eb5", 1.0),
-            ("F5", 0.5), ("Ab5", 0.5), ("Db6", 1.0), ("C6", 1.0), ("Ab5", 1.0),
-            ("G5", 2.5), (None, 0.5), ("C5", 1.0),
-            ("F5", 0.5), ("G5", 0.5), ("Ab5", 1.0), ("C6", 1.0), ("Ab5", 1.0),
-            ("Eb6", 1.0), ("C6", 0.5), ("Ab5", 0.5), ("C6", 2.0),
-            ("D6", 1.0), ("C6", 1.0), ("Bb5", 1.0), ("F5", 1.0),
-            ("G5", 3.0), (None, 1.0),
+            ("C6", 0.5, 1.06), ("Bb5", 0.5, 0.96), ("Ab5", 0.5, 1.00), ("G5", 0.5, 0.94), ("F5", 1.0, 1.08), ("C5", 1.0, 1.00),
+            ("Eb5", 0.5, 0.96), ("G5", 0.5, 1.02), ("Bb5", 1.0, 1.08), ("G5", 1.0, 1.00), ("Eb5", 1.0, 0.96),
+            ("F5", 0.5, 1.00), ("Ab5", 0.5, 1.04), ("Db6", 1.0, 1.12), ("C6", 1.0, 1.04), ("Ab5", 1.0, 0.98),
+            ("G5", 2.5, 1.06), (None, 0.5), ("C5", 1.0, 1.00),
+            ("F5", 0.5, 1.02), ("G5", 0.5, 1.04), ("Ab5", 1.0, 1.08), ("C6", 1.0, 1.10), ("Ab5", 1.0, 1.00),
+            ("Eb6", 1.0, 1.12), ("C6", 0.5, 1.02), ("Ab5", 0.5, 0.96), ("C6", 2.0, 1.06),
+            ("D6", 1.0, 1.10), ("C6", 1.0, 1.04), ("Bb5", 1.0, 1.00), ("F5", 1.0, 0.96),
+            ("G5", 3.0, 1.08), (None, 1.0),
             # B raid surge
-            ("Bb5", 1.0), ("Db6", 0.5), ("C6", 0.5), ("Bb5", 1.0), ("F5", 1.0),
-            ("Ab5", 1.0), ("C6", 0.5), ("Bb5", 0.5), ("Ab5", 1.0), ("F5", 1.0),
-            ("Db6", 1.5), ("C6", 0.5), ("Bb5", 1.0), ("Ab5", 1.0),
-            ("Bb5", 1.5), ("G5", 0.5), ("Eb5", 2.0),
-            ("F5", 0.5), ("Ab5", 0.5), ("C6", 1.0), ("F6", 1.0), ("C6", 1.0),
-            ("Db6", 1.5), ("Bb5", 0.5), ("F5", 2.0),
-            ("Bb5", 1.0), ("Ab5", 1.0), ("G5", 1.0), ("F5", 1.0),
-            ("G5", 3.0), (None, 1.0),
-            ("C6", 1.0), ("Ab5", 1.0), ("F5", 1.0), ("C6", 1.0),
-            ("Bb5", 1.0), ("G5", 1.0), ("Eb5", 1.0), ("Bb5", 1.0),
-            ("Ab5", 1.0), ("F5", 1.0), ("Db5", 1.0), ("Ab5", 1.0),
-            ("G5", 3.0), (None, 1.0),
+            ("Bb5", 1.0, 1.08), ("Db6", 0.5, 1.04), ("C6", 0.5, 1.00), ("Bb5", 1.0, 1.04), ("F5", 1.0, 0.98),
+            ("Ab5", 1.0, 1.06), ("C6", 0.5, 1.04), ("Bb5", 0.5, 1.00), ("Ab5", 1.0, 1.02), ("F5", 1.0, 0.96),
+            ("Db6", 1.5, 1.10), ("C6", 0.5, 1.00), ("Bb5", 1.0, 1.04), ("Ab5", 1.0, 0.98),
+            ("Bb5", 1.5, 1.08), ("G5", 0.5, 0.96), ("Eb5", 2.0, 0.98),
+            ("F5", 0.5, 1.02), ("Ab5", 0.5, 1.06), ("C6", 1.0, 1.10), ("F6", 1.0, 1.14), ("C6", 1.0, 1.04),
+            ("Db6", 1.5, 1.10), ("Bb5", 0.5, 1.00), ("F5", 2.0, 0.98),
+            ("Bb5", 1.0, 1.06), ("Ab5", 1.0, 1.02), ("G5", 1.0, 1.04), ("F5", 1.0, 0.98),
+            ("G5", 3.0, 1.08), (None, 1.0),
+            ("C6", 1.0, 1.10), ("Ab5", 1.0, 1.04), ("F5", 1.0, 1.00), ("C6", 1.0, 1.08),
+            ("Bb5", 1.0, 1.08), ("G5", 1.0, 1.02), ("Eb5", 1.0, 0.98), ("Bb5", 1.0, 1.06),
+            ("Ab5", 1.0, 1.08), ("F5", 1.0, 1.02), ("Db5", 1.0, 0.98), ("Ab5", 1.0, 1.06),
+            ("G5", 3.0, 1.10), (None, 1.0),
         ]
-        tr.play_arpeggio("strings_lead", prog, step_beats=0.5, pattern="updown", vel=0.42, pan=-0.30, gain=0.45, base_oct=3)
-        tr.play_bass("cello", prog, style="driving", vel=0.84, pan=0.0, gain=0.88)
-        tr.play_melody("trumpet", mel, start_beat=0.0, vel=0.82, pan=0.14, gain=0.80, octave_shift=-1)
-        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.80, pan=-0.14, gain=0.78)
-        tr.play_percussion("boss", prog, gain=0.92)
+        # Heroic 3-squad night-raid French horn answers (antiphonal tactical drive)
+        horn_raid_answers = [
+            (None, 2.0), ("C4", 0.5, 1.02), ("F4", 0.5, 1.06), ("Ab4", 1.0, 1.12),
+            (None, 2.0), ("Eb4", 0.5, 1.00), ("G4", 0.5, 1.04), ("Bb4", 1.0, 1.10),
+            ("F4", 2.0, 1.04), ("Ab4", 1.0, 1.08), ("Db5", 1.0, 1.12),
+            ("C5", 1.5, 1.08), ("Bb4", 0.5, 1.00), ("G4", 1.5, 1.04), (None, 0.5),
+            (None, 2.0), ("C4", 0.5, 1.02), ("Ab4", 0.5, 1.08), ("C5", 1.0, 1.12),
+            ("Ab4", 2.0, 1.06), ("Eb4", 1.0, 1.00), ("Ab4", 1.0, 1.06),
+            ("F4", 1.5, 1.04), ("Bb4", 0.5, 1.06), ("D5", 2.0, 1.12),
+            ("C5", 2.0, 1.08), ("G4", 1.5, 1.02), (None, 0.5),
+            # B raid surge horn counter-charge
+            ("F4", 2.0, 1.06), ("Bb4", 1.0, 1.08), ("Db5", 1.0, 1.12),
+            ("C5", 2.0, 1.08), ("Ab4", 1.0, 1.02), ("F4", 1.0, 0.98),
+            ("Ab4", 1.5, 1.06), ("F4", 0.5, 0.98), ("Db4", 2.0, 1.00),
+            ("Eb4", 1.0, 1.00), ("G4", 1.0, 1.04), ("Bb4", 1.5, 1.10), (None, 0.5),
+            ("C4", 1.0, 1.02), ("F4", 1.0, 1.06), ("Ab4", 1.0, 1.08), ("C5", 1.0, 1.12),
+            ("Ab4", 2.0, 1.06), ("F4", 2.0, 1.02),
+            ("F4", 1.5, 1.04), ("Bb4", 0.5, 1.04), ("Ab4", 1.0, 1.02), ("F4", 1.0, 0.98),
+            ("G4", 2.0, 1.08), ("C5", 1.5, 1.10), (None, 0.5),
+            ("F4", 1.5, 1.08), ("Ab4", 0.5, 1.04), ("C5", 2.0, 1.12),
+            ("Eb4", 1.5, 1.06), ("G4", 0.5, 1.02), ("Bb4", 2.0, 1.10),
+            ("Db4", 1.5, 1.06), ("F4", 0.5, 1.02), ("Ab4", 2.0, 1.10),
+            ("G4", 1.5, 1.08), ("C5", 1.5, 1.10), (None, 1.0),
+        ]
+        # Soaring high violin & flute urgent raid descant (bars 13-20)
+        soaring_raid_descant = [
+            ("C6", 1.0, 1.04), ("Ab5", 1.0, 1.00), ("F6", 1.5, 1.12), ("Eb6", 0.5, 1.02),
+            ("F6", 1.5, 1.10), ("Db6", 0.5, 1.00), ("Ab5", 2.0, 0.98),
+            ("Db6", 1.0, 1.06), ("C6", 1.0, 1.04), ("Bb5", 1.0, 1.02), ("Ab5", 1.0, 0.98),
+            ("C6", 2.5, 1.08), (None, 1.5),
+            ("F6", 1.5, 1.12), ("Eb6", 0.5, 1.02), ("C6", 1.0, 1.04), ("F6", 1.0, 1.12),
+            ("Eb6", 1.5, 1.10), ("Db6", 0.5, 1.00), ("Bb5", 2.0, 1.00),
+            ("Db6", 1.0, 1.08), ("C6", 1.0, 1.04), ("Ab5", 1.0, 1.00), ("Db6", 1.0, 1.08),
+            ("C6", 3.0, 1.10), (None, 1.0),
+        ]
+        tr.play_chords_pad("strings_pad", prog, vel=0.42, pan=-0.10, gain=0.58)
+        tr.play_chords_pad("strings_tremolo", prog, vel=0.40, pan=0.14, gain=0.48, base_oct=4, spread=0.54)
+        tr.play_arpeggio("pizzicato", prog[:8], step_beats=0.5, pattern="updown", vel=0.52, pan=-0.32, gain=0.46)
+        tr.play_arpeggio("strings_lead", prog[8:], step_beats=0.5, pattern="updown", vel=0.40, pan=-0.30, gain=0.38, base_oct=3, start_beat=32.0)
+        tr.play_bass("cello", prog, style="driving", vel=0.84, pan=0.0, gain=0.84)
+        tr.play_bass("low_brass", prog, style="half", vel=0.66, pan=-0.20, gain=0.56)
+        tr.play_melody("trumpet", mel, start_beat=0.0, vel=0.80, pan=0.16, gain=0.72, octave_shift=-1)
+        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.82, pan=-0.16, gain=0.76)
+        tr.play_melody("brass_horn", horn_raid_answers, start_beat=0.0, vel=0.78, pan=0.28, gain=0.70)
+        tr.play_melody("flute", soaring_raid_descant, start_beat=48.0, vel=0.72, pan=-0.28, gain=0.58)
+        # Night-raid squad-shift snare rolls & timpani surge pickups
+        for rb in (15.0, 47.0, 79.0):
+            tr.play_snare_roll(rb, 1.0, vel_start=0.28, vel_end=0.84, pan=0.18, gain=0.68, step_beats=0.25)
+        tr.play_timpani_roll("C2", 30.0, 2.0, vel_start=0.32, vel_end=0.90, pan=-0.12, gain=0.76)
+        tr.play_timpani_roll("C2", 62.0, 2.0, vel_start=0.32, vel_end=0.90, pan=0.12, gain=0.76)
+        tr.play_percussion("boss", prog, gain=0.88)
         return tr.finalize(-13.2), {"title": "Vanguard in the Smoke", "category": "battle", "key": "F minor", "bpm": 156, "meter": "4/4"}
 
     # 23. DUEL OATH: "Oath of Single Combat" (Am, 128 BPM, 4/4, 16 bars = 30.00s)
     if track_id == "bgm_duel_oath":
-        tr = TrackRenderer(128, 4, 16, seed, reverb_wet=0.34, reverb_decay=0.80)
+        tr = TrackRenderer(128, 4, 16, seed, reverb_wet=0.30, reverb_decay=0.78, hall_size="chamber", hall_mix=0.18)
         prog = [
             ("Am", 4), ("F", 4), ("G", 4), ("Am", 4),
             ("Dm", 4), ("Am", 4), ("F", 4), ("E7", 4),
@@ -2429,35 +2682,83 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("Dm", 4), ("F", 4), ("E", 4), ("E7", 4),
         ]
         mel = [
-            ("A5", 1.5), ("G5", 0.5), ("E5", 1.0), ("A5", 1.0),
-            ("F5", 1.5), ("E5", 0.5), ("C5", 2.0),
-            ("D5", 1.0), ("G5", 1.0), ("B5", 1.0), ("G5", 1.0),
-            ("A5", 3.0), (None, 1.0),
-            ("D5", 1.5), ("F5", 0.5), ("A5", 1.0), ("G5", 1.0),
-            ("E5", 1.5), ("C5", 0.5), ("A4", 2.0),
-            ("F5", 1.0), ("A5", 1.0), ("G5", 1.0), ("F5", 1.0),
-            ("E5", 3.0), (None, 1.0),
+            ("A5", 1.5, 1.08), ("G5", 0.5, 0.96), ("E5", 1.0, 1.00), ("A5", 1.0, 1.06),
+            ("F5", 1.5, 1.04), ("E5", 0.5, 0.94), ("C5", 2.0, 0.96),
+            ("D5", 1.0, 0.98), ("G5", 1.0, 1.04), ("B5", 1.0, 1.10), ("G5", 1.0, 1.02),
+            ("A5", 3.0, 1.06), (None, 1.0),
+            ("D5", 1.5, 1.02), ("F5", 0.5, 0.96), ("A5", 1.0, 1.08), ("G5", 1.0, 1.02),
+            ("E5", 1.5, 1.04), ("C5", 0.5, 0.94), ("A4", 2.0, 0.96),
+            ("F5", 1.0, 1.02), ("A5", 1.0, 1.08), ("G5", 1.0, 1.04), ("F5", 1.0, 0.98),
+            ("E5", 3.0, 1.08), (None, 1.0),
             # B section: emotional crescendo
-            ("C6", 1.5), ("A5", 0.5), ("F5", 1.0), ("A5", 1.0),
-            ("B5", 1.5), ("G5", 0.5), ("D5", 2.0),
-            ("B5", 1.0), ("A5", 0.5), ("G5", 0.5), ("E5", 1.0), ("G5", 1.0),
-            ("A5", 2.5), (None, 0.5), ("E5", 1.0),
-            ("F5", 1.0), ("A5", 1.0), ("D6", 1.0), ("A5", 1.0),
-            ("C6", 1.5), ("A5", 0.5), ("F5", 2.0),
-            ("E5", 1.0), ("G#5", 1.0), ("B5", 1.0), ("G#5", 1.0),
-            ("E5", 3.0), (None, 1.0),
+            ("C6", 1.5, 1.10), ("A5", 0.5, 1.00), ("F5", 1.0, 1.04), ("A5", 1.0, 1.08),
+            ("B5", 1.5, 1.08), ("G5", 0.5, 0.98), ("D5", 2.0, 1.00),
+            ("B5", 1.0, 1.06), ("A5", 0.5, 1.00), ("G5", 0.5, 0.96), ("E5", 1.0, 1.00), ("G5", 1.0, 1.04),
+            ("A5", 2.5, 1.08), (None, 0.5), ("E5", 1.0, 1.00),
+            ("F5", 1.0, 1.04), ("A5", 1.0, 1.08), ("D6", 1.0, 1.14), ("A5", 1.0, 1.04),
+            ("C6", 1.5, 1.10), ("A5", 0.5, 1.00), ("F5", 2.0, 1.02),
+            ("E5", 1.0, 1.04), ("G#5", 1.0, 1.08), ("B5", 1.0, 1.12), ("G#5", 1.0, 1.04),
+            ("E5", 3.0, 1.08), (None, 1.0),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.52, pan=0.28, gain=0.60)
-        tr.play_chords_pad("strings_pad", prog, vel=0.50, pan=-0.12, gain=0.74)
-        tr.play_bass("cello", prog, style="march", vel=0.78, pan=0.0, gain=0.84)
-        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.86, pan=-0.16, gain=0.88)
-        tr.play_melody("brass_horn", mel, start_beat=0.0, vel=0.74, pan=0.18, gain=0.72, octave_shift=-1)
-        tr.play_percussion("duel", prog, gain=0.84)
+        # Solitary impassioned cello voice (1v1 blade dialogue with horn)
+        solo_cello_duel = [
+            ("A3", 2.0, 1.06), ("C4", 1.0, 1.02), ("E4", 1.0, 1.08),
+            ("A3", 1.5, 1.02), ("C4", 0.5, 0.96), ("F3", 2.0, 0.98),
+            ("G3", 1.5, 1.02), ("B3", 0.5, 0.98), ("D4", 1.0, 1.06), ("B3", 1.0, 1.00),
+            ("C4", 2.0, 1.04), ("A3", 1.5, 0.96), (None, 0.5),
+            ("D3", 1.5, 1.04), ("A3", 0.5, 1.00), ("F3", 1.0, 1.02), ("D3", 1.0, 0.96),
+            ("A3", 2.0, 1.06), ("E3", 2.0, 0.98),
+            ("F3", 1.5, 1.04), ("A3", 0.5, 1.00), ("C4", 1.0, 1.08), ("A3", 1.0, 1.02),
+            ("G#3", 2.0, 1.08), ("E3", 1.5, 1.00), (None, 0.5),
+            # B passionate contrary-motion surge
+            ("F3", 1.5, 1.06), ("A3", 0.5, 1.02), ("C4", 1.0, 1.08), ("F4", 1.0, 1.12),
+            ("G3", 1.5, 1.06), ("B3", 0.5, 1.02), ("D4", 2.0, 1.08),
+            ("E3", 1.0, 1.02), ("G3", 1.0, 1.06), ("B3", 1.0, 1.10), ("E4", 1.0, 1.12),
+            ("C4", 2.0, 1.08), ("A3", 1.5, 1.00), (None, 0.5),
+            ("D4", 1.5, 1.10), ("C4", 0.5, 1.02), ("A3", 1.0, 1.04), ("F3", 1.0, 0.98),
+            ("A3", 2.0, 1.06), ("C4", 2.0, 1.08),
+            ("B3", 1.5, 1.08), ("G#3", 0.5, 1.02), ("E3", 1.0, 1.00), ("B3", 1.0, 1.06),
+            ("G#3", 2.5, 1.08), (None, 1.5),
+        ]
+        # Noble French horn oath calls answering the solitary cello across stereo space
+        horn_oath_calls = [
+            (None, 2.0), ("E4", 1.0, 1.04), ("C4", 1.0, 0.98),
+            ("C4", 2.0, 1.02), ("A3", 2.0, 0.96),
+            (None, 2.0), ("D4", 1.0, 1.04), ("G4", 1.0, 1.08),
+            ("E4", 2.5, 1.06), (None, 1.5),
+            (None, 2.0), ("A4", 1.0, 1.08), ("F4", 1.0, 1.02),
+            ("E4", 1.5, 1.04), ("C4", 0.5, 0.96), ("A3", 2.0, 0.98),
+            (None, 2.0), ("C4", 1.0, 1.02), ("F4", 1.0, 1.08),
+            ("E4", 2.0, 1.08), ("B3", 1.5, 1.00), (None, 0.5),
+            # B heroic horn lock
+            ("A4", 2.0, 1.08), ("F4", 2.0, 1.04),
+            ("G4", 1.5, 1.08), ("D4", 0.5, 0.98), ("B3", 2.0, 1.00),
+            ("G4", 2.0, 1.06), ("B4", 1.0, 1.12), ("E4", 1.0, 1.02),
+            ("E4", 2.5, 1.06), (None, 1.5),
+            ("F4", 2.0, 1.08), ("A4", 2.0, 1.12),
+            ("A4", 1.5, 1.10), ("F4", 0.5, 1.00), ("C4", 2.0, 1.02),
+            ("E4", 2.0, 1.08), ("G#4", 2.0, 1.12),
+            ("B4", 2.0, 1.12), ("E4", 1.5, 1.04), (None, 0.5),
+        ]
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.48, pan=0.30, gain=0.52)
+        tr.play_arpeggio("pizzicato", prog[:8], step_beats=0.5, pattern="alberti", vel=0.52, pan=0.26, gain=0.50)
+        tr.play_chords_pad("strings_pad", prog, vel=0.44, pan=-0.12, gain=0.62)
+        tr.play_chords_pad("strings_tremolo", prog, vel=0.42, pan=0.10, gain=0.50, base_oct=4, spread=0.56)
+        tr.play_bass("cello", prog, style="march", vel=0.72, pan=0.0, gain=0.74)
+        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.84, pan=-0.16, gain=0.82)
+        tr.play_melody("solo_cello", solo_cello_duel, start_beat=0.0, vel=0.82, pan=-0.24, gain=0.78)
+        tr.play_melody("brass_horn", horn_oath_calls, start_beat=0.0, vel=0.78, pan=0.26, gain=0.74)
+        # Tight military duel snare rolls into phrase pivots
+        tr.play_snare_roll(14.5, 1.5, vel_start=0.24, vel_end=0.80, pan=0.18, gain=0.68, step_beats=0.25)
+        tr.play_snare_roll(30.0, 2.0, vel_start=0.26, vel_end=0.86, pan=0.18, gain=0.74, step_beats=0.25)
+        tr.play_timpani_roll("E2", 30.0, 2.0, vel_start=0.28, vel_end=0.86, pan=-0.14, gain=0.72)
+        tr.play_snare_roll(62.5, 1.5, vel_start=0.26, vel_end=0.84, pan=0.18, gain=0.70, step_beats=0.25)
+        tr.play_percussion("duel_cadence", prog, gain=0.84)
         return tr.finalize(-13.8), {"title": "Oath of Single Combat", "category": "duel", "key": "A minor", "bpm": 128, "meter": "4/4"}
 
     # 24. WAR DRUMS: "Banners on the Field" (Gm, 124 BPM, 4/4, 16 bars = 30.97s)
     if track_id == "bgm_war_drums":
-        tr = TrackRenderer(124, 4, 16, seed, reverb_wet=0.30, reverb_decay=0.78)
+        tr = TrackRenderer(124, 4, 16, seed, reverb_wet=0.28, reverb_decay=0.76, hall_size="concert", hall_mix=0.18)
         prog = [
             ("Gm", 4), ("Eb", 4), ("F", 4), ("Gm", 4),
             ("Cm", 4), ("Gm", 4), ("Eb", 4), ("D7", 4),
@@ -2465,30 +2766,73 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("Eb", 4), ("F", 4), ("Gm", 4), ("D7", 4),
         ]
         mel_a = [
-            ("G4", 1.0), ("Bb4", 0.5), ("D5", 0.5), ("G5", 1.5), ("F5", 0.5),
-            ("Eb5", 1.5), ("D5", 0.5), ("Bb4", 2.0),
-            ("C5", 1.0), ("F5", 1.0), ("A5", 1.0), ("F5", 1.0),
-            ("G5", 3.0), (None, 1.0),
-            ("C5", 1.0), ("Eb5", 1.0), ("G5", 1.0), ("F5", 1.0),
-            ("D5", 1.5), ("Bb4", 0.5), ("G4", 2.0),
-            ("Eb5", 1.0), ("G5", 1.0), ("F5", 1.0), ("Eb5", 1.0),
-            ("D5", 3.0), (None, 1.0),
+            ("G4", 1.0, 1.02), ("Bb4", 0.5, 0.96), ("D5", 0.5, 1.04), ("G5", 1.5, 1.12), ("F5", 0.5, 1.00),
+            ("Eb5", 1.5, 1.06), ("D5", 0.5, 0.96), ("Bb4", 2.0, 1.00),
+            ("C5", 1.0, 1.00), ("F5", 1.0, 1.06), ("A5", 1.0, 1.12), ("F5", 1.0, 1.02),
+            ("G5", 3.0, 1.08), (None, 1.0),
+            ("C5", 1.0, 1.02), ("Eb5", 1.0, 1.06), ("G5", 1.0, 1.10), ("F5", 1.0, 1.02),
+            ("D5", 1.5, 1.06), ("Bb4", 0.5, 0.96), ("G4", 2.0, 1.00),
+            ("Eb5", 1.0, 1.04), ("G5", 1.0, 1.08), ("F5", 1.0, 1.04), ("Eb5", 1.0, 0.98),
+            ("D5", 3.0, 1.08), (None, 1.0),
+        ]
+        # Antiphonal right-wing trumpet battle-line fanfares answering Section A horns
+        trumpet_battle_lines_a = [
+            (None, 2.5), ("G5", 0.5, 1.04), ("Bb5", 0.5, 1.08), ("D6", 0.5, 1.12),
+            ("Bb5", 2.0, 1.06), (None, 2.0),
+            (None, 2.0), ("C5", 0.5, 1.00), ("F5", 0.5, 1.04), ("A5", 1.0, 1.10),
+            ("Bb5", 1.5, 1.08), ("A5", 0.5, 1.00), ("G5", 1.5, 1.04), (None, 0.5),
+            (None, 2.0), ("G5", 0.5, 1.04), ("Eb5", 0.5, 1.00), ("C5", 1.0, 1.04),
+            ("D5", 1.5, 1.06), ("G5", 0.5, 1.04), ("Bb5", 2.0, 1.10),
+            (None, 2.0), ("Bb5", 1.0, 1.08), ("G5", 1.0, 1.02),
+            ("F#5", 1.5, 1.08), ("A5", 1.5, 1.10), (None, 1.0),
         ]
         mel_b = [
-            ("F5", 1.0), ("Bb5", 1.5), ("A5", 0.5), ("F5", 1.0),
-            ("A5", 1.5), ("F5", 0.5), ("C5", 2.0),
-            ("D5", 1.0), ("G5", 1.0), ("Bb5", 1.0), ("G5", 1.0),
-            ("A5", 2.5), (None, 0.5), ("F5", 1.0),
-            ("G5", 1.5), ("Eb5", 0.5), ("Bb4", 1.0), ("G5", 1.0),
-            ("A5", 1.5), ("F5", 0.5), ("C5", 2.0),
-            ("G5", 1.0), ("F5", 1.0), ("D5", 1.0), ("Bb4", 1.0),
-            ("D5", 3.0), (None, 1.0),
+            ("F5", 1.0, 1.04), ("Bb5", 1.5, 1.12), ("A5", 0.5, 1.02), ("F5", 1.0, 1.00),
+            ("A5", 1.5, 1.08), ("F5", 0.5, 0.98), ("C5", 2.0, 1.00),
+            ("D5", 1.0, 1.02), ("G5", 1.0, 1.08), ("Bb5", 1.0, 1.12), ("G5", 1.0, 1.04),
+            ("A5", 2.5, 1.08), (None, 0.5), ("F5", 1.0, 1.00),
+            ("G5", 1.5, 1.08), ("Eb5", 0.5, 0.98), ("Bb4", 1.0, 1.00), ("G5", 1.0, 1.08),
+            ("A5", 1.5, 1.08), ("F5", 0.5, 0.98), ("C5", 2.0, 1.02),
+            ("G5", 1.0, 1.06), ("F5", 1.0, 1.02), ("D5", 1.0, 1.00), ("Bb4", 1.0, 0.98),
+            ("D5", 3.0, 1.10), (None, 1.0),
         ]
-        tr.play_chords_pad("strings_pad", prog, vel=0.52, pan=-0.12, gain=0.72)
-        tr.play_bass("cello", prog, style="march", vel=0.80, pan=0.0, gain=0.86)
-        tr.play_melody("brass_horn", mel_a + mel_b, start_beat=0.0, vel=0.84, pan=0.14, gain=0.88)
-        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.78, pan=-0.16, gain=0.72)
-        tr.play_percussion("war_drums", prog, gain=0.92)
+        # Opposing wing French horn counter-fanfare (Section B)
+        horn_counter_b = [
+            ("Bb3", 1.5, 1.06), ("D4", 0.5, 1.02), ("F4", 2.0, 1.10),
+            ("F4", 1.5, 1.06), ("C4", 0.5, 0.98), ("A3", 2.0, 1.00),
+            ("G3", 1.0, 1.02), ("Bb3", 1.0, 1.06), ("D4", 1.0, 1.10), ("G4", 1.0, 1.12),
+            ("F4", 2.0, 1.08), ("D4", 1.5, 1.02), (None, 0.5),
+            ("Eb4", 1.5, 1.08), ("G4", 0.5, 1.02), ("Bb4", 2.0, 1.12),
+            ("F4", 1.5, 1.08), ("A4", 0.5, 1.04), ("C5", 2.0, 1.12),
+            ("Bb4", 1.5, 1.10), ("A4", 0.5, 1.02), ("G4", 1.0, 1.04), ("D4", 1.0, 1.00),
+            ("F#4", 2.5, 1.10), (None, 1.5),
+        ]
+        # Piercing martial battlefield fife (flute) harmonizing Section B fanfare
+        fife_flute_b = [
+            ("D6", 1.0, 1.02), ("F6", 1.5, 1.10), ("Eb6", 0.5, 1.00), ("D6", 1.0, 1.02),
+            ("C6", 1.5, 1.06), ("A5", 0.5, 0.98), ("F5", 2.0, 0.98),
+            ("Bb5", 1.0, 1.02), ("D6", 1.0, 1.08), ("G6", 1.0, 1.12), ("D6", 1.0, 1.04),
+            ("F6", 2.5, 1.08), (None, 0.5), ("D6", 1.0, 1.00),
+            ("Eb6", 1.5, 1.08), ("Bb5", 0.5, 0.98), ("G5", 1.0, 1.00), ("Eb6", 1.0, 1.08),
+            ("F6", 1.5, 1.10), ("C6", 0.5, 1.00), ("A5", 2.0, 1.00),
+            ("D6", 1.0, 1.06), ("C6", 1.0, 1.02), ("Bb5", 1.0, 1.00), ("G5", 1.0, 0.98),
+            ("A5", 3.0, 1.08), (None, 1.0),
+        ]
+        tr.play_chords_pad("strings_pad", prog, vel=0.46, pan=-0.12, gain=0.64)
+        tr.play_chords_pad("strings_tremolo", prog[8:], vel=0.38, pan=0.0, gain=0.44, base_oct=4, spread=0.52, start_beat=32.0)
+        tr.play_arpeggio("pizzicato", prog[:8], step_beats=0.5, pattern="alberti", vel=0.48, pan=-0.28, gain=0.42)
+        tr.play_bass("cello", prog, style="march", vel=0.78, pan=0.0, gain=0.80)
+        tr.play_bass("low_brass", prog, style="march", vel=0.70, pan=-0.24, gain=0.64)
+        tr.play_melody("brass_horn", mel_a, start_beat=0.0, vel=0.84, pan=-0.22, gain=0.82)
+        tr.play_melody("trumpet", trumpet_battle_lines_a, start_beat=0.0, vel=0.74, pan=0.28, gain=0.64, octave_shift=-1)
+        tr.play_melody("trumpet", mel_b, start_beat=32.0, vel=0.82, pan=0.24, gain=0.76)
+        tr.play_melody("brass_horn", horn_counter_b, start_beat=32.0, vel=0.80, pan=-0.26, gain=0.76)
+        tr.play_melody("flute", fife_flute_b, start_beat=32.0, vel=0.64, pan=-0.18, gain=0.52)
+        # Tactical timpani rolls & marching snare pickups across battle lines
+        for rb, p_n in [(14.0, "G2"), (30.0, "D2"), (46.0, "D2"), (62.0, "D2")]:
+            tr.play_timpani_roll(p_n, rb, 2.0, vel_start=0.30, vel_end=0.88, pan=-0.12, gain=0.74)
+            tr.play_snare_roll(rb + 0.5, 1.5, vel_start=0.26, vel_end=0.84, pan=0.18, gain=0.66, step_beats=0.25)
+        tr.play_percussion("war_drums_tactical", prog, gain=0.90)
         return tr.finalize(-13.6), {"title": "Banners on the Field", "category": "war", "key": "G minor", "bpm": 124, "meter": "4/4"}
 
     # 25. WAR DESPERATE: "Last Stand at the Breach" (Cm, 138 BPM, 4/4, 18 bars = 31.30s)
@@ -2584,7 +2928,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 27. THEME LIORA: "Liora's Promise" (Eb major, 86 BPM, 3/4, 16 bars = 33.49s)
     if track_id == "bgm_theme_liora":
-        tr = TrackRenderer(86, 3, 16, seed, reverb_wet=0.38, reverb_decay=0.82)
+        tr = TrackRenderer(86, 3, 16, seed, reverb_wet=0.36, reverb_decay=0.82, hall_size="concert", hall_mix=0.20)
         prog = [
             ("Eb", 3), ("Bb", 3), ("Cm", 3), ("Gm", 3),
             ("Ab", 3), ("Eb", 3), ("Fm", 3), ("Bb", 3),
@@ -2592,51 +2936,150 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("Ab", 3), ("Gm", 3), ("Fm", 3), ("Bb7", 3),
         ]
         mel = [
-            ("Bb4", 1.0), ("Eb5", 1.5), ("F5", 0.5), ("G5", 2.0), ("F5", 1.0),
-            ("Eb5", 1.5), ("C5", 0.5), ("G5", 1.0), ("D5", 2.5), (None, 0.5),
-            ("C5", 1.0), ("Eb5", 1.0), ("Ab5", 1.0), ("G5", 2.0), ("Eb5", 1.0),
-            ("F5", 1.5), ("G5", 0.5), ("F5", 1.0), ("D5", 2.5), (None, 0.5),
-            # B section
-            ("G5", 2.0), ("Eb5", 1.0), ("Ab5", 1.5), ("G5", 0.5), ("Eb5", 1.0),
-            ("Bb5", 2.0), ("G5", 1.0), ("F5", 2.5), (None, 0.5),
-            ("Eb5", 1.0), ("Ab5", 1.0), ("C6", 1.0), ("Bb5", 2.0), ("G5", 1.0),
-            ("F5", 1.5), ("G5", 0.5), ("Ab5", 1.0), ("F5", 2.5), (None, 0.5),
+            ("Bb4", 1.0, 0.94), ("Eb5", 1.5, 1.04), ("F5", 0.5, 0.98), ("G5", 2.0, 1.08), ("F5", 1.0, 1.00),
+            ("Eb5", 1.5, 1.02), ("C5", 0.5, 0.94), ("G5", 1.0, 1.06), ("D5", 2.5, 0.96), (None, 0.5),
+            ("C5", 1.0, 0.96), ("Eb5", 1.0, 1.02), ("Ab5", 1.0, 1.10), ("G5", 2.0, 1.04), ("Eb5", 1.0, 0.96),
+            ("F5", 1.5, 1.04), ("G5", 0.5, 0.98), ("F5", 1.0, 1.00), ("D5", 2.5, 0.94), (None, 0.5),
+            # B section: tender orchard memory swell
+            ("G5", 2.0, 1.06), ("Eb5", 1.0, 0.98), ("Ab5", 1.5, 1.10), ("G5", 0.5, 1.00), ("Eb5", 1.0, 0.98),
+            ("Bb5", 2.0, 1.12), ("G5", 1.0, 1.02), ("F5", 2.5, 1.00), (None, 0.5),
+            ("Eb5", 1.0, 1.00), ("Ab5", 1.0, 1.06), ("C6", 1.0, 1.14), ("Bb5", 2.0, 1.08), ("G5", 1.0, 1.00),
+            ("F5", 1.5, 1.04), ("G5", 0.5, 1.00), ("Ab5", 1.0, 1.06), ("F5", 2.5, 0.96), (None, 0.5),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="waltz", vel=0.54, pan=0.28, gain=0.70)
-        tr.play_arpeggio("celesta", prog, step_beats=1.5, pattern="updown", vel=0.38, pan=-0.30, gain=0.45, base_oct=4)
-        tr.play_chords_pad("strings_pad", prog, vel=0.48, pan=0.0, gain=0.76)
-        tr.play_bass("cello", prog, style="waltz", vel=0.66, pan=0.0, gain=0.76)
-        tr.play_melody("flute", mel, start_beat=0.0, vel=0.84, pan=-0.16, gain=0.92)
+        # Warm pastoral oboe counterpoint (evoking Greenhollow orchards & her red wool ribbon)
+        counter_oboe_liora = [
+            (None, 1.5), ("G4", 0.5, 0.92), ("Bb4", 1.0, 1.00),
+            ("F4", 2.0, 0.98), ("D4", 1.0, 0.92),
+            ("G4", 1.5, 1.02), ("Eb4", 0.5, 0.94), ("C4", 1.0, 0.94),
+            ("D4", 1.0, 0.96), ("G4", 1.0, 1.02), ("Bb4", 1.0, 1.04),
+            ("Eb4", 1.5, 1.00), ("Ab4", 0.5, 0.98), ("C5", 1.0, 1.06),
+            ("Bb4", 2.0, 1.02), ("G4", 1.0, 0.96),
+            ("Ab4", 1.5, 1.04), ("C5", 0.5, 1.00), ("Ab4", 1.0, 0.98),
+            ("F4", 2.0, 0.96), (None, 1.0),
+            # B duet in lyrical 3rds/6ths & contrary suspensions
+            ("Eb4", 1.0, 0.98), ("G4", 1.0, 1.04), ("C5", 1.0, 1.08),
+            ("C5", 1.5, 1.06), ("Bb4", 0.5, 1.00), ("Ab4", 1.0, 0.98),
+            ("G4", 2.0, 1.04), ("Bb4", 1.0, 1.06),
+            ("D5", 1.5, 1.08), ("C5", 0.5, 1.00), ("Bb4", 1.0, 0.98),
+            ("C5", 2.0, 1.08), ("Eb5", 1.0, 1.10),
+            ("D5", 1.5, 1.06), ("C5", 0.5, 0.98), ("Bb4", 1.0, 0.98),
+            ("Ab4", 1.5, 1.04), ("Bb4", 0.5, 1.00), ("C5", 1.0, 1.04),
+            ("D5", 2.0, 1.00), (None, 1.0),
+        ]
+        # Delicate upper-register pastoral harp counterpoint (ribbon flutter ornaments)
+        harp_ribbon_counter = [
+            (None, 2.0), ("G5", 1.0, 0.85), (None, 1.5), ("D5", 0.5, 0.80), ("F5", 1.0, 0.86),
+            (None, 2.0), ("Eb5", 1.0, 0.84), (None, 1.5), ("Bb4", 0.5, 0.80), ("D5", 1.0, 0.86),
+            (None, 2.0), ("C5", 1.0, 0.86), (None, 1.5), ("G5", 0.5, 0.84), ("Bb5", 1.0, 0.88),
+            (None, 2.0), ("Ab5", 1.0, 0.86), (None, 1.5), ("F5", 0.5, 0.82), ("D5", 1.0, 0.84),
+            (None, 2.0), ("C6", 1.0, 0.88), (None, 1.5), ("Eb5", 0.5, 0.82), ("Ab5", 1.0, 0.88),
+            (None, 2.0), ("G5", 1.0, 0.88), (None, 1.5), ("F5", 0.5, 0.82), ("Bb5", 1.0, 0.90),
+            (None, 2.0), ("Eb6", 1.0, 0.90), (None, 1.5), ("Bb5", 0.5, 0.84), ("G5", 1.0, 0.86),
+            (None, 2.0), ("C6", 1.0, 0.88), (None, 1.5), ("Ab5", 0.5, 0.82), ("F5", 1.0, 0.84),
+        ]
+        # Warm solo cello singing tenor counter-line in Section B
+        solo_cello_b = [
+            ("C4", 2.0, 1.02), ("G3", 1.0, 0.96), ("Ab3", 2.0, 1.04), ("C4", 1.0, 1.00),
+            ("Bb3", 2.0, 1.04), ("G3", 1.0, 0.96), ("F3", 2.0, 0.98), ("D3", 1.0, 0.94),
+            ("Ab3", 2.0, 1.06), ("Eb3", 1.0, 0.96), ("G3", 2.0, 1.04), ("Bb3", 1.0, 1.00),
+            ("Ab3", 2.0, 1.04), ("F3", 1.0, 0.96), ("Bb3", 2.0, 1.00), (None, 1.0),
+        ]
+        tr.add_river_shimmer(level=0.014)
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="waltz", vel=0.52, pan=0.28, gain=0.66)
+        tr.play_melody("harp", harp_ribbon_counter, start_beat=0.0, vel=0.54, pan=-0.28, gain=0.52)
+        tr.play_chords_pad("strings_pad", prog, vel=0.46, pan=0.0, gain=0.72)
+        tr.play_bass("cello", prog, style="waltz", vel=0.64, pan=0.04, gain=0.72)
+        tr.play_melody("flute", mel, start_beat=0.0, vel=0.84, pan=-0.18, gain=0.88)
+        tr.play_melody("oboe", counter_oboe_liora, start_beat=0.0, vel=0.64, pan=0.22, gain=0.60)
+        tr.play_melody("solo_cello", solo_cello_b, start_beat=24.0, vel=0.72, pan=0.14, gain=0.62)
+        tr.play_melody("strings_lead", mel[20:], start_beat=24.0, vel=0.62, pan=-0.24, gain=0.52)
+        # Tender orchard-dew celesta accents on emotional phrase crests
+        for bt, n_c in [(0.0, "G5"), (12.0, "Eb6"), (24.0, "C6"), (30.0, "Bb5"), (36.0, "Eb6"), (42.0, "Ab5")]:
+            tr.play_note("celesta", n_c, bt, 1.8, vel=0.42, pan=-0.32, gain=0.44)
         return tr.finalize(-15.5), {"title": "Liora's Promise", "category": "character", "key": "Eb major", "bpm": 86, "meter": "3/4"}
 
     # 28. TRAGEDY: "Ashes of Yesterday" (Fm, 68 BPM, 4/4, 10 bars = 35.29s)
     if track_id == "bgm_tragedy":
-        tr = TrackRenderer(68, 4, 10, seed, reverb_wet=0.44, reverb_decay=0.88)
+        tr = TrackRenderer(68, 4, 10, seed, reverb_wet=0.42, reverb_decay=0.88, hall_size="cathedral", hall_mix=0.24)
         prog = [
             ("Fm", 4), ("Db", 4), ("Eb", 4), ("Cm", 4),
             ("Db", 4), ("Bbm", 4), ("C", 4), ("Fm", 4),
             ("Db", 4), ("C7", 4),
         ]
+        # Intimate devastating solo cello lament (Section A)
         mel_a = [
-            ("C5", 1.5), ("Ab5", 0.5), ("G5", 1.0), ("F5", 1.0),
-            ("F5", 2.0), ("Db5", 2.0),
-            ("Eb5", 1.5), ("G5", 0.5), ("F5", 1.0), ("Eb5", 1.0),
-            ("Eb5", 3.0), (None, 1.0),
+            ("C5", 1.5, 0.96), ("Ab5", 0.5, 1.06), ("G5", 1.0, 1.02), ("F5", 1.0, 0.94),
+            ("F5", 2.0, 1.00), ("Db5", 2.0, 0.90),
+            ("Eb5", 1.5, 0.98), ("G5", 0.5, 1.06), ("F5", 1.0, 1.00), ("Eb5", 1.0, 0.94),
+            ("Eb5", 3.0, 0.92), (None, 1.0),
+        ]
+        # Soft weeping upper strings entering with sighing downward appoggiaturas (Section A)
+        weeping_strings_a = [
+            (None, 2.5), ("Ab5", 1.0, 0.78), ("G5", 0.5, 0.68),
+            ("F5", 2.5, 0.82), ("Eb5", 1.5, 0.68),
+            (None, 2.0), ("G5", 1.0, 0.80), ("F5", 1.0, 0.70),
+            ("Eb5", 2.0, 0.76), ("D5", 1.0, 0.64), ("C5", 1.0, 0.58),
         ]
         mel_b = [
-            ("F5", 1.5), ("Ab5", 0.5), ("Bb5", 1.0), ("Ab5", 1.0),
-            ("G5", 1.5), ("F5", 0.5), ("Db5", 2.0),
-            ("E5", 1.5), ("G5", 0.5), ("F5", 1.0), ("E5", 1.0),
-            ("F5", 3.0), (None, 1.0),
-            ("Ab5", 2.0), ("F5", 1.0), ("Db5", 1.0),
-            ("E5", 3.0), (None, 1.0),
+            ("F5", 1.5, 1.02), ("Ab5", 0.5, 1.08), ("Bb5", 1.0, 1.12), ("Ab5", 1.0, 1.04),
+            ("G5", 1.5, 1.04), ("F5", 0.5, 0.96), ("Db5", 2.0, 0.92),
+            ("E5", 1.5, 1.02), ("G5", 0.5, 1.08), ("F5", 1.0, 1.02), ("E5", 1.0, 0.96),
+            ("F5", 3.0, 1.00), (None, 1.0),
+            ("Ab5", 2.0, 1.06), ("F5", 1.0, 0.96), ("Db5", 1.0, 0.90),
+            ("E5", 3.0, 0.92), (None, 1.0),
         ]
-        tr.play_arpeggio("harp", prog, step_beats=1.0, pattern="updown", vel=0.46, pan=0.25, gain=0.62)
-        tr.play_chords_pad("strings_pad", prog, vel=0.52, pan=0.0, gain=0.80)
-        tr.play_chords_pad("choir", prog[4:], vel=0.40, pan=0.0, gain=0.54, base_oct=4, spread=0.45, start_beat=16.0)
-        tr.play_bass("cello", prog, style="sustained", vel=0.72, pan=0.0, gain=0.80)
-        tr.play_melody("strings_lead", mel_a + mel_b, start_beat=0.0, vel=0.82, pan=-0.16, gain=0.88)
-        tr.play_melody("flute", mel_a, start_beat=0.0, vel=0.62, pan=0.18, gain=0.60)
+        # Devastating contrary-motion solo cello counter-lament under Section B weeping strings
+        cello_lament_b = [
+            ("Db3", 2.0, 1.04), ("F3", 1.0, 1.06), ("Ab3", 1.0, 1.08),
+            ("Bb3", 1.5, 1.10), ("Ab3", 0.5, 1.00), ("F3", 1.0, 0.98), ("Db3", 1.0, 0.92),
+            ("C3", 1.5, 1.02), ("E3", 0.5, 1.04), ("G3", 1.0, 1.08), ("Bb3", 1.0, 1.10),
+            ("Ab3", 2.0, 1.06), ("F3", 1.5, 0.94), (None, 0.5),
+            ("Db3", 1.5, 1.04), ("F3", 0.5, 1.00), ("Ab3", 1.0, 1.06), ("F3", 1.0, 0.96),
+            ("G3", 2.0, 1.00), ("E3", 1.5, 0.90), (None, 0.5),
+        ]
+        # Fragile oboe echo during the final four bars of collapse
+        oboe_grief_echo = [
+            (None, 2.0), ("G4", 1.0, 0.88), ("Bb4", 1.0, 0.92),
+            ("Ab4", 2.0, 0.90), ("F4", 2.0, 0.84),
+            ("F4", 1.5, 0.88), ("Eb4", 0.5, 0.82), ("Db4", 2.0, 0.80),
+            ("C4", 3.0, 0.78), (None, 1.0),
+        ]
+        tr.play_chords_pad("strings_pad", prog, vel=0.46, pan=0.0, gain=0.74)
+        tr.play_chords_pad("choir", prog[4:], vel=0.36, pan=0.0, gain=0.46, base_oct=4, spread=0.50, start_beat=16.0)
+        tr.play_bass("cello", prog, style="sustained", vel=0.62, pan=0.06, gain=0.68)
+        # Solo cello leads Section A intimately, then weaves heartbreaking counter-lament in Section B
+        tr.play_melody("solo_cello", mel_a, start_beat=0.0, vel=0.86, pan=-0.12, gain=0.92, octave_shift=-1)
+        tr.play_melody("solo_cello", cello_lament_b, start_beat=16.0, vel=0.84, pan=-0.16, gain=0.88)
+        tr.play_melody("strings_lead", weeping_strings_a, start_beat=0.0, vel=0.64, pan=0.20, gain=0.62)
+        tr.play_melody("strings_lead", mel_b, start_beat=16.0, vel=0.80, pan=-0.18, gain=0.82)
+        tr.play_melody("oboe", oboe_grief_echo, start_beat=24.0, vel=0.58, pan=0.24, gain=0.54)
+        # Sparse, resonant harp & celesta teardrops hanging in cathedral stillness
+        harp_drops = [
+            (0.0, "F3"), (0.5, "C4"), (2.5, "Ab4"),
+            (4.0, "Db3"), (4.5, "Ab3"), (6.5, "F4"),
+            (8.0, "Eb3"), (8.5, "Bb3"), (10.5, "G4"),
+            (12.0, "C3"), (12.5, "G3"), (14.5, "Eb4"),
+            (16.0, "Db3"), (16.5, "Ab3"), (18.5, "F4"),
+            (20.0, "Bb2"), (20.5, "F3"), (22.5, "Db4"),
+            (24.0, "C3"), (24.5, "G3"), (26.5, "E4"),
+            (28.0, "F3"), (28.5, "C4"), (30.5, "Ab4"),
+            (32.0, "Db3"), (32.5, "Ab3"), (34.5, "F4"),
+            (36.0, "C3"), (36.5, "G3"), (38.5, "E4"),
+        ]
+        for bt, h_n in harp_drops:
+            tr.play_note("harp", h_n, bt, 2.2, vel=0.48, pan=0.28, gain=0.58)
+        celesta_teardrops = [
+            (3.0, "C6"), (3.5, "Ab5"),
+            (7.0, "Ab5"), (7.5, "F5"),
+            (11.0, "Bb5"), (11.5, "G5"),
+            (15.0, "G5"), (15.5, "Eb5"),
+            (19.0, "Db6"), (19.5, "Ab5"),
+            (27.0, "G5"), (27.5, "E5"),
+            (31.0, "C6"), (31.5, "Ab5"),
+            (38.0, "G5"), (38.5, "E5"),
+        ]
+        for bt, c_n in celesta_teardrops:
+            tr.play_note("celesta", c_n, bt, 2.0, vel=0.40, pan=-0.30, gain=0.48)
         return tr.finalize(-16.0), {"title": "Ashes of Yesterday", "category": "story", "key": "F minor", "bpm": 68, "meter": "4/4"}
 
     # 29. HOPE REUNION: "Dawn Over Alabaster" (G major, 90 BPM, 4/4, 12 bars = 32.00s)
@@ -2674,54 +3117,118 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 30. FINAL BOSS: "Eclipse of the Twin Seals" (Dm -> Fm, 154 BPM, 4/4, 24 bars = 37.40s)
     if track_id == "bgm_final_boss":
-        tr = TrackRenderer(154, 4, 24, seed, reverb_wet=0.32, reverb_decay=0.80)
+        tr = TrackRenderer(154, 4, 24, seed, reverb_wet=0.30, reverb_decay=0.80, hall_size="cathedral", hall_mix=0.22)
         prog = [
-            # Section A: Ashen Banner leitmotif twisted into dark apocalyptic symphony
+            # Section A: Ashen Banner (Ember) vs. Crown leitmotif clash in Dm
             ("Dm", 4), ("Bb", 4), ("C", 4), ("Dm", 4),
             ("Gm", 4), ("Bb", 4), ("A", 4), ("A7", 4),
-            # Section B: Frantic cathedral modulation to Fm
+            # Section B: Frantic cathedral modulation to Fm (Crown & Ember intertwined)
             ("Fm", 4), ("Db", 4), ("Eb", 4), ("Fm", 4),
             ("Bbm", 4), ("Fm", 4), ("Db", 4), ("C7", 4),
-            # Section C: Heroic counter-charge back to Dm
+            # Section C: Two-Nation Grand Convergence back in Dm
             ("Bb", 4), ("C", 4), ("Dm", 4), ("F", 4),
             ("Gm", 4), ("Dm", 4), ("Bb", 4), ("A7", 4),
         ]
         mel = [
-            # A
-            ("D5", 1.5), ("F5", 0.5), ("A5", 1.0), ("G5", 1.0),
-            ("F5", 1.5), ("E5", 0.5), ("D5", 2.0),
-            ("E5", 1.0), ("G5", 1.0), ("A5", 1.0), ("G5", 1.0),
-            ("F5", 2.5), (None, 0.5), ("A5", 1.0),
-            ("Bb5", 1.0), ("A5", 0.5), ("G5", 0.5), ("D5", 1.0), ("G5", 1.0),
-            ("F5", 1.0), ("G5", 0.5), ("A5", 0.5), ("Bb5", 2.0),
-            ("A5", 1.5), ("G5", 0.5), ("F5", 1.0), ("E5", 1.0),
-            ("C#5", 3.0), (None, 1.0),
-            # B
-            ("F5", 0.5), ("Ab5", 0.5), ("C6", 1.0), ("Bb5", 0.5), ("Ab5", 0.5), ("G5", 1.0),
-            ("Ab5", 1.5), ("F5", 0.5), ("Db5", 2.0),
-            ("Eb5", 0.5), ("G5", 0.5), ("Bb5", 1.0), ("C6", 1.0), ("Bb5", 1.0),
-            ("Ab5", 2.5), (None, 0.5), ("C6", 1.0),
-            ("Db6", 1.0), ("C6", 0.5), ("Bb5", 0.5), ("F5", 1.0), ("Bb5", 1.0),
-            ("C6", 1.5), ("Ab5", 0.5), ("F5", 2.0),
-            ("Db6", 1.0), ("C6", 1.0), ("Bb5", 1.0), ("Ab5", 1.0),
-            ("G5", 3.0), (None, 1.0),
-            # C
-            ("Bb5", 1.5), ("A5", 0.5), ("F5", 1.0), ("Bb5", 1.0),
-            ("C6", 1.5), ("Bb5", 0.5), ("G5", 2.0),
-            ("D6", 1.5), ("C6", 0.5), ("A5", 1.0), ("F5", 1.0),
-            ("C6", 2.0), ("A5", 1.0), ("F5", 1.0),
-            ("G5", 1.0), ("Bb5", 1.0), ("D6", 1.0), ("Bb5", 1.0),
-            ("A5", 1.5), ("F5", 0.5), ("D5", 2.0),
-            ("F5", 1.0), ("G5", 1.0), ("A5", 1.0), ("F5", 1.0),
-            ("E5", 3.0), (None, 1.0),
+            # A (Ember / Ashen Banner motif unleashed)
+            ("D5", 1.5, 1.08), ("F5", 0.5, 1.00), ("A5", 1.0, 1.12), ("G5", 1.0, 1.04),
+            ("F5", 1.5, 1.06), ("E5", 0.5, 0.98), ("D5", 2.0, 1.00),
+            ("E5", 1.0, 1.02), ("G5", 1.0, 1.06), ("A5", 1.0, 1.10), ("G5", 1.0, 1.02),
+            ("F5", 2.5, 1.08), (None, 0.5), ("A5", 1.0, 1.04),
+            ("Bb5", 1.0, 1.10), ("A5", 0.5, 1.02), ("G5", 0.5, 0.98), ("D5", 1.0, 1.00), ("G5", 1.0, 1.06),
+            ("F5", 1.0, 1.02), ("G5", 0.5, 1.00), ("A5", 0.5, 1.04), ("Bb5", 2.0, 1.10),
+            ("A5", 1.5, 1.08), ("G5", 0.5, 1.00), ("F5", 1.0, 1.04), ("E5", 1.0, 1.00),
+            ("C#5", 3.0, 1.10), (None, 1.0),
+            # B (Fm cataclysm)
+            ("F5", 0.5, 1.04), ("Ab5", 0.5, 1.06), ("C6", 1.0, 1.12), ("Bb5", 0.5, 1.04), ("Ab5", 0.5, 1.00), ("G5", 1.0, 1.04),
+            ("Ab5", 1.5, 1.08), ("F5", 0.5, 0.98), ("Db5", 2.0, 1.00),
+            ("Eb5", 0.5, 1.00), ("G5", 0.5, 1.04), ("Bb5", 1.0, 1.10), ("C6", 1.0, 1.12), ("Bb5", 1.0, 1.04),
+            ("Ab5", 2.5, 1.08), (None, 0.5), ("C6", 1.0, 1.06),
+            ("Db6", 1.0, 1.12), ("C6", 0.5, 1.04), ("Bb5", 0.5, 1.00), ("F5", 1.0, 1.02), ("Bb5", 1.0, 1.08),
+            ("C6", 1.5, 1.10), ("Ab5", 0.5, 1.00), ("F5", 2.0, 1.02),
+            ("Db6", 1.0, 1.12), ("C6", 1.0, 1.08), ("Bb5", 1.0, 1.04), ("Ab5", 1.0, 1.00),
+            ("G5", 3.0, 1.10), (None, 1.0),
+            # C (Heroic Twin-Seal Climax in Dm)
+            ("Bb5", 1.5, 1.10), ("A5", 0.5, 1.02), ("F5", 1.0, 1.04), ("Bb5", 1.0, 1.10),
+            ("C6", 1.5, 1.12), ("Bb5", 0.5, 1.02), ("G5", 2.0, 1.04),
+            ("D6", 1.5, 1.14), ("C6", 0.5, 1.04), ("A5", 1.0, 1.08), ("F5", 1.0, 1.02),
+            ("C6", 2.0, 1.12), ("A5", 1.0, 1.06), ("F5", 1.0, 1.00),
+            ("G5", 1.0, 1.06), ("Bb5", 1.0, 1.10), ("D6", 1.0, 1.14), ("Bb5", 1.0, 1.06),
+            ("A5", 1.5, 1.10), ("F5", 0.5, 1.00), ("D5", 2.0, 1.02),
+            ("F5", 1.0, 1.04), ("G5", 1.0, 1.08), ("A5", 1.0, 1.12), ("F5", 1.0, 1.04),
+            ("E5", 3.0, 1.12), (None, 1.0),
         ]
-        tr.play_chords_pad("organ", prog, vel=0.56, pan=0.0, gain=0.66)
-        tr.play_chords_pad("choir", prog, vel=0.58, pan=0.0, gain=0.72, base_oct=4, spread=0.55)
-        tr.play_arpeggio("harpsichord", prog, step_beats=0.5, pattern="updown", vel=0.45, pan=0.30, gain=0.46)
-        tr.play_bass("cello", prog, style="ostinato", vel=0.86, pan=0.0, gain=0.90)
-        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.88, pan=-0.18, gain=0.86)
-        tr.play_melody("trumpet", mel, start_beat=0.0, vel=0.80, pan=0.18, gain=0.76, octave_shift=-1)
-        tr.play_percussion("boss", prog, gain=0.94)
+        # Grand French Horn Twin-Seal Counterpoint:
+        # Section A quotes the CROWN (Soren's Burden) motif against Ember; Section B quotes EMBER in Fm;
+        # Section C unites the heroic EMBER fanfare beneath soaring Crown choir!
+        horn_twin_seals = [
+            # A: Crown / Soren's Burden motif in Dm (A - D - F - E | D - Bb)
+            ("A3", 1.5, 1.06), ("D4", 0.5, 1.02), ("F4", 1.5, 1.12), ("E4", 0.5, 1.04),
+            ("D4", 2.0, 1.08), ("Bb3", 2.0, 1.00),
+            ("C4", 1.5, 1.04), ("E4", 0.5, 1.02), ("G4", 1.0, 1.10), ("E4", 1.0, 1.02),
+            ("D4", 2.5, 1.08), (None, 0.5), ("A3", 1.0, 1.00),
+            ("G4", 1.5, 1.08), ("Bb4", 0.5, 1.04), ("A4", 1.0, 1.10), ("G4", 1.0, 1.02),
+            ("F4", 2.0, 1.06), ("D4", 2.0, 1.00),
+            ("E4", 1.5, 1.06), ("A4", 0.5, 1.04), ("G4", 1.0, 1.08), ("F4", 1.0, 1.02),
+            ("E4", 2.5, 1.10), (None, 1.5),
+            # B: Ember (Ashen Banner) motif transposed to Fm (F - Ab - C - Bb | Ab - G - F)
+            ("F4", 1.5, 1.08), ("Ab4", 0.5, 1.02), ("C5", 1.0, 1.14), ("Bb4", 1.0, 1.06),
+            ("Ab4", 1.5, 1.08), ("G4", 0.5, 1.00), ("F4", 2.0, 1.02),
+            ("G4", 1.0, 1.04), ("Bb4", 1.0, 1.08), ("Ab4", 1.0, 1.06), ("G4", 1.0, 1.02),
+            ("F4", 2.5, 1.08), (None, 0.5), ("C4", 1.0, 1.00),
+            ("F4", 1.5, 1.06), ("Bb4", 0.5, 1.04), ("Db5", 1.0, 1.12), ("Bb4", 1.0, 1.04),
+            ("C5", 2.0, 1.10), ("Ab4", 2.0, 1.02),
+            ("Ab4", 1.5, 1.08), ("F4", 0.5, 1.00), ("Db4", 2.0, 1.00),
+            ("G4", 1.5, 1.08), ("C5", 1.5, 1.12), (None, 1.0),
+            # C: Grand Ember & Crown Fanfare Convergence in Dm
+            ("D4", 1.5, 1.08), ("F4", 0.5, 1.04), ("Bb4", 1.0, 1.12), ("A4", 1.0, 1.06),
+            ("G4", 1.5, 1.08), ("E4", 0.5, 1.00), ("C4", 2.0, 1.02),
+            ("D4", 1.5, 1.10), ("F4", 0.5, 1.04), ("A4", 1.0, 1.14), ("G4", 1.0, 1.06),
+            ("F4", 1.5, 1.08), ("E4", 0.5, 1.00), ("C4", 2.0, 1.02),
+            ("D4", 1.0, 1.04), ("G4", 1.0, 1.08), ("Bb4", 1.0, 1.12), ("G4", 1.0, 1.04),
+            ("A4", 2.0, 1.12), ("F4", 2.0, 1.04),
+            ("D4", 1.5, 1.08), ("F4", 0.5, 1.04), ("A4", 1.0, 1.12), ("G4", 1.0, 1.06),
+            ("A4", 2.5, 1.12), (None, 1.5),
+        ]
+        # Grand Choir & High Flute Crown Counter-Descant across Section B & C
+        choir_crown_descant = [
+            # B: Crown motif in Fm soprano choir (C5 - F5 - Ab5 - G5 | F5 - Db5)
+            ("C5", 1.5, 1.04), ("F5", 0.5, 1.00), ("Ab5", 1.5, 1.10), ("G5", 0.5, 1.02),
+            ("F5", 2.0, 1.06), ("Db5", 2.0, 0.98),
+            ("Eb5", 1.5, 1.04), ("G5", 0.5, 1.00), ("Bb5", 1.0, 1.10), ("G5", 1.0, 1.02),
+            ("Ab5", 3.0, 1.08), (None, 1.0),
+            ("Bb5", 1.5, 1.08), ("Ab5", 0.5, 1.00), ("F5", 2.0, 1.02),
+            ("Ab5", 2.0, 1.06), ("C6", 2.0, 1.12),
+            ("Bb5", 1.5, 1.08), ("Ab5", 0.5, 1.00), ("F5", 2.0, 1.00),
+            ("G5", 3.0, 1.08), (None, 1.0),
+            # C: Radiant Sovereign Crown climax soaring over Dm
+            ("F5", 2.0, 1.08), ("D5", 1.0, 1.02), ("F5", 1.0, 1.08),
+            ("G5", 2.0, 1.08), ("E5", 2.0, 1.02),
+            ("A5", 1.5, 1.12), ("D6", 0.5, 1.06), ("F6", 1.0, 1.14), ("E6", 1.0, 1.06),
+            ("C6", 2.0, 1.10), ("A5", 2.0, 1.04),
+            ("Bb5", 2.0, 1.08), ("D6", 2.0, 1.12),
+            ("A5", 2.0, 1.08), ("F5", 2.0, 1.02),
+            ("G5", 1.5, 1.06), ("Bb5", 0.5, 1.04), ("A5", 1.0, 1.10), ("G5", 1.0, 1.04),
+            ("A5", 3.0, 1.12), (None, 1.0),
+        ]
+        tr.play_chords_pad("organ", prog, vel=0.52, pan=0.0, gain=0.60)
+        tr.play_chords_pad("choir", prog, vel=0.56, pan=0.0, gain=0.66, base_oct=4, spread=0.58)
+        tr.play_chords_pad("strings_tremolo", prog, vel=0.40, pan=-0.10, gain=0.46, base_oct=4, spread=0.54)
+        tr.play_arpeggio("harpsichord", prog, step_beats=0.5, pattern="updown", vel=0.42, pan=0.30, gain=0.38)
+        tr.play_bass("cello", prog, style="ostinato", vel=0.84, pan=0.0, gain=0.84)
+        tr.play_bass("low_brass", prog, style="half", vel=0.72, pan=-0.22, gain=0.64)
+        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.86, pan=-0.18, gain=0.82)
+        tr.play_melody("trumpet", mel, start_beat=0.0, vel=0.76, pan=0.20, gain=0.68, octave_shift=-1)
+        tr.play_melody("brass_horn", horn_twin_seals, start_beat=0.0, vel=0.80, pan=0.26, gain=0.74)
+        tr.play_melody("choir", choir_crown_descant, start_beat=32.0, vel=0.76, pan=-0.14, gain=0.64)
+        tr.play_melody("flute", choir_crown_descant[22:], start_beat=64.0, vel=0.66, pan=-0.28, gain=0.52)
+        # Cathedral bronze bells & apocalyptic timpani rolls into each modulation
+        for bt, b_n in [(0.0, "D3"), (32.0, "F3"), (64.0, "Bb3"), (92.0, "A3")]:
+            tr.play_note("bell", b_n, bt, 2.2, vel=0.60, pan=-0.28, gain=0.54)
+        tr.play_timpani_roll("A2", 30.0, 2.0, vel_start=0.32, vel_end=0.92, pan=-0.12, gain=0.78)
+        tr.play_timpani_roll("C2", 62.0, 2.0, vel_start=0.32, vel_end=0.92, pan=0.12, gain=0.78)
+        tr.play_timpani_roll("A2", 94.0, 2.0, vel_start=0.34, vel_end=0.92, pan=-0.10, gain=0.78)
+        tr.play_percussion("boss", prog, gain=0.90)
         return tr.finalize(-13.0), {"title": "Eclipse of the Twin Seals", "category": "battle", "key": "D minor", "bpm": 154, "meter": "4/4"}
 
     # 31. VICTORY: "Triumph of the Stars" (Bb major, 132 BPM, 4/4, 16 bars = 29.09s)
@@ -2923,7 +3430,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 36. MALAKOR THEME: "Shadow of Prince Malakor" (C minor, 106 BPM, 4/4, 14 bars = 31.70s)
     if track_id == "bgm_malakor_theme":
-        tr = TrackRenderer(106, 4, 14, seed, reverb_wet=0.36, reverb_decay=0.82)
+        tr = TrackRenderer(106, 4, 14, seed, reverb_wet=0.34, reverb_decay=0.82, hall_size="cathedral", hall_mix=0.22)
         prog = [
             ("Cm", 4), ("Ab", 4), ("Fm", 4), ("G7", 4),
             ("Cm", 4), ("Db", 4), ("Bdim", 4), ("G", 4),
@@ -2931,32 +3438,84 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
             ("Ab", 4), ("G7", 4),
         ]
         mel_a = [
-            ("C3", 1.5), ("Eb3", 0.5), ("G3", 1.5), ("F#3", 0.5),
-            ("G3", 1.0), ("Eb3", 1.0), ("C3", 2.0),
-            ("F3", 1.5), ("Ab3", 0.5), ("G3", 1.0), ("F3", 1.0),
-            ("D3", 2.5), (None, 0.5), ("G2", 1.0),
-            ("C3", 1.5), ("G3", 0.5), ("Ab3", 1.0), ("G3", 1.0),
-            ("F3", 1.5), ("Db3", 0.5), ("Ab2", 2.0),
-            ("B2", 1.0), ("D3", 1.0), ("F3", 1.0), ("Ab3", 1.0),
-            ("G3", 3.0), (None, 1.0),
+            ("C3", 1.5, 1.06), ("Eb3", 0.5, 0.98), ("G3", 1.5, 1.10), ("F#3", 0.5, 1.12),
+            ("G3", 1.0, 1.06), ("Eb3", 1.0, 1.00), ("C3", 2.0, 1.02),
+            ("F3", 1.5, 1.04), ("Ab3", 0.5, 1.00), ("G3", 1.0, 1.08), ("F3", 1.0, 1.00),
+            ("D3", 2.5, 1.08), (None, 0.5), ("G2", 1.0, 1.04),
+            ("C3", 1.5, 1.08), ("G3", 0.5, 1.02), ("Ab3", 1.0, 1.12), ("G3", 1.0, 1.04),
+            ("F3", 1.5, 1.08), ("Db3", 0.5, 1.04), ("Ab2", 2.0, 1.02),
+            ("B2", 1.0, 1.04), ("D3", 1.0, 1.08), ("F3", 1.0, 1.12), ("Ab3", 1.0, 1.14),
+            ("G3", 3.0, 1.12), (None, 1.0),
+        ]
+        # Chilling aristocratic oboe counter-melody weaving chromatic menace over Section A
+        oboe_menace_a = [
+            (None, 2.0), ("Eb5", 1.0, 0.96), ("D5", 1.0, 1.02),
+            ("C5", 2.0, 0.98), ("Ab4", 2.0, 0.92),
+            (None, 1.5), ("C5", 0.5, 0.96), ("B4", 1.0, 1.04), ("C5", 1.0, 0.98),
+            ("B4", 2.5, 1.04), (None, 1.5),
+            (None, 2.0), ("Eb5", 1.0, 1.02), ("D5", 1.0, 1.06),
+            ("Db5", 2.0, 1.08), ("C5", 2.0, 0.98),
+            ("B4", 1.0, 1.02), ("D5", 1.0, 1.06), ("F5", 1.0, 1.10), ("Eb5", 1.0, 1.04),
+            ("D5", 2.5, 1.08), (None, 1.5),
         ]
         mel_b = [
-            ("Ab4", 1.5), ("G4", 0.5), ("F4", 1.0), ("C4", 1.0),
-            ("G4", 1.5), ("Eb4", 0.5), ("C4", 2.0),
-            ("Ab4", 1.0), ("Bb4", 0.5), ("Ab4", 0.5), ("G4", 1.0), ("Eb4", 1.0),
-            ("D4", 2.5), (None, 0.5), ("G4", 1.0),
-            ("Ab4", 1.5), ("F4", 0.5), ("Eb4", 1.0), ("C4", 1.0),
-            ("B3", 2.0), ("D4", 1.0), (None, 1.0),
+            ("Ab4", 1.5, 1.08), ("G4", 0.5, 1.00), ("F4", 1.0, 1.04), ("C4", 1.0, 1.00),
+            ("G4", 1.5, 1.08), ("Eb4", 0.5, 0.98), ("C4", 2.0, 1.02),
+            ("Ab4", 1.0, 1.08), ("Bb4", 0.5, 1.04), ("Ab4", 0.5, 1.00), ("G4", 1.0, 1.06), ("Eb4", 1.0, 1.00),
+            ("D4", 2.5, 1.10), (None, 0.5), ("G4", 1.0, 1.06),
+            ("Ab4", 1.5, 1.10), ("F4", 0.5, 1.02), ("Eb4", 1.0, 1.04), ("C4", 1.0, 1.00),
+            ("B3", 2.0, 1.10), ("D4", 1.0, 1.06), (None, 1.0),
         ]
-        tr.play_arpeggio("harpsichord", prog, step_beats=0.5, pattern="alberti", vel=0.64, pan=0.28, gain=0.76)
-        tr.play_chords_pad("strings_pad", prog, vel=0.46, pan=-0.12, gain=0.68)
-        tr.play_chords_pad("organ", prog[8:], vel=0.44, pan=0.0, gain=0.58, start_beat=32.0)
-        tr.play_bass("cello", prog, style="ostinato", vel=0.76, pan=0.0, gain=0.80)
-        tr.play_melody("low_brass", mel_a, start_beat=0.0, vel=0.88, pan=-0.12, gain=0.96)
-        tr.play_melody("low_brass", mel_b, start_beat=32.0, vel=0.84, pan=-0.16, gain=0.84, octave_shift=-1)
-        tr.play_melody("brass_horn", mel_b, start_beat=32.0, vel=0.80, pan=0.14, gain=0.82)
-        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.76, pan=-0.20, gain=0.72, octave_shift=1)
-        tr.play_percussion("timpani_dramatic", prog, gain=0.86)
+        # Stalking contrabass low-brass ostinato with sinister tritone inflections (Section B)
+        low_brass_ostinato_b = [
+            ("F2", 0.5, 1.08), ("C3", 0.5, 0.94), ("B2", 0.5, 1.04), ("C3", 0.5, 0.96), ("F2", 1.0, 1.08), ("Ab2", 1.0, 1.02),
+            ("C2", 0.5, 1.08), ("G2", 0.5, 0.94), ("F#2", 0.5, 1.06), ("G2", 0.5, 0.96), ("C2", 1.0, 1.08), ("Eb2", 1.0, 1.02),
+            ("Ab2", 0.5, 1.08), ("Eb3", 0.5, 0.96), ("D3", 0.5, 1.04), ("Eb3", 0.5, 0.96), ("Ab2", 1.0, 1.08), ("C3", 1.0, 1.02),
+            ("G2", 1.0, 1.10), ("D3", 1.0, 1.04), ("F2", 1.0, 1.06), ("G2", 1.0, 1.10),
+            ("Ab2", 0.5, 1.10), ("C3", 0.5, 0.98), ("B2", 0.5, 1.06), ("C3", 0.5, 0.98), ("Ab2", 1.0, 1.10), ("Eb2", 1.0, 1.04),
+            ("G2", 1.0, 1.12), ("F#2", 1.0, 1.10), ("G2", 1.5, 1.12), (None, 0.5),
+        ]
+        # Imperial contrary-motion French horn counter-fanfare (Section B)
+        horn_imperial_b = [
+            ("C4", 2.0, 1.06), ("F4", 1.0, 1.08), ("Ab4", 1.0, 1.12),
+            ("Eb4", 2.0, 1.06), ("G4", 2.0, 1.08),
+            ("C4", 1.5, 1.04), ("Eb4", 0.5, 1.02), ("Ab4", 1.0, 1.10), ("G4", 1.0, 1.04),
+            ("F#4", 1.5, 1.10), ("G4", 1.5, 1.12), (None, 1.0),
+            ("C4", 2.0, 1.08), ("Ab4", 2.0, 1.12),
+            ("G4", 2.0, 1.10), ("F4", 1.0, 1.04), (None, 1.0),
+        ]
+        # Dark dissonant upper-register string tremolos (chromatic semitone & tritone rub!)
+        dissonant_trem_notes = [
+            (0.0, 4.0, "G4"), (0.0, 4.0, "F#4"),
+            (4.0, 4.0, "Ab4"), (4.0, 4.0, "G4"),
+            (8.0, 4.0, "C5"), (8.0, 4.0, "B4"),
+            (12.0, 4.0, "B4"), (12.0, 4.0, "F4"),
+            (16.0, 4.0, "G4"), (16.0, 4.0, "F#4"),
+            (20.0, 4.0, "Db5"), (20.0, 4.0, "C5"),
+            (24.0, 4.0, "B4"), (24.0, 4.0, "F5"),
+            (28.0, 4.0, "D5"), (28.0, 4.0, "G4"),
+        ]
+        for bt, d_b, p_n in dissonant_trem_notes:
+            tr.play_note("strings_tremolo", p_n, bt, d_b * 0.96, vel=0.38, pan=-0.30 if int(bt) % 8 == 0 else 0.30, gain=0.44)
+        tr.play_chords_pad("strings_tremolo", prog[8:], vel=0.46, pan=0.0, gain=0.56, base_oct=4, spread=0.58, start_beat=32.0)
+        tr.play_arpeggio("harpsichord", prog, step_beats=0.5, pattern="alberti", vel=0.60, pan=0.28, gain=0.68)
+        tr.play_chords_pad("strings_pad", prog, vel=0.42, pan=-0.12, gain=0.58)
+        tr.play_chords_pad("organ", prog[8:], vel=0.44, pan=0.0, gain=0.56, start_beat=32.0)
+        tr.play_chords_pad("choir", prog[8:], vel=0.46, pan=0.0, gain=0.54, base_oct=4, spread=0.56, start_beat=32.0)
+        tr.play_bass("cello", prog, style="ostinato", vel=0.74, pan=0.0, gain=0.74)
+        tr.play_melody("low_brass", mel_a, start_beat=0.0, vel=0.88, pan=-0.12, gain=0.94)
+        tr.play_melody("oboe", oboe_menace_a, start_beat=0.0, vel=0.66, pan=0.24, gain=0.60)
+        tr.play_melody("low_brass", low_brass_ostinato_b, start_beat=32.0, vel=0.84, pan=-0.16, gain=0.86)
+        tr.play_melody("brass_horn", horn_imperial_b, start_beat=32.0, vel=0.80, pan=0.22, gain=0.76)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.78, pan=-0.20, gain=0.74, octave_shift=1)
+        # Ominous timpani crescendo rolls & tolling cathedral iron bells
+        tr.play_timpani_roll("G2", 14.0, 2.0, vel_start=0.24, vel_end=0.84, pan=-0.12, gain=0.76)
+        tr.play_timpani_roll("G2", 30.0, 2.0, vel_start=0.28, vel_end=0.92, pan=0.12, gain=0.82)
+        tr.play_timpani_roll("G2", 46.0, 2.0, vel_start=0.26, vel_end=0.86, pan=-0.12, gain=0.76)
+        tr.play_timpani_roll("G2", 54.0, 2.0, vel_start=0.30, vel_end=0.92, pan=0.10, gain=0.82)
+        for bt, b_n in [(0.0, "C3"), (28.0, "G2"), (32.0, "F3"), (52.0, "G3")]:
+            tr.play_note("bell", b_n, bt, 2.2, vel=0.54, pan=-0.28, gain=0.48)
+        tr.play_percussion("timpani_dramatic", prog, gain=0.82)
         return tr.finalize(-14.2), {"title": "Shadow of Prince Malakor", "category": "character", "key": "C minor", "bpm": 106, "meter": "4/4"}
 
     # 37. ELENA WAR ROOM: "Council of Alabaster" (A minor, 102 BPM, 4/4, 14 bars = 32.94s)
@@ -3071,7 +3630,7 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # 40. SUPERBOSS DRAGON: "Wings of the Ashen Sky" (Em -> Gm -> Em, 164 BPM, 4/4, 24 bars = 35.12s)
     if track_id == "bgm_superboss_dragon":
-        tr = TrackRenderer(164, 4, 24, seed, reverb_wet=0.34, reverb_decay=0.82)
+        tr = TrackRenderer(164, 4, 24, seed, reverb_wet=0.32, reverb_decay=0.82, hall_size="cathedral", hall_mix=0.22)
         prog = [
             # Section A: Skyward Ascent (Em)
             ("Em", 4), ("C", 4), ("D", 4), ("Em", 4),
@@ -3085,45 +3644,93 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         ]
         mel = [
             # A
-            ("E5", 1.0), ("G5", 0.5), ("B5", 0.5), ("E6", 1.5), ("D6", 0.5),
-            ("C6", 1.5), ("B5", 0.5), ("G5", 2.0),
-            ("A5", 1.0), ("D6", 1.0), ("C6", 1.0), ("A5", 1.0),
-            ("B5", 2.5), (None, 0.5), ("E5", 1.0),
-            ("A5", 1.0), ("C6", 0.5), ("E6", 0.5), ("D6", 1.0), ("C6", 1.0),
-            ("B5", 1.0), ("G5", 1.0), ("E5", 2.0),
-            ("F#5", 1.0), ("B5", 1.0), ("D#6", 1.0), ("B5", 1.0),
-            ("F#5", 3.0), (None, 1.0),
+            ("E5", 1.0, 1.04), ("G5", 0.5, 1.00), ("B5", 0.5, 1.04), ("E6", 1.5, 1.14), ("D6", 0.5, 1.04),
+            ("C6", 1.5, 1.08), ("B5", 0.5, 1.00), ("G5", 2.0, 1.02),
+            ("A5", 1.0, 1.04), ("D6", 1.0, 1.10), ("C6", 1.0, 1.06), ("A5", 1.0, 1.00),
+            ("B5", 2.5, 1.08), (None, 0.5), ("E5", 1.0, 1.02),
+            ("A5", 1.0, 1.06), ("C6", 0.5, 1.04), ("E6", 0.5, 1.10), ("D6", 1.0, 1.08), ("C6", 1.0, 1.04),
+            ("B5", 1.0, 1.06), ("G5", 1.0, 1.02), ("E5", 2.0, 1.00),
+            ("F#5", 1.0, 1.06), ("B5", 1.0, 1.10), ("D#6", 1.0, 1.14), ("B5", 1.0, 1.04),
+            ("F#5", 3.0, 1.08), (None, 1.0),
             # B (Gm soaring shift)
-            ("G5", 1.0), ("Bb5", 0.5), ("D6", 0.5), ("G6", 1.5), ("F6", 0.5),
-            ("Eb6", 1.5), ("D6", 0.5), ("Bb5", 2.0),
-            ("C6", 1.0), ("F6", 1.0), ("Eb6", 1.0), ("C6", 1.0),
-            ("D6", 2.5), (None, 0.5), ("G5", 1.0),
-            ("C6", 1.0), ("Eb6", 0.5), ("G6", 0.5), ("F6", 1.0), ("Eb6", 1.0),
-            ("D6", 1.5), ("Bb5", 0.5), ("G5", 2.0),
-            ("Eb6", 1.0), ("D6", 1.0), ("C6", 1.0), ("Bb5", 1.0),
-            ("A5", 3.0), (None, 1.0),
+            ("G5", 1.0, 1.06), ("Bb5", 0.5, 1.02), ("D6", 0.5, 1.06), ("G6", 1.5, 1.14), ("F6", 0.5, 1.04),
+            ("Eb6", 1.5, 1.10), ("D6", 0.5, 1.02), ("Bb5", 2.0, 1.02),
+            ("C6", 1.0, 1.06), ("F6", 1.0, 1.12), ("Eb6", 1.0, 1.08), ("C6", 1.0, 1.02),
+            ("D6", 2.5, 1.10), (None, 0.5), ("G5", 1.0, 1.02),
+            ("C6", 1.0, 1.08), ("Eb6", 0.5, 1.04), ("G6", 0.5, 1.12), ("F6", 1.0, 1.08), ("Eb6", 1.0, 1.04),
+            ("D6", 1.5, 1.10), ("Bb5", 0.5, 1.00), ("G5", 2.0, 1.02),
+            ("Eb6", 1.0, 1.10), ("D6", 1.0, 1.06), ("C6", 1.0, 1.04), ("Bb5", 1.0, 1.00),
+            ("A5", 3.0, 1.10), (None, 1.0),
             # C (Em majestic climax)
-            ("C6", 1.5), ("B5", 0.5), ("G5", 1.0), ("C6", 1.0),
-            ("D6", 1.5), ("C6", 0.5), ("A5", 2.0),
-            ("E6", 1.5), ("D6", 0.5), ("B5", 1.0), ("G5", 1.0),
-            ("D6", 2.0), ("B5", 1.0), ("G5", 1.0),
-            ("A5", 1.0), ("C6", 1.0), ("E6", 1.0), ("C6", 1.0),
-            ("B5", 1.5), ("G5", 0.5), ("E5", 2.0),
-            ("G5", 1.0), ("C6", 1.0), ("B5", 1.0), ("A5", 1.0),
-            ("F#5", 3.0), (None, 1.0),
+            ("C6", 1.5, 1.10), ("B5", 0.5, 1.02), ("G5", 1.0, 1.04), ("C6", 1.0, 1.10),
+            ("D6", 1.5, 1.12), ("C6", 0.5, 1.04), ("A5", 2.0, 1.04),
+            ("E6", 1.5, 1.14), ("D6", 0.5, 1.04), ("B5", 1.0, 1.08), ("G5", 1.0, 1.02),
+            ("D6", 2.0, 1.12), ("B5", 1.0, 1.06), ("G5", 1.0, 1.02),
+            ("A5", 1.0, 1.06), ("C6", 1.0, 1.10), ("E6", 1.0, 1.14), ("C6", 1.0, 1.06),
+            ("B5", 1.5, 1.10), ("G5", 0.5, 1.00), ("E5", 2.0, 1.02),
+            ("G5", 1.0, 1.04), ("C6", 1.0, 1.08), ("B5", 1.0, 1.08), ("A5", 1.0, 1.04),
+            ("F#5", 3.0, 1.12), (None, 1.0),
         ]
-        tr.play_chords_pad("choir", prog, vel=0.64, pan=0.0, gain=0.78, base_oct=4, spread=0.62)
-        tr.play_chords_pad("organ", prog, vel=0.58, pan=0.0, gain=0.68)
-        tr.play_arpeggio("strings_lead", prog, step_beats=0.5, pattern="updown", vel=0.44, pan=-0.32, gain=0.44, base_oct=3)
-        tr.play_arpeggio("harpsichord", prog, step_beats=0.5, pattern="alberti", vel=0.42, pan=0.32, gain=0.42)
-        tr.play_bass("cello", prog, style="ostinato", vel=0.86, pan=0.0, gain=0.88)
-        tr.play_bass("low_brass", prog, style="half", vel=0.72, pan=-0.12, gain=0.64)
-        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.88, pan=-0.18, gain=0.84)
-        tr.play_melody("trumpet", mel, start_beat=0.0, vel=0.82, pan=0.18, gain=0.76, octave_shift=-1)
-        tr.play_melody("brass_horn", mel, start_beat=0.0, vel=0.72, pan=0.08, gain=0.64, octave_shift=-1)
-        for bar, note in [(0, "E4"), (8, "G4"), (16, "C4")]:
-            tr.play_note("bell", note, bar * 4.0, 2.0, vel=0.64, pan=-0.28, gain=0.62)
-        tr.play_percussion("dragon_boss", prog, gain=0.92)
+        # Ancient Mythic Brass Fanfare Counter-Melody (wide open-fifth & octave dragon-flight leaps!)
+        horn_dragon_fanfare = [
+            # A (Em skyward fifths)
+            ("E4", 2.0, 1.08), ("B4", 1.0, 1.10), ("E5", 1.0, 1.14),
+            ("G4", 2.0, 1.06), ("C5", 2.0, 1.10),
+            ("F#4", 2.0, 1.06), ("D5", 1.0, 1.12), ("A4", 1.0, 1.04),
+            ("B4", 2.5, 1.10), (None, 0.5), ("G4", 1.0, 1.02),
+            ("A4", 2.0, 1.08), ("E5", 2.0, 1.12),
+            ("G4", 2.0, 1.06), ("C5", 2.0, 1.08),
+            ("F#4", 1.5, 1.08), ("B4", 0.5, 1.04), ("D#5", 2.0, 1.14),
+            ("B4", 2.5, 1.10), (None, 1.5),
+            # B (Gm mythic dragon roar fanfares)
+            ("G4", 2.0, 1.10), ("D5", 1.0, 1.12), ("G5", 1.0, 1.14),
+            ("Bb4", 2.0, 1.08), ("Eb5", 2.0, 1.12),
+            ("A4", 2.0, 1.08), ("F5", 1.0, 1.14), ("C5", 1.0, 1.06),
+            ("D5", 2.5, 1.12), (None, 0.5), ("Bb4", 1.0, 1.04),
+            ("C5", 2.0, 1.10), ("G5", 2.0, 1.14),
+            ("Bb4", 2.0, 1.08), ("D5", 2.0, 1.10),
+            ("Eb5", 1.5, 1.10), ("C5", 0.5, 1.04), ("G4", 2.0, 1.04),
+            ("A4", 1.5, 1.10), ("D5", 1.5, 1.12), (None, 1.0),
+            # C (Em glorious soaring climax counterpoint)
+            ("G4", 2.0, 1.08), ("C5", 1.0, 1.10), ("E5", 1.0, 1.14),
+            ("A4", 2.0, 1.08), ("D5", 2.0, 1.12),
+            ("B4", 2.0, 1.10), ("E5", 1.0, 1.14), ("B4", 1.0, 1.08),
+            ("G4", 2.0, 1.08), ("D5", 2.0, 1.12),
+            ("E4", 1.5, 1.06), ("A4", 0.5, 1.04), ("C5", 2.0, 1.12),
+            ("G4", 2.0, 1.08), ("B4", 2.0, 1.10),
+            ("C5", 1.5, 1.10), ("G4", 0.5, 1.02), ("E4", 2.0, 1.04),
+            ("F#4", 1.5, 1.10), ("B4", 1.5, 1.12), (None, 1.0),
+        ]
+        # Skyward flute descant soaring above the Section C dragon climax
+        flute_sky_descant_c = [
+            ("E6", 1.5, 1.08), ("D6", 0.5, 1.02), ("C6", 1.0, 1.04), ("E6", 1.0, 1.10),
+            ("F#6", 1.5, 1.12), ("E6", 0.5, 1.04), ("D6", 2.0, 1.04),
+            ("G6", 1.5, 1.14), ("F#6", 0.5, 1.04), ("E6", 1.0, 1.08), ("B5", 1.0, 1.02),
+            ("F#6", 2.0, 1.10), ("D6", 2.0, 1.04),
+            ("C6", 1.0, 1.06), ("E6", 1.0, 1.10), ("A6", 1.0, 1.14), ("E6", 1.0, 1.06),
+            ("G6", 1.5, 1.12), ("E6", 0.5, 1.02), ("B5", 2.0, 1.02),
+            ("E6", 1.0, 1.08), ("D6", 1.0, 1.06), ("C6", 1.0, 1.04), ("B5", 1.0, 1.02),
+            ("D#6", 3.0, 1.12), (None, 1.0),
+        ]
+        tr.play_chords_pad("choir", prog, vel=0.60, pan=0.0, gain=0.72, base_oct=4, spread=0.62)
+        tr.play_chords_pad("organ", prog, vel=0.52, pan=0.0, gain=0.60)
+        tr.play_chords_pad("strings_tremolo", prog[16:], vel=0.40, pan=0.0, gain=0.46, base_oct=4, spread=0.56, start_beat=64.0)
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="updown", vel=0.50, pan=0.34, gain=0.48)
+        tr.play_arpeggio("celesta", prog, step_beats=1.0, pattern="updown", vel=0.48, pan=-0.34, gain=0.52, base_oct=5)
+        tr.play_arpeggio("strings_lead", prog[:16], step_beats=0.5, pattern="updown", vel=0.40, pan=-0.30, gain=0.38, base_oct=3)
+        tr.play_bass("cello", prog, style="ostinato", vel=0.84, pan=0.0, gain=0.84)
+        tr.play_bass("low_brass", prog, style="half", vel=0.74, pan=-0.16, gain=0.64)
+        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.86, pan=-0.18, gain=0.80)
+        tr.play_melody("trumpet", mel, start_beat=0.0, vel=0.78, pan=0.18, gain=0.70, octave_shift=-1)
+        tr.play_melody("brass_horn", horn_dragon_fanfare, start_beat=0.0, vel=0.80, pan=0.26, gain=0.74)
+        tr.play_melody("flute", flute_sky_descant_c, start_beat=64.0, vel=0.66, pan=-0.28, gain=0.54)
+        # Ancient mythic chimes & crystalline starlight bells + colossal dragon timpani rolls
+        for bar, note in [(0, "E4"), (4, "B3"), (8, "G4"), (12, "D4"), (16, "C4"), (20, "E4")]:
+            tr.play_note("bell", note, bar * 4.0, 2.0, vel=0.60, pan=-0.28 if bar % 8 == 0 else 0.28, gain=0.56)
+        tr.play_timpani_roll("B2", 30.0, 2.0, vel_start=0.32, vel_end=0.92, pan=-0.14, gain=0.78)
+        tr.play_timpani_roll("D2", 62.0, 2.0, vel_start=0.32, vel_end=0.92, pan=0.14, gain=0.78)
+        tr.play_timpani_roll("B2", 94.0, 2.0, vel_start=0.34, vel_end=0.92, pan=-0.12, gain=0.78)
+        tr.play_percussion("dragon_boss", prog, gain=0.88)
         return tr.finalize(-13.0), {"title": "Wings of the Ashen Sky", "category": "battle", "key": "E minor", "bpm": 164, "meter": "4/4"}
 
     raise ValueError(f"Unknown BGM track: {track_id}")

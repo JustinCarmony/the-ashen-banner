@@ -1087,6 +1087,8 @@ func _refresh_boss_badges() -> void:
 	var row: HBoxContainer = _make_status_badge_row(boss)
 	if row.visible:
 		_boss_badge_holder.add_child(row)
+	else:
+		row.free()
 
 
 func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
@@ -1330,6 +1332,8 @@ func _refresh_hero_cards() -> void:
 		badge_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 		if badge_row.visible:
 			vb.add_child(badge_row)
+		else:
+			badge_row.free()
 
 		_hero_grid.add_child(card)
 		_hero_cards[uid] = {

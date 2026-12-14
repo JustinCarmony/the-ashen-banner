@@ -1209,6 +1209,8 @@ func _refresh_party_hud() -> void:
 		card_badges.alignment = BoxContainer.ALIGNMENT_BEGIN
 		if card_badges.visible:
 			vb.add_child(card_badges)
+		else:
+			card_badges.free()
 
 		_party_hud.add_child(card)
 		_party_cards[uid] = {

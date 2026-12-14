@@ -1,7 +1,7 @@
 class_name CastleFacilityUI
 extends CanvasLayer
 ## Interactive Overlays for Fortress Alabaster & Town Facilities:
-## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 12 Old Books, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
+## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Fortress Bounty Board (12 Elite Monster Hunts), Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 12 Old Books, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
 
 signal closed()
 signal campfire_scene_requested(scene_id: String)
@@ -163,6 +163,8 @@ var _theater_picking_role: String = ""
 var _theater_beat_idx: int = 0
 var _theater_reactions: Array[Dictionary] = []
 var _theater_last_result: Dictionary = {}
+var _bounty_filter: String = "all" # all | available | unclaimed | cleared
+var _bounty_feedback: Array[String] = []
 
 
 func _ready() -> void:
@@ -292,6 +294,10 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"tablet": _open_tablet()
 		"war_room": _open_war_room()
 		"arena": _open_arena()
+		"bounty_board", "hunts":
+			_bounty_feedback.clear()
+			_bounty_filter = "all"
+			_open_bounty_board()
 		"suggestion_box": _open_suggestion_box()
 		"theater": _open_theater()
 		_: _open_inn()
@@ -349,6 +355,7 @@ func _open_inn() -> void:
 	_body.add_child(b_trade)
 
 	if GameState.current_map.begins_with("fortress_"):
+		_body.add_child(_build_bounty_board_quick_card())
 		_body.add_child(_build_theater_quick_card())
 		_body.add_child(_build_orchard_harvest_card(func() -> void: _open_inn()))
 		var b_bath: Button = Button.new()
@@ -762,7 +769,7 @@ func _open_rune_master() -> void:
 	_title.text = "Seraphina's Rune Sanctuary"
 	_body.add_child(UITheme.make_label("Attach Elemental, True & Combat Runes to unlocked Head / Hand slots.", 15))
 	var available_runes: Array[String] = ["rune_fire", "rune_water", "rune_lightning", "rune_earth", "rune_wind", "rune_light", "rune_double_beat", "rune_fury", "rune_shield", "rune_gale", "rune_drain", "rune_resurrection"]
-	for bonus_rune in ["rune_thunder", "rune_rage", "rune_flowing", "rune_blue_gate"]:
+	for bonus_rune in ["rune_thunder", "rune_rage", "rune_flowing", "rune_blue_gate", "rune_killer", "rune_exertion", "rune_cyclone"]:
 		if GameState.has_item(bonus_rune, 1) and not available_runes.has(bonus_rune):
 			available_runes.append(bonus_rune)
 	for sid in GameState.get_active_party_ids():
@@ -1436,6 +1443,7 @@ func _open_dice() -> void:
 		)
 		hb.add_child(b)
 	_body.add_child(hb)
+	_body.add_child(_build_bounty_board_quick_card())
 	if _is_fortress_theater_available():
 		_body.add_child(_build_theater_quick_card())
 
@@ -3655,6 +3663,7 @@ func _open_war_room() -> void:
 		_open_suggestion_box()
 	)
 	_body.add_child(b_wr_sbox)
+	_body.add_child(_build_bounty_board_quick_card())
 	_body.add_child(UITheme.make_label("Command Orenthia's coalition across 8 major grid-based War Battles:", 15))
 	for wid in DataRegistry.war_battles.keys():
 		var wb: Dictionary = DataRegistry.war_battles[wid]
@@ -3803,6 +3812,7 @@ func _open_arena() -> void:
 		trophy_row.add_child(champ_pill)
 	head_vb.add_child(trophy_row)
 	_body.add_child(head_card)
+	_body.add_child(_build_bounty_board_quick_card())
 
 	# 4-Tier Boss Rush Gauntlet Ladder Cards
 	for trial in ARENA_BOSS_TRIALS:
@@ -5876,3 +5886,619 @@ func _render_theater_review(play: Dictionary) -> void:
 	rvb.add_child(btn_row)
 
 	_body.add_child(rev_card)
+
+
+# ==============================================================================
+# Fortress Alabaster Bounty Board — 12 Elite Regional Monster Hunts
+# ==============================================================================
+
+static func get_monster_hunts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item_v in DataRegistry.monster_hunts:
+		if typeof(item_v) == TYPE_DICTIONARY:
+			out.append(item_v as Dictionary)
+	return out
+
+
+static func is_bounty_cleared(hunt_id: String) -> bool:
+	if hunt_id == "":
+		return false
+	return GameState.has_flag("flag_bounty_cleared_" + hunt_id)
+
+
+static func is_bounty_claimed(hunt_id: String) -> bool:
+	if hunt_id == "":
+		return false
+	return GameState.has_flag("flag_bounty_claimed_" + hunt_id)
+
+
+static func is_bounty_unlocked(hunt: Dictionary) -> bool:
+	var hid: String = str(hunt.get("id", ""))
+	if is_bounty_cleared(hid) or GameState.has_flag("ng_plus_unlocked"):
+		return true
+	var min_ch: String = str(hunt.get("min_chapter", ""))
+	if min_ch == "":
+		return true
+	var cur_idx: int = _get_chapter_order_index(GameState.current_chapter)
+	var req_idx: int = _get_chapter_order_index(min_ch)
+	if req_idx >= 0 and cur_idx < req_idx:
+		return false
+	return true
+
+
+static func count_cleared_bounties() -> int:
+	var cleared: int = 0
+	for hunt in get_monster_hunts():
+		var hid: String = str(hunt.get("id", ""))
+		if is_bounty_cleared(hid):
+			cleared += 1
+	return cleared
+
+
+static func count_unclaimed_bounties() -> int:
+	var unclaimed: int = 0
+	for hunt in get_monster_hunts():
+		var hid: String = str(hunt.get("id", ""))
+		if is_bounty_cleared(hid) and not is_bounty_claimed(hid):
+			unclaimed += 1
+	return unclaimed
+
+
+static func _resolve_bounty_reward_name(reward_item_id: String) -> String:
+	if reward_item_id == "":
+		return ""
+	if DataRegistry.items.has(reward_item_id):
+		var it: Dictionary = DataRegistry.items[reward_item_id] as Dictionary
+		return str(it.get("name", reward_item_id))
+	if DataRegistry.runes.has(reward_item_id):
+		var rn: Dictionary = DataRegistry.runes[reward_item_id] as Dictionary
+		return str(rn.get("name", reward_item_id))
+	return reward_item_id
+
+
+static func _format_bounty_potch(amount: int) -> String:
+	var s: String = str(amount)
+	if s.length() <= 3:
+		return s
+	var parts: Array[String] = []
+	var idx: int = s.length()
+	while idx > 0:
+		var start: int = maxi(0, idx - 3)
+		parts.push_front(s.substr(start, idx - start))
+		idx = start
+	return ",".join(parts)
+
+
+static func _claim_single_bounty_internal(hunt: Dictionary) -> String:
+	var hid: String = str(hunt.get("id", ""))
+	if hid == "":
+		return ""
+	if not is_bounty_cleared(hid) or is_bounty_claimed(hid):
+		return ""
+	GameState.set_flag("flag_bounty_claimed_" + hid, true)
+	var potch_rew: int = int(hunt.get("potch_reward", 0))
+	if potch_rew > 0:
+		GameState.add_potch(potch_rew)
+	var item_id: String = str(hunt.get("reward_item_id", ""))
+	if item_id != "":
+		GameState.add_item(item_id, 1)
+	var rank_str: String = str(hunt.get("rank", "D"))
+	var h_title: String = str(hunt.get("title", hid))
+	var reward_bits: Array[String] = []
+	if potch_rew > 0:
+		reward_bits.append("%s Potch" % _format_bounty_potch(potch_rew))
+	if item_id != "":
+		reward_bits.append(_resolve_bounty_reward_name(item_id))
+	var prize_txt: String = " + ".join(reward_bits)
+	EventBus.notification_banner.emit("Bounty Reward Claimed!", "[Rank %s] %s • %s" % [rank_str, h_title, prize_txt], "castle")
+	return "[Rank %s] %s — Claimed %s!" % [rank_str, h_title, prize_txt]
+
+
+static func claim_bounty_reward(hunt_id: String) -> String:
+	if hunt_id == "":
+		return ""
+	for hunt in get_monster_hunts():
+		if str(hunt.get("id", "")) == hunt_id:
+			var note: String = _claim_single_bounty_internal(hunt)
+			if note != "":
+				AudioManager.play_sfx("sfx_level_up")
+			return note
+	return ""
+
+
+static func claim_bounty_rewards() -> Array:
+	var newly_claimed: Array = []
+	for hunt in get_monster_hunts():
+		var note: String = _claim_single_bounty_internal(hunt)
+		if note != "":
+			newly_claimed.append(note)
+	if not newly_claimed.is_empty():
+		AudioManager.play_sfx("sfx_level_up")
+	return newly_claimed
+
+
+func _bounty_rank_color(rank_str: String) -> Color:
+	match rank_str.to_upper():
+		"D": return Color(0.78, 0.58, 0.36, 1.0)
+		"C": return Color(0.38, 0.82, 0.54, 1.0)
+		"B": return Color(0.42, 0.78, 0.98, 1.0)
+		"A": return Color(0.78, 0.54, 0.98, 1.0)
+		"S": return Color(1.0, 0.84, 0.30, 1.0)
+		"SS": return Color(0.98, 0.34, 0.44, 1.0)
+		_: return UITheme.TEXT_GOLD
+
+
+func _bounty_rank_bg(rank_str: String) -> Color:
+	match rank_str.to_upper():
+		"D": return Color(0.20, 0.14, 0.08, 0.98)
+		"C": return Color(0.09, 0.22, 0.14, 0.98)
+		"B": return Color(0.08, 0.18, 0.28, 0.98)
+		"A": return Color(0.20, 0.10, 0.28, 0.98)
+		"S": return Color(0.26, 0.20, 0.06, 0.98)
+		"SS": return Color(0.32, 0.07, 0.12, 0.98)
+		_: return Color(0.14, 0.11, 0.18, 0.98)
+
+
+func _format_bounty_enemy_lineup(enemy_ids: Array) -> String:
+	var counts: Dictionary = {}
+	var order: Array[String] = []
+	for eid_v in enemy_ids:
+		var eid: String = str(eid_v)
+		if not counts.has(eid):
+			counts[eid] = 0
+			order.append(eid)
+		counts[eid] = int(counts[eid]) + 1
+	var parts: Array[String] = []
+	for eid in order:
+		var cnt: int = int(counts[eid])
+		var edef: Dictionary = DataRegistry.enemies.get(eid, {}) as Dictionary
+		var ename: String = str(edef.get("name", eid))
+		var elv: int = int(edef.get("level", 0))
+		var prefix: String = "%d× " % cnt if cnt > 1 else ""
+		if elv > 0:
+			parts.append("%s%s (Lv.%d)" % [prefix, ename, elv])
+		else:
+			parts.append("%s%s" % [prefix, ename])
+	return "  +  ".join(parts)
+
+
+func _build_bounty_board_quick_card() -> PanelContainer:
+	var total_hunts: int = maxi(12, get_monster_hunts().size())
+	var cleared_cnt: int = count_cleared_bounties()
+	var unclaimed_cnt: int = count_unclaimed_bounties()
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.20, 0.11, 0.08, 0.96),
+		UITheme.BORDER_GOLD if unclaimed_cnt > 0 else Color(0.92, 0.62, 0.26, 1.0),
+		8,
+		2
+	))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.custom_minimum_size = Vector2(64, 64)
+	pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.10, 0.06, 0.06, 0.98),
+		UITheme.BORDER_GOLD,
+		6,
+		2
+	))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture("garrick")
+	pt_frame.add_child(pt)
+	hb.add_child(pt_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	var unclaimed_suffix: String = ("  •  🏆 %d Reward%s Ready!" % [unclaimed_cnt, "" if unclaimed_cnt == 1 else "s"]) if unclaimed_cnt > 0 else ""
+	info_vb.add_child(UITheme.make_label(
+		"⚔️ Fortress Bounty Board (%d/%d)%s" % [cleared_cnt, total_hunts, unclaimed_suffix],
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var sub_lbl: Label = UITheme.make_label(
+		"Take on 12 escalating regional Elite Monster Hunts (Rank D to Rank SS, Lv.8–58) posted by your Stars for generous Potch, rare Accessories, and high-tier Runes!",
+		12,
+		UITheme.TEXT_CREAM
+	)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.text = "🏆 Claim Bounties" if unclaimed_cnt > 0 else "⚔️ Bounty Board"
+	open_b.custom_minimum_size = Vector2(168, 46)
+	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
+	open_b.add_theme_font_size_override("font_size", 15)
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_bounty_feedback.clear()
+		_open_bounty_board()
+	)
+	hb.add_child(open_b)
+	return card
+
+
+func _open_bounty_board() -> void:
+	_clear()
+	var hunts: Array[Dictionary] = get_monster_hunts()
+	var total_hunts: int = hunts.size()
+	var cleared_cnt: int = count_cleared_bounties()
+	var unclaimed_cnt: int = count_unclaimed_bounties()
+	var avg_lv: int = _get_active_party_avg_level()
+
+	_title.text = "⚔️ Fortress Bounty Board (%d/%d)  •  %s Potch" % [cleared_cnt, total_hunts, _format_bounty_potch(GameState.potch)]
+
+	# Recently Claimed Reward Feedback Banner
+	if not _bounty_feedback.is_empty():
+		var fb_card: PanelContainer = PanelContainer.new()
+		fb_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.20, 0.15, 0.05, 0.98), UITheme.BORDER_GOLD, 6, 2))
+		var fb_vb: VBoxContainer = VBoxContainer.new()
+		fb_vb.add_theme_constant_override("separation", 4)
+		fb_card.add_child(fb_vb)
+		fb_vb.add_child(UITheme.make_label("🏆 BOUNTY REWARD PURSE AWARDED!", 15, UITheme.TEXT_GOLD))
+		for note in _bounty_feedback:
+			fb_vb.add_child(UITheme.make_label("  ✓ " + note, 13, UITheme.HP_GREEN))
+		_body.add_child(fb_card)
+
+	# Unclaimed Bounty Rewards Action Banner
+	if unclaimed_cnt > 0:
+		var claim_card: PanelContainer = PanelContainer.new()
+		claim_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.24, 0.16, 0.06, 0.98), UITheme.BORDER_GOLD, 6, 2))
+		var claim_hb: HBoxContainer = HBoxContainer.new()
+		claim_hb.add_theme_constant_override("separation", 12)
+		claim_card.add_child(claim_hb)
+		var claim_lbl: Label = UITheme.make_label(
+			"🏆 %d Cleared Bounty Contract%s Ready for Payout!" % [unclaimed_cnt, "" if unclaimed_cnt == 1 else "s"],
+			15,
+			UITheme.TEXT_GOLD
+		)
+		claim_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		claim_hb.add_child(claim_lbl)
+		var claim_all_b: Button = Button.new()
+		claim_all_b.text = "🏆 Claim All Bounty Rewards (%d)" % unclaimed_cnt
+		UITheme.style_button(claim_all_b, UITheme.BORDER_GOLD)
+		claim_all_b.pressed.connect(func() -> void:
+			var notes: Array = claim_bounty_rewards()
+			_bounty_feedback.clear()
+			for n_v in notes:
+				_bounty_feedback.append(str(n_v))
+			_open_bounty_board()
+		)
+		claim_hb.add_child(claim_all_b)
+		_body.add_child(claim_card)
+
+	# Header Overview Card with Rank Crest Progress Strip
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.13, 0.09, 0.14, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 12)
+	head_card.add_child(head_hb)
+
+	var board_pt: TextureRect = TextureRect.new()
+	board_pt.custom_minimum_size = Vector2(64, 64)
+	board_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	board_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	board_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	board_pt.texture = DataRegistry.get_portrait_texture("garrick")
+	head_hb.add_child(board_pt)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 4)
+	head_hb.add_child(head_vb)
+
+	head_vb.add_child(UITheme.make_label(
+		"Fortress Alabaster Elite Monster Hunts  •  Cleared: %d / %d  •  Active Party Avg Lv.%d" % [cleared_cnt, total_hunts, avg_lv],
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var intro_lbl: Label = UITheme.make_label(
+		"Regional bounties posted by Garrick Thorne, Brennan Oakhart, Talia Wren, Vesper Vane, Isolde Frost, Fenris Ashenpaw, and Nyx Veil. Hunt targets directly from the board and claim first-clear Potch & rare gear!",
+		12,
+		UITheme.TEXT_CREAM
+	)
+	intro_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(intro_lbl)
+
+	# Rank Progression Pills (D / C / B / A / S / SS)
+	var rank_row: HBoxContainer = HBoxContainer.new()
+	rank_row.add_theme_constant_override("separation", 6)
+	for rk in ["D", "C", "B", "A", "S", "SS"]:
+		var rk_total: int = 0
+		var rk_done: int = 0
+		for h in hunts:
+			if str(h.get("rank", "")).to_upper() == rk:
+				rk_total += 1
+				if is_bounty_cleared(str(h.get("id", ""))):
+					rk_done += 1
+		var rk_col: Color = _bounty_rank_color(rk)
+		var rk_full: bool = rk_total > 0 and rk_done >= rk_total
+		var pill: PanelContainer = PanelContainer.new()
+		var psb: StyleBoxFlat = UITheme.make_panel_style(
+			_bounty_rank_bg(rk) if rk_done > 0 else Color(0.08, 0.07, 0.11, 0.88),
+			rk_col if rk_done > 0 else Color(0.32, 0.30, 0.38, 0.80),
+			4,
+			2 if rk_full else 1
+		)
+		psb.content_margin_left = 8
+		psb.content_margin_right = 8
+		psb.content_margin_top = 3
+		psb.content_margin_bottom = 3
+		pill.add_theme_stylebox_override("panel", psb)
+		var mark: String = " ✓" if rk_full else ""
+		pill.add_child(UITheme.make_label("Rank %s: %d/%d%s" % [rk, rk_done, rk_total, mark], 11, rk_col if rk_done > 0 else UITheme.TEXT_MUTED))
+		rank_row.add_child(pill)
+	head_vb.add_child(rank_row)
+
+	var arena_btn: Button = Button.new()
+	arena_btn.text = "← Training Arena"
+	UITheme.style_button(arena_btn)
+	arena_btn.pressed.connect(_open_arena)
+	head_hb.add_child(arena_btn)
+	_body.add_child(head_card)
+
+	# Filter Tabs
+	var filter_row: HBoxContainer = HBoxContainer.new()
+	filter_row.add_theme_constant_override("separation", 6)
+	var avail_cnt: int = 0
+	for h in hunts:
+		if is_bounty_unlocked(h) and not is_bounty_cleared(str(h.get("id", ""))):
+			avail_cnt += 1
+	var filter_defs: Array[Dictionary] = [
+		{"id": "all", "label": "All Contracts (%d)" % total_hunts},
+		{"id": "available", "label": "Active / Open (%d)" % avail_cnt},
+		{"id": "unclaimed", "label": "Unclaimed (%d)" % unclaimed_cnt},
+		{"id": "cleared", "label": "Cleared (%d)" % cleared_cnt},
+	]
+	for fd in filter_defs:
+		var fid: String = str(fd.get("id", "all"))
+		var fb: Button = Button.new()
+		fb.text = str(fd.get("label", fid))
+		var is_sel: bool = (_bounty_filter == fid)
+		UITheme.style_button(fb, UITheme.BORDER_GOLD if is_sel else Color(0.40, 0.36, 0.48, 0.90))
+		fb.add_theme_font_size_override("font_size", 12)
+		var cap_fid: String = fid
+		fb.pressed.connect(func() -> void:
+			_bounty_filter = cap_fid
+			_open_bounty_board()
+		)
+		filter_row.add_child(fb)
+	_body.add_child(filter_row)
+
+	# Render Contract Cards
+	var shown_count: int = 0
+	for hunt in hunts:
+		var hid: String = str(hunt.get("id", ""))
+		var h_cleared: bool = is_bounty_cleared(hid)
+		var h_claimed: bool = is_bounty_claimed(hid)
+		var h_unlocked: bool = is_bounty_unlocked(hunt)
+
+		if _bounty_filter == "available" and (not h_unlocked or h_cleared):
+			continue
+		if _bounty_filter == "unclaimed" and (not h_cleared or h_claimed):
+			continue
+		if _bounty_filter == "cleared" and not h_cleared:
+			continue
+		shown_count += 1
+
+		var rank_str: String = str(hunt.get("rank", "D")).to_upper()
+		var rank_col: Color = _bounty_rank_color(rank_str)
+		var rank_bg: Color = _bounty_rank_bg(rank_str)
+		var h_title: String = str(hunt.get("title", hid))
+		var poster_id: String = str(hunt.get("poster_star_id", "garrick"))
+		var poster_name: String = str(hunt.get("poster_name", "Garrick Thorne"))
+		var region_name: String = str(hunt.get("region", "Silver-Weir Basin"))
+		var map_id: String = str(hunt.get("map_id", ""))
+		var map_meta: Dictionary = DataRegistry.maps.get(map_id, {}) as Dictionary
+		var map_name: String = str(map_meta.get("name", map_id))
+		var rec_lv: int = int(hunt.get("recommended_level", 10))
+		var min_ch: String = str(hunt.get("min_chapter", ""))
+		var ch_meta: Dictionary = DataRegistry.chapters.get(min_ch, {}) as Dictionary
+		var req_ch_num: int = int(ch_meta.get("chapter_number", 0))
+		var req_ch_title: String = str(ch_meta.get("title", min_ch))
+		var enemies_v: Variant = hunt.get("enemies", [])
+		var enemy_list: Array = enemies_v as Array if typeof(enemies_v) == TYPE_ARRAY else []
+		var potch_rew: int = int(hunt.get("potch_reward", 0))
+		var reward_item_id: String = str(hunt.get("reward_item_id", ""))
+		var reward_item_name: String = _resolve_bounty_reward_name(reward_item_id)
+		var briefing_txt: String = str(hunt.get("briefing", ""))
+		var victory_txt: String = str(hunt.get("victory_note", ""))
+		var cap_bg: String = str(hunt.get("backdrop", "bg_meadow_border"))
+		var cap_bgm: String = str(hunt.get("bgm", "bgm_battle_boss"))
+
+		var card: PanelContainer = PanelContainer.new()
+		var card_bg: Color = Color(0.16, 0.13, 0.09, 0.96) if h_cleared else (Color(0.10, 0.08, 0.14, 0.96) if h_unlocked else Color(0.07, 0.06, 0.10, 0.88))
+		var card_border: Color = UITheme.BORDER_GOLD if (h_cleared and not h_claimed) else (rank_col if h_unlocked else Color(0.34, 0.32, 0.40, 0.85))
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(card_bg, card_border, 6, 2))
+		var card_hb: HBoxContainer = HBoxContainer.new()
+		card_hb.add_theme_constant_override("separation", 12)
+		card.add_child(card_hb)
+
+		# Left Column: Rank Crest + Poster Portrait
+		var left_vb: VBoxContainer = VBoxContainer.new()
+		left_vb.add_theme_constant_override("separation", 6)
+		left_vb.custom_minimum_size = Vector2(82, 0)
+		card_hb.add_child(left_vb)
+
+		var crest_box: PanelContainer = PanelContainer.new()
+		crest_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(rank_bg, rank_col, 6, 2))
+		var crest_vb: VBoxContainer = VBoxContainer.new()
+		crest_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		crest_vb.add_theme_constant_override("separation", 0)
+		var rk_lbl: Label = UITheme.make_label("RANK %s" % rank_str, 13, rank_col)
+		rk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		crest_vb.add_child(rk_lbl)
+		var st_lbl: Label = UITheme.make_label(
+			"✓ CLEARED" if h_cleared else ("ACTIVE" if h_unlocked else "LOCKED"),
+			10,
+			UITheme.HP_GREEN if h_cleared else (rank_col if h_unlocked else UITheme.TEXT_MUTED)
+		)
+		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		crest_vb.add_child(st_lbl)
+		crest_box.add_child(crest_vb)
+		left_vb.add_child(crest_box)
+
+		var pt_frame: PanelContainer = PanelContainer.new()
+		pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), rank_col, 5, 1))
+		pt_frame.custom_minimum_size = Vector2(74, 74)
+		var poster_pt: TextureRect = TextureRect.new()
+		poster_pt.custom_minimum_size = Vector2(66, 66)
+		poster_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		poster_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		poster_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		poster_pt.texture = DataRegistry.get_portrait_texture(poster_id)
+		pt_frame.add_child(poster_pt)
+		left_vb.add_child(pt_frame)
+
+		var p_name_lbl: Label = UITheme.make_label(poster_name, 10, UITheme.TEXT_CREAM)
+		p_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		p_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		left_vb.add_child(p_name_lbl)
+
+		# Center Column: Contract Details
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 4)
+		card_hb.add_child(info_vb)
+
+		var title_suffix: String = ""
+		if h_cleared and h_claimed:
+			title_suffix = "  [✓ CLEARED]"
+		elif h_cleared:
+			title_suffix = "  [✓ CLEARED • REWARD READY]"
+		elif not h_unlocked:
+			title_suffix = "  [🔒 Ch.%02d]" % req_ch_num
+		info_vb.add_child(UITheme.make_label("%s%s" % [h_title, title_suffix], 16, UITheme.HP_GREEN if h_cleared else (UITheme.TEXT_GOLD if h_unlocked else UITheme.TEXT_MUTED)))
+
+		# Region + Location + Party Level Readiness Badge
+		var meta_row: HBoxContainer = HBoxContainer.new()
+		meta_row.add_theme_constant_override("separation", 10)
+		meta_row.add_child(UITheme.make_label("📍 %s — %s" % [region_name, map_name], 12, Color(0.84, 0.88, 0.96, 1.0)))
+		var lv_advice: String = ""
+		var lv_col: Color = UITheme.HP_GREEN
+		if avg_lv >= rec_lv:
+			lv_advice = "✓ Party Ready (Avg Lv.%d vs Rec Lv.%d)" % [avg_lv, rec_lv]
+			lv_col = UITheme.HP_GREEN
+		elif avg_lv >= rec_lv - 5:
+			lv_advice = "⚠ Challenging (Avg Lv.%d vs Rec Lv.%d)" % [avg_lv, rec_lv]
+			lv_col = Color(1.0, 0.80, 0.36, 1.0)
+		else:
+			lv_advice = "⚠ High Danger (Avg Lv.%d vs Rec Lv.%d)" % [avg_lv, rec_lv]
+			lv_col = Color(1.0, 0.46, 0.42, 1.0)
+		meta_row.add_child(UITheme.make_label(lv_advice, 12, lv_col))
+		info_vb.add_child(meta_row)
+
+		# Briefing Prose (BBCode enabled)
+		var brief_rtl: RichTextLabel = RichTextLabel.new()
+		brief_rtl.bbcode_enabled = true
+		brief_rtl.fit_content = true
+		brief_rtl.scroll_active = false
+		brief_rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		brief_rtl.add_theme_font_size_override("normal_font_size", 13)
+		brief_rtl.add_theme_font_size_override("italics_font_size", 13)
+		brief_rtl.add_theme_font_size_override("bold_font_size", 13)
+		brief_rtl.add_theme_color_override("default_color", UITheme.TEXT_CREAM if h_unlocked else UITheme.TEXT_MUTED)
+		brief_rtl.text = briefing_txt
+		info_vb.add_child(brief_rtl)
+
+		# Enemy Lineup (resolved via DataRegistry.enemies)
+		var lineup_str: String = _format_bounty_enemy_lineup(enemy_list)
+		var lineup_lbl: Label = UITheme.make_label("Targets: %s" % lineup_str, 12, Color(1.0, 0.78, 0.66, 1.0))
+		lineup_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(lineup_lbl)
+
+		# First-Clear Reward Preview
+		var reward_parts: Array[String] = []
+		if potch_rew > 0:
+			reward_parts.append("%s Potch" % _format_bounty_potch(potch_rew))
+		if reward_item_name != "":
+			reward_parts.append(reward_item_name)
+		var rew_status: String = "  [✓ CLAIMED]" if h_claimed else ("  [🏆 UNCLAIMED!]" if h_cleared else "  (First-Clear Reward)")
+		var rew_col: Color = UITheme.HP_GREEN if h_claimed else (UITheme.TEXT_GOLD if h_cleared else Color(1.0, 0.90, 0.56, 1.0))
+		info_vb.add_child(UITheme.make_label("Bounty: %s%s" % [" + ".join(reward_parts), rew_status], 13, rew_col))
+
+		# Victory Note once cleared
+		if h_cleared and victory_txt != "":
+			var v_card: PanelContainer = PanelContainer.new()
+			var v_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.14, 0.10, 0.92), Color(0.36, 0.74, 0.46, 0.85), 4, 1)
+			v_sb.content_margin_left = 8
+			v_sb.content_margin_right = 8
+			v_sb.content_margin_top = 4
+			v_sb.content_margin_bottom = 4
+			v_card.add_theme_stylebox_override("panel", v_sb)
+			var v_rtl: RichTextLabel = RichTextLabel.new()
+			v_rtl.bbcode_enabled = true
+			v_rtl.fit_content = true
+			v_rtl.scroll_active = false
+			v_rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			v_rtl.add_theme_font_size_override("normal_font_size", 12)
+			v_rtl.add_theme_font_size_override("italics_font_size", 12)
+			v_rtl.add_theme_color_override("default_color", Color(0.84, 0.96, 0.86, 1.0))
+			v_rtl.text = victory_txt
+			v_card.add_child(v_rtl)
+			info_vb.add_child(v_card)
+
+		# Right Column: Action Buttons (Claim Bounty Reward / Hunt Now!)
+		var act_vb: VBoxContainer = VBoxContainer.new()
+		act_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		act_vb.add_theme_constant_override("separation", 6)
+		act_vb.custom_minimum_size = Vector2(168, 0)
+		card_hb.add_child(act_vb)
+
+		if h_cleared and not h_claimed:
+			var claim_b: Button = Button.new()
+			claim_b.text = "🏆 Claim Bounty Reward"
+			claim_b.custom_minimum_size = Vector2(164, 42)
+			UITheme.style_button(claim_b, UITheme.BORDER_GOLD)
+			claim_b.add_theme_font_size_override("font_size", 13)
+			var cap_hid_c: String = hid
+			claim_b.pressed.connect(func() -> void:
+				var note: String = claim_bounty_reward(cap_hid_c)
+				if note != "":
+					_bounty_feedback = [note]
+				_open_bounty_board()
+			)
+			act_vb.add_child(claim_b)
+
+		var hunt_b: Button = Button.new()
+		hunt_b.custom_minimum_size = Vector2(164, 44)
+		if not h_unlocked:
+			hunt_b.text = "🔒 Ch.%02d: %s" % [req_ch_num, req_ch_title]
+			hunt_b.disabled = true
+			UITheme.style_button(hunt_b, Color(0.36, 0.34, 0.42, 0.85))
+			hunt_b.add_theme_font_size_override("font_size", 11)
+		else:
+			hunt_b.text = "⚔ Rematch" if h_cleared else "⚔ Hunt Now!"
+			UITheme.style_button(hunt_b, rank_col)
+			hunt_b.add_theme_font_size_override("font_size", 14)
+			var cap_enemies: Array = enemy_list.duplicate()
+			var cap_hid: String = hid
+			var cap_b_bg: String = cap_bg
+			var cap_b_bgm: String = cap_bgm
+			hunt_b.pressed.connect(func() -> void:
+				_close()
+				SceneRouter.goto_battle({
+					"enemies": cap_enemies,
+					"is_boss": true,
+					"victory_flag": "flag_bounty_cleared_" + cap_hid,
+					"return_map": GameState.current_map,
+					"backdrop": cap_b_bg,
+					"bgm": cap_b_bgm,
+				})
+			)
+		act_vb.add_child(hunt_b)
+
+		_body.add_child(card)
+
+	if shown_count == 0:
+		_body.add_child(UITheme.make_label("No bounty contracts match this filter yet.", 14, UITheme.TEXT_MUTED))

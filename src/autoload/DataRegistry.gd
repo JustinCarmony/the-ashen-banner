@@ -13,6 +13,7 @@ var map_blueprints: Dictionary = {}     # map_id -> compiled tile/entity map dic
 var runes: Dictionary = {}              # rune_id -> dict
 var unite_attacks: Array = []           # list of unite dicts (base + extended)
 var side_quests: Array = []             # 24 regional side quests
+var monster_hunts: Array = []           # 12 regional elite monster hunt contracts
 var items: Dictionary = {}              # item_id -> dict
 var enemies: Dictionary = {}            # enemy_id -> dict
 var encounters: Dictionary = {}         # zone_id -> dict
@@ -48,6 +49,7 @@ func load_all() -> void:
 	runes.clear()
 	unite_attacks.clear()
 	side_quests.clear()
+	monster_hunts.clear()
 	items.clear()
 	enemies.clear()
 	encounters.clear()
@@ -96,6 +98,9 @@ func load_all() -> void:
 	var ext_unites: Array = _read_json("res://data/combat/unite_attacks_extended.json").get("unite_attacks", [])
 	unite_attacks.append_array(ext_unites)
 	side_quests = _read_json("res://data/quests/side_quests.json").get("side_quests", [])
+	var hunts_v: Variant = _read_json("res://data/quests/monster_hunts.json").get("hunts", [])
+	if typeof(hunts_v) == TYPE_ARRAY:
+		monster_hunts = hunts_v as Array
 	for it in _read_json("res://data/combat/items.json").get("items", []):
 		items[it["id"]] = it
 	for en in _read_json("res://data/combat/enemies.json").get("enemies", []):
