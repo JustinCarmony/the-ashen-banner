@@ -1,0 +1,221 @@
+{
+  "version": "1.0",
+  "achievements": [
+    {
+      "id": "ach_red_lantern_leap",
+      "title": "Leap of the Red Lanterns",
+      "tier": "bronze",
+      "category": "Story & Endings",
+      "icon": "🏮",
+      "description": "Survive the false-flag ambush at Red Lantern Camp and swear the Willow Shrine pact with Soren Halstead.",
+      "hint": "Complete the Prologue chapter, Red Lanterns on the Gorge."
+    },
+    {
+      "id": "ach_raise_banner",
+      "title": "Raise The Ashen Banner",
+      "tier": "bronze",
+      "category": "Story & Endings",
+      "icon": "⚑",
+      "description": "Claim the island citadel of Fortress Alabaster on the Silver-Weir and establish your headquarters.",
+      "hint": "Complete Chapter 4 and unlock Fortress Alabaster Tier 1."
+    },
+    {
+      "id": "ach_night_raid_victory",
+      "title": "Night of Eighteen Blades",
+      "tier": "silver",
+      "category": "Story & Endings",
+      "icon": "⚔",
+      "description": "Lead three full six-hero strike parties beneath the red lanterns to break Prince Malakor and the Iron Vanguard.",
+      "hint": "Win the three-party Night Raid against Prince Malakor in Chapter 11."
+    },
+    {
+      "id": "ach_shatter_covenant",
+      "title": "Breaker of the Blood Curse",
+      "tier": "gold",
+      "category": "Story & Endings",
+      "icon": "🔥",
+      "description": "Vanquish The Shattered Covenant deep inside the celestial Vault of Covenants.",
+      "hint": "Defeat The Shattered Covenant in Chapter 18."
+    },
+    {
+      "id": "ach_true_ending_108",
+      "title": "Under the Willow Tree",
+      "tier": "starlight",
+      "category": "Story & Endings",
+      "icon": "🌿",
+      "description": "Unite all 108 Stars of Destiny and choose mercy beneath the Willow Shrine to shatter the Twin Seals curse.",
+      "hint": "Recruit all 108 Stars before the Point of No Return and defend three consecutive turns in the final duel with Soren Halstead."
+    },
+    {
+      "id": "ach_tactician_victory",
+      "title": "Tactician of the Silver-Weir",
+      "tier": "starlight",
+      "category": "Story & Endings",
+      "icon": "👑",
+      "description": "Lead The Ashen Banner to campaign victory on unforgiving Tactician difficulty.",
+      "hint": "Complete the campaign with Difficulty set to Tactician."
+    },
+    {
+      "id": "ach_heaven_36",
+      "title": "Firmament of Thirty-Six",
+      "tier": "silver",
+      "category": "Stars & Bonds",
+      "icon": "✨",
+      "description": "Gather all 36 Stars of Heaven beneath the Stone Tablet of Embers at Fortress Alabaster.",
+      "hint": "Recruit all 36 Heaven-tier Stars of Destiny."
+    },
+    {
+      "id": "ach_stars_108",
+      "title": "One Hundred and Eight Lamps",
+      "tier": "starlight",
+      "category": "Stars & Bonds",
+      "icon": "🌟",
+      "description": "Unite every single one of the 108 Stars of Destiny under The Ashen Banner.",
+      "hint": "Recruit all 108 Stars of Destiny across Orenthia and Vaelor."
+    },
+    {
+      "id": "ach_bonds_18",
+      "title": "Kindred Around the Hearth",
+      "tier": "bronze",
+      "category": "Stars & Bonds",
+      "icon": "💛",
+      "description": "Share Heart-to-Heart oaths with 18 Stars of Destiny across your campaign.",
+      "hint": "Complete 18 Companion Bond scenes via Fortress Alabaster or the Castle Library."
+    },
+    {
+      "id": "ach_bonds_108",
+      "title": "Unbroken Constellation",
+      "tier": "starlight",
+      "category": "Stars & Bonds",
+      "icon": "💫",
+      "description": "Seal Heart-to-Heart bonds with all 108 Stars of Destiny so no comrade walks alone.",
+      "hint": "Forge Companion Bonds with all 108 Stars of Destiny."
+    },
+    {
+      "id": "ach_arena_sovereign",
+      "title": "Sovereign of the Ring",
+      "tier": "gold",
+      "category": "Combat, War & Duels",
+      "icon": "🏟",
+      "description": "Conquer all four tiers of Garrick Thorne's Boss Rush Gauntlet, culminating in the Sovereign Trial.",
+      "hint": "Clear the Bronze, Silver, Gold, and Sovereign Trials at Garrick Thorne's Training Arena."
+    },
+    {
+      "id": "ach_bounty_legend_12",
+      "title": "Scourge of the Wilds",
+      "tier": "gold",
+      "category": "Combat, War & Duels",
+      "icon": "🎯",
+      "description": "Clear all 12 elite regional monster hunt contracts posted on the Fortress Bounty Board.",
+      "hint": "Hunt down and defeat all 12 Bounty Board targets from Rank D through Rank SS."
+    },
+    {
+      "id": "ach_war_commander_8",
+      "title": "Grand Marshal of Orenthia",
+      "tier": "gold",
+      "category": "Combat, War & Duels",
+      "icon": "🛡",
+      "description": "Command The Ashen Banner to victory across all eight tactical army war battles.",
+      "hint": "Win all 8 Army War Battles from Silver-Weir Ferry Crossing to the Grand Siege of Ironcrown."
+    },
+    {
+      "id": "ach_duelist_master_7",
+      "title": "Blade of Unyielding Honor",
+      "tier": "gold",
+      "category": "Combat, War & Duels",
+      "icon": "🗡",
+      "description": "Prevail across all seven fateful one-on-one duels fought along Kaelen Vance's journey.",
+      "hint": "Win all 7 Honor Duels throughout the campaign or via the Training Arena."
+    },
+    {
+      "id": "ach_iron_skillet_6",
+      "title": "Iron Skillet Grandmaster",
+      "tier": "bronze",
+      "category": "Castle Craft & Exploration",
+      "icon": "🍳",
+      "description": "Defeat all six rival chefs in the Fortress Alabaster Culinary Showdown.",
+      "hint": "Win 6 matches in the Fortress Alabaster Cooking Showdown ladder."
+    },
+    {
+      "id": "ach_master_angler_16",
+      "title": "Master Angler of Silver-Weir",
+      "tier": "silver",
+      "category": "Castle Craft & Exploration",
+      "icon": "🎣",
+      "description": "Reel in every one of the 16 fish species swimming across Orenthia and Vaelor.",
+      "hint": "Catch all 16 distinct species to complete the Angler's Log."
+    },
+    {
+      "id": "ach_rune_delver_11",
+      "title": "Delver of Ancient Runes",
+      "tier": "silver",
+      "category": "Castle Craft & Exploration",
+      "icon": "🔮",
+      "description": "Unlock all 11 ancient dungeon puzzles sealed within the basin's ruins and sanctums.",
+      "hint": "Solve all 11 Dungeon Puzzles across Orenthia and Vaelor."
+    },
+    {
+      "id": "ach_stone_chronicler_14",
+      "title": "Chronicler of Carved Stone",
+      "tier": "bronze",
+      "category": "Castle Craft & Exploration",
+      "icon": "🪨",
+      "description": "Inspect all 14 historic Monument Plaques commemorating the legends of the Silver-Weir.",
+      "hint": "Read all 14 Monument Plaques hidden across towns, roads, and landmarks."
+    },
+    {
+      "id": "ach_old_books_12",
+      "title": "Keeper of the Twelve Volumes",
+      "tier": "silver",
+      "category": "Castle Craft & Exploration",
+      "icon": "📚",
+      "description": "Assemble all 12 collectible Old Books volumes in Julian Quill's Castle Library.",
+      "hint": "Unlock all 12 Old Books volumes across your campaign."
+    },
+    {
+      "id": "ach_suggestion_box_48",
+      "title": "Voice of Fortress Alabaster",
+      "tier": "gold",
+      "category": "Castle Craft & Exploration",
+      "icon": "✉",
+      "description": "Read every single one of the 48 letters left by companions in the Fortress Suggestion Box.",
+      "hint": "Open and read all 48 letters in the Fortress Alabaster Suggestion Box."
+    },
+    {
+      "id": "ach_standing_ovation_4",
+      "title": "Standing Ovation at Alabaster",
+      "tier": "bronze",
+      "category": "Castle Craft & Exploration",
+      "icon": "🎭",
+      "description": "Direct and stage all four dramatic productions at the Fortress Alabaster Theater.",
+      "hint": "Perform all 4 plays on the Fortress Alabaster Theater stage."
+    },
+    {
+      "id": "ach_master_crafter_18",
+      "title": "Alabaster Master Artificer",
+      "tier": "silver",
+      "category": "Castle Craft & Exploration",
+      "icon": "⚗",
+      "description": "Synthesize all 18 apothecary, armory, and rune recipes in the Fortress Workshop.",
+      "hint": "Craft every one of the 18 recipes at the Fortress Workshop & Synthesis bench."
+    },
+    {
+      "id": "ach_guild_dispatcher_12",
+      "title": "Quartermaster of the Basin",
+      "tier": "silver",
+      "category": "Castle Craft & Exploration",
+      "icon": "🧭",
+      "description": "Complete all 12 regional caravan and expedition dispatches from Fortress Alabaster.",
+      "hint": "Send idle Stars out and collect rewards from all 12 Fortress Dispatches."
+    },
+    {
+      "id": "ach_starlight_forgemaster",
+      "title": "Starlight Forgemaster",
+      "tier": "gold",
+      "category": "Castle Craft & Exploration",
+      "icon": "🔨",
+      "description": "Have Torin Ironbrow sharpen a companion's weapon to Masterwork Peak Lv.16 and infuse it with an Elemental Temper.",
+      "hint": "Upgrade any Star's weapon to Lv.16 and apply an Elemental Temper at Torin Ironbrow's Forge."
+    }
+  ]
+}

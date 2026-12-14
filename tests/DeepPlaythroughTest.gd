@@ -15,7 +15,8 @@ extends RefCounted
 ## all 12 Collectible Old Books, all 4 Party Formation Synergy Auras, One-Click Optimize Gear & Unequip All, Battle QoL & Living World,
 ## all 12 Elite Regional Monster Hunts (Bounty Board), 13+ Pillar Mastery Tracker & Epilogue Chronicle Integration,
 ## all 36 Heaven Star Bespoke Battle Barks + 108/108 Star Bark Resolution, all 8 War Council Briefings & Multi-Portrait Unite Cut-Ins,
-## all 18 Fortress Crafting & Rune Synthesis Recipes (Atomic Validation + End-to-End Execution) & all 60/60 Unite Attacks Unbonded vs Bonded Synergy Matrix.
+## all 18 Fortress Crafting & Rune Synthesis Recipes (Atomic Validation + End-to-End Execution) & all 60/60 Unite Attacks Unbonded vs Bonded Synergy Matrix,
+## all 12 Fortress Expedition Dispatches (Tier/Party/Affinity/Lifecycle/Idempotence/Save-Load), full 15-Pillar 100% Campaign Mastery Tracker, & all AudioManager BGM Aliases + Duel/War BGM Resolution.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -97,6 +98,7 @@ func run_all() -> Dictionary:
 	test_23_bounty_board_12_and_mastery_13()
 	test_24_battle_barks_war_briefings_and_unite_cutins()
 	test_25_crafting_18_and_all_60_unite_execution()
+	test_26_dispatches_12_mastery_15_and_audio_aliases()
 
 	return {
 		"passed": passed,
@@ -5811,3 +5813,687 @@ func test_25_crafting_18_and_all_60_unite_execution() -> void:
 	_assert(unbal_unites_verified >= 10, "Verified >= 10 unbalancing Unites (got %d)" % unbal_unites_verified, sname)
 
 	print("  -> Verified all 18/18 Crafting & Rune Synthesis recipes (atomic rejections + end-to-end execution + Workshop UI 0 leaks) and all 60/60 Unite Attacks live (unbonded vs bonded strictly boosted: %d/%d, %d heal, %d unbal)." % [bonded_boosted_unites, damaging_unites, healing_unites_verified, unbal_unites_verified])
+
+
+# ==============================================================================
+# 26. ALL 12 FORTRESS EXPEDITION DISPATCHES, 15-PILLAR MASTERY & AUDIO ALIASES
+# ==============================================================================
+func test_26_dispatches_12_mastery_15_and_audio_aliases() -> void:
+	var sname: String = "26_Dispatches12_Mastery15_And_AudioAliases"
+	print("\n[Suite 26] All 12 Fortress Dispatches, Full 15-Pillar 100% Mastery & AudioManager BGM Alias Resolution...")
+
+	var tree_root: Window = null
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		tree_root = (ml as SceneTree).root
+
+	# --------------------------------------------------------------------------
+	# 1. All 12 Fortress Expedition Dispatches (Schema, Integrity & Host/Role Audit)
+	# --------------------------------------------------------------------------
+	var raw_missions: Array = DataRegistry.caravan_missions
+	var missions: Array[Dictionary] = CastleFacilityUI.get_caravan_missions()
+	_assert(raw_missions.size() == 12, "DataRegistry.caravan_missions contains exactly 12 missions (got %d)" % raw_missions.size(), sname)
+	_assert(missions.size() == 12, "CastleFacilityUI.get_caravan_missions() returns exactly 12 typed dictionaries (got %d)" % missions.size(), sname)
+	_assert(is_equal_approx(CastleFacilityUI.DISPATCH_AFFINITY_BONUS_RATE, 0.35), "DISPATCH_AFFINITY_BONUS_RATE equals 0.35 (+35%%)", sname)
+
+	# Build canonical Star role set from DataRegistry.stars_ordered
+	var valid_roles: Dictionary = {}
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) == TYPE_DICTIONARY:
+			var r_str: String = str((s_v as Dictionary).get("role", "")).strip_edges().to_lower()
+			if r_str != "":
+				valid_roles[r_str] = true
+	_assert(valid_roles.size() == 10, "Canonical Star roster defines 10 distinct roles (got %d)" % valid_roles.size(), sname)
+
+	var seen_mids: Dictionary = {}
+	var tier_counts: Dictionary = {1: 0, 2: 0, 3: 0, 4: 0}
+	var host_counts: Dictionary = {"arthur_quarter": 0, "gideon_vault": 0}
+	var covered_roles: Dictionary = {}
+	var total_dispatch_items: int = 0
+	var total_base_potch_all: int = 0
+
+	for m_idx in range(missions.size()):
+		var m: Dictionary = missions[m_idx]
+		var mid: String = str(m.get("id", ""))
+		var title: String = str(m.get("title", ""))
+		var region: String = str(m.get("region", ""))
+		var host_id: String = str(m.get("host_star_id", ""))
+		var host_name: String = str(m.get("host_name", ""))
+		var min_tier: int = int(m.get("min_castle_tier", 0))
+		var req_b: int = int(m.get("battles_required", 0))
+		var sq_sz: int = int(m.get("squad_size", 0))
+		var base_potch: int = int(m.get("potch_reward", 0))
+		var briefing: String = str(m.get("briefing", ""))
+		var report: String = str(m.get("success_report", ""))
+
+		_assert(mid != "" and not seen_mids.has(mid), "Dispatch #%d has unique non-empty id '%s'" % [m_idx + 1, mid], sname)
+		seen_mids[mid] = true
+		var found_m: Dictionary = CastleFacilityUI.find_caravan_mission(mid)
+		_assert(not found_m.is_empty() and str(found_m.get("id", "")) == mid, "find_caravan_mission('%s') resolves cleanly" % mid, sname)
+		_assert(title != "" and region != "" and host_name != "", "Dispatch '%s' has non-empty title/region/host_name" % mid, sname)
+		_assert(briefing.length() >= 40 and report.length() >= 40, "Dispatch '%s' has substantive briefing & success_report" % mid, sname)
+		_assert(host_id == "arthur_quarter" or host_id == "gideon_vault", "Dispatch '%s' host_star_id '%s' is arthur_quarter or gideon_vault" % [mid, host_id], sname)
+		_assert(DataRegistry.stars.has(host_id), "Dispatch '%s' host '%s' exists in DataRegistry.stars" % [mid, host_id], sname)
+		_assert(DataRegistry.get_portrait_texture(host_id) != null, "Dispatch '%s' host '%s' resolves valid portrait texture" % [mid, host_id], sname)
+		if host_counts.has(host_id):
+			host_counts[host_id] = int(host_counts[host_id]) + 1
+
+		_assert(min_tier >= 1 and min_tier <= 4, "Dispatch '%s' min_castle_tier in 1..4 (got %d)" % [mid, min_tier], sname)
+		if tier_counts.has(min_tier):
+			tier_counts[min_tier] = int(tier_counts[min_tier]) + 1
+		_assert(req_b >= 2 and req_b <= 4, "Dispatch '%s' battles_required in 2..4 (got %d)" % [mid, req_b], sname)
+		_assert(sq_sz >= 2 and sq_sz <= 3, "Dispatch '%s' squad_size in 2..3 (got %d)" % [mid, sq_sz], sname)
+		_assert(base_potch > 0, "Dispatch '%s' has positive potch_reward (%d)" % [mid, base_potch], sname)
+		total_base_potch_all += base_potch
+
+		# Preferred roles audit
+		var pref_v: Variant = m.get("preferred_roles", [])
+		_assert(typeof(pref_v) == TYPE_ARRAY and (pref_v as Array).size() >= 2, "Dispatch '%s' has >= 2 preferred_roles" % mid, sname)
+		if typeof(pref_v) == TYPE_ARRAY:
+			var pref_arr: Array = pref_v as Array
+			for pr_v in pref_arr:
+				var pr_s: String = str(pr_v).strip_edges().to_lower()
+				_assert(valid_roles.has(pr_s), "Dispatch '%s' preferred role '%s' is a valid Star role" % [mid, pr_s], sname)
+				if valid_roles.has(pr_s):
+					covered_roles[pr_s] = true
+
+		# Reward items audit
+		var rew_v: Variant = m.get("reward_items", [])
+		_assert(typeof(rew_v) == TYPE_ARRAY and (rew_v as Array).size() >= 2, "Dispatch '%s' has >= 2 reward_items" % mid, sname)
+		if typeof(rew_v) == TYPE_ARRAY:
+			var rew_arr: Array = rew_v as Array
+			for ri_v in rew_arr:
+				_assert(typeof(ri_v) == TYPE_DICTIONARY, "Dispatch '%s' reward item entry is Dictionary" % mid, sname)
+				if typeof(ri_v) == TYPE_DICTIONARY:
+					var ri: Dictionary = ri_v as Dictionary
+					var iid: String = str(ri.get("item_id", ""))
+					var qty: int = int(ri.get("qty", 0))
+					_assert(DataRegistry.items.has(iid) and qty >= 1, "Dispatch '%s' reward item '%s' (x%d) exists in DataRegistry.items" % [mid, iid, qty], sname)
+					total_dispatch_items += 1
+
+		# Zero raw '*' & balanced [i]...[/i] BBCode across every text field
+		var text_fields: Array[String] = [title, region, host_name, briefing, report]
+		for tf in text_fields:
+			_assert(not tf.contains("*"), "Dispatch '%s' text field contains zero raw Markdown '*'" % mid, sname)
+			_assert(_is_bbcode_italics_balanced(tf), "Dispatch '%s' text field has balanced [i]...[/i] BBCode" % mid, sname)
+
+	for t_lvl in range(1, 5):
+		_assert(int(tier_counts[t_lvl]) == 3, "Castle Tier %d has exactly 3 dispatches (got %d)" % [t_lvl, int(tier_counts[t_lvl])], sname)
+	_assert(int(host_counts["arthur_quarter"]) == 6 and int(host_counts["gideon_vault"]) == 6, "Hosts split evenly 6/6 between arthur_quarter (%d) and gideon_vault (%d)" % [int(host_counts["arthur_quarter"]), int(host_counts["gideon_vault"])], sname)
+	_assert(covered_roles.size() == 10, "All 10 Star roles are represented across the 12 dispatches (got %d)" % covered_roles.size(), sname)
+
+	# --------------------------------------------------------------------------
+	# 2. Validation Guards: Unknown ID, Tier-Gating, Active-Party, Unrecruited & Size
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	_assert(CastleFacilityUI.count_cleared_dispatches() == 0, "Fresh game starts with 0/12 cleared dispatches", sname)
+	_assert(CastleFacilityUI.count_active_dispatches() == 0, "Fresh game starts with 0 active dispatches", sname)
+	_assert(CastleFacilityUI.count_ready_dispatches() == 0, "Fresh game starts with 0 ready dispatches", sname)
+	_assert(CastleFacilityUI.find_caravan_mission("dispatch_nonexistent_xyz").is_empty(), "Unknown dispatch ID returns empty from find_caravan_mission", sname)
+	_assert(CastleFacilityUI.auto_assign_dispatch_squad("dispatch_nonexistent_xyz").is_empty(), "Unknown dispatch ID returns empty from auto_assign_dispatch_squad", sname)
+	_assert(not CastleFacilityUI.is_dispatch_active("dispatch_nonexistent_xyz"), "Unknown dispatch ID reports inactive", sname)
+	_assert(not CastleFacilityUI.is_dispatch_cleared("dispatch_nonexistent_xyz"), "Unknown dispatch ID reports uncleared", sname)
+	_assert(not CastleFacilityUI.is_dispatch_ready("dispatch_nonexistent_xyz"), "Unknown dispatch ID reports not ready", sname)
+	var bad_start: Dictionary = CastleFacilityUI.start_dispatch_mission("dispatch_nonexistent_xyz", ["garrick", "talia"])
+	_assert(not bool(bad_start.get("ok", true)) and str(bad_start.get("reason", "")) != "", "Unknown dispatch start rejected cleanly", sname)
+	var bad_col: Dictionary = CastleFacilityUI.collect_dispatch_mission("dispatch_nonexistent_xyz")
+	_assert(not bool(bad_col.get("ok", true)) and str(bad_col.get("reason", "")) != "", "Unknown dispatch collect rejected cleanly", sname)
+
+	# Recruit all 108 Stars & seat 6-member active party -> verify exact 102 idle Stars & party exclusion
+	for s_v in DataRegistry.stars_ordered:
+		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+	var active_six: Array[String] = ["kaelen", "liora", "garrick", "talia", "brennan", "mireille"]
+	for slot_i in range(6):
+		GameState.set_formation_slot(slot_i, active_six[slot_i])
+	var idle_102: Array[String] = CastleFacilityUI.get_idle_dispatch_star_ids()
+	_assert(idle_102.size() == 102, "108 recruited Stars minus 6 active party yields exactly 102 idle Stars (got %d)" % idle_102.size(), sname)
+	for pid in active_six:
+		_assert(not idle_102.has(pid), "Active battle party member '%s' excluded from get_idle_dispatch_star_ids()" % pid, sname)
+
+	# Per-mission guard checks across ALL 12 missions (tier-gating, active-party, unrecruited, wrong squad size)
+	for m in missions:
+		var mid: String = str(m.get("id", ""))
+		var min_tier: int = int(m.get("min_castle_tier", 1))
+		var sq_sz: int = int(m.get("squad_size", 2))
+
+		# 2a. Tier-gating rejection (castle_tier = min_tier - 1)
+		GameState.castle_tier = min_tier - 1
+		var valid_sq: Array[String] = CastleFacilityUI.auto_assign_dispatch_squad(mid)
+		_assert(valid_sq.size() == sq_sz, "Mission '%s' auto_assign produces exact squad_size=%d" % [mid, sq_sz], sname)
+		var res_tier: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, valid_sq)
+		_assert(not bool(res_tier.get("ok", true)) and str(res_tier.get("reason", "")).contains("Tier"), "Mission '%s' rejects castle_tier=%d < min_tier=%d" % [mid, GameState.castle_tier, min_tier], sname)
+		_assert(not CastleFacilityUI.is_dispatch_active(mid), "Tier-gated rejection for '%s' leaves dispatch inactive" % mid, sname)
+
+		# 2b. Active-party member exclusion rejection
+		GameState.castle_tier = min_tier
+		var party_sq: Array = [active_six[0]]
+		for k in range(1, sq_sz):
+			party_sq.append(valid_sq[k])
+		var res_party: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, party_sq)
+		_assert(not bool(res_party.get("ok", true)) and str(res_party.get("reason", "")).contains("active battle party"), "Mission '%s' rejects active-party Star '%s'" % [mid, active_six[0]], sname)
+		_assert(not CastleFacilityUI.is_dispatch_active(mid), "Active-party rejection for '%s' leaves dispatch inactive" % mid, sname)
+
+		# 2c. Unrecruited Star rejection
+		var unrec_sq: Array = ["unrecruited_phantom_star"]
+		for k in range(1, sq_sz):
+			unrec_sq.append(valid_sq[k])
+		var res_unrec: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, unrec_sq)
+		_assert(not bool(res_unrec.get("ok", true)) and str(res_unrec.get("reason", "")).contains("not been recruited"), "Mission '%s' rejects unrecruited Star" % mid, sname)
+
+		# 2d. Undersized & duplicate-collapsed squad rejection
+		var short_sq: Array = []
+		for k in range(sq_sz - 1):
+			short_sq.append(valid_sq[k])
+		var res_short: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, short_sq)
+		_assert(not bool(res_short.get("ok", true)) and str(res_short.get("reason", "")).contains("Select exactly"), "Mission '%s' rejects undersized squad (%d < %d)" % [mid, short_sq.size(), sq_sz], sname)
+		var dup_sq: Array = []
+		for _k in range(sq_sz):
+			dup_sq.append(valid_sq[0])
+		var res_dup: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, dup_sq)
+		_assert(not bool(res_dup.get("ok", true)) and str(res_dup.get("reason", "")).contains("Select exactly"), "Mission '%s' rejects duplicate-star squad collapsing below %d" % [mid, sq_sz], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Non-Affinity vs +35% Affinity Potch Math & Full Lifecycle across ALL 12 Missions
+	# --------------------------------------------------------------------------
+	for m_idx in range(missions.size()):
+		var m: Dictionary = missions[m_idx]
+		var mid: String = str(m.get("id", ""))
+		var req_b: int = int(m.get("battles_required", 2))
+		var sq_sz: int = int(m.get("squad_size", 2))
+		var base_potch: int = int(m.get("potch_reward", 0))
+		var expected_bonus: int = int(round(float(base_potch) * 0.35))
+		var pref_roles: Array[String] = CastleFacilityUI._get_mission_preferred_roles(m)
+		var rew_arr: Array = m.get("reward_items", []) as Array
+
+		# --- Pass A: Non-Affinity Squad (base Potch, 0 bonus) ---
+		GameState.new_game()
+		for s_v in DataRegistry.stars_ordered:
+			GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+		for slot_i in range(6):
+			GameState.set_formation_slot(slot_i, active_six[slot_i])
+		GameState.castle_tier = 4
+		GameState.potch = 2500
+		GameState.flags["battles_won"] = 10
+
+		var non_aff_sq: Array[String] = []
+		for sid in CastleFacilityUI.get_idle_dispatch_star_ids():
+			var srole: String = str(DataRegistry.get_star(sid).get("role", "")).strip_edges().to_lower()
+			if not pref_roles.has(srole):
+				non_aff_sq.append(sid)
+				if non_aff_sq.size() >= sq_sz:
+					break
+		_assert(non_aff_sq.size() == sq_sz, "Mission '%s' found %d non-affinity idle Stars" % [mid, sq_sz], sname)
+		_assert(not CastleFacilityUI._has_dispatch_affinity(m, non_aff_sq), "Mission '%s' non-affinity squad reports _has_dispatch_affinity == false" % mid, sname)
+
+		var start_a: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, non_aff_sq)
+		_assert(bool(start_a.get("ok", false)) and not bool(start_a.get("affinity", true)), "Mission '%s' Pass A starts cleanly with affinity=false" % mid, sname)
+		_assert(CastleFacilityUI.is_dispatch_active(mid) and not CastleFacilityUI.is_dispatch_ready(mid), "Mission '%s' Pass A starts active & not yet ready" % mid, sname)
+
+		# Premature collection at 0 and (req_b - 1) battles MUST fail with zero mutation
+		var pre_col_0: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+		_assert(not bool(pre_col_0.get("ok", true)) and GameState.potch == 2500, "Mission '%s' premature collect at 0/%d battles rejected cleanly" % [mid, req_b], sname)
+		GameState.flags["battles_won"] = 10 + (req_b - 1)
+		_assert(not CastleFacilityUI.is_dispatch_ready(mid), "Mission '%s' at %d/%d battles still not ready" % [mid, req_b - 1, req_b], sname)
+		var pre_col_near: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+		_assert(not bool(pre_col_near.get("ok", true)) and GameState.potch == 2500, "Mission '%s' premature collect at %d/%d battles rejected cleanly" % [mid, req_b - 1, req_b], sname)
+
+		# Reach exact battles_required -> ready -> collect exact base Potch & reward items
+		GameState.flags["battles_won"] = 10 + req_b
+		_assert(CastleFacilityUI.is_dispatch_ready(mid), "Mission '%s' becomes ready at exact %d/%d battles" % [mid, req_b, req_b], sname)
+		var inv_before_a: Dictionary = {}
+		for ri_v in rew_arr:
+			var ri: Dictionary = ri_v as Dictionary
+			var iid: String = str(ri.get("item_id", ""))
+			inv_before_a[iid] = int(GameState.inventory.get(iid, 0))
+		var col_a: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+		_assert(bool(col_a.get("ok", false)), "Mission '%s' Pass A collect succeeded" % mid, sname)
+		_assert(not bool(col_a.get("affinity", true)) and int(col_a.get("affinity_bonus_potch", -1)) == 0, "Mission '%s' Pass A grants 0 Affinity bonus" % mid, sname)
+		_assert(int(col_a.get("total_potch", -1)) == base_potch and GameState.potch == 2500 + base_potch, "Mission '%s' Pass A grants exact base Potch (%d)" % [mid, base_potch], sname)
+		for ri_v in rew_arr:
+			var ri: Dictionary = ri_v as Dictionary
+			var iid: String = str(ri.get("item_id", ""))
+			var qty: int = int(ri.get("qty", 1))
+			_assert(int(GameState.inventory.get(iid, 0)) == int(inv_before_a[iid]) + qty, "Mission '%s' Pass A granted %s x%d" % [mid, iid, qty], sname)
+
+		# --- Pass B: auto_assign_dispatch_squad() -> +35% Affinity Bonus, Busy-Star Guard & Idempotence ---
+		GameState.new_game()
+		for s_v in DataRegistry.stars_ordered:
+			GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+		for slot_i in range(6):
+			GameState.set_formation_slot(slot_i, active_six[slot_i])
+		GameState.castle_tier = 4
+		GameState.potch = 5000
+		GameState.flags["battles_won"] = 25
+
+		var auto_sq: Array[String] = CastleFacilityUI.auto_assign_dispatch_squad(mid)
+		_assert(auto_sq.size() == sq_sz, "Mission '%s' auto_assign_dispatch_squad() returned %d Stars" % [mid, sq_sz], sname)
+		_assert(CastleFacilityUI._has_dispatch_affinity(m, auto_sq), "Mission '%s' auto_assign_dispatch_squad() guarantees +35%% Affinity" % mid, sname)
+		for sid in auto_sq:
+			_assert(not active_six.has(sid) and GameState.recruited_stars.has(sid), "Mission '%s' auto-assigned Star '%s' is recruited & idle" % [mid, sid], sname)
+
+		var start_b: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, auto_sq)
+		_assert(bool(start_b.get("ok", false)) and bool(start_b.get("affinity", false)), "Mission '%s' Pass B launches with +35%% Affinity active" % mid, sname)
+		var assigned_now: Array[String] = CastleFacilityUI.get_assigned_dispatch_squad(mid)
+		_assert(assigned_now.size() == sq_sz, "Mission '%s' get_assigned_dispatch_squad() tracks all %d deployed Stars" % [mid, sq_sz], sname)
+
+		# Duplicate start on same active mission rejected
+		var alt_sq: Array[String] = CastleFacilityUI.auto_assign_dispatch_squad(mid)
+		var dup_start: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, alt_sq)
+		_assert(not bool(dup_start.get("ok", true)) and str(dup_start.get("reason", "")).contains("already underway"), "Mission '%s' duplicate start while active rejected" % mid, sname)
+
+		# Busy-star exclusion: trying to assign deployed Star to another mission MUST be rejected
+		var other_m: Dictionary = missions[(m_idx + 1) % missions.size()]
+		var other_mid: String = str(other_m.get("id", ""))
+		var other_sz: int = int(other_m.get("squad_size", 2))
+		var busy_sq: Array = [auto_sq[0]]
+		var cur_idle: Array[String] = CastleFacilityUI.get_idle_dispatch_star_ids()
+		_assert(cur_idle.size() == 102 - sq_sz, "Deploying %d Stars reduces idle pool to %d (got %d)" % [sq_sz, 102 - sq_sz, cur_idle.size()], sname)
+		for sid in auto_sq:
+			_assert(not cur_idle.has(sid), "Deployed Star '%s' removed from idle pool while on '%s'" % [sid, mid], sname)
+		for k in range(1, other_sz):
+			busy_sq.append(cur_idle[k])
+		var res_busy: Dictionary = CastleFacilityUI.start_dispatch_mission(other_mid, busy_sq)
+		_assert(not bool(res_busy.get("ok", true)) and str(res_busy.get("reason", "")).contains("already out on another dispatch"), "Busy Star '%s' rejected from concurrent mission '%s'" % [auto_sq[0], other_mid], sname)
+
+		# Step battles 1..req_b and verify get_dispatch_progress() at every step
+		for step_b in range(1, req_b + 1):
+			GameState.flags["battles_won"] = 25 + step_b
+			var prog: Dictionary = CastleFacilityUI.get_dispatch_progress(mid)
+			_assert(int(prog.get("done_battles", -1)) == step_b and int(prog.get("req_battles", -1)) == req_b, "Mission '%s' progress step %d/%d accurate" % [mid, step_b, req_b], sname)
+			_assert(bool(prog.get("ready", false)) == (step_b == req_b) and bool(prog.get("affinity", false)), "Mission '%s' ready=%s & affinity=true at step %d/%d" % [mid, str(step_b == req_b), step_b, req_b], sname)
+
+		# Collect with +35% Affinity Bonus & verify exact Potch + items + Star release + strict idempotence
+		var inv_before_b: Dictionary = {}
+		for ri_v in rew_arr:
+			var ri: Dictionary = ri_v as Dictionary
+			var iid: String = str(ri.get("item_id", ""))
+			inv_before_b[iid] = int(GameState.inventory.get(iid, 0))
+
+		var col_b: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+		_assert(bool(col_b.get("ok", false)) and bool(col_b.get("affinity", false)), "Mission '%s' Pass B collect succeeded with Affinity" % mid, sname)
+		_assert(int(col_b.get("base_potch", -1)) == base_potch and int(col_b.get("affinity_bonus_potch", -1)) == expected_bonus, "Mission '%s' exact +35%% bonus (%d -> +%d)" % [mid, base_potch, expected_bonus], sname)
+		_assert(int(col_b.get("total_potch", -1)) == base_potch + expected_bonus and GameState.potch == 5000 + base_potch + expected_bonus, "Mission '%s' awarded exact total Potch (%d)" % [mid, base_potch + expected_bonus], sname)
+		for ri_v in rew_arr:
+			var ri: Dictionary = ri_v as Dictionary
+			var iid: String = str(ri.get("item_id", ""))
+			var qty: int = int(ri.get("qty", 1))
+			_assert(int(GameState.inventory.get(iid, 0)) == int(inv_before_b[iid]) + qty, "Mission '%s' Pass B granted %s x%d" % [mid, iid, qty], sname)
+
+		_assert(not CastleFacilityUI.is_dispatch_active(mid) and not CastleFacilityUI.is_dispatch_ready(mid), "Mission '%s' clears active/ready flags upon collection" % mid, sname)
+		_assert(CastleFacilityUI.is_dispatch_cleared(mid) and GameState.has_flag("flag_dispatch_cleared_" + mid), "Mission '%s' sets flag_dispatch_cleared_%s" % [mid, mid], sname)
+		_assert(CastleFacilityUI.get_assigned_dispatch_squad(mid).is_empty(), "Mission '%s' assigned squad empties upon collection" % mid, sname)
+		var idle_after_b: Array[String] = CastleFacilityUI.get_idle_dispatch_star_ids()
+		_assert(idle_after_b.size() == 102, "Mission '%s' frees all %d deployed Stars back to 102 idle pool" % [mid, sq_sz], sname)
+		for sid in auto_sq:
+			_assert(not GameState.flags.has("dispatch_star_busy_" + sid), "Busy flag erased cleanly for released Star '%s'" % sid, sname)
+
+		# Strict idempotence: immediate second collect fails with zero Potch/item change
+		var potch_snap_idem: int = GameState.potch
+		var col_idem: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+		_assert(not bool(col_idem.get("ok", true)) and GameState.potch == potch_snap_idem, "Mission '%s' repeat collect rejected idempotently with zero Potch change" % mid, sname)
+
+	# --------------------------------------------------------------------------
+	# 4. Concurrent 12-Mission Sweep, Zero String Flags, Save/Load Round-Trip & UI Audit
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	for s_v in DataRegistry.stars_ordered:
+		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+	for slot_i in range(6):
+		GameState.set_formation_slot(slot_i, active_six[slot_i])
+	GameState.castle_tier = 4
+	GameState.potch = 10000
+	GameState.flags["battles_won"] = 0
+
+	var deployed_squads: Dictionary = {}
+	var total_deployed_stars: int = 0
+	for m in missions:
+		var mid: String = str(m.get("id", ""))
+		var sq: Array[String] = CastleFacilityUI.auto_assign_dispatch_squad(mid)
+		var sres: Dictionary = CastleFacilityUI.start_dispatch_mission(mid, sq)
+		_assert(bool(sres.get("ok", false)) and bool(sres.get("affinity", false)), "Concurrent sweep launched '%s' with +35%% Affinity" % mid, sname)
+		deployed_squads[mid] = sq
+		total_deployed_stars += sq.size()
+
+	_assert(total_deployed_stars == 30, "All 12 concurrent dispatches deploy exact 30 Stars (6x2 + 6x3, got %d)" % total_deployed_stars, sname)
+	_assert(CastleFacilityUI.count_active_dispatches() == 12, "All 12 dispatches simultaneously active", sname)
+	_assert(CastleFacilityUI.count_ready_dispatches() == 0, "0 dispatches ready at battles_won=0", sname)
+	_assert(CastleFacilityUI.get_idle_dispatch_star_ids().size() == 102 - 30, "Exactly 72 idle Stars remain with all 12 dispatches deployed (got %d)" % CastleFacilityUI.get_idle_dispatch_star_ids().size(), sname)
+
+	# Flag hygiene check #1 (while all 12 active): ZERO raw String values in GameState.flags!
+	var string_flag_keys_active: Array[String] = []
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if typeof(GameState.flags[fk]) == TYPE_STRING:
+			string_flag_keys_active.append(fk)
+	_assert(string_flag_keys_active.is_empty(), "Zero raw String flags in GameState.flags while all 12 dispatches active (found: %s)" % str(string_flag_keys_active), sname)
+
+	# Advance to battles_won = 2 -> Tier 1 (3 missions) ready, Tier 2/3/4 (9 missions) underway -> Save/Load slot 11!
+	GameState.flags["battles_won"] = 2
+	_assert(CastleFacilityUI.count_ready_dispatches() == 3, "At battles_won=2, exactly 3 Tier-1 dispatches are ready (got %d)" % CastleFacilityUI.count_ready_dispatches(), sname)
+
+	var test_slot: int = 11
+	var saved_mid: bool = SaveManager.save_game(test_slot)
+	_assert(saved_mid, "SaveManager.save_game(%d) succeeded with 12 active dispatches" % test_slot, sname)
+	GameState.new_game()
+	_assert(CastleFacilityUI.count_active_dispatches() == 0 and CastleFacilityUI.count_cleared_dispatches() == 0, "new_game() clears dispatch state before load test", sname)
+	var loaded_mid: bool = SaveManager.load_game(test_slot)
+	_assert(loaded_mid, "SaveManager.load_game(%d) succeeded mid-expedition" % test_slot, sname)
+	_assert(CastleFacilityUI.count_active_dispatches() == 12 and CastleFacilityUI.count_ready_dispatches() == 3, "Mid-expedition Save/Load preserved 12 active & 3 ready dispatches", sname)
+	_assert(CastleFacilityUI.get_idle_dispatch_star_ids().size() == 72, "Mid-expedition Save/Load preserved 72 idle Stars", sname)
+
+	for m in missions:
+		var mid: String = str(m.get("id", ""))
+		var req_b: int = int(m.get("battles_required", 2))
+		var prog: Dictionary = CastleFacilityUI.get_dispatch_progress(mid)
+		var orig_sq: Array = deployed_squads[mid] as Array
+		var loaded_sq: Array = prog.get("squad", []) as Array
+		_assert(bool(prog.get("active", false)) and bool(prog.get("affinity", false)), "Mid-expedition Save/Load preserved active+affinity on '%s'" % mid, sname)
+		_assert(int(prog.get("done_battles", -1)) == mini(2, req_b) and bool(prog.get("ready", false)) == (req_b <= 2), "Mid-expedition Save/Load preserved progress (%d/%d) on '%s'" % [mini(2, req_b), req_b, mid], sname)
+		_assert(loaded_sq.size() == orig_sq.size(), "Mid-expedition Save/Load preserved exact squad count (%d) on '%s'" % [orig_sq.size(), mid], sname)
+		for orig_sid_v in orig_sq:
+			_assert(loaded_sq.has(str(orig_sid_v)), "Mid-expedition Save/Load preserved Star '%s' on '%s'" % [str(orig_sid_v), mid], sname)
+
+	# Collect in staggered waves as battles advance: wave 1 (b=2 -> 3 cleared), wave 2 (b=3 -> 9 cleared), wave 3 (b=4 -> 12 cleared)
+	var expected_total_potch_gain: int = 0
+	for m in missions:
+		if int(m.get("battles_required", 2)) == 2:
+			var mid: String = str(m.get("id", ""))
+			var cres: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+			_assert(bool(cres.get("ok", false)), "Wave 1 (b=2) collected '%s' cleanly after Save/Load" % mid, sname)
+			expected_total_potch_gain += int(cres.get("total_potch", 0))
+	_assert(CastleFacilityUI.count_cleared_dispatches() == 3 and CastleFacilityUI.count_active_dispatches() == 9, "After Wave 1: 3 cleared, 9 active", sname)
+
+	GameState.flags["battles_won"] = 3
+	_assert(CastleFacilityUI.count_ready_dispatches() == 6, "At battles_won=3, exactly 6 Tier 2/3 dispatches become ready (got %d)" % CastleFacilityUI.count_ready_dispatches(), sname)
+	for m in missions:
+		if int(m.get("battles_required", 2)) == 3:
+			var mid: String = str(m.get("id", ""))
+			var cres: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+			_assert(bool(cres.get("ok", false)), "Wave 2 (b=3) collected '%s' cleanly" % mid, sname)
+			expected_total_potch_gain += int(cres.get("total_potch", 0))
+	_assert(CastleFacilityUI.count_cleared_dispatches() == 9 and CastleFacilityUI.count_active_dispatches() == 3, "After Wave 2: 9 cleared, 3 active", sname)
+
+	GameState.flags["battles_won"] = 4
+	_assert(CastleFacilityUI.count_ready_dispatches() == 3, "At battles_won=4, final 3 Tier-4 dispatches become ready (got %d)" % CastleFacilityUI.count_ready_dispatches(), sname)
+	for m in missions:
+		if int(m.get("battles_required", 2)) == 4:
+			var mid: String = str(m.get("id", ""))
+			var cres: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+			_assert(bool(cres.get("ok", false)), "Wave 3 (b=4) collected '%s' cleanly" % mid, sname)
+			expected_total_potch_gain += int(cres.get("total_potch", 0))
+
+	_assert(CastleFacilityUI.count_cleared_dispatches() == 12, "All 12/12 dispatches cleared after Wave 3", sname)
+	_assert(CastleFacilityUI.count_active_dispatches() == 0 and CastleFacilityUI.count_ready_dispatches() == 0, "0 active & 0 ready after collecting all 12", sname)
+	_assert(CastleFacilityUI.get_idle_dispatch_star_ids().size() == 102, "All 102 idle Stars freed after full 12-dispatch sweep", sname)
+	_assert(GameState.potch == 10000 + expected_total_potch_gain, "Total Potch after all 12 +35%% Affinity dispatches exact (%d)" % GameState.potch, sname)
+
+	# Flag hygiene check #2 (post-clear): ZERO raw String flags & ZERO lingering busy flags
+	var string_flag_keys_post: Array[String] = []
+	var leftover_busy: Array[String] = []
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if typeof(GameState.flags[fk]) == TYPE_STRING:
+			string_flag_keys_post.append(fk)
+		if fk.begins_with("dispatch_star_busy_"):
+			leftover_busy.append(fk)
+	_assert(string_flag_keys_post.is_empty(), "Zero raw String flags in GameState.flags post-clear (found: %s)" % str(string_flag_keys_post), sname)
+	_assert(leftover_busy.is_empty(), "Zero leftover dispatch_star_busy_* flags post-clear (found: %s)" % str(leftover_busy), sname)
+
+	# Post-clear Save/Load round-trip & idempotence across load
+	var saved_post: bool = SaveManager.save_game(test_slot)
+	_assert(saved_post, "SaveManager.save_game(%d) succeeded post-12/12 clear" % test_slot, sname)
+	GameState.new_game()
+	var loaded_post: bool = SaveManager.load_game(test_slot)
+	_assert(loaded_post, "SaveManager.load_game(%d) succeeded post-12/12 clear" % test_slot, sname)
+	_assert(CastleFacilityUI.count_cleared_dispatches() == 12, "Post-clear Save/Load preserved 12/12 cleared dispatches", sname)
+	var potch_after_reload: int = GameState.potch
+	for m in missions:
+		var mid: String = str(m.get("id", ""))
+		_assert(CastleFacilityUI.is_dispatch_cleared(mid) and not CastleFacilityUI.is_dispatch_active(mid), "Post-load dispatch '%s' stays cleared & inactive" % mid, sname)
+		var rcol: Dictionary = CastleFacilityUI.collect_dispatch_mission(mid)
+		_assert(not bool(rcol.get("ok", true)), "Post-load repeat collect on '%s' rejected idempotently" % mid, sname)
+	_assert(GameState.potch == potch_after_reload, "Zero Potch drift across post-load idempotence sweep", sname)
+	SaveManager.delete_save(test_slot)
+
+	# Smoke-test CastleFacilityUI Dispatches & Squad Picker views (0 orphan leaks!)
+	var orphans_before_disp: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var disp_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(disp_ui)
+	disp_ui.open_facility("dispatches")
+	var disp_texts: Array[String] = []
+	_collect_label_texts(disp_ui, disp_texts)
+	_assert(_labels_contain_substring(disp_texts, "Fortress Dispatches (12/12 Cleared)"), "CastleFacilityUI Dispatches renders '(12/12 Cleared)' header", sname)
+	_assert(_labels_contain_substring(disp_texts, "Arthur Tally & Gideon Ledger"), "CastleFacilityUI Dispatches displays host command banner", sname)
+	disp_ui._render_dispatch_squad_picker(missions[0])
+	var picker_texts: Array[String] = []
+	_collect_label_texts(disp_ui, picker_texts)
+	_assert(_labels_contain_substring(picker_texts, "Assign Squad"), "CastleFacilityUI Dispatch Squad Picker renders cleanly", sname)
+	if tree_root != null and disp_ui.get_parent() == tree_root:
+		tree_root.remove_child(disp_ui)
+	disp_ui.free()
+	var orphans_after_disp: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_disp == orphans_before_disp, "CastleFacilityUI Dispatches + Squad Picker frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_disp, orphans_after_disp], sname)
+
+	# --------------------------------------------------------------------------
+	# 5. Full 15-Pillar 100% Campaign Mastery Tracker (PauseMenu)
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	var orphans_before_pm: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var pm: PauseMenu = PauseMenu.new()
+	if tree_root != null:
+		tree_root.add_child(pm)
+
+	# 5a. Fresh game -> pillars_tot == 15, pillars_done == 0, every pillar counter verified
+	var sum0: Dictionary = pm.get_campaign_mastery_summary()
+	_assert(int(sum0.get("pillars_tot", 0)) == 15, "PauseMenu mastery reports pillars_tot == 15 (got %d)" % int(sum0.get("pillars_tot", 0)), sname)
+	_assert(int(sum0.get("pillars_done", -1)) == 0, "Fresh game starts at 0/15 mastery pillars (got %d)" % int(sum0.get("pillars_done", -1)), sname)
+	_assert(int(sum0.get("stars_tot", 0)) == 108 and int(sum0.get("stars_done", 999)) < 108, "Pillar 1 Stars starts incomplete (tot=108)", sname)
+	_assert(int(sum0.get("sq_done", -1)) == 0 and int(sum0.get("sq_tot", 0)) == 24, "Pillar 2 Side Quests starts 0/24", sname)
+	_assert(int(sum0.get("puzzles_done", -1)) == 0 and int(sum0.get("puzzles_tot", 0)) == 11, "Pillar 3 Dungeon Puzzles starts 0/11", sname)
+	_assert(int(sum0.get("plaques_done", -1)) == 0 and int(sum0.get("plaques_tot", 0)) == 14, "Pillar 4 Monument Plaques starts 0/14", sname)
+	_assert(int(sum0.get("cooking_done", -1)) == 0 and int(sum0.get("cooking_tot", 0)) == 6, "Pillar 5 Cooking Rivals starts 0/6", sname)
+	_assert(int(sum0.get("bonds_done", -1)) == 0 and int(sum0.get("bonds_tot", 0)) == 108, "Pillar 6 Companion Bonds starts 0/108", sname)
+	_assert(int(sum0.get("bestiary_done", -1)) == 0 and int(sum0.get("bestiary_tot", 0)) == 78, "Pillar 7 Bestiary starts 0/78", sname)
+	_assert(int(sum0.get("letters_done", -1)) == 0 and int(sum0.get("letters_tot", 0)) == 48, "Pillar 8 Suggestion Box starts 0/48", sname)
+	_assert(int(sum0.get("fish_done", -1)) == 0 and int(sum0.get("fish_tot", 0)) == 16, "Pillar 9 Angler's Log starts 0/16", sname)
+	_assert(int(sum0.get("arena_done", -1)) == 0 and int(sum0.get("arena_tot", 0)) == 4, "Pillar 10 Arena Trials starts 0/4", sname)
+	_assert(int(sum0.get("theater_done", -1)) == 0 and int(sum0.get("theater_tot", 0)) == 4, "Pillar 11 Theater Plays starts 0/4", sname)
+	_assert(int(sum0.get("books_done", -1)) == 0 and int(sum0.get("books_tot", 0)) == 12, "Pillar 12 Old Books starts 0/12", sname)
+	_assert(int(sum0.get("bounties_done", -1)) == 0 and int(sum0.get("bounties_tot", 0)) == 12, "Pillar 13 Bounty Board starts 0/12", sname)
+	_assert(int(sum0.get("workshop_done", -1)) == 0 and int(sum0.get("workshop_tot", 0)) == 18, "Pillar 14 Workshop Recipes starts 0/18", sname)
+	_assert(int(sum0.get("dispatches_done", -1)) == 0 and int(sum0.get("dispatches_tot", 0)) == 12, "Pillar 15 Fortress Dispatches starts 0/12", sname)
+
+	# 5b. Complete Pillars 1..13 sequentially, asserting monotonic +1 pillars_done at each milestone
+	for s_v in DataRegistry.stars_ordered:
+		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 1, "Pillar 1/15 complete (108 Stars)", sname)
+
+	for q_v in DataRegistry.side_quests:
+		var qid: String = str((q_v as Dictionary).get("id", ""))
+		if qid != "":
+			GameState.set_flag(SideQuestEngine.DONE_FLAG_PREFIX + qid, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 2, "Pillar 2/15 complete (24 Side Quests)", sname)
+
+	for p_idx in range(1, 12):
+		GameState.set_flag("flag_puzzle_%02d_solved" % p_idx, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 3, "Pillar 3/15 complete (11 Dungeon Puzzles)", sname)
+
+	for pl_idx in range(1, 15):
+		GameState.set_flag("read_plaque_%02d" % pl_idx, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 4, "Pillar 4/15 complete (14 Monument Plaques)", sname)
+
+	GameState.cooking_wins = 6
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 5, "Pillar 5/15 complete (6 Cooking Rivals)", sname)
+
+	var all_bonds: Array[String] = pm._get_all_bond_ids(true)
+	for bid in all_bonds:
+		GameState.set_flag("played_bond_" + bid, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 6, "Pillar 6/15 complete (108 Companion Bonds)", sname)
+
+	for eid_v in DataRegistry.enemies.keys():
+		GameState.set_flag("defeated_enemy_" + str(eid_v), true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 7, "Pillar 7/15 complete (78 Bestiary Entries)", sname)
+
+	for let_v in DataRegistry.suggestion_box:
+		var lid: String = str((let_v as Dictionary).get("id", ""))
+		if lid != "":
+			GameState.set_flag("flag_letter_read_" + lid, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 8, "Pillar 8/15 complete (48 Suggestion Box Letters)", sname)
+
+	for f_idx in range(1, 17):
+		GameState.set_flag("fish_caught_%02d" % f_idx, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 9, "Pillar 9/15 complete (16 Fishing Species)", sname)
+
+	for a_idx in range(1, 5):
+		GameState.set_flag("flag_arena_trial_%d" % a_idx, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 10, "Pillar 10/15 complete (4 Arena Boss Trials)", sname)
+
+	for tp_v in DataRegistry.theater_plays:
+		var tpid: String = str((tp_v as Dictionary).get("id", ""))
+		if tpid != "":
+			GameState.set_flag("flag_theater_cleared_" + tpid, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 11, "Pillar 11/15 complete (4 Theater Plays)", sname)
+
+	for ob_v in DataRegistry.old_books:
+		var obid: String = str((ob_v as Dictionary).get("id", ""))
+		if obid != "":
+			GameState.set_flag("flag_old_book_" + obid, true)
+	_assert(int(pm.get_campaign_mastery_summary().get("pillars_done", -1)) == 12, "Pillar 12/15 complete (12 Old Books)", sname)
+
+	for mh_v in DataRegistry.monster_hunts:
+		var mhid: String = str((mh_v as Dictionary).get("id", ""))
+		if mhid != "":
+			GameState.set_flag("flag_bounty_cleared_" + mhid, true)
+	var sum_13: Dictionary = pm.get_campaign_mastery_summary()
+	_assert(int(sum_13.get("pillars_done", -1)) == 13, "Pillar 13/15 complete (12 Bounty Hunts)", sname)
+	_assert(float(sum_13.get("percent", 100.0)) < 100.0, "At 13/15 pillars, mastery percent strictly < 100.0%% (got %.2f%%)" % float(sum_13.get("percent", 0.0)), sname)
+
+	# 5c. Step Pillar 14 (18 Workshop Recipes) one-by-one -> 14/15
+	var prev_pct: float = float(sum_13.get("percent", 0.0))
+	var craft_recipes: Array[Dictionary] = CastleFacilityUI.get_crafting_recipes()
+	for ci in range(craft_recipes.size()):
+		var crid: String = str(craft_recipes[ci].get("id", ""))
+		GameState.set_flag("flag_crafted_" + crid, true)
+		var s_cr: Dictionary = pm.get_campaign_mastery_summary()
+		var cur_pct: float = float(s_cr.get("percent", 0.0))
+		_assert(int(s_cr.get("workshop_done", -1)) == ci + 1, "Workshop pillar increments to %d/18" % (ci + 1), sname)
+		_assert(cur_pct > prev_pct, "Mastery percent strictly increases after Workshop recipe #%d (%.2f%% -> %.2f%%)" % [ci + 1, prev_pct, cur_pct], sname)
+		prev_pct = cur_pct
+	var sum_14: Dictionary = pm.get_campaign_mastery_summary()
+	_assert(int(sum_14.get("pillars_done", -1)) == 14 and float(sum_14.get("percent", 100.0)) < 100.0, "Pillar 14/15 complete (18/18 Workshop), still < 100.0%% pending Dispatches", sname)
+
+	# 5d. Step Pillar 15 (12 Fortress Dispatches) one-by-one -> exact 15/15 (100.0%)!
+	for di in range(missions.size()):
+		var dmid: String = str(missions[di].get("id", ""))
+		GameState.set_flag("flag_dispatch_cleared_" + dmid, true)
+		var s_dp: Dictionary = pm.get_campaign_mastery_summary()
+		var cur_pct: float = float(s_dp.get("percent", 0.0))
+		_assert(int(s_dp.get("dispatches_done", -1)) == di + 1, "Dispatches pillar increments to %d/12" % (di + 1), sname)
+		_assert(cur_pct > prev_pct, "Mastery percent strictly increases after Dispatch #%d (%.2f%% -> %.2f%%)" % [di + 1, prev_pct, cur_pct], sname)
+		prev_pct = cur_pct
+
+	var sum_15: Dictionary = pm.get_campaign_mastery_summary()
+	_assert(int(sum_15.get("pillars_done", -1)) == 15 and int(sum_15.get("pillars_tot", 0)) == 15, "All 15/15 mastery pillars cleared (got %d/%d)" % [int(sum_15.get("pillars_done", -1)), int(sum_15.get("pillars_tot", 0))], sname)
+	_assert(int(sum_15.get("workshop_done", -1)) == 18 and int(sum_15.get("dispatches_done", -1)) == 12, "Mastery summary reports Workshop 18/18 & Dispatches 12/12", sname)
+	_assert(int(sum_15.get("total_pts", 0)) == int(sum_15.get("max_pts", -1)), "Full 15-pillar total_pts == max_pts (%d)" % int(sum_15.get("max_pts", 0)), sname)
+	_assert(is_equal_approx(float(sum_15.get("percent", 0.0)), 100.0), "Full 15-pillar mastery reaches exact 100.0%% (got %.4f%%)" % float(sum_15.get("percent", 0.0)), sname)
+
+	# Verify 15-Pillar Mastery UI Card rendering & zero orphan leaks
+	var m_card15: PanelContainer = pm._build_campaign_mastery_card()
+	var card15_texts: Array[String] = []
+	_collect_label_texts(m_card15, card15_texts)
+	_assert(_labels_contain_substring(card15_texts, "(15 PILLARS)"), "Mastery card header displays '(15 PILLARS)'", sname)
+	_assert(_labels_contain_substring(card15_texts, "Overall Mastery: 100.0%"), "Mastery card displays 'Overall Mastery: 100.0%'", sname)
+	_assert(_labels_contain_substring(card15_texts, "Workshop Recipes Crafted: 18 / 18"), "Mastery card displays 'Workshop Recipes Crafted: 18 / 18'", sname)
+	_assert(_labels_contain_substring(card15_texts, "Fortress Dispatches Cleared: 12 / 12"), "Mastery card displays 'Fortress Dispatches Cleared: 12 / 12'", sname)
+	_assert(_labels_contain_substring(card15_texts, "Mastery Pillars Cleared: 15 / 15"), "Mastery card displays 'Mastery Pillars Cleared: 15 / 15'", sname)
+	m_card15.free()
+	if tree_root != null and pm.get_parent() == tree_root:
+		tree_root.remove_child(pm)
+	pm.free()
+	var orphans_after_pm: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_pm == orphans_before_pm, "PauseMenu 15-pillar Mastery Card frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_pm, orphans_after_pm], sname)
+
+	# --------------------------------------------------------------------------
+	# 6. All AudioManager.BGM_ALIASES & Duel / War Battle / World BGM Resolution
+	# --------------------------------------------------------------------------
+	AudioManager.stop_bgm()
+	var alias_keys: Array = AudioManager.BGM_ALIASES.keys()
+	alias_keys.sort()
+	_assert(alias_keys.size() >= 10, "AudioManager.BGM_ALIASES defines >= 10 aliases (got %d)" % alias_keys.size(), sname)
+
+	for ak_v in alias_keys:
+		var ak: String = str(ak_v)
+		var target_bgm: String = str(AudioManager.BGM_ALIASES.get(ak, ""))
+		var ogg_path: String = "res://assets/audio/bgm/%s.ogg" % target_bgm
+		_assert(ak != "" and target_bgm != "", "BGM alias '%s' -> '%s' has non-empty key & target" % [ak, target_bgm], sname)
+		_assert(not AudioManager.BGM_ALIASES.has(target_bgm), "BGM alias target '%s' is terminal (no chained alias)" % target_bgm, sname)
+		_assert(FileAccess.file_exists(ogg_path), "BGM alias '%s' -> '%s' exists on disk (%s)" % [ak, target_bgm, ogg_path], sname)
+		_assert(ResourceLoader.exists(ogg_path), "BGM alias '%s' -> '%s' resolves via ResourceLoader" % [ak, target_bgm], sname)
+		AudioManager.stop_bgm()
+		AudioManager.play_bgm(ak)
+		_assert(AudioManager.current_bgm_id == target_bgm, "AudioManager.play_bgm('%s') resolves current_bgm_id to '%s' (got '%s')" % [ak, target_bgm, AudioManager.current_bgm_id], sname)
+
+	# Verify ALL 7 Duels from data/duels/duels.json resolve cleanly via BGM_ALIASES to real .ogg files
+	var duels_raw: String = FileAccess.get_file_as_string("res://data/duels/duels.json")
+	var duels_json: JSON = JSON.new()
+	var duels_parse_ok: bool = (duels_json.parse(duels_raw) == OK) and (typeof(duels_json.data) == TYPE_DICTIONARY)
+	_assert(duels_parse_ok, "data/duels/duels.json parses cleanly as Dictionary", sname)
+	var duels_arr: Array = ((duels_json.data as Dictionary).get("duels", []) as Array) if duels_parse_ok else []
+	_assert(duels_arr.size() == 7, "data/duels/duels.json contains exactly 7 Duels (got %d)" % duels_arr.size(), sname)
+	for d_v in duels_arr:
+		var d_dict: Dictionary = d_v as Dictionary
+		var did: String = str(d_dict.get("id", ""))
+		var raw_bgm: String = str(d_dict.get("bgm", ""))
+		var res_bgm: String = str(AudioManager.BGM_ALIASES.get(raw_bgm, raw_bgm))
+		var ogg_path: String = "res://assets/audio/bgm/%s.ogg" % res_bgm
+		_assert(did != "" and raw_bgm != "", "Duel '%s' specifies non-empty bgm ('%s')" % [did, raw_bgm], sname)
+		_assert(FileAccess.file_exists(ogg_path) and ResourceLoader.exists(ogg_path), "Duel '%s' bgm '%s' -> '%s' resolves to real .ogg file" % [did, raw_bgm, res_bgm], sname)
+		AudioManager.stop_bgm()
+		AudioManager.play_bgm(raw_bgm)
+		_assert(AudioManager.current_bgm_id == res_bgm, "Duel '%s' play_bgm('%s') sets current_bgm_id='%s'" % [did, raw_bgm, res_bgm], sname)
+
+	# Verify ALL 8 Tactical War Battles from data/army/war_battles.json resolve cleanly via BGM_ALIASES to real .ogg files
+	var wars_raw: String = FileAccess.get_file_as_string("res://data/army/war_battles.json")
+	var wars_json: JSON = JSON.new()
+	var wars_parse_ok: bool = (wars_json.parse(wars_raw) == OK) and (typeof(wars_json.data) == TYPE_DICTIONARY)
+	_assert(wars_parse_ok, "data/army/war_battles.json parses cleanly as Dictionary", sname)
+	var wars_arr: Array = ((wars_json.data as Dictionary).get("war_battles", []) as Array) if wars_parse_ok else []
+	_assert(wars_arr.size() == 8, "data/army/war_battles.json contains exactly 8 War Battles (got %d)" % wars_arr.size(), sname)
+	for w_v in wars_arr:
+		var w_dict: Dictionary = w_v as Dictionary
+		var wid: String = str(w_dict.get("id", ""))
+		var raw_bgm: String = str(w_dict.get("bgm", ""))
+		var res_bgm: String = str(AudioManager.BGM_ALIASES.get(raw_bgm, raw_bgm))
+		var ogg_path: String = "res://assets/audio/bgm/%s.ogg" % res_bgm
+		_assert(wid != "" and raw_bgm != "", "War battle '%s' specifies non-empty bgm ('%s')" % [wid, raw_bgm], sname)
+		_assert(FileAccess.file_exists(ogg_path) and ResourceLoader.exists(ogg_path), "War battle '%s' bgm '%s' -> '%s' resolves to real .ogg file" % [wid, raw_bgm, res_bgm], sname)
+		AudioManager.stop_bgm()
+		AudioManager.play_bgm(raw_bgm)
+		_assert(AudioManager.current_bgm_id == res_bgm, "War battle '%s' play_bgm('%s') sets current_bgm_id='%s'" % [wid, raw_bgm, res_bgm], sname)
+
+	# Bonus full-audio sweep: verify all 34 world maps & 4 Theater Plays also resolve cleanly to real .ogg files
+	var wgraph_raw: String = FileAccess.get_file_as_string("res://data/graphs/world_graph.json")
+	var wgraph_json: JSON = JSON.new()
+	if wgraph_json.parse(wgraph_raw) == OK and typeof(wgraph_json.data) == TYPE_DICTIONARY:
+		var wmaps_arr: Array = (wgraph_json.data as Dictionary).get("maps", []) as Array
+		_assert(wmaps_arr.size() == 34, "world_graph.json defines all 34 maps for BGM audit (got %d)" % wmaps_arr.size(), sname)
+		for wm_v in wmaps_arr:
+			var wm: Dictionary = wm_v as Dictionary
+			var wmid: String = str(wm.get("id", ""))
+			var m_bgm: String = str(wm.get("bgm", ""))
+			var m_res: String = str(AudioManager.BGM_ALIASES.get(m_bgm, m_bgm))
+			var m_ogg: String = "res://assets/audio/bgm/%s.ogg" % m_res
+			_assert(m_bgm != "" and FileAccess.file_exists(m_ogg) and ResourceLoader.exists(m_ogg), "World map '%s' bgm '%s' -> '%s' resolves to real .ogg" % [wmid, m_bgm, m_res], sname)
+
+	for tp_v in DataRegistry.theater_plays:
+		var tp: Dictionary = tp_v as Dictionary
+		var tpid: String = str(tp.get("id", ""))
+		var t_bgm: String = str(tp.get("bgm", ""))
+		var t_res: String = str(AudioManager.BGM_ALIASES.get(t_bgm, t_bgm))
+		var t_ogg: String = "res://assets/audio/bgm/%s.ogg" % t_res
+		_assert(t_bgm != "" and FileAccess.file_exists(t_ogg) and ResourceLoader.exists(t_ogg), "Theater play '%s' bgm '%s' -> '%s' resolves to real .ogg" % [tpid, t_bgm, t_res], sname)
+
+	AudioManager.stop_bgm()
+	print("  -> Verified all 12/12 Fortress Dispatches (%d total reward entries, %d base Potch, tier/party/busy/affinity/lifecycle/idempotence/Save-Load/0 String flags/UI 0 leaks), 15/15 Campaign Mastery (0%% -> 100.0%%), and all %d BGM_ALIASES + 7 Duels + 8 Wars + 34 Maps + 4 Theater Plays audio resolution." % [total_dispatch_items, total_base_potch_all, alias_keys.size()])

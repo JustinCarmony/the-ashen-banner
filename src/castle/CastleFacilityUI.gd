@@ -148,6 +148,7 @@ var _selected_book_id: String = ""
 var _book_page_idx: int = 0
 var _bestiary_filter: String = "all"
 var _music_filter: String = "all"
+var _medals_filter: String = "all" # all | earned | locked
 var _letter_filter: String = "all" # all | unread | comedy | hearth | tactics | clue | heartbreak
 var _selected_letter_id: String = ""
 var _audio_manifest_tracks: Array[Dictionary] = []
@@ -312,6 +313,9 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 			_selected_book_id = ""
 			_book_page_idx = 0
 			_open_gallery("books")
+		"achievements", "medals":
+			_medals_filter = "all"
+			_open_gallery("medals")
 		"trade", "trade_post": _open_trade_post()
 		"dispatches", "missions", "caravans":
 			_dispatch_filter = "all"
@@ -403,7 +407,9 @@ func _open_inn() -> void:
 		var bond_cnt: int = _load_companion_bond_scenes().size()
 		var bond_lbl_n: int = bond_cnt if bond_cnt > 0 else 36
 		var b_gal: Button = Button.new()
-		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, Old Books (%d/%d), %d Bonds & Music Hall" % [count_unlocked_old_books(), get_old_books_total(), bond_lbl_n]
+		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, Old Books (%d/%d), %d Bonds, Music Hall & Hall of Embers (%d/%d)" % [
+			count_unlocked_old_books(), get_old_books_total(), bond_lbl_n, count_unlocked_achievements(), get_achievements_total()
+		]
 		UITheme.style_button(b_gal)
 		b_gal.pressed.connect(func() -> void: _open_gallery("cg"))
 		_body.add_child(b_gal)
@@ -1931,12 +1937,13 @@ func _count_forged_bonds(bond_scenes: Array[Dictionary]) -> int:
 
 func _open_gallery(tab: String = "") -> void:
 	if tab != "":
-		if tab != "books":
+		var norm_tab: String = "medals" if tab == "achievements" else tab
+		if norm_tab != "books":
 			_selected_book_id = ""
 			_book_page_idx = 0
-		_library_tab = tab
+		_library_tab = norm_tab
 	_clear()
-	_title.text = "Fortress Alabaster Library — Archives, Old Books, Bestiary & Music Hall"
+	_title.text = "Fortress Alabaster Library — Archives, Bestiary, Music Hall & Hall of Embers"
 
 	var bond_scenes: Array[Dictionary] = _load_companion_bond_scenes()
 	var tracks: Array[Dictionary] = _get_audio_manifest_tracks()
@@ -1952,9 +1959,14 @@ func _open_gallery(tab: String = "") -> void:
 	var bond_forged: int = _count_forged_bonds(bond_scenes)
 	var bond_total: int = maxi(36, bond_scenes.size()) if bond_scenes.is_empty() else bond_scenes.size()
 	var track_count: int = maxi(40, tracks.size()) if tracks.is_empty() else tracks.size()
+	var medals_earned: int = count_unlocked_achievements()
+	var medals_total: int = get_achievements_total()
 
-	var tab_bar: HBoxContainer = HBoxContainer.new()
-	tab_bar.add_theme_constant_override("separation", 5)
+	var tab_bar: GridContainer = GridContainer.new()
+	tab_bar.columns = 4
+	tab_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_bar.add_theme_constant_override("h_separation", 5)
+	tab_bar.add_theme_constant_override("v_separation", 5)
 	var tabs: Array[Dictionary] = [
 		{"id": "cg", "label": "CG Gallery (%d/%d)" % [cg_unlocked, cg_total]},
 		{"id": "bestiary", "label": "Bestiary (%d/%d)" % [enemy_logged, enemy_total]},
@@ -1962,6 +1974,7 @@ func _open_gallery(tab: String = "") -> void:
 		{"id": "books", "label": "📚 Old Books (%d/%d)" % [books_unlocked, books_total]},
 		{"id": "bonds", "label": "Bonds (%d/%d)" % [bond_forged, bond_total]},
 		{"id": "music", "label": "Music Hall (%d)" % track_count},
+		{"id": "medals", "label": "🏆 Hall of Embers (%d/%d)" % [medals_earned, medals_total]},
 	]
 	for t_info in tabs:
 		var tid: String = str(t_info["id"])
@@ -2008,6 +2021,8 @@ func _open_gallery(tab: String = "") -> void:
 			_render_library_bonds_tab(bond_scenes)
 		"music":
 			_render_library_music_tab(tracks)
+		"medals", "achievements":
+			_render_library_medals_tab()
 		_:
 			_render_library_cg_tab()
 
@@ -8313,3 +8328,694 @@ func _render_dispatch_squad_picker(mission: Dictionary) -> void:
 		)
 		shb.add_child(tog_b)
 		_body.add_child(scard)
+
+
+# ==============================================================================
+# HALL OF EMBERS — 24 CAMPAIGN ACHIEVEMENTS & MEDALS
+# ==============================================================================
+
+const HALL_OF_EMBERS_ACHIEVEMENT_IDS: Array[String] = [
+	"ach_red_lantern_leap",
+	"ach_raise_banner",
+	"ach_night_raid_victory",
+	"ach_shatter_covenant",
+	"ach_true_ending_108",
+	"ach_tactician_victory",
+	"ach_heaven_36",
+	"ach_stars_108",
+	"ach_bonds_18",
+	"ach_bonds_108",
+	"ach_arena_sovereign",
+	"ach_bounty_legend_12",
+	"ach_war_commander_8",
+	"ach_duelist_master_7",
+	"ach_iron_skillet_6",
+	"ach_master_angler_16",
+	"ach_rune_delver_11",
+	"ach_stone_chronicler_14",
+	"ach_old_books_12",
+	"ach_suggestion_box_48",
+	"ach_standing_ovation_4",
+	"ach_master_crafter_18",
+	"ach_guild_dispatcher_12",
+	"ach_starlight_forgemaster",
+]
+
+
+static func get_achievements() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for a_v in DataRegistry.achievements:
+		if typeof(a_v) == TYPE_DICTIONARY:
+			out.append(a_v as Dictionary)
+	return out
+
+
+static func get_achievements_total() -> int:
+	return 24 if DataRegistry.achievements.is_empty() else DataRegistry.achievements.size()
+
+
+static func _is_truthy_achievement_flag(val: Variant) -> bool:
+	match typeof(val):
+		TYPE_BOOL:
+			return val as bool
+		TYPE_INT:
+			return int(val) != 0
+		TYPE_FLOAT:
+			return float(val) != 0.0
+		TYPE_STRING:
+			return not str(val).is_empty()
+		_:
+			return val != null
+
+
+static func _count_heaven_stars_recruited() -> int:
+	var cnt: int = 0
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var s: Dictionary = s_v as Dictionary
+		var tier_s: String = str(s.get("tier", "")).to_lower()
+		var snum: int = int(s.get("star_number", 999))
+		if tier_s == "heaven" or snum <= 36:
+			var sid: String = str(s.get("id", ""))
+			if sid != "" and GameState.recruited_stars.has(sid):
+				cnt += 1
+	return mini(36, cnt)
+
+
+static func _count_forged_star_bonds_all() -> int:
+	var cnt: int = 0
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var s: Dictionary = s_v as Dictionary
+		var sid: String = str(s.get("id", ""))
+		if sid == "":
+			continue
+		var has_bond: bool = (
+			GameState.get_bond_bonus(sid) > 0.0
+			or GameState.has_flag("flag_bond_" + sid + "_max")
+			or GameState.has_flag("played_bond_bond_" + sid)
+			or GameState.has_flag("played_scene_bond_" + sid)
+			or (sid == "kaelen" and (
+				GameState.has_flag("flag_bond_kaelen_willow_max")
+				or GameState.has_flag("played_bond_bond_kaelen_willow")
+				or GameState.has_flag("played_scene_bond_kaelen_willow")
+			))
+		)
+		if has_bond:
+			cnt += 1
+	return mini(108, cnt)
+
+
+static func _count_cleared_arena_trials_static() -> int:
+	var cleared: int = 0
+	for trial_idx in range(1, 5):
+		if GameState.has_flag("flag_arena_trial_%d" % trial_idx):
+			cleared += 1
+	return cleared
+
+
+static func _count_won_wars_static() -> int:
+	var won: Dictionary = {}
+	for i in range(1, 9):
+		var wid: String = "war_%02d" % i
+		if GameState.completed_wars.has(wid) or GameState.has_flag("flag_" + wid + "_completed"):
+			won[wid] = true
+	for k_v in GameState.completed_wars.keys():
+		var wk: String = str(k_v)
+		if wk != "" and _is_truthy_achievement_flag(GameState.completed_wars.get(wk, false)):
+			won[wk] = true
+	return mini(8, won.size())
+
+
+static func _count_won_duels_static() -> int:
+	var won: Dictionary = {}
+	for i in range(1, 8):
+		var did: String = "duel_%02d" % i
+		var is_won: bool = (
+			GameState.completed_duels.has(did)
+			or GameState.has_flag("flag_" + did + "_won")
+			or GameState.has_flag("flag_" + did + "_completed")
+			or GameState.has_flag("flag_" + did + "_resolved")
+		)
+		if not is_won:
+			if did == "duel_04" and GameState.has_flag("flag_duel_04_parley_completed"):
+				is_won = true
+			elif did == "duel_06" and GameState.has_flag("flag_duel_06_cassian_honored"):
+				is_won = true
+			elif did == "duel_07" and GameState.has_flag("flag_duel_07_curse_shattered"):
+				is_won = true
+		if is_won:
+			won[did] = true
+	for k_v in GameState.completed_duels.keys():
+		var dk: String = str(k_v)
+		if dk != "" and _is_truthy_achievement_flag(GameState.completed_duels.get(dk, false)):
+			won[dk] = true
+	return mini(7, won.size())
+
+
+static func _count_caught_fish_static() -> int:
+	var caught: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if fk.begins_with("fish_caught_") and _is_truthy_achievement_flag(GameState.flags.get(fk, false)):
+			var fid: String = fk.trim_prefix("fish_caught_")
+			if fid != "":
+				caught[fid] = true
+	return mini(16, caught.size())
+
+
+static func _count_solved_puzzles_static() -> int:
+	var solved: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if fk.begins_with("flag_puzzle_") and fk.ends_with("_solved") and _is_truthy_achievement_flag(GameState.flags.get(fk, false)):
+			solved[fk] = true
+	return mini(11, solved.size())
+
+
+static func _count_read_plaques_static() -> int:
+	var plaques: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if fk.begins_with("read_plaque_") and _is_truthy_achievement_flag(GameState.flags.get(fk, false)):
+			plaques[fk.trim_prefix("read_plaque_")] = true
+		elif fk.begins_with("flag_plaque_") and _is_truthy_achievement_flag(GameState.flags.get(fk, false)):
+			plaques[fk.trim_prefix("flag_plaque_")] = true
+	return mini(14, plaques.size())
+
+
+static func _count_read_letters_static() -> int:
+	var letters: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if fk.begins_with("flag_letter_read_") and _is_truthy_achievement_flag(GameState.flags.get(fk, false)):
+			var lid: String = fk.trim_prefix("flag_letter_read_")
+			if lid != "":
+				letters[lid] = true
+	return mini(48, letters.size())
+
+
+static func _count_cleared_theater_static() -> int:
+	var plays: Dictionary = {}
+	if not DataRegistry.theater_plays.is_empty():
+		for p_v in DataRegistry.theater_plays:
+			if typeof(p_v) != TYPE_DICTIONARY:
+				continue
+			var pid: String = str((p_v as Dictionary).get("id", ""))
+			if pid != "" and GameState.has_flag("flag_theater_cleared_" + pid):
+				plays[pid] = true
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if fk.begins_with("flag_theater_cleared_") and _is_truthy_achievement_flag(GameState.flags.get(fk, false)):
+			var pid2: String = fk.trim_prefix("flag_theater_cleared_")
+			if pid2 != "":
+				plays[pid2] = true
+	return mini(4, plays.size())
+
+
+static func _has_lv16_tempered_weapon() -> bool:
+	for sid_v in GameState.roster_state.keys():
+		var sid: String = str(sid_v)
+		var st_v: Variant = GameState.roster_state.get(sid, {})
+		if typeof(st_v) != TYPE_DICTIONARY:
+			continue
+		var st: Dictionary = st_v as Dictionary
+		var wlv: int = int(st.get("weapon_level", 1))
+		if wlv >= GameState.MAX_WEAPON_LEVEL:
+			var temper_val: String = str(st.get("temper", GameState.flags.get("temper_" + sid, ""))).strip_edges()
+			if temper_val != "":
+				return true
+	return false
+
+
+static func _get_forge_peak_progress_text() -> String:
+	var best_lv: int = 1
+	var best_tempered: bool = false
+	for sid_v in GameState.roster_state.keys():
+		var sid: String = str(sid_v)
+		var st_v: Variant = GameState.roster_state.get(sid, {})
+		if typeof(st_v) != TYPE_DICTIONARY:
+			continue
+		var st: Dictionary = st_v as Dictionary
+		var wlv: int = int(st.get("weapon_level", 1))
+		var has_t: bool = str(st.get("temper", GameState.flags.get("temper_" + sid, ""))).strip_edges() != ""
+		if wlv >= GameState.MAX_WEAPON_LEVEL and has_t:
+			return "Lv.16 / 16 • Tempered ✓"
+		if wlv > best_lv or (wlv == best_lv and has_t and not best_tempered):
+			best_lv = wlv
+			best_tempered = has_t
+	return "Highest Weapon: Lv.%d / 16 (%s)" % [best_lv, "Tempered" if best_tempered else "Untempered"]
+
+
+static func is_achievement_unlocked(ach_id: String) -> bool:
+	var cur_ch_idx: int = _get_chapter_order_index(GameState.current_chapter)
+	match ach_id:
+		# Story & Endings (6)
+		"ach_red_lantern_leap":
+			return (
+				GameState.has_flag("flag_leapt_red_lantern_gorge")
+				or GameState.has_flag("flag_red_lantern_escape")
+				or GameState.has_flag("flag_prologue_massacre_witnessed")
+				or GameState.has_flag("flag_willow_pact_sworn")
+				or cur_ch_idx >= 1
+			)
+		"ach_raise_banner":
+			return (
+				GameState.castle_tier >= 1
+				or GameState.has_flag("flag_fortress_claimed")
+				or GameState.has_flag("flag_fortress_alabaster_claimed")
+				or GameState.has_flag("flag_castle_tier_1_unlocked")
+				or cur_ch_idx >= 5
+			)
+		"ach_night_raid_victory":
+			return (
+				GameState.has_flag("flag_night_raid_completed")
+				or GameState.has_flag("flag_malakor_raid_won")
+				or GameState.has_flag("flag_malakor_defeated")
+				or GameState.defeated_bosses.has("boss_malakor_vanguard")
+				or cur_ch_idx >= 12
+			)
+		"ach_shatter_covenant":
+			return (
+				GameState.has_flag("flag_covenant_shade_defeated")
+				or GameState.defeated_bosses.has("boss_covenant_shade")
+				or cur_ch_idx >= 19
+			)
+		"ach_true_ending_108":
+			if GameState.ending_unlocked == "ending_true_108" or GameState.has_flag("flag_ending_true_108_unlocked"):
+				return true
+			var spared_soren: bool = (
+				GameState.has_flag("flag_true_ending_mercy")
+				or GameState.has_flag("flag_duel_07_curse_shattered")
+				or GameState.soren_mercy_defends >= 3
+			)
+			var finished_campaign: bool = (
+				GameState.has_flag("flag_game_completed")
+				or GameState.has_flag("flag_covenant_shade_defeated")
+				or GameState.defeated_bosses.has("boss_covenant_shade")
+				or cur_ch_idx >= 19
+			)
+			return GameState.is_all_108_stars_recruited() and spared_soren and finished_campaign
+		"ach_tactician_victory":
+			if GameState.has_flag("flag_tactician_victory"):
+				return true
+			var is_tact: bool = str(GameState.difficulty).to_lower() == "tactician"
+			var campaign_cleared: bool = (
+				GameState.has_flag("flag_game_completed")
+				or GameState.ending_unlocked != ""
+				or GameState.has_flag("flag_covenant_shade_defeated")
+				or GameState.defeated_bosses.has("boss_covenant_shade")
+				or cur_ch_idx >= 19
+			)
+			return is_tact and campaign_cleared
+
+		# Stars & Bonds (4)
+		"ach_heaven_36":
+			return _count_heaven_stars_recruited() >= 36
+		"ach_stars_108":
+			return GameState.get_star_count() >= 108
+		"ach_bonds_18":
+			return _count_forged_star_bonds_all() >= 18
+		"ach_bonds_108":
+			return _count_forged_star_bonds_all() >= 108
+
+		# Combat, War & Duels (4)
+		"ach_arena_sovereign":
+			return _count_cleared_arena_trials_static() >= 4 or GameState.has_flag("flag_sovereign_champion_banner")
+		"ach_bounty_legend_12":
+			return count_cleared_bounties() >= 12
+		"ach_war_commander_8":
+			return _count_won_wars_static() >= 8
+		"ach_duelist_master_7":
+			return _count_won_duels_static() >= 7
+
+		# Castle Craft & Exploration (10)
+		"ach_iron_skillet_6":
+			return GameState.cooking_wins >= 6
+		"ach_master_angler_16":
+			return _count_caught_fish_static() >= 16
+		"ach_rune_delver_11":
+			return _count_solved_puzzles_static() >= 11
+		"ach_stone_chronicler_14":
+			return _count_read_plaques_static() >= 14
+		"ach_old_books_12":
+			return count_unlocked_old_books() >= 12
+		"ach_suggestion_box_48":
+			return _count_read_letters_static() >= 48
+		"ach_standing_ovation_4":
+			return _count_cleared_theater_static() >= 4
+		"ach_master_crafter_18":
+			return count_crafted_recipes() >= 18
+		"ach_guild_dispatcher_12":
+			return count_cleared_dispatches() >= 12
+		"ach_starlight_forgemaster":
+			return _has_lv16_tempered_weapon()
+
+		_:
+			return false
+
+
+static func evaluate_all_achievements() -> Dictionary:
+	var results: Dictionary = {}
+	var achs: Array[Dictionary] = get_achievements()
+	if not achs.is_empty():
+		for a_def in achs:
+			var aid: String = str(a_def.get("id", ""))
+			if aid != "":
+				results[aid] = is_achievement_unlocked(aid)
+	else:
+		for aid in HALL_OF_EMBERS_ACHIEVEMENT_IDS:
+			results[aid] = is_achievement_unlocked(aid)
+	return results
+
+
+static func count_unlocked_achievements() -> int:
+	var eval_map: Dictionary = evaluate_all_achievements()
+	var cnt: int = 0
+	for k_v in eval_map.keys():
+		if bool(eval_map.get(k_v, false)):
+			cnt += 1
+	return cnt
+
+
+static func get_achievement_progress_text(ach_id: String) -> String:
+	match ach_id:
+		"ach_red_lantern_leap":
+			return "Completed" if is_achievement_unlocked(ach_id) else "Prologue Pending"
+		"ach_raise_banner":
+			return "Fortress Tier %d" % GameState.castle_tier if is_achievement_unlocked(ach_id) else "Fortress Unclaimed"
+		"ach_night_raid_victory":
+			return "Iron Vanguard Broken" if is_achievement_unlocked(ach_id) else "Chapter 11 Raid Pending"
+		"ach_shatter_covenant":
+			return "Covenant Vanquished" if is_achievement_unlocked(ach_id) else "Vault of Covenants Pending"
+		"ach_true_ending_108":
+			return "True Ending Achieved" if is_achievement_unlocked(ach_id) else "Stars: %d / 108" % GameState.get_star_count()
+		"ach_tactician_victory":
+			return "Tactician Cleared" if is_achievement_unlocked(ach_id) else "Difficulty: %s" % str(GameState.difficulty).capitalize()
+		"ach_heaven_36":
+			return "%d / 36 Heaven Stars" % _count_heaven_stars_recruited()
+		"ach_stars_108":
+			return "%d / 108 Stars" % mini(108, GameState.get_star_count())
+		"ach_bonds_18":
+			return "%d / 18 Bonds" % mini(18, _count_forged_star_bonds_all())
+		"ach_bonds_108":
+			return "%d / 108 Bonds" % _count_forged_star_bonds_all()
+		"ach_arena_sovereign":
+			return "%d / 4 Arena Trials" % _count_cleared_arena_trials_static()
+		"ach_bounty_legend_12":
+			return "%d / 12 Hunts Cleared" % mini(12, count_cleared_bounties())
+		"ach_war_commander_8":
+			return "%d / 8 War Battles" % _count_won_wars_static()
+		"ach_duelist_master_7":
+			return "%d / 7 Honor Duels" % _count_won_duels_static()
+		"ach_iron_skillet_6":
+			return "%d / 6 Rivals Defeated" % mini(6, maxi(0, GameState.cooking_wins))
+		"ach_master_angler_16":
+			return "%d / 16 Species Caught" % _count_caught_fish_static()
+		"ach_rune_delver_11":
+			return "%d / 11 Puzzles Solved" % _count_solved_puzzles_static()
+		"ach_stone_chronicler_14":
+			return "%d / 14 Plaques Read" % _count_read_plaques_static()
+		"ach_old_books_12":
+			return "%d / 12 Volumes Unlocked" % mini(12, count_unlocked_old_books())
+		"ach_suggestion_box_48":
+			return "%d / 48 Letters Read" % _count_read_letters_static()
+		"ach_standing_ovation_4":
+			return "%d / 4 Plays Staged" % _count_cleared_theater_static()
+		"ach_master_crafter_18":
+			return "%d / 18 Recipes Crafted" % mini(18, count_crafted_recipes())
+		"ach_guild_dispatcher_12":
+			return "%d / 12 Dispatches Cleared" % mini(12, count_cleared_dispatches())
+		"ach_starlight_forgemaster":
+			return _get_forge_peak_progress_text()
+		_:
+			return ""
+
+
+static func _get_medal_tier_style(tier: String) -> Dictionary:
+	match tier.to_lower():
+		"bronze":
+			return {
+				"label": "BRONZE",
+				"icon": "🥉",
+				"accent": Color(0.86, 0.56, 0.30, 1.0),
+				"bg": Color(0.20, 0.12, 0.08, 0.96),
+			}
+		"silver":
+			return {
+				"label": "SILVER",
+				"icon": "🥈",
+				"accent": Color(0.78, 0.87, 0.98, 1.0),
+				"bg": Color(0.11, 0.15, 0.22, 0.96),
+			}
+		"gold":
+			return {
+				"label": "GOLD",
+				"icon": "🥇",
+				"accent": Color(1.0, 0.84, 0.32, 1.0),
+				"bg": Color(0.24, 0.18, 0.06, 0.96),
+			}
+		"starlight":
+			return {
+				"label": "STARLIGHT",
+				"icon": "✦",
+				"accent": Color(0.88, 0.72, 1.0, 1.0),
+				"bg": Color(0.20, 0.11, 0.28, 0.96),
+			}
+		_:
+			return {
+				"label": "MEDAL",
+				"icon": "🏆",
+				"accent": UITheme.BORDER_GOLD,
+				"bg": Color(0.14, 0.11, 0.18, 0.96),
+			}
+
+
+func _render_library_medals_tab() -> void:
+	var achs: Array[Dictionary] = get_achievements()
+	var eval_map: Dictionary = evaluate_all_achievements()
+	var total_medals: int = achs.size()
+	var earned_medals: int = 0
+
+	var tier_earned: Dictionary = {"bronze": 0, "silver": 0, "gold": 0, "starlight": 0}
+	var tier_total: Dictionary = {"bronze": 0, "silver": 0, "gold": 0, "starlight": 0}
+	for a_def in achs:
+		var aid: String = str(a_def.get("id", ""))
+		var tier_k: String = str(a_def.get("tier", "bronze")).to_lower()
+		if tier_total.has(tier_k):
+			tier_total[tier_k] = int(tier_total[tier_k]) + 1
+		if bool(eval_map.get(aid, false)):
+			earned_medals += 1
+			if tier_earned.has(tier_k):
+				tier_earned[tier_k] = int(tier_earned[tier_k]) + 1
+	var locked_medals: int = maxi(0, total_medals - earned_medals)
+	var pct: float = (float(earned_medals) / float(maxi(1, total_medals))) * 100.0
+
+	# Hall of Embers Banner Summary Card
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.12, 0.09, 0.17, 0.96), UITheme.BORDER_GOLD, 7, 2))
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.add_theme_constant_override("separation", 6)
+	head_card.add_child(head_vb)
+
+	var top_hb: HBoxContainer = HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 10)
+	head_vb.add_child(top_hb)
+
+	var h_title: Label = UITheme.make_label("🏆 HALL OF EMBERS — CAMPAIGN ACHIEVEMENTS & MEDALS", 16, UITheme.TEXT_GOLD)
+	h_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_hb.add_child(h_title)
+
+	var count_lbl: Label = UITheme.make_label(
+		"%d / %d Earned (%.0f%%)" % [earned_medals, total_medals, pct],
+		15,
+		UITheme.HP_GREEN if earned_medals >= total_medals and total_medals > 0 else UITheme.TEXT_GOLD
+	)
+	top_hb.add_child(count_lbl)
+
+	var pbar: ProgressBar = ProgressBar.new()
+	pbar.custom_minimum_size = Vector2(0, 14)
+	pbar.min_value = 0.0
+	pbar.max_value = float(maxi(1, total_medals))
+	pbar.value = float(earned_medals)
+	pbar.show_percentage = false
+	var pb_bg: StyleBoxFlat = StyleBoxFlat.new()
+	pb_bg.bg_color = Color(0.06, 0.05, 0.10, 0.96)
+	pb_bg.border_color = Color(0.46, 0.38, 0.24, 0.90)
+	pb_bg.set_border_width_all(1)
+	pb_bg.set_corner_radius_all(4)
+	var pb_fill: StyleBoxFlat = StyleBoxFlat.new()
+	pb_fill.bg_color = Color(0.88, 0.72, 1.0, 1.0) if earned_medals >= total_medals and total_medals > 0 else UITheme.BORDER_GOLD
+	pb_fill.set_corner_radius_all(3)
+	pbar.add_theme_stylebox_override("background", pb_bg)
+	pbar.add_theme_stylebox_override("fill", pb_fill)
+	head_vb.add_child(pbar)
+
+	# 4-Tier Breakdown Row
+	var tier_hb: HBoxContainer = HBoxContainer.new()
+	tier_hb.add_theme_constant_override("separation", 8)
+	head_vb.add_child(tier_hb)
+	var tier_order: Array[String] = ["bronze", "silver", "gold", "starlight"]
+	for tk in tier_order:
+		var tstyle: Dictionary = _get_medal_tier_style(tk)
+		var t_acc: Color = tstyle.get("accent", UITheme.BORDER_GOLD) as Color
+		var t_bg: Color = tstyle.get("bg", Color(0.12, 0.10, 0.16, 0.95)) as Color
+		var t_e: int = int(tier_earned.get(tk, 0))
+		var t_t: int = int(tier_total.get(tk, 0))
+		var pill: PanelContainer = PanelContainer.new()
+		pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var psb: StyleBoxFlat = UITheme.make_panel_style(t_bg, t_acc, 5, 2 if (t_e >= t_t and t_t > 0) else 1)
+		psb.content_margin_left = 8
+		psb.content_margin_right = 8
+		psb.content_margin_top = 4
+		psb.content_margin_bottom = 4
+		pill.add_theme_stylebox_override("panel", psb)
+		var plbl: Label = UITheme.make_label(
+			"%s %s: %d / %d" % [str(tstyle.get("icon", "🏆")), str(tstyle.get("label", tk.to_upper())), t_e, t_t],
+			12,
+			t_acc
+		)
+		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pill.add_child(plbl)
+		tier_hb.add_child(pill)
+
+	_body.add_child(head_card)
+
+	# Filter Pills (All / Earned / Locked)
+	var fbar: HBoxContainer = HBoxContainer.new()
+	fbar.add_theme_constant_override("separation", 8)
+	var filter_defs: Array[Dictionary] = [
+		{"id": "all", "label": "All (%d)" % total_medals},
+		{"id": "earned", "label": "✓ Earned (%d)" % earned_medals},
+		{"id": "locked", "label": "🔒 Locked (%d)" % locked_medals},
+	]
+	for fdef in filter_defs:
+		var fid: String = str(fdef["id"])
+		var fb: Button = Button.new()
+		fb.text = str(fdef["label"])
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var is_cur_f: bool = (_medals_filter == fid)
+		UITheme.style_button(fb, UITheme.BORDER_GOLD if is_cur_f else UITheme.BORDER_CRIMSON)
+		fb.add_theme_font_size_override("font_size", 13)
+		var pick_fid: String = fid
+		fb.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_medals_filter = pick_fid
+			_open_gallery("medals")
+		)
+		fbar.add_child(fb)
+	_body.add_child(fbar)
+
+	if achs.is_empty():
+		_body.add_child(UITheme.make_label("No campaign medals are catalogued yet.", 14, UITheme.TEXT_MUTED))
+		return
+
+	# Group medals by category in canonical order
+	var categories: Array[String] = []
+	var by_category: Dictionary = {}
+	for a_def in achs:
+		var aid: String = str(a_def.get("id", ""))
+		var unlocked: bool = bool(eval_map.get(aid, false))
+		if _medals_filter == "earned" and not unlocked:
+			continue
+		if _medals_filter == "locked" and unlocked:
+			continue
+		var cat: String = str(a_def.get("category", "Campaign"))
+		if not by_category.has(cat):
+			categories.append(cat)
+			by_category[cat] = []
+		var cat_list: Array = by_category[cat] as Array
+		cat_list.append(a_def)
+
+	if categories.is_empty():
+		var empty_msg: String = "No medals earned yet — advance the story, recruit Stars, and master Fortress Alabaster to light the Hall of Embers!" if _medals_filter == "earned" else "Every single Hall of Embers medal has been earned! Your legend is complete!"
+		_body.add_child(UITheme.make_label(empty_msg, 14, UITheme.TEXT_GOLD if _medals_filter == "locked" else UITheme.TEXT_MUTED))
+		return
+
+	for cat in categories:
+		var cat_list: Array = by_category[cat] as Array
+		var cat_earned: int = 0
+		for c_v in cat_list:
+			var c_d: Dictionary = c_v as Dictionary
+			if bool(eval_map.get(str(c_d.get("id", "")), false)):
+				cat_earned += 1
+		_body.add_child(UITheme.make_label("✦ %s (%d / %d)" % [cat.to_upper(), cat_earned, cat_list.size()], 14, UITheme.TEXT_GOLD))
+
+		var grid: GridContainer = GridContainer.new()
+		grid.columns = 2
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+
+		for m_v in cat_list:
+			var m: Dictionary = m_v as Dictionary
+			var mid: String = str(m.get("id", ""))
+			var mtitle: String = str(m.get("title", mid))
+			var mtier: String = str(m.get("tier", "bronze")).to_lower()
+			var micon: String = str(m.get("icon", "🏆"))
+			var mdesc: String = str(m.get("description", ""))
+			var mhint: String = str(m.get("hint", ""))
+			var unlocked: bool = bool(eval_map.get(mid, false))
+			var prog_txt: String = get_achievement_progress_text(mid)
+
+			var tstyle: Dictionary = _get_medal_tier_style(mtier)
+			var t_acc: Color = tstyle.get("accent", UITheme.BORDER_GOLD) as Color
+			var t_bg: Color = tstyle.get("bg", Color(0.14, 0.11, 0.18, 0.96)) as Color
+			var t_lbl_str: String = str(tstyle.get("label", mtier.to_upper()))
+			var t_icon: String = str(tstyle.get("icon", "🏆"))
+
+			var card: PanelContainer = PanelContainer.new()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var card_bg: Color = Color(0.13, 0.11, 0.18, 0.97) if unlocked else Color(0.08, 0.07, 0.12, 0.92)
+			var card_border: Color = t_acc if unlocked else Color(0.32, 0.30, 0.40, 0.85)
+			card.add_theme_stylebox_override("panel", UITheme.make_panel_style(card_bg, card_border, 6, 2 if unlocked else 1))
+
+			var cvb: VBoxContainer = VBoxContainer.new()
+			cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cvb.add_theme_constant_override("separation", 5)
+			card.add_child(cvb)
+
+			var title_row: HBoxContainer = HBoxContainer.new()
+			title_row.add_theme_constant_override("separation", 6)
+			cvb.add_child(title_row)
+
+			var name_lbl: Label = UITheme.make_label("%s %s" % [micon, mtitle], 14, t_acc if unlocked else UITheme.TEXT_CREAM)
+			name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			title_row.add_child(name_lbl)
+
+			var tier_pill: PanelContainer = PanelContainer.new()
+			var tpsb: StyleBoxFlat = UITheme.make_panel_style(t_bg if unlocked else Color(0.10, 0.09, 0.14, 0.90), t_acc if unlocked else Color(t_acc.r, t_acc.g, t_acc.b, 0.50), 4, 1)
+			tpsb.content_margin_left = 6
+			tpsb.content_margin_right = 6
+			tpsb.content_margin_top = 2
+			tpsb.content_margin_bottom = 2
+			tier_pill.add_theme_stylebox_override("panel", tpsb)
+			tier_pill.add_child(UITheme.make_label("%s %s" % [t_icon, t_lbl_str], 11, t_acc))
+			title_row.add_child(tier_pill)
+
+			var status_pill: PanelContainer = PanelContainer.new()
+			var s_col: Color = UITheme.HP_GREEN if unlocked else UITheme.TEXT_MUTED
+			var spsb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.22, 0.12, 0.96) if unlocked else Color(0.09, 0.08, 0.13, 0.90), s_col, 4, 1)
+			spsb.content_margin_left = 6
+			spsb.content_margin_right = 6
+			spsb.content_margin_top = 2
+			spsb.content_margin_bottom = 2
+			status_pill.add_theme_stylebox_override("panel", spsb)
+			status_pill.add_child(UITheme.make_label("✓ EARNED" if unlocked else "🔒 LOCKED", 11, s_col))
+			title_row.add_child(status_pill)
+
+			var desc_lbl: Label = UITheme.make_label(mdesc, 12, UITheme.TEXT_CREAM if unlocked else Color(0.76, 0.74, 0.82, 0.92))
+			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cvb.add_child(desc_lbl)
+
+			var foot_txt: String = "✓ %s" % prog_txt if unlocked else ("Progress: %s  •  Hint: %s" % [prog_txt, mhint] if prog_txt != "" else "Hint: %s" % mhint)
+			var foot_lbl: Label = UITheme.make_label(foot_txt, 11, UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED)
+			foot_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cvb.add_child(foot_lbl)
+
+			grid.add_child(card)
+
+		_body.add_child(grid)

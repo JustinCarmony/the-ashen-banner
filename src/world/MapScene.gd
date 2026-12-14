@@ -703,6 +703,13 @@ class AmbientGlowLayer extends Node2D:
 	func get_glow_source_count() -> int:
 		return glow_sources.size()
 
+	func get_crystal_beacon_count() -> int:
+		var cnt: int = 0
+		for src in glow_sources:
+			if str(src.get("kind", "")) == "crystal":
+				cnt += 1
+		return cnt
+
 	func get_star_aura_positions() -> Array[Vector2]:
 		var out: Array[Vector2] = []
 		if owner_map == null:
@@ -746,12 +753,32 @@ class AmbientGlowLayer extends Node2D:
 				draw_circle(pos, r3, Color(1.0, 0.94, 0.62, (0.20 + 0.06 * flick) * intensity))
 			elif kind == "crystal":
 				var pulse: float = 0.5 + 0.5 * sin(anim_t * 2.4 + phase)
-				var cr0: float = 56.0 + 5.0 * pulse
-				var cr1: float = 35.0 + 3.0 * pulse
-				var cr2: float = 19.0 + 2.0 * pulse
-				draw_circle(pos, cr0, Color(0.98, 0.80, 0.34, (0.07 + 0.04 * pulse) * intensity))
-				draw_circle(pos, cr1, Color(0.74, 0.92, 0.98, (0.11 + 0.05 * pulse) * intensity))
-				draw_circle(pos, cr2, Color(0.56, 0.96, 1.0, (0.17 + 0.06 * pulse) * intensity))
+				var beacon_str: float = maxf(intensity, 0.78)
+				var cr0: float = 58.0 + 5.0 * pulse
+				var cr1: float = 36.0 + 3.0 * pulse
+				var cr2: float = 20.0 + 2.0 * pulse
+				draw_circle(pos, cr0, Color(0.28, 0.88, 1.0, (0.075 + 0.04 * pulse) * beacon_str))
+				draw_circle(pos, cr1, Color(0.62, 0.95, 1.0, (0.12 + 0.05 * pulse) * beacon_str))
+				draw_circle(pos, cr2, Color(0.88, 0.99, 1.0, (0.18 + 0.06 * pulse) * beacon_str))
+
+				# Concentric pulsing cyan-white Sanctum Rest Beacon Rings
+				for w_idx in range(2):
+					var wave_t: float = fmod(anim_t * 0.52 + phase * 0.35 + float(w_idx) * 0.5, 1.0)
+					var ring_r: float = lerpf(14.0, 46.0, wave_t)
+					var wave_alpha: float = sin(wave_t * PI) * beacon_str
+					draw_arc(pos, ring_r, 0.0, TAU, 36, Color(0.32, 0.94, 1.0, wave_alpha * 0.44), 3.4, true)
+					draw_arc(pos, ring_r, 0.0, TAU, 36, Color(0.88, 0.99, 1.0, wave_alpha * 0.72), 1.5, true)
+
+				var inner_r: float = 19.0 + 2.5 * pulse
+				draw_arc(pos, inner_r, 0.0, TAU, 32, Color(0.58, 0.97, 1.0, (0.48 + 0.24 * pulse) * beacon_str), 2.0, true)
+				draw_arc(pos, inner_r * 0.78, 0.0, TAU, 28, Color(0.94, 1.0, 1.0, (0.40 + 0.22 * pulse) * beacon_str), 1.2, true)
+
+				# Slowly orbiting sanctum light motes
+				var c_rot: float = anim_t * 0.95 + phase
+				for m_idx in range(4):
+					var mang: float = c_rot + float(m_idx) * (TAU * 0.25)
+					var mpos: Vector2 = pos + Vector2(cos(mang) * (24.0 + 2.0 * pulse), sin(mang) * (20.0 + 2.0 * pulse))
+					draw_circle(mpos, 2.2 + 0.7 * pulse, Color(0.88, 0.99, 1.0, (0.62 + 0.26 * pulse) * beacon_str))
 			else:
 				# Warm lantern amber-gold halo
 				var lpos: Vector2 = pos + Vector2(0.0, -4.0)
@@ -798,6 +825,7 @@ class MapDepthOverlay extends Node2D:
 	const TALL_PROP_TILES: Array[int] = [12, 13]
 	const SHADOW_RECEIVER_TILES: Array[int] = [0, 1, 2, 3, 5, 6, 7, 15]
 	const ROOF_OVERHANG_TARGETS: Array[int] = [8, 9, 11, 13]
+	const MAX_WATER_SPARKLES: int = 90
 
 	var owner_map: Node = null
 	var anim_t: float = 0.0
@@ -808,6 +836,9 @@ class MapDepthOverlay extends Node2D:
 	var foam_rects: Array[Rect2] = []
 	var foam_phases: Array[float] = []
 	var foam_colors: Array[Color] = []
+	var water_sparkles: Array[Dictionary] = []
+	var is_lava_biome: bool = false
+	var is_moonlit_biome: bool = false
 
 	func _process(delta: float) -> void:
 		if not animate:
@@ -820,6 +851,9 @@ class MapDepthOverlay extends Node2D:
 
 	func get_foam_count() -> int:
 		return foam_rects.size()
+
+	func get_water_sparkle_count() -> int:
+		return water_sparkles.size()
 
 	func get_character_shadow_count() -> int:
 		return _collect_character_shadow_positions().size()
@@ -870,6 +904,7 @@ class MapDepthOverlay extends Node2D:
 		foam_rects.clear()
 		foam_phases.clear()
 		foam_colors.clear()
+		water_sparkles.clear()
 
 		if mw <= 0 or mh <= 0:
 			queue_redraw()
@@ -877,6 +912,9 @@ class MapDepthOverlay extends Node2D:
 
 		var s: float = float(TILE_SIZE)
 		var is_lava: bool = (biome == "mountain")
+		is_lava_biome = is_lava
+		var cur_mid: String = str(owner_map.get("map_id")) if owner_map != null else ""
+		is_moonlit_biome = (biome in ["ruins", "marsh", "dungeon", "palace"]) or (cur_mid in ATMO_TWILIGHT_MAPS)
 
 		# Palette constants matching HD-2D spec
 		var bank_south_col: Color = Color(0.08, 0.03, 0.04, 0.64) if is_lava else Color(0.06, 0.08, 0.14, 0.55)
@@ -968,12 +1006,16 @@ class MapDepthOverlay extends Node2D:
 					_add_rect(Rect2(px + s - 2.0, py, 2.0, s), curb_dark)
 
 		# Pass 2: Water Shorelines, Bank Depth & Bridge Overhang Shadows onto Water
+		var water_tiles: Array[Vector2i] = []
 		for y in range(mh):
 			var py: float = float(y) * s
 			for x in range(mw):
 				var gi: int = _grid_val(g_grid, mw, mh, x, y, 0)
 				if gi != 4:
 					continue
+				var pi_w: int = _grid_val(p_grid, mw, mh, x, y, -1)
+				if pi_w < 0:
+					water_tiles.append(Vector2i(x, y))
 				var px: float = float(x) * s
 				var phase: float = float((x * 7 + y * 13) % 23) * 0.28
 				var gn: int = _grid_val(g_grid, mw, mh, x, y - 1, 4)
@@ -1007,6 +1049,26 @@ class MapDepthOverlay extends Node2D:
 				if ge != 4 and ge != 5:
 					_add_rect(Rect2(px + s - 3.0, py, 3.0, s), bank_side_e)
 					_add_foam(Rect2(px + s - 6.0, py, 3.0, s), foam_side_col, phase + 1.8)
+
+		# Precompute sampled T_WATER (4) sparkle / magma ember points (capped at <= 90)
+		var total_water: int = water_tiles.size()
+		if total_water > 0:
+			var sample_count: int = mini(total_water, MAX_WATER_SPARKLES)
+			var stride: float = float(total_water) / float(sample_count)
+			for i in range(sample_count):
+				var idx: int = mini(total_water - 1, int(floor(float(i) * stride)))
+				var wt: Vector2i = water_tiles[idx]
+				var h1: int = (wt.x * 37 + wt.y * 73 + i * 19) % 29
+				var h2: int = (wt.x * 53 + wt.y * 41 + i * 23) % 29
+				var ox: float = 9.0 + (float(h1) / 28.0) * (s - 18.0)
+				var oy: float = 10.0 + (float(h2) / 28.0) * (s - 20.0)
+				water_sparkles.append({
+					"pos": Vector2(float(wt.x) * s + ox, float(wt.y) * s + oy),
+					"phase": float((wt.x * 17 + wt.y * 31 + i * 11) % 62) * 0.10,
+					"speed": 1.65 + float((wt.x + wt.y * 3 + i) % 7) * 0.24,
+					"size": 2.2 + float((wt.x * 5 + wt.y + i) % 4) * 0.45,
+					"wide": ((wt.x + wt.y + i) % 3 != 0),
+				})
 
 		# Pass 3: Crimson Carpet Antique-Gold Woven Border
 		for y in range(mh):
@@ -1209,6 +1271,46 @@ class MapDepthOverlay extends Node2D:
 			var fc: Color = foam_colors[i]
 			fc.a *= pulse
 			draw_rect(foam_rects[i], fc, true)
+
+		# 2b. Animated water sunlight/moonlight shimmer glints or mountain magma embers
+		if animate and not water_sparkles.is_empty():
+			if is_lava_biome:
+				for sp in water_sparkles:
+					var base_p: Vector2 = sp["pos"] as Vector2
+					var ph: float = float(sp["phase"])
+					var spd: float = float(sp["speed"])
+					var sz: float = float(sp["size"])
+					var cycle: float = fmod(anim_t * (0.42 + spd * 0.14) + ph * 0.22, 1.0)
+					var alpha: float = sin(cycle * PI)
+					if alpha < 0.06:
+						continue
+					var drift_x: float = sin(anim_t * 2.1 + ph) * 3.4
+					var drift_y: float = -cycle * 14.0
+					var p: Vector2 = base_p + Vector2(drift_x, drift_y)
+					draw_circle(p, sz * 1.9, Color(1.0, 0.36, 0.08, alpha * 0.34))
+					draw_circle(p, sz * 0.95, Color(1.0, 0.76, 0.24, alpha * 0.88))
+					if alpha > 0.55:
+						draw_circle(p, sz * 0.45, Color(1.0, 0.97, 0.76, alpha * 0.95))
+			else:
+				var soft_tint: Color = Color(0.76, 0.92, 1.0, 1.0) if is_moonlit_biome else Color(1.0, 0.97, 0.84, 1.0)
+				var peak_tint: Color = Color(0.92, 0.98, 1.0, 1.0) if is_moonlit_biome else Color(1.0, 0.99, 0.94, 1.0)
+				for sp in water_sparkles:
+					var base_p: Vector2 = sp["pos"] as Vector2
+					var ph: float = float(sp["phase"])
+					var spd: float = float(sp["speed"])
+					var sz: float = float(sp["size"])
+					var raw_tw: float = sin(anim_t * spd + ph)
+					if raw_tw <= 0.08:
+						continue
+					var tw: float = pow(raw_tw, 2.2)
+					var p: Vector2 = base_p + Vector2(cos(anim_t * 0.85 + ph) * 2.2, 0.0)
+					var bar_w: float = sz * (2.6 if bool(sp["wide"]) else 1.7) * (0.55 + 0.45 * tw)
+					draw_line(p - Vector2(bar_w, 0.0), p + Vector2(bar_w, 0.0), Color(soft_tint.r, soft_tint.g, soft_tint.b, tw * 0.58), 2.0)
+					if tw > 0.32:
+						var star_r: float = sz * 1.35 * tw
+						draw_line(p - Vector2(star_r, 0.0), p + Vector2(star_r, 0.0), Color(peak_tint.r, peak_tint.g, peak_tint.b, tw * 0.92), 1.3)
+						draw_line(p - Vector2(0.0, star_r * 0.85), p + Vector2(0.0, star_r * 0.85), Color(peak_tint.r, peak_tint.g, peak_tint.b, tw * 0.85), 1.3)
+						draw_circle(p, 1.35, Color(1.0, 1.0, 1.0, tw))
 
 		# 3. Grounded elliptical character shadows under Kaelen, followers, NPCs & Stars
 		var shadow_positions: Array[Vector2] = _collect_character_shadow_positions()
@@ -1716,6 +1818,14 @@ func _rebuild_ambient_wildlife_layer() -> void:
 
 func get_ambient_wildlife_layer() -> Node2D:
 	return _ambient_wildlife_layer
+
+
+func get_depth_overlay() -> Node2D:
+	return _depth_overlay
+
+
+func get_ambient_glow_layer() -> Node2D:
+	return _ambient_glow_layer
 
 
 func _exit_tree() -> void:

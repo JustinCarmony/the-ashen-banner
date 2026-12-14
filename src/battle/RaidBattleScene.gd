@@ -18,6 +18,7 @@ var _popup_offsets: Dictionary = {}       # key -> int
 
 var _arena: Control
 var _fx_layer: Control
+var _spell_vfx_layer: ElementalSpellVFX
 var _boss_box: VBoxContainer
 var _boss_sprite: TextureRect
 var _boss_base_pos: Vector2 = Vector2(118.0, 192.0)
@@ -65,8 +66,439 @@ var _phase_title_lbl: Label
 var _phase_text_lbl: Label
 
 var _boss_idle_tween: Tween = null
+var _breath_t: float = 0.0
 var _last_telegraph_warning: String = ""
 var _last_phase_signal_num: int = 1
+
+
+class ElementalSpellVFX extends Control:
+	var _headless_mode: bool = false
+	var _effects: Array = []
+	var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+	func _ready() -> void:
+		_headless_mode = DisplayServer.get_name() == "headless"
+		_rng.randomize()
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func get_active_effect_count() -> int:
+		return _effects.size()
+
+	func normalize_weapon_type(raw_weapon: String) -> String:
+		var w: String = raw_weapon.strip_edges().to_lower()
+		if w in ["sword", "greatsword", "blade", "katana", "sabre", "saber"]:
+			return "sword"
+		if w in ["spear", "lance", "halberd", "polearm", "pike"]:
+			return "spear"
+		if w in ["bow", "crossbow", "longbow", "shortbow"]:
+			return "bow"
+		if w in ["axe", "hammer", "greataxe", "mace", "warhammer", "club"]:
+			return "axe"
+		if w in ["daggers", "dagger", "claws", "claw", "tonfa", "knuckles", "fist"]:
+			return "daggers"
+		if w in ["staff", "grimoire", "rod", "wand", "tome", "book"]:
+			return "staff"
+		return "sword"
+
+	func _normalize_element(raw_elem: String) -> String:
+		var e: String = raw_elem.strip_edges().to_lower()
+		if e in ["fire", "ember", "flame", "ashen", "inferno"]:
+			return "fire"
+		if e in ["water", "ice", "frost", "glacier", "tide"]:
+			return "water"
+		if e in ["lightning", "thunder", "storm", "volt"]:
+			return "lightning"
+		if e in ["wind", "gale", "cyclone", "air"]:
+			return "wind"
+		if e in ["earth", "stone", "quake", "terra"]:
+			return "earth"
+		if e in ["light", "crown", "holy", "solar", "radiant", "oath"]:
+			return "light"
+		if e in ["dark", "void", "shadow", "curse", "plague"]:
+			return "dark"
+		return "neutral"
+
+	func spawn_spell_vfx(center: Vector2, raw_element: String, scale_mult: float = 1.0, speed_scale: float = 1.0) -> void:
+		if _headless_mode:
+			return
+		var elem: String = _normalize_element(raw_element)
+		var duration: float = 0.56 if scale_mult <= 1.1 else 0.78
+		var playback_rate: float = 1.0 / clampf(speed_scale, 0.25, 2.0)
+		var particles: Array = []
+		for i in range(12):
+			var ang: float = (TAU / 12.0) * float(i) + _rng.randf_range(-0.18, 0.18)
+			particles.append({
+				"ang": ang,
+				"spd": _rng.randf_range(85.0, 175.0) * scale_mult,
+				"size": _rng.randf_range(3.2, 6.0) * scale_mult,
+			})
+		_effects.append({
+			"kind": "spell",
+			"elem": elem,
+			"center": center,
+			"scale": scale_mult,
+			"age": 0.0,
+			"life": duration,
+			"rate": playback_rate,
+			"rot": _rng.randf_range(0.0, TAU),
+			"particles": particles,
+		})
+		queue_redraw()
+
+	func spawn_weapon_vfx(center: Vector2, raw_weapon: String, is_crit: bool = false, from_right: bool = true, origin_pos: Vector2 = Vector2.ZERO, speed_scale: float = 1.0) -> void:
+		if _headless_mode:
+			return
+		var weapon: String = normalize_weapon_type(raw_weapon)
+		var raw_l: String = raw_weapon.strip_edges().to_lower()
+		var base_scale: float = 1.12 if (raw_l in ["greatsword", "hammer"]) else 1.0
+		var scale_mult: float = base_scale * (1.35 if is_crit else 1.0)
+		var duration: float = 0.48 if is_crit else 0.36
+		var playback_rate: float = 1.0 / clampf(speed_scale, 0.25, 2.0)
+		var dir_x: float = -1.0 if from_right else 1.0
+		var start_origin: Vector2 = origin_pos if origin_pos != Vector2.ZERO else (center + Vector2(-dir_x * 185.0, -24.0))
+		var particles: Array = []
+
+		match weapon:
+			"sword":
+				for i in range(10):
+					var ang: float = _rng.randf_range(-1.35, 1.35) + (PI if from_right else 0.0)
+					particles.append({
+						"ang": ang,
+						"spd": _rng.randf_range(95.0, 210.0) * scale_mult,
+						"size": _rng.randf_range(2.0, 4.2) * scale_mult,
+						"gold": (i % 2 == 0),
+					})
+			"spear":
+				for i in range(10):
+					particles.append({
+						"vx": dir_x * _rng.randf_range(160.0, 320.0) * scale_mult,
+						"vy": _rng.randf_range(-72.0, 72.0) * scale_mult,
+						"size": _rng.randf_range(2.0, 3.8) * scale_mult,
+						"cyan": (i % 2 == 0),
+					})
+			"bow":
+				for i in range(9):
+					var ang: float = (TAU / 9.0) * float(i) + _rng.randf_range(-0.22, 0.22)
+					particles.append({
+						"ang": ang,
+						"spd": _rng.randf_range(90.0, 195.0) * scale_mult,
+						"len": _rng.randf_range(10.0, 18.0) * scale_mult,
+						"is_feather": (i % 2 == 0),
+					})
+			"axe":
+				for i in range(10):
+					var vx: float = _rng.randf_range(-175.0, 175.0) * scale_mult
+					var vy: float = _rng.randf_range(-195.0, -70.0) * scale_mult
+					particles.append({
+						"vx": vx,
+						"vy": vy,
+						"size": _rng.randf_range(4.2, 8.2) * scale_mult,
+						"rot": _rng.randf_range(0.0, TAU),
+						"ember": (i % 3 == 0),
+					})
+			"daggers":
+				for i in range(14):
+					var ang: float = _rng.randf_range(0.0, TAU)
+					var spd: float = _rng.randf_range(115.0, 245.0) * scale_mult
+					particles.append({
+						"vx": cos(ang) * spd,
+						"vy": sin(ang) * spd,
+						"size": _rng.randf_range(2.2, 4.4) * scale_mult,
+						"is_cyan": (i % 2 == 0),
+					})
+			"staff":
+				for i in range(12):
+					var ang: float = (TAU / 12.0) * float(i) + _rng.randf_range(-0.18, 0.18)
+					particles.append({
+						"ang": ang,
+						"spd": _rng.randf_range(85.0, 185.0) * scale_mult,
+						"size": _rng.randf_range(3.2, 6.2) * scale_mult,
+						"rot": _rng.randf_range(0.0, TAU),
+						"tint": i % 3,
+					})
+
+		_effects.append({
+			"kind": "weapon",
+			"weapon": weapon,
+			"is_crit": is_crit,
+			"dir_x": dir_x,
+			"origin": start_origin,
+			"elem": "neutral",
+			"center": center,
+			"scale": scale_mult,
+			"age": 0.0,
+			"life": duration,
+			"rate": playback_rate,
+			"rot": _rng.randf_range(0.0, TAU),
+			"particles": particles,
+		})
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _headless_mode or _effects.is_empty():
+			return
+		var next_fx: Array = []
+		for fx_var in _effects:
+			var fx: Dictionary = fx_var
+			var age: float = float(fx["age"]) + delta * float(fx.get("rate", 1.0))
+			if age < float(fx["life"]):
+				fx["age"] = age
+				next_fx.append(fx)
+		_effects = next_fx
+		queue_redraw()
+
+	func _draw_star_glint(pos: Vector2, radius: float, col: Color, core_col: Color) -> void:
+		draw_line(pos + Vector2(-radius, 0.0), pos + Vector2(radius, 0.0), col, maxf(1.5, radius * 0.22), true)
+		draw_line(pos + Vector2(0.0, -radius), pos + Vector2(0.0, radius), col, maxf(1.5, radius * 0.22), true)
+		var diag: float = radius * 0.56
+		draw_line(pos + Vector2(-diag, -diag), pos + Vector2(diag, diag), col, maxf(1.1, radius * 0.14), true)
+		draw_line(pos + Vector2(diag, -diag), pos + Vector2(-diag, diag), col, maxf(1.1, radius * 0.14), true)
+		draw_circle(pos, maxf(1.8, radius * 0.24), core_col)
+
+	func _draw_tapered_slash(p0: Vector2, p1: Vector2, half_w: float, outer_col: Color, inner_col: Color) -> void:
+		var seg: Vector2 = p1 - p0
+		var seg_len: float = seg.length()
+		if seg_len < 2.0:
+			return
+		var mid: Vector2 = (p0 + p1) * 0.5
+		var perp: Vector2 = Vector2(-seg.y, seg.x) / seg_len
+		var outer_poly: PackedVector2Array = PackedVector2Array([
+			p0,
+			mid + perp * half_w,
+			p1,
+			mid - perp * half_w,
+		])
+		draw_colored_polygon(outer_poly, outer_col)
+		var inner_poly: PackedVector2Array = PackedVector2Array([
+			p0.lerp(mid, 0.12),
+			mid + perp * (half_w * 0.44),
+			p1.lerp(mid, 0.12),
+			mid - perp * (half_w * 0.44),
+		])
+		draw_colored_polygon(inner_poly, inner_col)
+
+	func _draw_crit_sunburst(center: Vector2, sc: float, t: float, rot_seed: float) -> void:
+		var inv_t: float = 1.0 - t
+		var ring_r: float = lerpf(24.0, 82.0, 1.0 - pow(inv_t, 2.0)) * sc
+		draw_circle(center, ring_r * 0.46, Color(1.0, 0.92, 0.42, inv_t * 0.24))
+		draw_arc(center, ring_r, 0.0, TAU, 36, Color(1.0, 0.78, 0.18, inv_t * 0.58), 6.2 * sc * (0.5 + 0.5 * inv_t), true)
+		draw_arc(center, ring_r * 0.88, 0.0, TAU, 36, Color(1.0, 0.96, 0.68, inv_t * 0.95), 2.4 * sc, true)
+		var ray_count: int = 12
+		var base_rot: float = rot_seed + t * 0.75
+		for r_idx in range(ray_count):
+			var ang: float = base_rot + (TAU / float(ray_count)) * float(r_idx)
+			var is_major: bool = (r_idx % 2 == 0)
+			var r_inner: float = ring_r * (0.62 if is_major else 0.74)
+			var r_outer: float = ring_r * ((1.28 if is_major else 1.06) + 0.12 * sin(t * PI))
+			var dir: Vector2 = Vector2(cos(ang), sin(ang))
+			draw_line(center + dir * r_inner, center + dir * r_outer, Color(1.0, 0.84, 0.24, inv_t * 0.85), (3.4 if is_major else 2.0) * sc, true)
+			draw_line(center + dir * (r_inner * 1.05), center + dir * (r_outer * 0.94), Color(1.0, 0.99, 0.88, inv_t), (1.4 if is_major else 0.9) * sc, true)
+
+	func _draw_weapon_vfx(fx: Dictionary) -> void:
+		var weapon: String = str(fx.get("weapon", "sword"))
+		var center: Vector2 = fx["center"]
+		var sc: float = float(fx["scale"])
+		var age: float = float(fx["age"])
+		var life: float = maxf(0.01, float(fx["life"]))
+		var t: float = clampf(age / life, 0.0, 1.0)
+		var inv_t: float = 1.0 - t
+		var dir_x: float = float(fx.get("dir_x", -1.0))
+		var origin: Vector2 = fx.get("origin", center + Vector2(-dir_x * 185.0, -24.0))
+		var is_crit: bool = bool(fx.get("is_crit", false))
+		var parts: Array = fx["particles"]
+
+		match weapon:
+			"sword":
+				var sweep_head: float = clampf(t * 2.1, 0.0, 1.0)
+				var sweep_tail: float = clampf((t - 0.16) * 1.55, 0.0, 0.92)
+				var a_start: float = (-2.35 if dir_x < 0.0 else -0.78)
+				var a_end: float = (0.72 if dir_x < 0.0 else 2.30)
+				var cur_tail: float = lerpf(a_start, a_end, sweep_tail)
+				var cur_head: float = lerpf(a_start, a_end, sweep_head)
+				var arc_center: Vector2 = center + Vector2(-dir_x * 12.0 * sc, 6.0 * sc)
+				var rad: float = 54.0 * sc
+				if absf(cur_head - cur_tail) > 0.05:
+					draw_arc(arc_center, rad, cur_tail, cur_head, 22, Color(0.62, 0.84, 1.0, inv_t * 0.46), 14.0 * sc * inv_t, true)
+					draw_arc(arc_center, rad, cur_tail, cur_head, 22, Color(0.95, 0.98, 1.0, inv_t * 0.96), 6.2 * sc * (0.45 + 0.55 * inv_t), true)
+					draw_arc(arc_center, rad + 3.0 * sc, cur_tail, cur_head, 22, Color(1.0, 0.94, 0.64, inv_t * 0.92), 2.4 * sc, true)
+				var tip_pos: Vector2 = arc_center + Vector2(cos(cur_head), sin(cur_head)) * rad
+				_draw_star_glint(tip_pos, (18.0 + 8.0 * sin(t * PI)) * sc * inv_t, Color(1.0, 0.92, 0.52, inv_t), Color(1.0, 1.0, 0.96, inv_t))
+				for p_var in parts:
+					var p: Dictionary = p_var
+					var ang: float = float(p["ang"])
+					var dist: float = float(p["spd"]) * age
+					var pos: Vector2 = center + Vector2(cos(ang) * dist, sin(ang) * dist)
+					var scol: Color = Color(1.0, 0.94, 0.60, inv_t) if bool(p["gold"]) else Color(0.86, 0.94, 1.0, inv_t * 0.92)
+					draw_circle(pos, float(p["size"]) * inv_t, scol)
+
+			"spear":
+				var thrust_t: float = clampf(t * 2.6, 0.0, 1.0)
+				var p_tail: Vector2 = center + Vector2(-dir_x * lerpf(118.0, 34.0, t) * sc, 0.0)
+				var p_tip: Vector2 = center + Vector2(dir_x * lerpf(-24.0, 74.0, thrust_t) * sc, 0.0)
+				_draw_tapered_slash(p_tail, p_tip, 9.5 * sc * inv_t, Color(0.56, 0.88, 1.0, inv_t * 0.62), Color(1.0, 0.99, 0.94, inv_t))
+				draw_line(p_tail, p_tip, Color(1.0, 1.0, 0.98, inv_t), 2.6 * sc, true)
+				for r_idx in range(2):
+					var rt: float = clampf((t - float(r_idx) * 0.12) * 1.45, 0.0, 1.0)
+					if rt <= 0.0 or rt >= 1.0:
+						continue
+					var ring_x: float = center.x + dir_x * (float(r_idx) * 16.0 - 4.0) * sc
+					var rx: float = lerpf(5.0, 22.0, rt) * sc
+					var ry: float = lerpf(14.0, 58.0, rt) * sc
+					var rpts: PackedVector2Array = PackedVector2Array()
+					for k in range(25):
+						var a: float = (TAU / 24.0) * float(k)
+						rpts.append(Vector2(ring_x + cos(a) * rx, center.y + sin(a) * ry))
+					draw_polyline(rpts, Color(0.76, 0.95, 1.0, (1.0 - rt) * 0.92), 3.4 * sc * (1.0 - rt * 0.45), true)
+				for p_var in parts:
+					var p: Dictionary = p_var
+					var pos: Vector2 = center + Vector2(float(p["vx"]) * age, float(p["vy"]) * age)
+					var scol: Color = Color(0.68, 0.94, 1.0, inv_t) if bool(p["cyan"]) else Color(1.0, 0.96, 0.80, inv_t)
+					draw_line(pos, pos - Vector2(dir_x * 10.0 * sc, 0.0), scol, float(p["size"]) * inv_t, true)
+
+			"bow":
+				var flight_t: float = clampf(t / 0.34, 0.0, 1.0)
+				var arrow_head: Vector2 = origin.lerp(center, flight_t)
+				var arrow_tail: Vector2 = origin.lerp(center, maxf(0.0, flight_t - 0.38))
+				var arrow_alpha: float = clampf(1.25 - t * 1.35, 0.0, 1.0)
+				draw_line(arrow_tail, arrow_head, Color(1.0, 0.86, 0.34, arrow_alpha * 0.52), 7.0 * sc, true)
+				draw_line(arrow_tail, arrow_head, Color(1.0, 0.98, 0.84, arrow_alpha), 2.8 * sc, true)
+				if flight_t < 0.98:
+					_draw_star_glint(arrow_head, 10.0 * sc, Color(1.0, 0.94, 0.56, arrow_alpha), Color(1.0, 1.0, 0.95, arrow_alpha))
+				if t >= 0.24:
+					var bt: float = clampf((t - 0.24) / 0.76, 0.0, 1.0)
+					var b_inv: float = 1.0 - bt
+					draw_arc(center, lerpf(10.0, 56.0, bt) * sc, 0.0, TAU, 24, Color(1.0, 0.90, 0.44, b_inv * 0.88), 3.0 * sc, true)
+					_draw_star_glint(center, 18.0 * sc * b_inv, Color(1.0, 0.92, 0.48, b_inv), Color(1.0, 1.0, 0.94, b_inv))
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var ang: float = float(p["ang"])
+						var dist: float = float(p["spd"]) * (age - life * 0.24)
+						var dir_v: Vector2 = Vector2(cos(ang), sin(ang))
+						var perp_v: Vector2 = Vector2(-dir_v.y, dir_v.x)
+						var p_base: Vector2 = center + dir_v * maxf(0.0, dist)
+						var flen: float = float(p["len"]) * b_inv
+						if bool(p["is_feather"]):
+							var f_tip: Vector2 = p_base + dir_v * flen
+							draw_line(p_base, f_tip, Color(1.0, 0.96, 0.82, b_inv), 2.4 * sc, true)
+							draw_line(p_base + dir_v * (flen * 0.35), p_base + perp_v * (flen * 0.36), Color(1.0, 0.84, 0.38, b_inv * 0.9), 1.6 * sc, true)
+							draw_line(p_base + dir_v * (flen * 0.35), p_base - perp_v * (flen * 0.36), Color(1.0, 0.84, 0.38, b_inv * 0.9), 1.6 * sc, true)
+						else:
+							draw_circle(p_base, 2.8 * sc * b_inv, Color(1.0, 0.90, 0.45, b_inv))
+
+			"axe":
+				var cleave_t: float = clampf(t * 2.4, 0.0, 1.0)
+				var top_p: Vector2 = center + Vector2(-dir_x * 26.0 * sc, -74.0 * sc)
+				var bot_p: Vector2 = center + Vector2(dir_x * 14.0 * sc, 36.0 * sc)
+				var cur_bot: Vector2 = top_p.lerp(bot_p, cleave_t)
+				_draw_tapered_slash(top_p, cur_bot, 15.0 * sc * inv_t, Color(0.95, 0.26, 0.14, inv_t * 0.78), Color(1.0, 0.90, 0.44, inv_t))
+				var ground_p: Vector2 = center + Vector2(0.0, 26.0 * sc)
+				var sw_rx: float = lerpf(18.0, 84.0, 1.0 - pow(inv_t, 2.0)) * sc
+				var sw_ry: float = sw_rx * 0.32
+				var sw_pts: PackedVector2Array = PackedVector2Array()
+				for k in range(25):
+					var a: float = (TAU / 24.0) * float(k)
+					sw_pts.append(Vector2(ground_p.x + cos(a) * sw_rx, ground_p.y + sin(a) * sw_ry))
+				draw_polyline(sw_pts, Color(1.0, 0.44, 0.16, inv_t * 0.86), 5.2 * sc * inv_t, true)
+				draw_polyline(sw_pts, Color(1.0, 0.90, 0.42, inv_t * 0.95), 2.0 * sc, true)
+				for p_var in parts:
+					var p: Dictionary = p_var
+					var vx: float = float(p["vx"])
+					var vy: float = float(p["vy"])
+					var pos: Vector2 = ground_p + Vector2(vx * age, vy * age + 320.0 * age * age)
+					var sz: float = float(p["size"]) * (0.45 + 0.55 * inv_t)
+					var rot: float = float(p["rot"]) + age * 6.0
+					var shard: PackedVector2Array = PackedVector2Array()
+					for k in range(4):
+						var a: float = rot + (TAU * 0.25) * float(k)
+						shard.append(pos + Vector2(cos(a) * sz, sin(a) * sz * 0.72))
+					var fcol: Color = Color(1.0, 0.74, 0.24, inv_t) if bool(p["ember"]) else Color(0.84, 0.36, 0.20, inv_t * 0.94)
+					draw_colored_polygon(shard, fcol)
+
+			"daggers":
+				var s1_t: float = clampf(t / 0.68, 0.0, 1.0)
+				if s1_t > 0.0:
+					var s1_inv: float = 1.0 - s1_t
+					var a0: Vector2 = center + Vector2(-46.0 * sc, -42.0 * sc)
+					var a1: Vector2 = center + Vector2(46.0 * sc, 42.0 * sc)
+					_draw_tapered_slash(a0, a0.lerp(a1, clampf(s1_t * 2.2, 0.0, 1.0)), 8.5 * sc * s1_inv, Color(0.32, 0.92, 1.0, s1_inv * 0.88), Color(1.0, 1.0, 0.98, s1_inv))
+				var s2_t: float = clampf((t - 0.16) / 0.74, 0.0, 1.0)
+				if s2_t > 0.0:
+					var s2_inv: float = 1.0 - s2_t
+					var b0: Vector2 = center + Vector2(48.0 * sc, -40.0 * sc)
+					var b1: Vector2 = center + Vector2(-48.0 * sc, 40.0 * sc)
+					_draw_tapered_slash(b0, b0.lerp(b1, clampf(s2_t * 2.2, 0.0, 1.0)), 8.5 * sc * s2_inv, Color(1.0, 0.56, 0.18, s2_inv * 0.90), Color(1.0, 0.98, 0.84, s2_inv))
+				var s3_t: float = clampf((t - 0.32) / 0.62, 0.0, 1.0)
+				if s3_t > 0.0:
+					var s3_inv: float = 1.0 - s3_t
+					var c0: Vector2 = center + Vector2(-54.0 * sc, 6.0 * sc)
+					var c1: Vector2 = center + Vector2(54.0 * sc, -8.0 * sc)
+					_draw_tapered_slash(c0, c0.lerp(c1, clampf(s3_t * 2.4, 0.0, 1.0)), 5.8 * sc * s3_inv, Color(0.42, 0.96, 1.0, s3_inv * 0.82), Color(1.0, 1.0, 1.0, s3_inv))
+				for p_var in parts:
+					var p: Dictionary = p_var
+					var pos: Vector2 = center + Vector2(float(p["vx"]) * age, float(p["vy"]) * age)
+					var scol: Color = Color(0.38, 0.94, 1.0, inv_t) if bool(p["is_cyan"]) else Color(1.0, 0.64, 0.22, inv_t)
+					draw_circle(pos, float(p["size"]) * inv_t, scol)
+
+			"staff":
+				var pop_r: float = lerpf(14.0, 62.0, 1.0 - pow(inv_t, 2.0)) * sc
+				draw_circle(center, pop_r * 0.68, Color(0.58, 0.44, 1.0, inv_t * 0.34))
+				draw_circle(center, pop_r * 0.32, Color(0.86, 0.94, 1.0, inv_t * 0.72))
+				draw_arc(center, pop_r, 0.0, TAU, 30, Color(0.72, 0.58, 1.0, inv_t * 0.88), 4.6 * sc * inv_t, true)
+				draw_arc(center, pop_r * 0.76, 0.0, TAU, 26, Color(0.62, 0.94, 1.0, inv_t * 0.84), 2.2 * sc, true)
+				for p_var in parts:
+					var p: Dictionary = p_var
+					var ang: float = float(p["ang"]) + t * 0.85
+					var dist: float = float(p["spd"]) * age
+					var pos: Vector2 = center + Vector2(cos(ang) * dist, sin(ang) * dist)
+					var sz: float = float(p["size"]) * (0.45 + 0.55 * inv_t)
+					var tint: int = int(p["tint"])
+					var scol: Color = Color(0.82, 0.68, 1.0, inv_t) if tint == 0 else (Color(0.56, 0.94, 1.0, inv_t) if tint == 1 else Color(1.0, 0.94, 0.64, inv_t))
+					_draw_star_glint(pos, sz * 1.45, scol, Color(1.0, 1.0, 0.98, inv_t))
+
+		if is_crit:
+			_draw_crit_sunburst(center, sc, t, float(fx.get("rot", 0.0)))
+
+	func _draw() -> void:
+		if _headless_mode:
+			return
+		for fx_var in _effects:
+			var fx: Dictionary = fx_var
+			if str(fx.get("kind", "spell")) == "weapon":
+				_draw_weapon_vfx(fx)
+				continue
+			var center: Vector2 = fx["center"]
+			var sc: float = float(fx["scale"])
+			var age: float = float(fx["age"])
+			var life: float = maxf(0.01, float(fx["life"]))
+			var t: float = clampf(age / life, 0.0, 1.0)
+			var inv_t: float = 1.0 - t
+			var elem: String = str(fx.get("elem", "neutral"))
+			var col: Color = Color(0.45, 0.92, 1.0, inv_t)
+			match elem:
+				"fire":
+					col = Color(1.0, 0.46, 0.18, inv_t)
+				"water":
+					col = Color(0.36, 0.92, 1.0, inv_t)
+				"lightning":
+					col = Color(1.0, 0.92, 0.36, inv_t)
+				"wind":
+					col = Color(0.36, 0.94, 0.64, inv_t)
+				"earth":
+					col = Color(0.92, 0.66, 0.24, inv_t)
+				"light":
+					col = Color(1.0, 0.95, 0.62, inv_t)
+				"dark":
+					col = Color(0.74, 0.38, 1.0, inv_t)
+			var rad: float = lerpf(18.0, 88.0, 1.0 - pow(inv_t, 2.0)) * sc
+			draw_circle(center, rad * 0.45, Color(col.r, col.g, col.b, inv_t * 0.26))
+			draw_arc(center, rad, 0.0, TAU, 30, col, 4.4 * sc * inv_t, true)
+			var parts: Array = fx.get("particles", [])
+			for p_var in parts:
+				var p: Dictionary = p_var
+				var ang: float = float(p["ang"]) + t * 0.7
+				var dist: float = float(p["spd"]) * age
+				var pos: Vector2 = center + Vector2(cos(ang) * dist, sin(ang) * dist)
+				draw_circle(pos, float(p["size"]) * inv_t, col)
 
 
 func _ready() -> void:
@@ -100,10 +532,43 @@ func _ready() -> void:
 			_refresh_log()
 
 
+func _process(delta: float) -> void:
+	if _headless:
+		return
+	_breath_t += delta
+	var omega: float = TAU / 2.2
+	if _boss_sprite != null and is_instance_valid(_boss_sprite):
+		var boss: Dictionary = _get_primary_boss()
+		var boss_uid: String = str(boss.get("uid", ""))
+		var boss_hp: int = int(_visual_hp.get(boss_uid, int(boss.get("hp", 0))))
+		if bool(boss.get("alive", false)) and boss_hp > 0:
+			_boss_sprite.position.y = 2.0 + sin(_breath_t * omega) * 1.5
+		else:
+			_boss_sprite.position.y = 2.0
+	for uid_var in _hero_cards.keys():
+		var uid: String = str(uid_var)
+		var info: Dictionary = _hero_cards[uid]
+		var sp_v: Variant = info.get("sprite", null)
+		if sp_v is Control and is_instance_valid(sp_v):
+			var sp: Control = sp_v as Control
+			var cur_hp: int = int(_visual_hp.get(uid, int(info.get("max_hp", 1))))
+			if bool(info.get("alive", true)) and cur_hp > 0:
+				sp.position.y = sin(_breath_t * omega + float(info.get("breath_phase", 0.0))) * 1.5
+			else:
+				sp.position.y = 0.0
+
+
 func _exit_tree() -> void:
 	if _unite_tween != null and _unite_tween.is_valid():
 		_unite_tween.kill()
 	_unite_tween = null
+	if _boss_idle_tween != null and _boss_idle_tween.is_valid():
+		_boss_idle_tween.kill()
+	_boss_idle_tween = null
+	if _arena_shake_tween != null and _arena_shake_tween.is_valid():
+		_arena_shake_tween.kill()
+	_arena_shake_tween = null
+	_kill_telegraph_tweens()
 
 
 func _on_boss_telegraph_started(boss_name: String, skill_name: String, warning_text: String) -> void:
@@ -286,6 +751,10 @@ func _build_ui() -> void:
 	_fx_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_fx_layer)
 
+	_spell_vfx_layer = ElementalSpellVFX.new()
+	_spell_vfx_layer.set_anchors_preset(PRESET_FULL_RECT)
+	_fx_layer.add_child(_spell_vfx_layer)
+
 	# Bottom Panel: Log + Raid Command Buttons
 	var bot: PanelContainer = PanelContainer.new()
 	bot.add_theme_stylebox_override("panel", _make_compact_style(UITheme.BG_DARK, UITheme.BORDER_GOLD, 6, 2, 16, 10))
@@ -369,12 +838,6 @@ func _build_boss_stage() -> void:
 	_boss_badge_holder = CenterContainer.new()
 	_boss_badge_holder.custom_minimum_size = Vector2(0, 22)
 	_boss_box.add_child(_boss_badge_holder)
-
-	if not _headless:
-		_boss_idle_tween = create_tween()
-		_boss_idle_tween.set_loops()
-		_boss_idle_tween.tween_property(_boss_sprite, "position:y", 0.0, 0.95).set_trans(Tween.TRANS_SINE)
-		_boss_idle_tween.tween_property(_boss_sprite, "position:y", 7.0, 0.95).set_trans(Tween.TRANS_SINE)
 
 
 func _build_telegraph_banner() -> void:
@@ -836,10 +1299,12 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 		var target_uid: String = str(ev.get("target_uid", ""))
 		var target_name: String = str(ev.get("target", ""))
 		var actor_name: String = str(ev.get("actor", ""))
+		var actor_uid: String = str(ev.get("actor_uid", ""))
 		var amount: int = int(ev.get("amount", 0))
 		var hits_boss: bool = (target_uid == boss_uid and boss_uid != "") or (target_name == boss_name)
+		var is_boss_actor: bool = (actor_uid == boss_uid and boss_uid != "") or (actor_name == boss_name)
 		var hero_card_info: Dictionary = _find_hero_card(target_uid, target_name)
-		var actor_card_info: Dictionary = _find_hero_card("", actor_name)
+		var actor_card_info: Dictionary = _find_hero_card(actor_uid, actor_name)
 
 		_refresh_log()
 
@@ -896,7 +1361,12 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					AudioManager.play_sfx("sfx_war_horn")
 			"crit":
 				AudioManager.play_sfx("sfx_crit_hit")
-				_animate_raid_lunge(actor_name == boss_name, actor_card_info)
+				_animate_raid_lunge(is_boss_actor, actor_card_info)
+				if _spell_vfx_layer != null:
+					var crit_weapon: String = _resolve_attacker_weapon_type(ev, actor_card_info, is_boss_actor)
+					var crit_target_pos: Vector2 = _get_boss_center() if hits_boss else _get_hero_card_center(hero_card_info)
+					var crit_origin_pos: Vector2 = _get_boss_center() if is_boss_actor else _get_hero_card_center(actor_card_info)
+					_spell_vfx_layer.spawn_weapon_vfx(crit_target_pos, crit_weapon, true, not is_boss_actor, crit_origin_pos, _speed_scale())
 				if hits_boss:
 					_animate_boss_hit(Color(2.4, 2.0, 0.7, 1.0))
 					_spawn_popup_at(_boss_box.position + Vector2(120.0, 26.0), "CRIT! -%d" % amount, Color(1.0, 0.86, 0.22, 1.0), 29, true, "boss")
@@ -918,7 +1388,12 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					await get_tree().create_timer(_t(0.24)).timeout
 			"attack":
 				AudioManager.play_sfx("sfx_sword_slash")
-				_animate_raid_lunge(actor_name == boss_name, actor_card_info)
+				_animate_raid_lunge(is_boss_actor, actor_card_info)
+				if _spell_vfx_layer != null:
+					var atk_weapon: String = _resolve_attacker_weapon_type(ev, actor_card_info, is_boss_actor)
+					var atk_target_pos: Vector2 = _get_boss_center() if hits_boss else _get_hero_card_center(hero_card_info)
+					var atk_origin_pos: Vector2 = _get_boss_center() if is_boss_actor else _get_hero_card_center(actor_card_info)
+					_spell_vfx_layer.spawn_weapon_vfx(atk_target_pos, atk_weapon, false, not is_boss_actor, atk_origin_pos, _speed_scale())
 				if hits_boss:
 					_animate_boss_hit(Color(2.1, 2.1, 2.1, 1.0))
 					_spawn_popup_at(_boss_box.position + Vector2(120.0, 32.0), "-%d" % amount, Color(1.0, 0.96, 0.90, 1.0), 23, false, "boss")
@@ -932,7 +1407,11 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					await get_tree().create_timer(_t(0.14)).timeout
 			"magic":
 				AudioManager.play_sfx("sfx_rune_cast")
-				_animate_raid_lunge(actor_name == boss_name, actor_card_info)
+				_animate_raid_lunge(is_boss_actor, actor_card_info)
+				if _spell_vfx_layer != null:
+					var sp_elem: String = str(ev.get("element", "neutral"))
+					var sp_target_pos: Vector2 = _get_boss_center() if hits_boss else _get_hero_card_center(hero_card_info)
+					_spell_vfx_layer.spawn_spell_vfx(sp_target_pos, sp_elem, 1.0, _speed_scale())
 				if hits_boss:
 					_animate_boss_hit(Color(0.7, 2.2, 2.5, 1.0))
 					_spawn_popup_at(_boss_box.position + Vector2(120.0, 28.0), "-%d" % amount, Color(0.38, 0.92, 1.0, 1.0), 24, false, "boss")
@@ -1507,7 +1986,8 @@ func _refresh_hero_cards() -> void:
 		if r + 3 < engine.allies.size():
 			ordered.append(engine.allies[r + 3])
 
-	for a in ordered:
+	for card_idx in range(ordered.size()):
+		var a: Dictionary = ordered[card_idx]
 		var uid: String = str(a["uid"])
 		var alive: bool = bool(a["alive"])
 		var hp_val: int = int(a["hp"])
@@ -1528,15 +2008,21 @@ func _refresh_hero_cards() -> void:
 		pt_frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.06, 0.05, 0.10, 1.0), bdr, 5, 2, 2, 2))
 		hb.add_child(pt_frame)
 
+		var sp_wrap: Control = Control.new()
+		sp_wrap.custom_minimum_size = Vector2(64.0, 64.0)
+		sp_wrap.mouse_filter = MOUSE_FILTER_IGNORE
+		pt_frame.add_child(sp_wrap)
+
 		var sp_rect: TextureRect = TextureRect.new()
-		sp_rect.custom_minimum_size = Vector2(64, 64)
+		sp_rect.position = Vector2.ZERO
+		sp_rect.size = Vector2(64.0, 64.0)
 		sp_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		sp_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		sp_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp_rect.texture = _load_hero_battle_texture(str(a["id"]))
 		if not alive:
 			sp_rect.modulate = Color(0.42, 0.36, 0.42, 0.55)
-		pt_frame.add_child(sp_rect)
+		sp_wrap.add_child(sp_rect)
 
 		var vb: VBoxContainer = VBoxContainer.new()
 		vb.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -1573,6 +2059,8 @@ func _refresh_hero_cards() -> void:
 			"hp_bar": hp_bar,
 			"hp_lbl": hp_lbl,
 			"badge_row": badge_row,
+			"breath_phase": float(card_idx) * 0.85 + 0.35,
+			"alive": alive,
 			"name": str(a["name"]),
 			"id": str(a["id"]),
 			"max_hp": max_hp_val,
@@ -1712,6 +2200,59 @@ func _shake_arena(magnitude: float, duration: float) -> void:
 		var sy: float = (magnitude * 0.45 if (i % 3 == 0) else -magnitude * 0.35) * decay
 		_arena_shake_tween.tween_property(_arena, "position", Vector2(sx, sy), step_t)
 	_arena_shake_tween.tween_property(_arena, "position", Vector2.ZERO, step_t)
+
+
+func _resolve_attacker_weapon_type(ev: Dictionary, actor_card_info: Dictionary, is_boss_actor: bool) -> String:
+	var explicit_w: String = str(ev.get("weapon_type", "")).strip_edges().to_lower()
+	if explicit_w != "" and explicit_w != "none":
+		return explicit_w
+	if is_boss_actor:
+		var boss: Dictionary = _get_primary_boss()
+		var boss_id: String = str(boss.get("id", "")).strip_edges()
+		if boss_id != "" and DataRegistry.enemies.has(boss_id):
+			var enemy_v: Variant = DataRegistry.enemies.get(boss_id, {})
+			if typeof(enemy_v) == TYPE_DICTIONARY:
+				var arch: String = str((enemy_v as Dictionary).get("archetype", "")).strip_edges().to_lower()
+				match arch:
+					"archer":
+						return "bow"
+					"mage", "wraith", "shade", "covenant":
+						return "staff"
+					"wolf", "beast", "assassin", "hawk", "griffin", "serpent":
+						return "claws"
+					"golem", "boar", "bear", "colossus", "warlord", "construct", "automaton", "dragon", "wyrm":
+						return "axe"
+		return "greatsword"
+	var actor_id: String = str(actor_card_info.get("id", "")).strip_edges()
+	if actor_id == "":
+		var actor_uid: String = str(ev.get("actor_uid", ""))
+		var actor_name: String = str(ev.get("actor", ""))
+		for a in engine.allies:
+			if (actor_uid != "" and str(a.get("uid", "")) == actor_uid) or (actor_name != "" and str(a.get("name", "")) == actor_name):
+				actor_id = str(a.get("id", ""))
+				break
+	if actor_id != "" and DataRegistry.stars.has(actor_id):
+		var star_v: Variant = DataRegistry.stars.get(actor_id, {})
+		if typeof(star_v) == TYPE_DICTIONARY:
+			var star_w: String = str((star_v as Dictionary).get("weapon_type", "")).strip_edges().to_lower()
+			if star_w != "" and star_w != "none":
+				return star_w
+	return "sword"
+
+
+func _get_boss_center() -> Vector2:
+	if _boss_box != null and is_instance_valid(_boss_box):
+		return _boss_box.position + Vector2(120.0, 118.0)
+	return _boss_base_pos + Vector2(120.0, 118.0)
+
+
+func _get_hero_card_center(hero_info: Dictionary) -> Vector2:
+	if not hero_info.is_empty():
+		var card_v: Variant = hero_info.get("card", null)
+		if card_v is Control and is_instance_valid(card_v):
+			var card: Control = card_v as Control
+			return card.global_position + Vector2(44.0, card.size.y * 0.5)
+	return Vector2(720.0, 340.0)
 
 
 func _find_hero_card(uid: String, hname: String) -> Dictionary:

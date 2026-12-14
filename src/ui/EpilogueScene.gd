@@ -798,7 +798,7 @@ func _build_chronicle_layer() -> void:
 	_chron_left_rows = VBoxContainer.new()
 	_chron_left_rows.size_flags_horizontal = SIZE_EXPAND_FILL
 	_chron_left_rows.size_flags_vertical = SIZE_EXPAND_FILL
-	_chron_left_rows.add_theme_constant_override("separation", 5)
+	_chron_left_rows.add_theme_constant_override("separation", 4)
 	left_wrap.add_child(_chron_left_rows)
 
 	var right_col_panel: PanelContainer = PanelContainer.new()
@@ -819,7 +819,7 @@ func _build_chronicle_layer() -> void:
 	_chron_right_rows = VBoxContainer.new()
 	_chron_right_rows.size_flags_horizontal = SIZE_EXPAND_FILL
 	_chron_right_rows.size_flags_vertical = SIZE_EXPAND_FILL
-	_chron_right_rows.add_theme_constant_override("separation", 5)
+	_chron_right_rows.add_theme_constant_override("separation", 4)
 	right_wrap.add_child(_chron_right_rows)
 
 	_status_lbl = UITheme.make_label(
@@ -866,20 +866,20 @@ func _make_ledger_row(label_text: String, value_text: String, highlight_gold: bo
 	r_sb.set_corner_radius_all(4)
 	r_sb.content_margin_left = 12
 	r_sb.content_margin_right = 12
-	r_sb.content_margin_top = 6
-	r_sb.content_margin_bottom = 6
+	r_sb.content_margin_top = 4
+	r_sb.content_margin_bottom = 4
 	row_panel.add_theme_stylebox_override("panel", r_sb)
 
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.size_flags_horizontal = SIZE_EXPAND_FILL
 	row_panel.add_child(hb)
 
-	var k_lbl: Label = UITheme.make_label(label_text, 15, UITheme.TEXT_CREAM)
+	var k_lbl: Label = UITheme.make_label(label_text, 14, UITheme.TEXT_CREAM)
 	k_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	hb.add_child(k_lbl)
 
 	var val_col: Color = UITheme.TEXT_GOLD if highlight_gold else Color(0.95, 0.93, 0.88, 1.0)
-	var v_lbl: Label = UITheme.make_label(value_text, 15, val_col)
+	var v_lbl: Label = UITheme.make_label(value_text, 14, val_col)
 	v_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hb.add_child(v_lbl)
 	return row_panel
@@ -1118,6 +1118,18 @@ func compute_campaign_chronicle() -> Dictionary:
 	var books_tot: int = maxi(12, CastleFacilityUI.get_old_books_total())
 	var books_done: int = mini(books_tot, CastleFacilityUI.count_unlocked_old_books())
 
+	# Workshop Recipes Crafted (X / 18)
+	var workshop_tot: int = maxi(18, DataRegistry.crafting_recipes.size())
+	var workshop_done: int = mini(workshop_tot, CastleFacilityUI.count_crafted_recipes())
+
+	# Expedition Dispatches Cleared (X / 12)
+	var dispatches_tot: int = maxi(12, DataRegistry.caravan_missions.size())
+	var dispatches_done: int = mini(dispatches_tot, CastleFacilityUI.count_cleared_dispatches())
+
+	# Hall of Embers Medals Earned (X / 24)
+	var medals_tot: int = maxi(24, CastleFacilityUI.get_achievements_total())
+	var medals_done: int = mini(medals_tot, CastleFacilityUI.count_unlocked_achievements())
+
 	return {
 		"ending_id": _ending_id,
 		"ending_title": _format_ending_title(_ending_id),
@@ -1147,6 +1159,12 @@ func compute_campaign_chronicle() -> Dictionary:
 		"bounties_total": bounties_tot,
 		"old_books_collected": books_done,
 		"old_books_total": books_tot,
+		"workshop_crafted": workshop_done,
+		"workshop_total": workshop_tot,
+		"dispatches_cleared": dispatches_done,
+		"dispatches_total": dispatches_tot,
+		"medals_earned": medals_done,
+		"medals_total": medals_tot,
 		"castle_tier": GameState.castle_tier,
 		"playtime_seconds": GameState.playtime_seconds,
 		"playtime_formatted": _format_playtime(GameState.playtime_seconds),
@@ -1184,6 +1202,7 @@ func show_campaign_chronicle() -> void:
 			["Dungeon Puzzles", "%d / %d" % [int(ledger["puzzles_solved"]), int(ledger["puzzles_total"])], int(ledger["puzzles_solved"]) >= int(ledger["puzzles_total"])],
 			["Monument Plaques", "%d / %d" % [int(ledger["plaques_read"]), int(ledger["plaques_total"])], int(ledger["plaques_read"]) >= int(ledger["plaques_total"])],
 			["Old Books Collected", "%d / %d" % [int(ledger["old_books_collected"]), int(ledger["old_books_total"])], int(ledger["old_books_collected"]) >= int(ledger["old_books_total"])],
+			["Hall of Embers Medals", "%d / %d" % [int(ledger["medals_earned"]), int(ledger["medals_total"])], int(ledger["medals_earned"]) >= int(ledger["medals_total"])],
 		]
 		for i in range(left_entries.size()):
 			var entry: Array = left_entries[i] as Array
@@ -1199,6 +1218,8 @@ func show_campaign_chronicle() -> void:
 			["Arena Boss Trials", "%d / %d" % [int(ledger["arena_trials_done"]), int(ledger["arena_trials_total"])], int(ledger["arena_trials_done"]) >= int(ledger["arena_trials_total"])],
 			["Cooking Rivals", "%d / %d" % [int(ledger["cooking_rivals_done"]), int(ledger["cooking_rivals_total"])], int(ledger["cooking_rivals_done"]) >= int(ledger["cooking_rivals_total"])],
 			["Bounty Hunts Cleared", "%d / %d" % [int(ledger["bounties_cleared"]), int(ledger["bounties_total"])], int(ledger["bounties_cleared"]) >= int(ledger["bounties_total"])],
+			["Workshop Recipes", "%d / %d" % [int(ledger["workshop_crafted"]), int(ledger["workshop_total"])], int(ledger["workshop_crafted"]) >= int(ledger["workshop_total"])],
+			["Expedition Dispatches", "%d / %d" % [int(ledger["dispatches_cleared"]), int(ledger["dispatches_total"])], int(ledger["dispatches_cleared"]) >= int(ledger["dispatches_total"])],
 			["Fortress Alabaster", "Tier %d" % int(ledger["castle_tier"]), int(ledger["castle_tier"]) >= 4],
 			["Total Playtime", str(ledger["playtime_formatted"]), false],
 		]

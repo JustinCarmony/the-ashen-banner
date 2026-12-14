@@ -279,6 +279,16 @@
       "findings": 5,
       "fixed": 5,
       "summary": "Pass 2 architectural tileset upgrade completing 10/10 biome 32-bit PS1 parity via Retro Diffusion (spent $1.08 across 18 iterative QA gens, remaining RD balance $5.21; all 64x64 native, tile_x/tile_y seamless, min_alpha=255): forest slot 10 moss-dappled woodland cedar timber shingles, city slot 10 Orenthian Senate crimson-terracotta & warm gold-trimmed curved barrel civic roof tiles, marsh slot 10 weathered cypress-reed thatch & emerald-moss stilt-house roof, mountain slot 10 Brassgate dwarven riveted dark-iron & burnished-copper forge roof plates, and ruins slot 8 weathered carved limestone & covenant-rune temple masonry wall; vetted every tile on 3x3 swatches & in-context A/B map renders; re-rendered all 34 map previews, showcase_10_dungeons, sheet_10_tilesets.png & sheet_34_maps.png; visually verified map_orenthia_senate_city, map_brassgate_citadel, map_mirefen_outpost, map_cedarvale_town, map_sunken_reliquary, sheet_10_tilesets & sheet_34_maps (L4 sprite_pipeline --verify: 0 errors)."
+    },
+    {
+      "cycle": 29,
+      "ts": 1797218037,
+      "domain": "achievements_vfx_telemetry",
+      "reviewer": "studio_director",
+      "score": 9.95,
+      "findings": 4,
+      "fixed": 4,
+      "summary": "Wave 22 complete: shipped Hall of Embers 24 Campaign Achievements & Medals (7th Fortress Library tab + expanded Epilogue Chronicle); shipped 6-family procedural Weapon-Type Slash VFX + 1.35x Crit sunbursts + idle battle breathing in BattleScene & RaidBattleScene; shipped animated water shimmer glints/magma embers & pulsing Save-Crystal Sanctum Beacons in MapScene; expanded DeepRunner Suite 26 to 32,943 assertions (38,575 total Godot assertions, 0 failed, 0 orphan leaks, 15/15 verify.py gates PASS); upgraded playtest_telemetry.py confirming 157,515 total authored words and 17.31h Critical / 24.69h Standard / 40.75h Completionist playtime budget"
     }
   ]
 }
