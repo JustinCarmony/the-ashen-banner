@@ -398,21 +398,21 @@ static func get_clash_callout_info(p_stance: String, e_stance: String, is_mercy_
 	if (p_stance == "attack" and e_stance == "wild") or (e_stance == "attack" and p_stance == "wild"):
 		var p_won: bool = p_stance == "attack"
 		return {
-			"text": "⚡ STEEL COUNTER! ⚡",
+			"text": "★ STEEL COUNTER! ★",
 			"accent": Color(1.0, 0.88, 0.34, 1.0) if p_won else Color(1.0, 0.56, 0.34, 1.0),
 			"bg": Color(0.18, 0.13, 0.05, 0.94) if p_won else Color(0.22, 0.08, 0.08, 0.94),
 		}
 	if (p_stance == "defend" and e_stance == "attack") or (e_stance == "defend" and p_stance == "attack"):
 		var p_won: bool = p_stance == "defend"
 		return {
-			"text": "🛡 IRON PARRY! 🛡",
+			"text": "◈ IRON PARRY! ◈",
 			"accent": Color(0.46, 0.92, 1.0, 1.0) if p_won else Color(0.68, 0.80, 1.0, 1.0),
 			"bg": Color(0.06, 0.15, 0.22, 0.94) if p_won else Color(0.14, 0.10, 0.20, 0.94),
 		}
 	if (p_stance == "wild" and e_stance == "defend") or (e_stance == "wild" and p_stance == "defend"):
 		var p_won: bool = p_stance == "wild"
 		return {
-			"text": "🔥 GUARD BREAKER! 🔥",
+			"text": "◆ GUARD BREAKER! ◆",
 			"accent": Color(1.0, 0.54, 0.24, 1.0) if p_won else Color(1.0, 0.36, 0.32, 1.0),
 			"bg": Color(0.24, 0.09, 0.04, 0.95) if p_won else Color(0.26, 0.05, 0.07, 0.95),
 		}
@@ -629,7 +629,7 @@ func _build_ui() -> void:
 	tri_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.10, 0.08, 0.15, 0.90), Color(0.55, 0.45, 0.25, 0.8), 4, 1, 10, 4))
 	bvb.add_child(tri_panel)
 
-	var tri_lbl: Label = UITheme.make_label("⚔ ATTACK beats WILD    •    🔥 WILD breaks DEFEND    •    🛡 DEFEND counters ATTACK", 13, UITheme.TEXT_GOLD)
+	var tri_lbl: Label = UITheme.make_label("⚔ ATTACK beats WILD    •    ◆ WILD breaks DEFEND    •    ◈ DEFEND counters ATTACK", 13, UITheme.TEXT_GOLD)
 	tri_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tri_panel.add_child(tri_lbl)
 
@@ -888,8 +888,8 @@ func _build_stance_buttons() -> void:
 
 	var defs: Array = [
 		["⚔  ATTACK  (Beats Wild)", "attack", UITheme.BORDER_GOLD],
-		["🛡  DEFEND  (Counters Attack)", "defend", Color(0.42, 0.78, 0.96, 1.0)],
-		["🔥  WILD ATTACK  (Breaks Defend)", "wild", UITheme.BORDER_CRIMSON],
+		["◈  DEFEND  (Counters Attack)", "defend", Color(0.42, 0.78, 0.96, 1.0)],
+		["◆  WILD ATTACK  (Breaks Defend)", "wild", UITheme.BORDER_CRIMSON],
 	]
 	var first_btn: Button = null
 	for entry_var in defs:

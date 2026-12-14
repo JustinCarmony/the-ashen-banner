@@ -253,17 +253,43 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	# Warm cinematic gradient vignette + atmospheric dawn shader
-	var tint := ColorRect.new()
+	var tint: ColorRect = ColorRect.new()
 	tint.set_anchors_preset(PRESET_FULL_RECT)
 	tint.color = Color(0.05, 0.03, 0.07, 0.30)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh_path: String = "res://assets/shaders/warm_atmosphere.gdshader"
 	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(sh_path):
-		var mat := ShaderMaterial.new()
+		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = load(sh_path)
 		mat.set_shader_parameter("vignette_strength", 0.38)
 		mat.set_shader_parameter("warm_lift", 0.06)
 		tint.material = mat
 	add_child(tint)
+
+	# Sleek non-interactive top-down sky contrast gradient scrim behind title text
+	var top_scrim: TextureRect = TextureRect.new()
+	top_scrim.name = "TopSkyContrastScrim"
+	top_scrim.set_anchors_preset(PRESET_TOP_WIDE)
+	top_scrim.offset_top = 0.0
+	top_scrim.offset_bottom = 260.0
+	top_scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	top_scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	top_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var scrim_grad: Gradient = Gradient.new()
+	scrim_grad.colors = PackedColorArray([
+		Color(0.05, 0.04, 0.09, 0.54),
+		Color(0.05, 0.04, 0.09, 0.0),
+	])
+	scrim_grad.offsets = PackedFloat32Array([0.0, 1.0])
+	var scrim_tex: GradientTexture2D = GradientTexture2D.new()
+	scrim_tex.gradient = scrim_grad
+	scrim_tex.width = 16
+	scrim_tex.height = 256
+	scrim_tex.fill = GradientTexture2D.FILL_LINEAR
+	scrim_tex.fill_from = Vector2(0.5, 0.0)
+	scrim_tex.fill_to = Vector2(0.5, 1.0)
+	top_scrim.texture = scrim_tex
+	add_child(top_scrim)
 
 	var ng_meta: Dictionary = _load_ng_plus_meta_safe()
 	var ng_ready: bool = not ng_meta.is_empty() and bool(ng_meta.get("ng_plus_unlocked", false))
@@ -277,12 +303,18 @@ func _build_ui() -> void:
 	title_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(title_box)
 
+	var title_outline_col: Color = Color(0.04, 0.03, 0.07, 0.92)
+
 	var sup: Label = UITheme.make_label("THE 108 OATHS OF ORENTHIA & VAELOR", 15, UITheme.TEXT_GOLD)
 	sup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sup.add_theme_color_override("font_outline_color", title_outline_col)
+	sup.add_theme_constant_override("outline_size", 3)
 	title_box.add_child(sup)
 
 	var main_title: Label = UITheme.make_label("THE ASHEN BANNER", 60 if ng_ready else 62, UITheme.TEXT_CREAM)
 	main_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	main_title.add_theme_color_override("font_outline_color", title_outline_col)
+	main_title.add_theme_constant_override("outline_size", 4)
 	main_title.add_theme_color_override("font_shadow_color", Color(0.12, 0.04, 0.06, 0.95))
 	main_title.add_theme_constant_override("shadow_offset_x", 3)
 	main_title.add_theme_constant_override("shadow_offset_y", 4)
@@ -290,6 +322,8 @@ func _build_ui() -> void:
 
 	var sub: Label = UITheme.make_label("A Political Fantasy RPG of 108 Stars, Twin Seals, and Divided Brothers", 17 if ng_ready else 18, Color(0.95, 0.88, 0.72, 0.95))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_outline_color", title_outline_col)
+	sub.add_theme_constant_override("outline_size", 3)
 	title_box.add_child(sub)
 
 	# Gleaming Gold NG+ Legacy Banner when Clear Data exists (ng_plus_unlocked == true)
@@ -428,6 +462,8 @@ func _build_ui() -> void:
 	ver.offset_top = -26
 	ver.offset_bottom = -6
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ver.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.07, 0.92))
+	ver.add_theme_constant_override("outline_size", 3)
 	add_child(ver)
 
 

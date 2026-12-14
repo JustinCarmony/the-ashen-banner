@@ -1618,7 +1618,7 @@ UI_HOVER_BORDER = (250, 217, 122, 255)
 UI_GOLD_GLOW = (255, 219, 112, 255)
 UI_BORDER_DIM = (115, 102, 87, 217)
 
-_SYMBOL_CHARS = frozenset("★✦●◆◇▾▼▸→←↑↓↩↻⚔⚡⚠♛")
+_SYMBOL_CHARS = frozenset("★✦●◆◇▾▼▸→←↑↓↩↻⚔⚡⚠♛✓⚀⚁⚂⚃⚄⚅⚑")
 _FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont | ImageFont.ImageFont] = {}
 
 
@@ -2117,7 +2117,7 @@ def _render_minimap_canvas(bp: dict, map_w: int, map_h: int, player_tile: tuple[
 
 
 def render_screen_02_greenhollow_dialogue() -> Path:
-    """Opening town greenhollow_village with MapDepthOverlay, 1252x57 Top HUD, Minimap, and full Dual-Speaker DialogueBox."""
+    """Opening town greenhollow_village with MapDepthOverlay, 1252x57 Top HUD, auto-hidden minimap, and Dual-Speaker DialogueBox."""
     W, H = 1280, 720
     bp = json.loads((DATA / "world" / "maps" / "greenhollow_village.json").read_text())
     tile_px = 48
@@ -2147,8 +2147,8 @@ def render_screen_02_greenhollow_dialogue() -> Path:
     leaves = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(leaves)
     rng = random.Random(202)
-    for _ in range(18):
-        lx = rng.randint(60, W - 260)
+    for _ in range(20):
+        lx = rng.randint(60, W - 60)
         ly = rng.randint(85, 450)
         ld.ellipse([lx, ly, lx + 7, ly + 4], fill=(238, 198, 92, 165))
     frame.alpha_composite(leaves)
@@ -2161,7 +2161,6 @@ def render_screen_02_greenhollow_dialogue() -> Path:
     f_obj = _load_font(13, bold=False)
     f_stat = _load_font(14, bold=True)
     f_hud_btn = _load_font(13, bold=True)
-    f_mini = _load_font(10, bold=True)
     f_plate = _load_font(13, bold=True)
     f_spk = _load_font(19, bold=True, serif=True)
     f_pill = _load_font(13, bold=True)
@@ -2191,31 +2190,10 @@ def render_screen_02_greenhollow_dialogue() -> Path:
     raw_obj = "Chapter: Oath Beneath the Willow — Reunite with Liora & Soren, then break through Border Watch Road"
     _draw_text_safe(draw, (28, 41), _truncate_safe(draw, raw_obj, f_obj, left_max_w), f_obj, UI_TEXT_CREAM)
 
-    # 2. Top-Right Minimap Panel (MapScene.gd: right=1266, top=74, 216x168 — clears portrait stage at y=252!)
-    mm_w, mm_h = 204, 134
-    mm_x0, mm_y0 = 1266 - (mm_w + 12), 74
-    mm_x1, mm_y1 = 1266, mm_y0 + mm_h + 32
-    _draw_ui_panel(draw, (mm_x0, mm_y0, mm_x1, mm_y1), bg=(15, 13, 26, 218), border=UI_BORDER_GOLD, radius=6, border_w=2)
-    mm_img = _render_minimap_canvas(bp, mm_w, mm_h, (kaelen_tx, kaelen_ty))
-    ui.alpha_composite(mm_img, (mm_x0 + 6, mm_y0 + 6))
-    draw.rectangle([mm_x0 + 6, mm_y0 + 6, mm_x0 + 6 + mm_w - 1, mm_y0 + 6 + mm_h - 1], outline=(105, 88, 52, 180), width=1)
+    # Note: Top-right Minimap is automatically hidden while DialogueBox is active (Wave 41 MapScene.gd fix),
+    # giving Liora's active right portrait frame clean sunlit village breathing room.
 
-    # Colored Minimap Legend row (mirrors MapScene.gd:4236)
-    f_mini_leg = _load_font(9, bold=True)
-    leg_items = [
-        ("●", (255, 209, 56, 255), "Portal "),
-        ("◆", (107, 238, 255, 255), "Quest "),
-        ("★", (255, 242, 132, 255), "Star "),
-        ("◇", (158, 239, 255, 255), "Crystal"),
-    ]
-    total_leg_w = sum(_measure_text_safe(draw, s + t, f_mini_leg)[0] for s, _, t in leg_items)
-    lx = mm_x0 + (mm_x1 - mm_x0 - total_leg_w) // 2
-    ly = mm_y0 + mm_h + 12
-    for sym, scol, lbl in leg_items:
-        lx += _draw_text_safe(draw, (lx, ly), sym, f_mini_leg, scol)
-        lx += _draw_text_safe(draw, (lx, ly), lbl, f_mini_leg, UI_TEXT_MUTED)
-
-    # 3. Dual-Speaker Portrait Stage (DialogueBox.gd:332-417)
+    # 2. Dual-Speaker Portrait Stage (DialogueBox.gd:332-417)
     # Left Portrait Card: Kaelen Vance (dimmed listener)
     l_box = (56, 262, 264, 492)
     _draw_ui_panel(draw, l_box, bg=(20, 18, 31, 230), border=UI_BORDER_DIM, radius=8, border_w=2)
@@ -2959,8 +2937,8 @@ def render_screen_05_army_war_grid() -> Path:
     draw.line([(32, 96), (272, 96)], fill=(96, 80, 48, 180), width=1)
     key_rows = [
         ((46, 102, 56), "Forest", "+15% DEF · Move 2"),
-        ((143, 117, 82), "Hill", "+15% DEF · Move 2"),
-        ((184, 173, 153), "Fortress", "+25% DEF · Capture ★"),
+        ((143, 117, 82), "Hill", "+20% DEF · Move 2"),
+        ((184, 173, 153), "Fortress", "+30% DEF · Capture ★"),
         ((163, 117, 66), "Bridge", "+5% DEF · Chokepoint"),
         ((41, 107, 173), "River", "Navy Only · Impassable"),
         ((97, 143, 77), "Plains", "+0% DEF · Move 1"),
@@ -3360,8 +3338,945 @@ def render_screen_06_castle_evolution() -> Path:
     return out
 
 
+def _draw_pill_badge(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fg: tuple[int, int, int, int],
+    bg: tuple[int, int, int, int],
+    border: tuple[int, int, int, int],
+    pad_x: int = 8,
+    height: int = 22,
+    icon_img: Image.Image | None = None,
+    target_canvas: Image.Image | None = None,
+    icon_sz: int = 16,
+    radius: int = 5,
+) -> int:
+    """Draw a compact rounded badge pill with optional crisp pixel icon; returns total pill width."""
+    tw, _ = _measure_text_safe(draw, text, font)
+    ic_w = (icon_sz + 4) if (icon_img is not None and target_canvas is not None) else 0
+    pw = pad_x * 2 + ic_w + tw
+    draw.rounded_rectangle([x, y, x + pw, y + height], radius=radius, fill=bg, outline=border, width=1)
+    tx = x + pad_x
+    if icon_img is not None and target_canvas is not None:
+        ic_r = icon_img.resize((icon_sz, icon_sz), Image.Resampling.NEAREST)
+        target_canvas.alpha_composite(ic_r, (tx, y + (height - icon_sz) // 2))
+        tx += icon_sz + 4
+    _, th = _measure_text_safe(draw, text, font)
+    _draw_text_safe(draw, (tx, y + (height - th) // 2 - 1), text, font, fg)
+    return pw
+
+
+def _draw_ivory_die(
+    canvas: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    size: int,
+    value: int,
+    glow: bool = False,
+) -> None:
+    """Draw a sculpted 3D carved ivory die with ruby (1) / ebony-gold pips for Chinchirorin."""
+    if glow:
+        gl = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        ImageDraw.Draw(gl).rounded_rectangle([x - 6, y - 6, x + size + 6, y + size + 6], radius=14, fill=(255, 206, 86, 98))
+        canvas.alpha_composite(gl.filter(ImageFilter.GaussianBlur(radius=6)))
+    # Drop shadow on oak bowl
+    draw.rounded_rectangle([x + 3, y + 4, x + size + 3, y + size + 4], radius=max(6, size // 6), fill=(16, 8, 4, 175))
+    # Ivory body with warm bevel
+    r = max(6, size // 6)
+    draw.rounded_rectangle(
+        [x, y, x + size, y + size],
+        radius=r,
+        fill=(248, 240, 222, 255),
+        outline=(255, 214, 102, 255) if glow else (196, 178, 146, 255),
+        width=2,
+    )
+    draw.rounded_rectangle(
+        [x + 3, y + 3, x + size - 3, y + size - 3],
+        radius=max(4, r - 2),
+        fill=(242, 232, 208, 255),
+        outline=(255, 252, 242, 200),
+        width=1,
+    )
+    # Recessed dimple pips
+    pip_coords = {
+        1: [(0.50, 0.50)],
+        2: [(0.28, 0.28), (0.72, 0.72)],
+        3: [(0.26, 0.26), (0.50, 0.50), (0.74, 0.74)],
+        4: [(0.28, 0.28), (0.72, 0.28), (0.28, 0.72), (0.72, 0.72)],
+        5: [(0.27, 0.27), (0.73, 0.27), (0.50, 0.50), (0.27, 0.73), (0.73, 0.73)],
+        6: [(0.28, 0.24), (0.72, 0.24), (0.28, 0.50), (0.72, 0.50), (0.28, 0.76), (0.72, 0.76)],
+    }.get(value, [(0.50, 0.50)])
+    pr = max(4, int(size * (0.145 if value == 1 else 0.088)))
+    p_fill = (196, 30, 44, 255) if value in (1, 4) else (32, 26, 38, 255)
+    p_hi = (248, 128, 122, 200) if value in (1, 4) else (92, 84, 104, 180)
+    for fx, fy in pip_coords:
+        px = int(round(x + size * fx))
+        py = int(round(y + size * fy))
+        draw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=p_fill, outline=(96, 16, 22, 255) if value in (1, 4) else (16, 14, 22, 255), width=1)
+        hr = max(1, pr // 3)
+        draw.ellipse([px - pr // 2, py - pr // 2, px - pr // 2 + hr, py - pr // 2 + hr], fill=p_hi)
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 07: FULL-SCREEN PAUSE MENU — 6-HERO PARTY & RICH SAVE-SLOT CARD (1280x720)
+# ------------------------------------------------------------------------------
+def render_screen_07_pause_party_save() -> Path:
+    """Faithful 1280x720 PauseMenu.gd render: _frame 1200x688 at (40,16), 10-tab nav rail,
+    6-Hero Party Grid with Star Bio Quick-Peek & Elemental Tempers, and Rich 6-Hero Save-Slot Card."""
+    W, H = 1280, 720
+    # Soft darkened Fortress Alabaster Tier 4 Courtyard backdrop behind PauseMenu scrim
+    fort_bg = _build_fortress_tier_image(4, tile_px=40)
+    bg = ImageOps.fit(fort_bg, (W, H), method=Image.Resampling.LANCZOS)
+    bg = bg.filter(ImageFilter.GaussianBlur(radius=2.2))
+    # Exact PauseMenu.gd:82 Color(0.03, 0.02, 0.05, 0.82) backdrop dimmer
+    bg.alpha_composite(Image.new("RGBA", (W, H), (8, 5, 13, 209)))
+
+    ui = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ui)
+
+    # Exact PauseMenu.gd:85-92 outer _frame: 1200x688 at (40, 16) -> (40, 16, 1240, 704)
+    frame_box = (40, 16, 1240, 704)
+    _draw_ui_panel(draw, frame_box, bg=(18, 16, 29, 246), border=UI_BORDER_GOLD, radius=8, border_w=2, inner_border=(116, 95, 50, 145))
+
+    # Fonts
+    f_brand = _load_font(17, bold=True, serif=True)
+    f_nav = _load_font(13, bold=True)
+    f_nav_hint = _load_font(11, bold=False)
+    f_nav_sum = _load_font(11, bold=True)
+    f_foot_btn = _load_font(13, bold=True)
+    f_pane_hdr = _load_font(21, bold=True, serif=True)
+    f_pane_sub = _load_font(12, bold=False)
+    f_act_btn = _load_font(12, bold=True)
+    f_row_hdr = _load_font(12, bold=True)
+    f_hero_n = _load_font(14, bold=True)
+    f_hero_lv = _load_font(12, bold=True)
+    f_bio = _load_font(11, bold=False)
+    f_stat = _load_font(11, bold=True)
+    f_stat_dim = _load_font(11, bold=False)
+    f_pill = _load_font(10, bold=True)
+    f_save_hdr = _load_font(11, bold=True)
+    f_save_t = _load_font(14, bold=True)
+    f_save_meta = _load_font(12, bold=True)
+    f_save_sub = _load_font(11, bold=False)
+
+    # --- LEFT NAV RAIL (x=54..290, width=236px, exact PauseMenu.gd:100) ---
+    nx0, nx1 = 54, 290
+    _draw_centered_text(draw, (nx0, 26, nx1, 50), "THE ASHEN BANNER", f_brand, UI_TEXT_GOLD)
+    draw.line([(nx0 + 6, 54), (nx1 - 6, 54)], fill=(128, 104, 54, 185), width=1)
+
+    nav_tabs = [
+        ("party", "▸  Party & Formation", True),
+        ("equipment", "Equipment", False),
+        ("compendium", "Unites & Runes", False),
+        ("chronicle", "Chronicle & Goals", False),
+        ("side_quests", "Side Quests (24)", False),
+        ("stars", "108 Stars Tablet", False),
+        ("items", "Convoy Inventory", False),
+        ("world_map", "World Map Travel", False),
+        ("save", "Save / Load (12)", False),
+        ("settings", "Settings", False),
+    ]
+    ny = 62
+    for tkey, tlbl, is_act in nav_tabs:
+        st = "hover" if is_act else "normal"
+        acc = UI_GOLD_GLOW if is_act else (142, 118, 66, 210)
+        bg_ov = (78, 28, 42, 248) if is_act else (28, 24, 42, 232)
+        _draw_ui_button(draw, (nx0, ny, nx1, ny + 32), tlbl, f_nav, state=st, accent=acc, radius=5, bg_override=bg_ov, align="left", pad_x=11)
+        if tkey == "save":
+            # Subtle indicator badge showing live Save Preview strip below
+            _draw_pill_badge(draw, nx1 - 54, ny + 6, "CARD", _load_font(9, bold=True), UI_TEXT_GOLD, (46, 36, 18, 235), UI_BORDER_GOLD, pad_x=5, height=19, radius=4)
+        ny += 36
+
+    # Spacer + Nav Hints & Compact Chronicle Summary (y=432..646)
+    _draw_centered_text(draw, (nx0, 558, nx1, 574), "[Q/E] or [L1/R1]: Switch Tabs", f_nav_hint, (194, 219, 245, 235))
+    _draw_ui_panel(draw, (nx0, 579, nx1, 646), bg=(24, 21, 36, 238), border=(112, 92, 52, 210), radius=5, border_w=1)
+    _draw_text_safe(draw, (nx0 + 10, 586), "Fortress Alabaster  •  Tier 4", f_nav_sum, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (nx0 + 10, 605), "108/108 Stars  •  48,250 Potch", f_nav_hint, UI_TEXT_CREAM)
+    _draw_text_safe(draw, (nx0 + 10, 623), "♛ NG+", f_nav_sum, (255, 226, 108, 255))
+    _draw_text_safe(draw, (nx0 + 58, 623), "•  Tactician  •  24:41", f_nav_sum, (168, 238, 184, 255))
+
+    # Bottom Side-by-Side Footer Buttons: Title + Close [Esc] (115x34 each, gap=6px, exact PauseMenu.gd:149-170)
+    _draw_ui_button(draw, (nx0, 654, nx0 + 115, 688), "Title", f_foot_btn, state="normal", accent=UI_BORDER_CRIMSON, radius=5, bg_override=(42, 20, 30, 244))
+    _draw_ui_button(draw, (nx0 + 121, 654, nx1, 688), "Close [Esc]", f_foot_btn, state="normal", accent=UI_BORDER_CRIMSON, radius=5, bg_override=(42, 20, 30, 244))
+
+    # Subtle vertical separator between Nav Rail and Content Pane
+    draw.line([(300, 28), (300, 692)], fill=(96, 80, 48, 165), width=1)
+
+    # --- RIGHT CONTENT PANE (x=312..1226, width=914px) ---
+    rx0, rx1 = 312, 1226
+    _draw_text_safe(draw, (rx0, 26), "Party & Formation", f_pane_hdr, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (rx0, 51), "Front Row (S/M-Range)  •  Back Row (M/L-Range)  •  Active 6-Hero Squad", f_pane_sub, UI_TEXT_MUTED)
+
+    # Top-Right Action Buttons: Preset I + Auto-Build + Highlighted "✦ Field Heal Party"
+    _draw_ui_button(draw, (rx1 - 364, 28, rx1 - 280, 60), "Preset I ★", f_act_btn, state="normal", accent=UI_BORDER_GOLD, radius=5, bg_override=(34, 30, 50, 240))
+    _draw_ui_button(draw, (rx1 - 272, 28, rx1 - 178, 60), "Auto-Build", f_act_btn, state="normal", accent=(116, 196, 242, 255), radius=5, bg_override=(24, 34, 52, 240))
+    # Radiant emerald-gold Field Heal Party button
+    _draw_ui_button(draw, (rx1 - 170, 28, rx1, 60), "✦ Field Heal Party", f_act_btn, state="hover", accent=(98, 228, 142, 255), radius=5, bg_override=(20, 66, 44, 248))
+
+    # Row Headers above 2-Column x 3-Row 6-Hero Party Grid
+    col_w = 450
+    col_gap = 14
+    col_xs = [rx0, rx0 + col_w + col_gap]
+    _draw_text_safe(draw, (col_xs[0] + 2, 72), "FRONT ROW  •  VANGUARD (S / M-RANGE)", f_row_hdr, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (col_xs[1] + 2, 72), "BACK ROW  •  ARCANA & SUPPORT (M / L-RANGE)", f_row_hdr, (168, 214, 252, 255))
+
+    # Cache real 64x64 Elemental Seal icons for Wpn Lv.16 Temper pills
+    elem_icons: dict[str, Image.Image] = {}
+    for ek in ("fire", "ice", "wind", "earth", "radiant"):
+        ep = ART / "ui" / f"icon_elem_{ek}.png"
+        if ep.exists():
+            elem_icons[ek] = Image.open(ep).convert("RGBA")
+
+    party_cards = [
+        # Front Row (col 0)
+        {
+            "slot": "F1", "col": 0, "row": 0, "id": "kaelen", "name": "Kaelen Vance", "lv": 60, "rng": "S",
+            "bio": "#001 Heavenly Hearth Star — Bearer of the Hearth-Ember",
+            "hp": 1680, "max_hp": 1680, "mp": "9/7/5/3", "stats": "STR 142  DEF 118  MAG 96  SPD 84",
+            "bonded": True, "wpn_lv": 16, "temper": "Ember", "elem": "fire",
+            "t_col": (255, 148, 92, 255), "t_bg": (64, 24, 18, 242), "unites": 4,
+        },
+        {
+            "slot": "F2", "col": 0, "row": 1, "id": "garrick", "name": "Garrick Thorne", "lv": 59, "rng": "S",
+            "bio": "#004 Heavenly Bastion Star — The Iron-Scarred Lion",
+            "hp": 1820, "max_hp": 1950, "mp": "6/4/2/0", "stats": "STR 154  DEF 146  MAG 52  SPD 62",
+            "bonded": True, "wpn_lv": 16, "temper": "Ironclad", "elem": "earth",
+            "t_col": (198, 214, 236, 255), "t_bg": (34, 42, 56, 242), "unites": 3,
+        },
+        {
+            "slot": "F3", "col": 0, "row": 2, "id": "torin", "name": "Torin Ironbrow", "lv": 58, "rng": "S",
+            "bio": "#008 Heavenly Forge Star — Master of the Ember Anvil",
+            "hp": 1590, "max_hp": 1760, "mp": "7/5/3/1", "stats": "STR 148  DEF 138  MAG 64  SPD 54",
+            "bonded": True, "wpn_lv": 16, "temper": "Ember", "elem": "fire",
+            "t_col": (255, 148, 92, 255), "t_bg": (64, 24, 18, 242), "unites": 2,
+        },
+        # Back Row (col 1)
+        {
+            "slot": "B1", "col": 1, "row": 0, "id": "liora", "name": "Liora Vance", "lv": 59, "rng": "M",
+            "bio": "#003 Heavenly Dawn Star — Spear of Greenhollow",
+            "hp": 1310, "max_hp": 1440, "mp": "9/8/5/3", "stats": "STR 124  DEF 104  MAG 118  SPD 76",
+            "bonded": True, "wpn_lv": 16, "temper": "Gale", "elem": "wind",
+            "t_col": (106, 236, 164, 255), "t_bg": (18, 56, 38, 242), "unites": 4,
+        },
+        {
+            "slot": "B2", "col": 1, "row": 1, "id": "elena", "name": "Elena Maris", "lv": 58, "rng": "M",
+            "bio": "#002 Heavenly Stratagem Star — Architect of Silver River",
+            "hp": 1180, "max_hp": 1280, "mp": "9/9/7/5", "stats": "STR 78   DEF 96   MAG 152  SPD 70",
+            "bonded": True, "wpn_lv": 16, "temper": "Frost", "elem": "ice",
+            "t_col": (118, 218, 255, 255), "t_bg": (18, 46, 72, 242), "unites": 3,
+        },
+        {
+            "slot": "B3", "col": 1, "row": 2, "id": "seraphina", "name": "Seraphina Dusk", "lv": 59, "rng": "L",
+            "bio": "#009 Heavenly Arcane Star — Keeper of Fractured Seals",
+            "hp": 1120, "max_hp": 1240, "mp": "9/9/8/6", "stats": "STR 68   DEF 88   MAG 164  SPD 74",
+            "bonded": True, "wpn_lv": 16, "temper": "Starlight", "elem": "radiant",
+            "t_col": (240, 206, 255, 255), "t_bg": (56, 32, 74, 242), "unites": 3,
+        },
+    ]
+
+    card_h = 132
+    card_vgap = 9
+    grid_y0 = 92
+    for hc in party_cards:
+        cx0 = col_xs[hc["col"]]
+        cy0 = grid_y0 + hc["row"] * (card_h + card_vgap)
+        cx1 = cx0 + col_w
+        cy1 = cy0 + card_h
+        is_lead = hc["id"] == "kaelen"
+        _draw_ui_panel(
+            draw,
+            (cx0, cy0, cx1, cy1),
+            bg=(34, 28, 48, 242) if is_lead else (26, 22, 38, 236),
+            border=UI_GOLD_GLOW if is_lead else (178, 146, 74, 235),
+            radius=6,
+            border_w=2,
+        )
+        # Left Nano Banana 3 portrait (82x82) + Slot Badge + Swap mini-button
+        pt = _load_portrait(hc["id"], (82, 82))
+        px0, py0 = cx0 + 10, cy0 + 10
+        if pt is not None:
+            ui.alpha_composite(pt, (px0, py0))
+            draw.rectangle([px0, py0, px0 + 82, py0 + 82], outline=UI_BORDER_GOLD, width=2)
+        # Slot tag overlay top-left of portrait
+        draw.rounded_rectangle([px0 + 2, py0 + 2, px0 + 28, py0 + 18], radius=3, fill=(14, 12, 22, 226), outline=UI_BORDER_GOLD, width=1)
+        _draw_centered_text(draw, (px0 + 2, py0 + 2, px0 + 28, py0 + 18), hc["slot"], _load_font(10, bold=True), UI_TEXT_GOLD)
+        # Compact Swap button cleanly beneath portrait
+        _draw_ui_button(draw, (px0, py0 + 88, px0 + 82, cy1 - 8), "Swap Star", _load_font(10, bold=True), state="normal", accent=(148, 124, 68, 215), radius=4, bg_override=(34, 29, 48, 235))
+
+        # Right hero telemetry block (tx = cx0 + 104 .. cx1 - 10, width=336px)
+        tx = cx0 + 104
+        t_max_w = cx1 - 10 - tx
+        # Line 1: Name + Lv / Range right-aligned
+        lv_str = f"Lv.{hc['lv']}  [{hc['rng']}-Rng]"
+        lvw, _ = _measure_text_safe(draw, lv_str, f_hero_lv)
+        _draw_text_safe(draw, (tx, cy0 + 8), _truncate_safe(draw, hc["name"], f_hero_n, t_max_w - lvw - 10), f_hero_n, UI_TEXT_GOLD)
+        _draw_text_safe(draw, (cx1 - 10 - lvw, cy0 + 10), lv_str, f_hero_lv, UI_TEXT_CREAM)
+
+        # Line 2: Star # & Constellation Bio Quick-Peek
+        _draw_text_safe(draw, (tx, cy0 + 29), _truncate_safe(draw, hc["bio"], f_bio, t_max_w), f_bio, (182, 216, 248, 245))
+
+        # Line 3: HP bar + HP numeric + Rune MP
+        hp_ratio = hc["hp"] / float(hc["max_hp"])
+        _draw_hp_bar(draw, (tx, cy0 + 49, tx + 132, cy0 + 58), hp_ratio)
+        _draw_text_safe(draw, (tx + 140, cy0 + 46), f"HP {hc['hp']}/{hc['max_hp']}", f_stat, UI_HP_GREEN if hp_ratio > 0.6 else UI_HP_WARN)
+        mp_str = f"MP {hc['mp']}"
+        mpw, _ = _measure_text_safe(draw, mp_str, f_stat_dim)
+        _draw_text_safe(draw, (cx1 - 10 - mpw, cy0 + 46), mp_str, f_stat_dim, (156, 212, 255, 255))
+
+        # Line 4: Combat stats
+        _draw_text_safe(draw, (tx, cy0 + 67), hc["stats"], f_stat_dim, UI_TEXT_MUTED)
+
+        # Line 5: Compact Badge Pills — ★ Bonded + Wpn Lv.16 Elemental Temper icon + Unites
+        pill_x = tx
+        pill_y = cy0 + 92
+        pill_x += _draw_pill_badge(
+            draw, pill_x, pill_y, "★ Bonded", f_pill, UI_TEXT_GOLD, (56, 40, 16, 242), UI_BORDER_GOLD, pad_x=7, height=24
+        ) + 6
+        pill_x += _draw_pill_badge(
+            draw,
+            pill_x,
+            pill_y,
+            f"Wpn Lv.{hc['wpn_lv']} {hc['temper']}",
+            f_pill,
+            hc["t_col"],
+            hc["t_bg"],
+            hc["t_col"],
+            pad_x=6,
+            height=24,
+            icon_img=elem_icons.get(hc["elem"]),
+            target_canvas=ui,
+            icon_sz=16,
+        ) + 6
+        _draw_pill_badge(
+            draw,
+            pill_x,
+            pill_y,
+            f"⚔ {hc['unites']} Unites",
+            f_pill,
+            (132, 236, 162, 255),
+            (18, 48, 30, 240),
+            (84, 198, 120, 230),
+            pad_x=6,
+            height=24,
+        )
+
+    # --- LOWER PREVIEW STRIP: RICH 6-HERO SAVE-SLOT CARD (y=518..690) ---
+    sy_hdr = 518
+    _draw_text_safe(draw, (rx0 + 2, sy_hdr), "CHRONICLE SAVE / LOAD PREVIEW  •  RICH 6-HERO SAVE-SLOT CARD", f_save_hdr, UI_TEXT_GOLD)
+    r_sub = "Autosave + 12 Slots  •  NG+ & Telemetry Badges"
+    rsw, _ = _measure_text_safe(draw, r_sub, f_save_sub)
+    _draw_text_safe(draw, (rx1 - rsw, sy_hdr), r_sub, f_save_sub, UI_TEXT_MUTED)
+
+    sc_box = (rx0, 538, rx1, 688)
+    # Golden NG+ glowing card border (matches PauseMenu.gd:3339!)
+    _draw_ui_panel(draw, sc_box, bg=(25, 21, 38, 246), border=(255, 219, 92, 255), radius=7, border_w=2, inner_border=(156, 126, 54, 165))
+
+    # Save Card Row 1: Slot Title + Tactician + ♛ NG+ badges
+    _draw_text_safe(draw, (rx0 + 14, 549), "[SLOT 01]  Ch. 18: Dawn of the Ashen Banner  —  Fortress Alabaster", f_save_t, UI_TEXT_GOLD)
+    # Right-aligned NG+ & Tactician pills
+    ng_w = _measure_text_safe(draw, "♛ NG+", f_pill)[0] + 18
+    tac_w = _measure_text_safe(draw, "Tactician", f_pill)[0] + 18
+    _draw_pill_badge(draw, rx1 - 14 - ng_w, 547, "♛ NG+", f_pill, (255, 228, 108, 255), (68, 48, 14, 248), (255, 218, 86, 255), pad_x=9, height=23)
+    _draw_pill_badge(draw, rx1 - 20 - ng_w - tac_w, 547, "Tactician", f_pill, (255, 168, 148, 255), (66, 22, 28, 246), (232, 92, 86, 255), pad_x=9, height=23)
+
+    # Save Card Row 2: 6 Miniature Hero Portraits + Telemetry Pills + Overwrite/Load buttons
+    mini_x = rx0 + 14
+    mini_y = 582
+    mini_sz = 46
+    for hc in party_cards:
+        mp = _load_portrait(hc["id"], (mini_sz, mini_sz))
+        if mp is not None:
+            ui.alpha_composite(mp, (mini_x, mini_y))
+        draw.rounded_rectangle([mini_x - 1, mini_y - 1, mini_x + mini_sz, mini_y + mini_sz], radius=4, outline=UI_BORDER_GOLD, width=2)
+        mini_x += mini_sz + 6
+
+    # Telemetry badges to the right of the 6 portraits (x=638..1056)
+    tel_x = mini_x + 12
+    tel_x_cur = tel_x
+    tel_x_cur += _draw_pill_badge(draw, tel_x_cur, 583, "★ 108/108 Stars", f_pill, UI_TEXT_GOLD, (54, 40, 16, 242), UI_BORDER_GOLD, pad_x=8, height=23) + 6
+    tel_x_cur += _draw_pill_badge(draw, tel_x_cur, 583, "Fortress T4", f_pill, (148, 232, 176, 255), (18, 50, 32, 242), (88, 204, 126, 240), pad_x=8, height=23) + 6
+    tel_x_cur += _draw_pill_badge(draw, tel_x_cur, 583, "24:41", f_pill, (168, 218, 255, 255), (20, 38, 60, 242), (108, 186, 245, 240), pad_x=8, height=23) + 6
+    _draw_pill_badge(draw, tel_x_cur, 583, "48,250 Potch", f_pill, UI_TEXT_CREAM, (36, 30, 50, 242), (142, 118, 66, 230), pad_x=8, height=23)
+
+    _draw_text_safe(draw, (tel_x, 613), "True Ending Ready  •  8/8 Wars Won  •  24/24 Side Quests  •  Saved Dec 14", f_save_sub, UI_TEXT_CREAM)
+
+    # Save / Load action buttons on right of card
+    _draw_ui_button(draw, (rx1 - 160, 584, rx1 - 80, 622), "Overwrite", f_act_btn, state="normal", accent=UI_BORDER_GOLD, radius=5, bg_override=(40, 32, 54, 244))
+    _draw_ui_button(draw, (rx1 - 74, 584, rx1 - 14, 622), "Load", f_act_btn, state="normal", accent=(115, 209, 255, 255), radius=5, bg_override=(24, 42, 66, 244))
+
+    # Divider + compact Autosave footer strip inside Save Card (y=642..680)
+    draw.line([(rx0 + 14, 642), (rx1 - 14, 642)], fill=(104, 88, 54, 155), width=1)
+    _draw_text_safe(draw, (rx0 + 14, 653), "[AUTOSAVE]  Fortress Alabaster Courtyard  •  108/108 Stars  •  Fortress T4  •  24:38  •  Tactician  •  ♛ NG+", f_save_sub, UI_TEXT_MUTED)
+    es_w = _measure_text_safe(draw, "10 Empty Slots", f_pill)[0] + 16
+    _draw_pill_badge(draw, rx1 - 14 - es_w, 650, "10 Empty Slots", f_pill, (210, 206, 222, 245), (34, 30, 48, 235), (124, 114, 142, 225), pad_x=8, height=22)
+
+    bg.alpha_composite(ui)
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_07_pause_party_save_1280x720.png"
+    bg.save(out, optimize=True)
+    return out
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 08: FORTRESS ALABASTER FACILITIES 2x2 QUAD SHOWCASE (1920x1080)
+# ------------------------------------------------------------------------------
+def render_screen_08_fortress_facilities() -> Path:
+    """1920x1080 2x2 Quad Showcase of 4 Signature Fortress Alabaster Facilities & Mini-Games:
+    TL: Alabaster Blacksmith Forge (Torin + Lv.16 Masterwork + 5 Elemental Seal Tempers)
+    TR: Crown-Dice Chinchirorin Bowl (High-Roller Seraphina + Triple Ones 5x GRAND JACKPOT!)
+    BL: Banner & Crown 3x3 Tabletop Card Game (icon_card_banner + directional ranks + captures)
+    BR: Clara Meridian's 7-Region Political Atlas (live 108/108 Stars, 24/24 Quests, 11/11 Puzzles + Trade Arbitrage)."""
+    W, H = 1920, 1080
+    sheet = Image.new("RGBA", (W, H), (11, 11, 19, 255))
+    draw = ImageDraw.Draw(sheet)
+
+    # Fonts
+    f_hdr = _load_font(28, bold=True, serif=True)
+    f_hdr_sub = _load_font(14, bold=False)
+    f_q_title = _load_font(20, bold=True, serif=True)
+    f_q_sub = _load_font(13, bold=False)
+    f_sec = _load_font(12, bold=True)
+    f_body = _load_font(13, bold=False)
+    f_body_b = _load_font(13, bold=True)
+    f_big = _load_font(18, bold=True, serif=True)
+    f_small = _load_font(11, bold=False)
+    f_small_b = _load_font(11, bold=True)
+    f_tiny = _load_font(10, bold=True)
+    f_rank = _load_font(12, bold=True)
+
+    # Top Studio Header (y=0..76)
+    draw.rectangle([0, 0, W, 76], fill=(17, 16, 26, 255))
+    draw.line([(0, 76), (W, 76)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(0, 72), (W, 72)], fill=(122, 96, 48, 200), width=1)
+    _draw_centered_text(draw, (0, 10, W, 44), "THE ASHEN BANNER  —  FORTRESS ALABASTER FACILITIES & MINI-GAMES", f_hdr, UI_TEXT_GOLD)
+    _draw_centered_text(
+        draw,
+        (0, 46, W, 68),
+        "Alabaster Masterwork Forge  •  Crown-Dice Chinchirorin Bowl  •  Banner & Crown 3×3 Card Duel  •  Clara Meridian's 7-Region Political Atlas",
+        f_hdr_sub,
+        UI_TEXT_MUTED,
+    )
+
+    # Quad bounding boxes (2x2 grid with crisp gutters)
+    q_tl = (24, 92, 950, 574)     # 926 x 482
+    q_tr = (970, 92, 1896, 574)   # 926 x 482
+    q_bl = (24, 590, 950, 1064)   # 926 x 474
+    q_br = (970, 590, 1896, 1064) # 926 x 474
+
+    # =========================================================================
+    # QUAD 1 (TOP-LEFT): ALABASTER BLACKSMITH FORGE
+    # =========================================================================
+    _draw_ui_panel(draw, q_tl, bg=(19, 17, 29, 255), border=UI_BORDER_GOLD, radius=8, border_w=2, inner_border=(112, 86, 46, 155))
+    x0, y0, x1, y1 = q_tl
+
+    # Header bar with real icon_forge_hammer.png + Torin Ironbrow portrait
+    draw.rounded_rectangle([x0 + 10, y0 + 10, x1 - 10, y0 + 78], radius=6, fill=(32, 22, 28, 246), outline=(182, 126, 62, 210), width=1)
+    fh_p = ART / "ui" / "icon_forge_hammer.png"
+    if fh_p.exists():
+        draw.rounded_rectangle([x0 + 18, y0 + 17, x0 + 72, y0 + 71], radius=6, fill=(18, 14, 22, 255), outline=UI_BORDER_GOLD, width=2)
+        sheet.alpha_composite(Image.open(fh_p).convert("RGBA").resize((48, 48), Image.Resampling.NEAREST), (x0 + 21, y0 + 20))
+    tp = _load_portrait("torin", (54, 54))
+    if tp is not None:
+        sheet.alpha_composite(tp, (x0 + 82, y0 + 17))
+        draw.rectangle([x0 + 82, y0 + 17, x0 + 136, y0 + 71], outline=UI_BORDER_GOLD, width=2)
+    _draw_text_safe(draw, (x0 + 148, y0 + 19), "ALABASTER BLACKSMITH FORGE", f_q_title, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (x0 + 148, y0 + 46), "Master Smith Torin Ironbrow (#008)  •  Mythril Apex Hammer (Lv.1–16)", f_q_sub, UI_TEXT_CREAM)
+    potch_pw = _measure_text_safe(draw, "48,250 Potch", f_small_b)[0] + 20
+    _draw_pill_badge(draw, x1 - 20 - potch_pw, y0 + 30, "48,250 Potch", f_small_b, UI_TEXT_GOLD, (52, 36, 16, 245), UI_BORDER_GOLD, pad_x=10, height=26)
+
+    # Active Weapon Masterwork Card (Kaelen Vance — Ashwood Twin Tonfas Lv.16)
+    wc_box = (x0 + 14, y0 + 88, x1 - 14, y0 + 214)
+    _draw_ui_panel(draw, wc_box, bg=(28, 23, 38, 246), border=(246, 198, 92, 245), radius=6, border_w=2)
+    kp = _load_portrait("kaelen", (92, 92))
+    if kp is not None:
+        sheet.alpha_composite(kp, (wc_box[0] + 14, wc_box[1] + 17))
+        draw.rectangle([wc_box[0] + 14, wc_box[1] + 17, wc_box[0] + 106, wc_box[1] + 109], outline=UI_GOLD_GLOW, width=2)
+
+    wx = wc_box[0] + 120
+    _draw_text_safe(draw, (wx, wc_box[1] + 12), "Kaelen Vance  —  Ashwood Twin Tonfas", f_big, UI_TEXT_GOLD)
+    max_pw = _measure_text_safe(draw, "★ MAX LV.16", f_small_b)[0] + 20
+    _draw_pill_badge(draw, wc_box[2] - 14 - max_pw, wc_box[1] + 13, "★ MAX LV.16", f_small_b, (255, 232, 128, 255), (68, 44, 14, 248), UI_GOLD_GLOW, pad_x=10, height=25)
+    _draw_text_safe(draw, (wx, wc_box[1] + 40), "Mythril Apex Masterwork  •  Weapon ATK +64  •  Starlight-Gilded (+4 ATK / +4 MAG / +4 LCK)", f_body, (238, 224, 252, 255))
+
+    # 16-Pip Masterwork Forge Gauge
+    pip_x = wx
+    pip_y = wc_box[1] + 66
+    pip_w = 33
+    for lv_i in range(16):
+        pcol = (255, 206, 78, 255) if lv_i < 12 else (216, 168, 255, 255)
+        draw.rounded_rectangle([pip_x, pip_y, pip_x + pip_w, pip_y + 14], radius=3, fill=pcol, outline=(72, 52, 24, 255), width=1)
+        pip_x += pip_w + 4
+    _draw_text_safe(draw, (pip_x + 10, pip_y - 1), "16 / 16", f_body_b, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (wx, wc_box[1] + 92), "Active Infusion: Starlight-Gilded Filigree (Lv.12+ Tier)  •  Zero Sharpen Failure Risk", f_small, (162, 232, 184, 255))
+
+    # 5 Elemental Seal Weapon Tempers Section
+    _draw_text_safe(draw, (x0 + 18, y0 + 226), "5 ELEMENTAL SEAL WEAPON TEMPERS  •  LV.5+ (800 POTCH)  |  STARLIGHT LV.12+ (2,400 POTCH)", f_sec, UI_TEXT_GOLD)
+    tempers = [
+        ("icon_elem_fire.png", "Ember", "+6 ATK", "800 Potch", (255, 118, 82, 255), (56, 22, 18, 245), False),
+        ("icon_elem_ice.png", "Frost", "+6 MAG", "800 Potch", (108, 214, 255, 255), (18, 42, 64, 245), False),
+        ("icon_elem_wind.png", "Gale", "+6 SPD", "800 Potch", (98, 235, 158, 255), (18, 52, 34, 245), False),
+        ("icon_elem_earth.png", "Ironclad", "+6 DEF", "800 Potch", (198, 214, 234, 255), (34, 40, 54, 245), False),
+        ("icon_elem_radiant.png", "Starlight", "+4 ATK/MAG/LCK", "✓ EQUIPPED", (240, 204, 255, 255), (58, 30, 76, 250), True),
+    ]
+    t_gap = 10
+    t_w = (926 - 28 - t_gap * 4) // 5  # 171px each
+    tx0 = x0 + 14
+    ty0, ty1 = y0 + 248, y0 + 394
+    for fname, tname, tbonus, tstatus, tcol, tbg, is_eq in tempers:
+        tx1 = tx0 + t_w
+        if is_eq:
+            tglow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(tglow).rounded_rectangle([tx0 - 4, ty0 - 4, tx1 + 4, ty1 + 4], radius=10, fill=(228, 178, 255, 76))
+            sheet.alpha_composite(tglow.filter(ImageFilter.GaussianBlur(radius=5)))
+        _draw_ui_panel(draw, (tx0, ty0, tx1, ty1), bg=tbg, border=UI_GOLD_GLOW if is_eq else tcol, radius=6, border_w=3 if is_eq else 1)
+        ic_p = ART / "ui" / fname
+        if ic_p.exists():
+            ic_sz = 52
+            ic_x = tx0 + (t_w - ic_sz) // 2
+            draw.rounded_rectangle([ic_x - 4, ty0 + 10, ic_x + ic_sz + 4, ty0 + 10 + ic_sz + 8], radius=6, fill=(14, 12, 22, 235), outline=tcol, width=1)
+            sheet.alpha_composite(Image.open(ic_p).convert("RGBA").resize((ic_sz, ic_sz), Image.Resampling.NEAREST), (ic_x, ty0 + 14))
+        _draw_centered_text(draw, (tx0 + 4, ty0 + 74, tx1 - 4, ty0 + 94), tname, f_body_b, tcol)
+        _draw_centered_text(draw, (tx0 + 4, ty0 + 95, tx1 - 4, ty0 + 113), tbonus, f_small_b, UI_TEXT_CREAM)
+        st_bg = (32, 68, 42, 245) if is_eq else (24, 22, 34, 230)
+        st_fg = (146, 246, 176, 255) if is_eq else UI_TEXT_MUTED
+        draw.rounded_rectangle([tx0 + 14, ty0 + 117, tx1 - 14, ty1 - 8], radius=4, fill=st_bg, outline=st_fg if is_eq else (92, 84, 102, 180), width=1)
+        _draw_centered_text(draw, (tx0 + 14, ty0 + 117, tx1 - 14, ty1 - 8), tstatus, f_tiny, st_fg)
+        tx0 = tx1 + t_gap
+
+    # Bottom Party Forged Roster Strip inside Forge Quad (y0+406..y1-14)
+    forge_roster = [
+        ("liora", "Liora Vance", "Willow Halberd Lv.16", "Gale (+6 SPD)", (106, 236, 164, 255)),
+        ("garrick", "Garrick Thorne", "Ashen Cleaver Lv.16", "Ironclad (+6 DEF)", (198, 214, 236, 255)),
+        ("seraphina", "Seraphina Dusk", "Quiet Codex Lv.16", "Frost (+6 MAG)", (118, 218, 255, 255)),
+    ]
+    fr_w = (926 - 28 - 16) // 3  # 294px each
+    frx = x0 + 14
+    fry0, fry1 = y0 + 408, y1 - 14
+    for fid, fname, fwpn, ftemp, fcol in forge_roster:
+        _draw_ui_panel(draw, (frx, fry0, frx + fr_w, fry1), bg=(26, 23, 38, 242), border=(116, 98, 62, 215), radius=5, border_w=1)
+        fp = _load_portrait(fid, (44, 44))
+        if fp is not None:
+            sheet.alpha_composite(fp, (frx + 8, fry0 + 8))
+            draw.rectangle([frx + 8, fry0 + 8, frx + 52, fry0 + 52], outline=fcol, width=1)
+        _draw_text_safe(draw, (frx + 60, fry0 + 7), fname, f_small_b, UI_TEXT_GOLD)
+        _draw_text_safe(draw, (frx + 60, fry0 + 24), fwpn, f_small, UI_TEXT_CREAM)
+        _draw_text_safe(draw, (frx + 60, fry0 + 40), ftemp, f_tiny, fcol)
+        frx += fr_w + 8
+
+    # =========================================================================
+    # QUAD 2 (TOP-RIGHT): CROWN-DICE CHINCHIRORIN BOWL
+    # =========================================================================
+    _draw_ui_panel(draw, q_tr, bg=(22, 16, 18, 255), border=UI_BORDER_GOLD, radius=8, border_w=2, inner_border=(136, 98, 52, 165))
+    x0, y0, x1, y1 = q_tr
+
+    # Header bar with High-Roller Seraphina + Dante host portraits
+    draw.rounded_rectangle([x0 + 10, y0 + 10, x1 - 10, y0 + 78], radius=6, fill=(38, 22, 24, 246), outline=(196, 134, 72, 210), width=1)
+    sp_ser = _load_portrait("seraphina", (54, 54))
+    if sp_ser is not None:
+        sheet.alpha_composite(sp_ser, (x0 + 18, y0 + 17))
+        draw.rectangle([x0 + 18, y0 + 17, x0 + 72, y0 + 71], outline=(219, 122, 255, 255), width=2)
+    dp_dan = _load_portrait("dante", (44, 44))
+    if dp_dan is not None:
+        sheet.alpha_composite(dp_dan, (x0 + 80, y0 + 22))
+        draw.rectangle([x0 + 80, y0 + 22, x0 + 124, y0 + 66], outline=UI_BORDER_GOLD, width=1)
+    _draw_text_safe(draw, (x0 + 136, y0 + 19), "CROWN-DICE CHINCHIRORIN BOWL", f_q_title, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (x0 + 136, y0 + 46), "Dante's Tavern  •  vs High-Roller Seraphina (Champion Shark · 5,000P Wager)", f_q_sub, UI_TEXT_CREAM)
+    _draw_pill_badge(draw, x1 - 178, y0 + 30, "♛ High-Roller Crown", f_small_b, (238, 198, 255, 255), (58, 26, 74, 246), (218, 124, 255, 255), pad_x=9, height=26)
+
+    # Carved-Oak Wooden Chinchirorin Bowl Centerpiece (y0+88..y0+346)
+    bowl_box = (x0 + 14, y0 + 88, x1 - 14, y0 + 346)
+    # Warm carved-oak outer rim + concentric inner basin
+    draw.rounded_rectangle(bowl_box, radius=18, fill=(64, 38, 19, 255), outline=UI_BORDER_GOLD, width=3)
+    draw.rounded_rectangle([bowl_box[0] + 8, bowl_box[1] + 8, bowl_box[2] - 8, bowl_box[3] - 8], radius=14, fill=(44, 25, 13, 255), outline=(146, 98, 48, 220), width=2)
+    # Subtle wood-grain horizontal accent ribs
+    for gy_w in range(bowl_box[1] + 24, bowl_box[3] - 18, 28):
+        draw.line([(bowl_box[0] + 18, gy_w), (bowl_box[2] - 18, gy_w)], fill=(78, 46, 22, 62), width=1)
+
+    # Left Bowl Tray: Kaelen's Triple Ones (5x GRAND JACKPOT!)
+    f_die_inline = _load_font(15, bold=True)
+    p_tray = (bowl_box[0] + 18, bowl_box[1] + 18, bowl_box[0] + 532, bowl_box[3] - 18)
+    draw.rounded_rectangle(p_tray, radius=12, fill=(32, 18, 10, 232), outline=(255, 214, 86, 245), width=2)
+    _draw_text_safe(draw, (p_tray[0] + 14, p_tray[1] + 11), "KAELEN'S CAST  •  ATTEMPT 1 OF 3", f_sec, UI_TEXT_GOLD)
+    t1_txt = "⚀ ⚀ ⚀  TRIPLE ONES"
+    t1_w = _measure_text_safe(draw, t1_txt, f_small_b)[0] + 18
+    _draw_pill_badge(draw, p_tray[2] - 12 - t1_w, p_tray[1] + 7, t1_txt, f_small_b, (255, 234, 136, 255), (78, 34, 14, 248), UI_GOLD_GLOW, pad_x=9, height=24)
+
+    # 3 Large Carved Ivory Dice showing 1 - 1 - 1 with warm jackpot aura!
+    die_sz = 78
+    die_gap = 28
+    die_total_w = die_sz * 3 + die_gap * 2
+    die_x0 = p_tray[0] + (p_tray[2] - p_tray[0] - die_total_w) // 2
+    die_y0 = p_tray[1] + 44
+    for di in range(3):
+        _draw_ivory_die(sheet, draw, die_x0 + di * (die_sz + die_gap), die_y0, die_sz, 1, glow=True)
+
+    # Radiant 5x GRAND JACKPOT! Proclamation Banner
+    jp_box = (p_tray[0] + 14, p_tray[1] + 138, p_tray[2] - 14, p_tray[3] - 12)
+    jglow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(jglow).rounded_rectangle([jp_box[0] - 5, jp_box[1] - 4, jp_box[2] + 5, jp_box[3] + 4], radius=10, fill=(255, 198, 66, 78))
+    sheet.alpha_composite(jglow.filter(ImageFilter.GaussianBlur(radius=6)))
+    _draw_ui_panel(draw, jp_box, bg=(66, 36, 12, 248), border=(255, 224, 96, 255), radius=7, border_w=2)
+    _draw_centered_text(draw, (jp_box[0], jp_box[1] + 6, jp_box[2], jp_box[1] + 34), "★  5× GRAND JACKPOT!  +25,000 POTCH  ★", f_big, (255, 234, 124, 255), outline=(28, 12, 4, 245), outline_w=2)
+    _draw_centered_text(draw, (jp_box[0], jp_box[1] + 38, jp_box[2], jp_box[3] - 6), "⚀ ⚀ ⚀  Triple Ones beats Storm 4-5-6!  •  Win Streak: 4  •  Crown Earned", f_sec, UI_TEXT_CREAM)
+
+    # Right Bowl Tray: High-Roller Seraphina's Cast (4-5-6 Storm)
+    r_tray = (bowl_box[0] + 546, bowl_box[1] + 18, bowl_box[2] - 18, bowl_box[3] - 18)
+    draw.rounded_rectangle(r_tray, radius=12, fill=(28, 17, 26, 232), outline=(196, 118, 236, 220), width=2)
+    _draw_text_safe(draw, (r_tray[0] + 14, r_tray[1] + 10), "HIGH-ROLLER SERAPHINA", f_sec, (232, 168, 255, 255))
+    _draw_text_safe(draw, (r_tray[0] + 14, r_tray[1] + 29), "Cast 2 of 3  •  Storm 4-5-6 (2×)", f_small, UI_TEXT_MUTED)
+
+    rd_sz = 56
+    rd_gap = 14
+    rd_x0 = r_tray[0] + (r_tray[2] - r_tray[0] - (rd_sz * 3 + rd_gap * 2)) // 2
+    for idx_d, dval in enumerate((4, 5, 6)):
+        _draw_ivory_die(sheet, draw, rd_x0 + idx_d * (rd_sz + rd_gap), r_tray[1] + 56, rd_sz, dval, glow=False)
+    _draw_centered_text(draw, (r_tray[0] + 8, r_tray[1] + 122, r_tray[2] - 8, r_tray[1] + 146), "⚃ ⚄ ⚅  STORM 4-5-6 (2×)", f_die_inline, (226, 176, 255, 255))
+    draw.rounded_rectangle([r_tray[0] + 12, r_tray[1] + 154, r_tray[2] - 12, r_tray[3] - 12], radius=6, fill=(22, 14, 24, 232), outline=(126, 86, 152, 190), width=1)
+    q_lines = _wrap_text_safe(draw, '"Triple ones on the first cast?! Take the High-Roller Crown, Commander."', f_small, r_tray[2] - r_tray[0] - 40)
+    qy = r_tray[1] + 162
+    for ql in q_lines[:3]:
+        _draw_text_safe(draw, (r_tray[0] + 20, qy), ql, f_small, UI_TEXT_CREAM)
+        qy += 15
+
+    # Payout Legend Strip (y0+356..y0+388)
+    _draw_ui_panel(draw, (x0 + 14, y0 + 356, x1 - 14, y0 + 388), bg=(30, 20, 16, 244), border=(136, 102, 54, 205), radius=5, border_w=1)
+    _draw_centered_text(
+        draw,
+        (x0 + 20, y0 + 356, x1 - 20, y0 + 388),
+        "PAYOUTS:   ⚀⚀⚀ Triple 1s = 5×   •   Triples = 3×   •   ⚃⚄⚅ Storm = 2×   •   Pair + Pt = 1×   •   ⚀⚁⚂ Bust = Pay 2×",
+        f_sec,
+        UI_TEXT_GOLD,
+    )
+
+    # 3 Escalating Tavern Rivals Row (y0+398..y1-14)
+    rivals_ch = [
+        ("pippin_oar", "Dockhand Pip", "Friendly Novice · 100–500P", "BEATEN ✓", (118, 224, 162, 255), False),
+        ("arthur_quarter", "Quartermaster Bram", "Veteran Roller · 500–2,000P", "BEATEN ✓", UI_TEXT_GOLD, False),
+        ("seraphina", "High-Roller Seraphina", "Champion Shark · 2,000–5,000P", "★ ACTIVE", (228, 156, 255, 255), True),
+    ]
+    rv_w = (926 - 28 - 16) // 3
+    rvx = x0 + 14
+    rvy0, rvy1 = y0 + 398, y1 - 14
+    for rpid, rname, rsub, rtag, rcol, r_act in rivals_ch:
+        _draw_ui_panel(draw, (rvx, rvy0, rvx + rv_w, rvy1), bg=(44, 24, 46, 246) if r_act else (28, 20, 22, 238), border=rcol if r_act else (112, 92, 64, 210), radius=6, border_w=2 if r_act else 1)
+        rp = _load_portrait(rpid, (48, 48))
+        if rp is not None:
+            sheet.alpha_composite(rp, (rvx + 9, rvy0 + 10))
+            draw.rectangle([rvx + 9, rvy0 + 10, rvx + 57, rvy0 + 58], outline=rcol, width=1)
+        _draw_text_safe(draw, (rvx + 66, rvy0 + 9), _truncate_safe(draw, rname, f_small_b, rv_w - 76), f_small_b, rcol if r_act else UI_TEXT_CREAM)
+        _draw_text_safe(draw, (rvx + 66, rvy0 + 27), _truncate_safe(draw, rsub, f_tiny, rv_w - 76), f_tiny, UI_TEXT_MUTED)
+        _draw_pill_badge(draw, rvx + 66, rvy0 + 44, rtag, f_tiny, rcol, (22, 16, 28, 238), rcol, pad_x=7, height=19)
+        rvx += rv_w + 8
+
+    # =========================================================================
+    # QUAD 3 (BOTTOM-LEFT): BANNER & CROWN 3x3 TABLETOP CARD GAME
+    # =========================================================================
+    _draw_ui_panel(draw, q_bl, bg=(16, 20, 26, 255), border=UI_BORDER_GOLD, radius=8, border_w=2, inner_border=(98, 84, 52, 155))
+    x0, y0, x1, y1 = q_bl
+
+    # Header bar with real icon_card_banner.png + Scoreboard
+    draw.rounded_rectangle([x0 + 10, y0 + 10, x1 - 10, y0 + 74], radius=6, fill=(24, 22, 36, 246), outline=UI_BORDER_GOLD, width=1)
+    cb_p = ART / "ui" / "icon_card_banner.png"
+    if cb_p.exists():
+        draw.rounded_rectangle([x0 + 18, y0 + 16, x0 + 68, y0 + 66], radius=6, fill=(14, 14, 24, 255), outline=UI_BORDER_GOLD, width=2)
+        sheet.alpha_composite(Image.open(cb_p).convert("RGBA").resize((44, 44), Image.Resampling.NEAREST), (x0 + 21, y0 + 19))
+    _draw_text_safe(draw, (x0 + 80, y0 + 16), "BANNER & CROWN  —  3×3 TABLETOP CARD DUEL", f_q_title, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (x0 + 80, y0 + 43), "Turn 7 of 9  •  vs Dante Sterling (Grandmaster)  •  24 / 24 Cards Collected", f_q_sub, UI_TEXT_CREAM)
+    # Dual Crimson vs Blue Scoreboard Pill
+    sb_x0, sb_y0, sb_x1, sb_y1 = x1 - 216, y0 + 24, x1 - 20, y0 + 58
+    draw.rounded_rectangle([sb_x0, sb_y0, (sb_x0 + sb_x1) // 2, sb_y1], radius=5, fill=(97, 23, 36, 250), outline=(242, 199, 92, 255), width=2)
+    draw.rounded_rectangle([(sb_x0 + sb_x1) // 2 + 4, sb_y0, sb_x1, sb_y1], radius=5, fill=(28, 46, 87, 250), outline=(143, 194, 250, 255), width=2)
+    _draw_centered_text(draw, (sb_x0, sb_y0, (sb_x0 + sb_x1) // 2, sb_y1), "ASHEN  6", f_body_b, UI_TEXT_GOLD)
+    _draw_centered_text(draw, ((sb_x0 + sb_x1) // 2 + 4, sb_y0, sb_x1, sb_y1), "3  VAELOR", f_body_b, (186, 222, 255, 255))
+
+    # Helper to draw a Banner & Crown directional rank card (zero overlap between portrait, compass & status tag!)
+    f_rank_sm = _load_font(11, bold=True)
+
+    def draw_bc_card(
+        cx0: int, cy0: int, cw: int, ch: int,
+        owner: str, name: str, portrait_id: str,
+        ranks: tuple[int, int, int, int],
+        rarity_col: tuple[int, int, int, int],
+        flipped: bool = False,
+        highlight: bool = False,
+        rarity_tag: str = "",
+    ) -> None:
+        bg_c = (97, 23, 36, 250) if owner == "player" else (28, 46, 87, 250)
+        bdr_c = (255, 230, 102, 255) if (highlight or flipped) else ((242, 199, 92, 255) if owner == "player" else (143, 194, 250, 255))
+        bw = 3 if (highlight or flipped) else 2
+        draw.rounded_rectangle([cx0, cy0, cx0 + cw, cy0 + ch], radius=6, fill=bg_c, outline=bdr_c, width=bw)
+
+        has_ribbon = flipped or highlight
+        # Portrait sized cleanly so it NEVER touches the status ribbon or nameplate!
+        if cw >= 165:
+            psz = 72
+        elif has_ribbon:
+            psz = 54
+        else:
+            psz = 68
+        pt_im = _load_portrait(portrait_id, (psz, psz))
+        if pt_im is not None:
+            px_i = cx0 + cw - psz - 8
+            py_i = cy0 + 7
+            sheet.alpha_composite(pt_im, (px_i, py_i))
+            draw.rectangle([px_i, py_i, px_i + psz, py_i + psz], outline=rarity_col, width=1)
+
+        # Crisp Directional Rank Compass (N, E, S, W) with wide diamond spacing so digits never touch!
+        rn, re, rs, rw = ranks
+        comp_w = 48
+        comp_h = 54
+        comp_x0 = cx0 + 7
+        comp_y0 = cy0 + 7
+        rx_c = comp_x0 + comp_w // 2
+        ry_c = comp_y0 + comp_h // 2
+        draw.rounded_rectangle([comp_x0, comp_y0, comp_x0 + comp_w, comp_y0 + comp_h], radius=5, fill=(14, 12, 22, 212), outline=(156, 134, 88, 195), width=1)
+        for dx_r, dy_r, rv in [(0, -16, rn), (14, 0, re), (0, 16, rs), (-14, 0, rw)]:
+            r_col = (255, 228, 108, 255) if rv >= 9 else UI_TEXT_CREAM
+            _draw_centered_text(draw, (rx_c + dx_r - 8, ry_c + dy_r - 7, rx_c + dx_r + 8, ry_c + dy_r + 7), str(rv), f_rank_sm, r_col)
+
+        # For wider hand cards, add a clean faction & rarity tag between compass and portrait
+        if cw >= 165 and rarity_tag:
+            _draw_text_safe(draw, (comp_x0, comp_y0 + comp_h + 6), rarity_tag, _load_font(9, bold=True), rarity_col)
+
+        # Flipped / Played ribbon cleanly below both compass (y+61) and portrait (y+61)!
+        if flipped:
+            draw.rounded_rectangle([cx0 + 6, cy0 + 65, cx0 + cw - 6, cy0 + 81], radius=3, fill=(64, 42, 10, 246), outline=(255, 226, 98, 255), width=1)
+            _draw_centered_text(draw, (cx0 + 6, cy0 + 65, cx0 + cw - 6, cy0 + 81), "↻ CAPTURED!", _load_font(9, bold=True), (255, 234, 122, 255))
+        elif highlight:
+            draw.rounded_rectangle([cx0 + 6, cy0 + 65, cx0 + cw - 6, cy0 + 81], radius=3, fill=(76, 30, 18, 246), outline=(255, 226, 98, 255), width=1)
+            _draw_centered_text(draw, (cx0 + 6, cy0 + 65, cx0 + cw - 6, cy0 + 81), "★ PLAYED!", _load_font(9, bold=True), (255, 234, 122, 255))
+
+        # Bottom Nameplate
+        draw.rounded_rectangle([cx0 + 4, cy0 + ch - 23, cx0 + cw - 4, cy0 + ch - 4], radius=3, fill=(14, 12, 22, 228))
+        _draw_centered_text(draw, (cx0 + 6, cy0 + ch - 23, cx0 + cw - 6, cy0 + ch - 4), _truncate_safe(draw, name, f_tiny, cw - 14), f_tiny, rarity_col)
+
+    # Left Column: Player Hand + Double Flip Callout (x0+14..x0+228, y0+84..y1-14)
+    lh_box = (x0 + 14, y0 + 84, x0 + 230, y1 - 14)
+    _draw_ui_panel(draw, lh_box, bg=(26, 16, 22, 238), border=(186, 122, 68, 210), radius=6, border_w=1)
+    _draw_centered_text(draw, (lh_box[0], lh_box[1] + 6, lh_box[2], lh_box[1] + 24), "ASHEN HAND (2 LEFT)", f_sec, UI_TEXT_GOLD)
+    draw_bc_card(lh_box[0] + 12, lh_box[1] + 30, 192, 106, "player", "Liora Vance", "liora", (6, 7, 5, 6), (97, 199, 255, 255), rarity_tag="RARE · ASHEN")
+    draw_bc_card(lh_box[0] + 12, lh_box[1] + 146, 192, 106, "player", "Garrick Thorne", "garrick", (7, 6, 5, 5), (97, 199, 255, 255), rarity_tag="RARE · ASHEN")
+    # Double Flip Callout Card
+    cf_box = (lh_box[0] + 10, lh_box[1] + 266, lh_box[2] - 10, lh_box[3] - 10)
+    _draw_ui_panel(draw, cf_box, bg=(62, 34, 14, 248), border=(255, 224, 96, 255), radius=6, border_w=2)
+    _draw_centered_text(draw, (cf_box[0], cf_box[1] + 10, cf_box[2], cf_box[1] + 32), "★ DOUBLE FLIP! ★", f_body_b, (255, 234, 124, 255))
+    _draw_centered_text(draw, (cf_box[0] + 6, cf_box[1] + 36, cf_box[2] - 6, cf_box[1] + 54), "Kaelen (N:9 / W:8) flips", f_small, UI_TEXT_CREAM)
+    _draw_centered_text(draw, (cf_box[0] + 6, cf_box[1] + 54, cf_box[2] - 6, cf_box[1] + 72), "Malakor (S:6) & Cassian (E:7)!", f_small, UI_TEXT_GOLD)
+    _draw_centered_text(draw, (cf_box[0] + 6, cf_box[1] + 76, cf_box[2] - 6, cf_box[3] - 6), "+2 Ashen Momentum", f_tiny, (132, 238, 164, 255))
+
+    # Center Column: 3x3 Tabletop Felt Board (x0+242..x0+674, y0+84..y1-14 -> 432x376)
+    bd_box = (x0 + 242, y0 + 84, x0 + 674, y1 - 14)
+    # Deep emerald tavern felt with antique gold rail
+    draw.rounded_rectangle(bd_box, radius=10, fill=(19, 34, 30, 255), outline=UI_BORDER_GOLD, width=3)
+    draw.rounded_rectangle([bd_box[0] + 6, bd_box[1] + 6, bd_box[2] - 6, bd_box[3] - 6], radius=7, fill=(15, 28, 25, 255), outline=(92, 118, 96, 165), width=1)
+
+    cell_w, cell_h = 128, 110
+    cgap_x, cgap_y = 12, 12
+    bx0_g = bd_box[0] + (bd_box[2] - bd_box[0] - (cell_w * 3 + cgap_x * 2)) // 2
+    by0_g = bd_box[1] + (bd_box[3] - bd_box[1] - (cell_h * 3 + cgap_y * 2)) // 2
+
+    # 3x3 Board State (row, col): mid-match with dramatic Double Flip capture!
+    board_cards: dict[tuple[int, int], tuple[str, str, str, tuple[int, int, int, int], tuple[int, int, int, int], bool, bool]] = {
+        (0, 0): ("player", "Elena Maris", "elena", (7, 8, 6, 7), (214, 128, 255, 255), False, False),
+        (0, 1): ("player", "Prince Malakor", "malakor", (8, 8, 6, 7), (214, 128, 255, 255), True, False),   # Flipped from Vaelor -> Ashen!
+        (0, 2): ("rival", "Emperor Soren", "soren", (8, 9, 8, 7), (255, 214, 82, 255), False, False),
+        (1, 0): ("player", "Gen. Cassian", "cassian", (8, 7, 7, 6), (214, 128, 255, 255), True, False),   # Flipped from Vaelor -> Ashen!
+        (1, 1): ("player", "Kaelen Vance", "kaelen", (9, 8, 7, 8), (255, 214, 82, 255), False, True),     # Just played!
+        (2, 0): ("player", "Seraphina", "seraphina", (5, 6, 7, 6), (97, 199, 255, 255), False, False),
+        (2, 2): ("rival", "Lord Corvus", "corvus", (6, 5, 5, 4), (92, 224, 158, 255), False, False),
+    }
+    for r_i in range(3):
+        for c_i in range(3):
+            cx_c = bx0_g + c_i * (cell_w + cgap_x)
+            cy_c = by0_g + r_i * (cell_h + cgap_y)
+            spec = board_cards.get((r_i, c_i))
+            if spec is None:
+                draw.rounded_rectangle([cx_c, cy_c, cx_c + cell_w, cy_c + cell_h], radius=6, fill=(20, 31, 28, 235), outline=(107, 92, 61, 215), width=2)
+                _draw_centered_text(draw, (cx_c, cy_c, cx_c + cell_w, cy_c + cell_h), "OPEN SLOT", f_tiny, (124, 146, 134, 195))
+            else:
+                ow, nm, pid, rks, rcol, flp, hi = spec
+                draw_bc_card(cx_c, cy_c, cell_w, cell_h, ow, nm, pid, rks, rcol, flipped=flp, highlight=hi)
+
+    # Crisp golden capture chevrons strictly inside the 12px gutter between center (1,1) -> (0,1) and (1,0)
+    cc_x = bx0_g + 1 * (cell_w + cgap_x)
+    cc_y = by0_g + 1 * (cell_h + cgap_y)
+    # Up chevron cleanly inside top 12px gutter (never touches Malakor's nameplate!)
+    ux = cc_x + cell_w // 2
+    draw.polygon([(ux, cc_y - 11), (ux - 8, cc_y - 1), (ux + 8, cc_y - 1)], fill=(255, 230, 96, 255), outline=(42, 24, 8, 255))
+    # Left chevron cleanly inside left 12px gutter (never touches Cassian's border!)
+    ly_a = cc_y + cell_h // 2
+    draw.polygon([(cc_x - 11, ly_a), (cc_x - 1, ly_a - 8), (cc_x - 1, ly_a + 8)], fill=(255, 230, 96, 255), outline=(42, 24, 8, 255))
+
+    # Right Column: Rival Panel (Dante Sterling) + Hidden Hand + Rules (x0+686..x1-14)
+    rh_box = (x0 + 686, y0 + 84, x1 - 14, y1 - 14)
+    _draw_ui_panel(draw, rh_box, bg=(20, 24, 38, 240), border=(116, 162, 224, 215), radius=6, border_w=1)
+    _draw_centered_text(draw, (rh_box[0], rh_box[1] + 6, rh_box[2], rh_box[1] + 24), "RIVAL  •  GRANDMASTER", f_sec, (162, 208, 255, 255))
+    dp_big = _load_portrait("dante", (84, 84))
+    if dp_big is not None:
+        px_d = rh_box[0] + (rh_box[2] - rh_box[0] - 84) // 2
+        sheet.alpha_composite(dp_big, (px_d, rh_box[1] + 30))
+        draw.rectangle([px_d, rh_box[1] + 30, px_d + 84, rh_box[1] + 114], outline=(143, 194, 250, 255), width=2)
+    _draw_centered_text(draw, (rh_box[0] + 6, rh_box[1] + 120, rh_box[2] - 6, rh_box[1] + 138), "Dante Sterling", f_body_b, UI_TEXT_GOLD)
+    dq_lines = _wrap_text_safe(draw, '"Your Starlight Kaelen card just swept my center cross! Bravo, Captain!"', f_small, rh_box[2] - rh_box[0] - 24)
+    dqy = rh_box[1] + 144
+    for dl in dq_lines[:3]:
+        _draw_centered_text(draw, (rh_box[0] + 10, dqy, rh_box[2] - 10, dqy + 15), dl, f_small, UI_TEXT_CREAM)
+        dqy += 16
+
+    # Rival 2 Hidden Card Backs
+    _draw_centered_text(draw, (rh_box[0], rh_box[1] + 206, rh_box[2], rh_box[1] + 222), "VAELOR HAND (1 LEFT)", f_tiny, (162, 208, 255, 255))
+    cb_w, cb_h = 84, 58
+    cb_x = rh_box[0] + (rh_box[2] - rh_box[0] - cb_w) // 2
+    draw.rounded_rectangle([cb_x, rh_box[1] + 228, cb_x + cb_w, rh_box[1] + 228 + cb_h], radius=6, fill=(24, 38, 72, 250), outline=(143, 194, 250, 255), width=2)
+    draw.rounded_rectangle([cb_x + 6, rh_box[1] + 234, cb_x + cb_w - 6, rh_box[1] + 228 + cb_h - 6], radius=4, outline=UI_BORDER_GOLD, width=1)
+    _draw_centered_text(draw, (cb_x, rh_box[1] + 228, cb_x + cb_w, rh_box[1] + 228 + cb_h), "♛ ?", f_big, UI_TEXT_GOLD)
+
+    # Compact Rules Box at bottom of right column
+    rl_box = (rh_box[0] + 10, rh_box[1] + 298, rh_box[2] - 10, rh_box[3] - 10)
+    draw.rounded_rectangle(rl_box, radius=5, fill=(14, 18, 30, 232), outline=(86, 114, 152, 180), width=1)
+    _draw_text_safe(draw, (rl_box[0] + 8, rl_box[1] + 6), "RULES QUICK-KEY", f_tiny, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (rl_box[0] + 8, rl_box[1] + 22), "• Higher touching rank flips", f_tiny, UI_TEXT_CREAM)
+    _draw_text_safe(draw, (rl_box[0] + 8, rl_box[1] + 36), "• 6 Rivals • 24 Hero Cards", f_tiny, UI_TEXT_MUTED)
+    _draw_text_safe(draw, (rl_box[0] + 8, rl_box[1] + 50), "• Win Prize: +1,800 Potch", f_tiny, (138, 238, 168, 255))
+
+    # =========================================================================
+    # QUAD 4 (BOTTOM-RIGHT): CLARA MERIDIAN'S 7-REGION POLITICAL ATLAS
+    # =========================================================================
+    _draw_ui_panel(draw, q_br, bg=(16, 18, 28, 255), border=UI_BORDER_GOLD, radius=8, border_w=2, inner_border=(96, 98, 62, 155))
+    x0, y0, x1, y1 = q_br
+
+    # Compute exact live per-region metrics from data/lore/region_atlas.json & registries!
+    ra_doc = json.loads((DATA / "lore" / "region_atlas.json").read_text())
+    ra_regions = ra_doc.get("regions", ra_doc) if isinstance(ra_doc, dict) else ra_doc
+    sr_raw = json.loads((DATA / "graphs" / "star_recruitment_graph.json").read_text())
+    sr_list = sr_raw.get("stars", sr_raw.get("nodes", sr_raw)) if isinstance(sr_raw, dict) else sr_raw
+    sr_nodes = list(sr_list.values()) if isinstance(sr_list, dict) else sr_list
+    sq_raw = json.loads((DATA / "quests" / "side_quests.json").read_text())
+    sqs = sq_raw.get("side_quests", sq_raw) if isinstance(sq_raw, dict) else sq_raw
+
+    atlas_rows: list[dict] = []
+    tot_stars, tot_quests, tot_puzzles, tot_maps = 0, 0, 0, 0
+    for reg in ra_regions:
+        mids = list(reg.get("map_ids", []))
+        mset = set(mids)
+        sc = sum(1 for n in sr_nodes if n.get("map_id") in mset)
+        qc = 0
+        for q in sqs:
+            qm = q.get("giver_map", "")
+            sts = q.get("stages", [])
+            if sts and isinstance(sts[0], dict) and sts[0].get("map_id"):
+                qm = sts[0]["map_id"]
+            if qm in mset:
+                qc += 1
+        pc = 0
+        for mid in mset:
+            mp = DATA / "world" / "maps" / f"{mid}.json"
+            if mp.exists():
+                pc += len(json.loads(mp.read_text()).get("puzzles", []))
+        tot_stars += sc
+        tot_quests += qc
+        tot_puzzles += pc
+        tot_maps += len(mset)
+        atlas_rows.append({
+            "name": reg["name"],
+            "faction": reg.get("faction_control", ""),
+            "maps": len(mset),
+            "stars": sc,
+            "quests": qc,
+            "puzzles": pc,
+        })
+
+    # Clara Meridian Header Card (y0+10..y0+88)
+    draw.rounded_rectangle([x0 + 10, y0 + 10, x1 - 10, y0 + 88], radius=6, fill=(22, 24, 38, 246), outline=UI_BORDER_GOLD, width=1)
+    cp_clara = _load_portrait("clara_chart", (62, 62))
+    if cp_clara is not None:
+        sheet.alpha_composite(cp_clara, (x0 + 18, y0 + 18))
+        draw.rectangle([x0 + 18, y0 + 18, x0 + 80, y0 + 80], outline=UI_BORDER_GOLD, width=2)
+    _draw_text_safe(draw, (x0 + 92, y0 + 15), "CLARA MERIDIAN'S 7-REGION POLITICAL ATLAS", f_q_title, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (x0 + 92, y0 + 39), "Clara Meridian (#060 Earthly Compass Star)  •  Silver-Weir & Two Realms Survey", f_small, UI_TEXT_MUTED)
+    # 4 Basin-Wide Completion Pills (y0+58)
+    px_a = x0 + 92
+    px_a += _draw_pill_badge(draw, px_a, y0 + 58, f"★ {tot_stars}/{tot_stars} Stars", f_tiny, UI_TEXT_GOLD, (54, 40, 16, 245), UI_BORDER_GOLD, pad_x=8, height=22) + 8
+    px_a += _draw_pill_badge(draw, px_a, y0 + 58, f"! {tot_quests}/{tot_quests} Quests", f_tiny, (118, 236, 255, 255), (16, 44, 58, 245), (86, 212, 242, 240), pad_x=8, height=22) + 8
+    px_a += _draw_pill_badge(draw, px_a, y0 + 58, f"◆ {tot_puzzles}/{tot_puzzles} Puzzles", f_tiny, (132, 242, 166, 255), (18, 48, 30, 245), (86, 212, 128, 240), pad_x=8, height=22) + 8
+    _draw_pill_badge(draw, px_a, y0 + 58, f"⚑ 7 Regions ({tot_maps} Maps)", f_tiny, (186, 218, 248, 255), (24, 36, 56, 245), (128, 178, 232, 230), pad_x=8, height=22)
+
+    # 7 Regional Progress Rows (y0+98..y0+366, 7 rows x 35px + 3px gap = 263px)
+    ry = y0 + 98
+    row_h = 34
+    short_names = {
+        "Fortress Alabaster & Silver-Weir Basin": "Fortress Alabaster & Silver-Weir",
+        "Mirefen Wetlands & Highspire Highlands": "Mirefen & Highspire Highlands",
+    }
+    short_factions = {
+        "Contested Borderland (Local Militia & Ashen Banner Vanguard)": "Militia & Ashen Vanguard",
+        "Free League Harbor Council & River Corsair Republic": "Harbor Council & Corsairs",
+        "The Ashen Banner — Neutral Island Stronghold of the 108 Stars": "Ashen Banner Stronghold",
+        "Free League of Orenthia (Fractured Senate & Reformist River Guilds)": "Free League Senate",
+        "Mirefen Frontier Wardens & Neutral Highspire Sanctuary Abbey": "Frontier Wardens & Abbey",
+        "Free Forge-Clans of Cinderpeak & Allied Brassgate Garrison": "Cinderpeak Forge-Clans",
+        "Vaelorian Hegemony & Independent Silverfang Wolf-Clans": "Vaelorian Hegemony",
+    }
+
+    def draw_mini_progress(bx: int, by: int, bw: int, lbl: str, val: int, fill_c: tuple[int, int, int, int]) -> None:
+        _draw_text_safe(draw, (bx, by + 2), lbl, f_tiny, fill_c)
+        bar_x0 = bx + 48
+        bar_x1 = bx + bw
+        draw.rounded_rectangle([bar_x0, by + 4, bar_x1, by + 13], radius=3, fill=(22, 24, 34, 245), outline=(74, 82, 98, 220), width=1)
+        if val > 0:
+            draw.rounded_rectangle([bar_x0 + 1, by + 5, bar_x1 - 1, by + 12], radius=2, fill=fill_c)
+        else:
+            draw.rounded_rectangle([bar_x0 + 1, by + 5, bar_x1 - 1, by + 12], radius=2, fill=(72, 92, 82, 210))
+
+    for idx_r, ar in enumerate(atlas_rows):
+        _draw_ui_panel(draw, (x0 + 14, ry, x1 - 14, ry + row_h), bg=(22, 32, 28, 244), border=(76, 168, 108, 215), radius=5, border_w=1)
+        r_disp = short_names.get(ar["name"], ar["name"])
+        f_disp = short_factions.get(ar["faction"], ar["faction"])
+        _draw_text_safe(draw, (x0 + 24, ry + 3), f"{idx_r + 1}. {r_disp}", f_small_b, UI_TEXT_GOLD)
+        _draw_text_safe(draw, (x0 + 24, ry + 18), f"⚑ {f_disp}  •  {ar['maps']} Maps", f_tiny, (172, 206, 232, 230))
+
+        # 3 Live Regional Progress Bars (Stars / Quests / Puzzles)
+        draw_mini_progress(x0 + 318, ry + 9, 152, f"★ {ar['stars']}/{ar['stars']}", ar["stars"], (245, 204, 86, 255))
+        draw_mini_progress(x0 + 486, ry + 9, 134, f"! {ar['quests']}/{ar['quests']}", ar["quests"], (84, 222, 248, 255))
+        p_lbl = f"◆ {ar['puzzles']}/{ar['puzzles']}" if ar["puzzles"] > 0 else "◆ —/—"
+        draw_mini_progress(x0 + 636, ry + 9, 128, p_lbl, ar["puzzles"], (108, 224, 142, 255))
+
+        # Mastered check pill on right
+        m_pw = _measure_text_safe(draw, "✓ MASTERED", f_tiny)[0] + 14
+        _draw_pill_badge(draw, x1 - 22 - m_pw, ry + 6, "✓ MASTERED", f_tiny, (142, 246, 174, 255), (18, 52, 30, 246), (88, 212, 128, 235), pad_x=7, height=22)
+        ry += row_h + 4
+
+    # Bottom Trade Arbitrage Routes Strip (y0+372..y1-14)
+    _draw_text_safe(draw, (x0 + 18, y0 + 372), "TOP SILVER-WEIR TRADE ARBITRAGE ROUTES  •  LIVE EXCHANGE MULTIPLIERS", f_sec, UI_TEXT_GOLD)
+    routes = [
+        ("Frostwatch Pelts", "Frostwatch → Sunhaven Port", "2.10× PROFIT", (128, 244, 166, 255), (18, 48, 32, 246)),
+        ("Celadon Porcelain", "Fortress Alabaster → Frostwatch", "1.90× PROFIT", (255, 218, 102, 255), (54, 38, 16, 246)),
+        ("Orenthian Silk", "Orenthia Senate → Frostwatch", "1.85× PROFIT", (124, 222, 255, 255), (18, 40, 58, 246)),
+    ]
+    tr_w = (926 - 28 - 16) // 3  # 294px each
+    trx = x0 + 14
+    try0, try1 = y0 + 392, y1 - 14
+    for good, path_txt, mult_txt, rcol, rbg in routes:
+        _draw_ui_panel(draw, (trx, try0, trx + tr_w, try1), bg=rbg, border=rcol, radius=6, border_w=1)
+        _draw_text_safe(draw, (trx + 10, try0 + 8), good, f_body_b, UI_TEXT_CREAM)
+        mpw = _measure_text_safe(draw, mult_txt, f_tiny)[0] + 12
+        _draw_pill_badge(draw, trx + tr_w - 8 - mpw, try0 + 6, mult_txt, f_tiny, rcol, (14, 16, 24, 238), rcol, pad_x=6, height=21)
+        _draw_text_safe(draw, (trx + 10, try0 + 34), path_txt, f_small, rcol)
+        _draw_text_safe(draw, (trx + 10, try0 + 50), "Fast-Travel Hub Unlocked  •  Direct Caravan", f_tiny, UI_TEXT_MUTED)
+        trx += tr_w + 8
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_08_fortress_facilities_1920x1080.png"
+    sheet.save(out, optimize=True)
+    return out
+
+
 def render_all_screens() -> list[Path]:
-    """Render all 6 true-to-engine full-screen showcase composite frames."""
+    """Render all 8 true-to-engine full-screen showcase composite frames."""
     return [
         render_screen_01_title(),
         render_screen_02_greenhollow_dialogue(),
@@ -3369,6 +4284,8 @@ def render_all_screens() -> list[Path]:
         render_screen_04_duel_willow(),
         render_screen_05_army_war_grid(),
         render_screen_06_castle_evolution(),
+        render_screen_07_pause_party_save(),
+        render_screen_08_fortress_facilities(),
     ]
 
 

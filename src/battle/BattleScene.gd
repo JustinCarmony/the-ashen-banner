@@ -848,7 +848,7 @@ func _refresh_speed_button() -> void:
 	if _speed_btn == null or not is_instance_valid(_speed_btn):
 		return
 	var fast: bool = _is_fast_mode()
-	_speed_btn.text = "⚡ Speed: 2×" if fast else "⚡ Speed: 1×"
+	_speed_btn.text = "▶ Speed: 2×" if fast else "▶ Speed: 1×"
 	var bdr: Color = Color(1.0, 0.88, 0.34, 1.0) if fast else UITheme.BORDER_GOLD
 	var bg: Color = Color(0.32, 0.22, 0.08, 0.96) if fast else Color(0.12, 0.10, 0.18, 0.94)
 	var hover_bg: Color = Color(0.42, 0.30, 0.10, 0.98) if fast else Color(0.20, 0.16, 0.28, 0.96)
@@ -883,7 +883,7 @@ func _refresh_tactic_button() -> void:
 		return
 	var mode: int = CombatEngine.get_auto_tactic_mode()
 	var lbl: String = CombatEngine.get_auto_tactic_label(mode)
-	_tactic_btn.text = "🤖 Tactic: %s" % lbl
+	_tactic_btn.text = "◈ Tactic: %s" % lbl
 	var bdr: Color = _get_tactic_accent_color(mode)
 	var is_non_default: bool = (mode != CombatEngine.AUTO_TACTIC_BALANCED)
 	var bg: Color = bdr.darkened(0.76) if is_non_default else Color(0.12, 0.10, 0.18, 0.94)
@@ -1324,7 +1324,7 @@ func show_enemy_intel(enemy: Dictionary) -> void:
 	var hp_ratio: float = float(ehp) / float(emax)
 	var hp_col: Color = UITheme.HP_GREEN if hp_ratio > 0.45 else (UITheme.HP_WARN if hp_ratio > 0.22 else UITheme.HP_DANGER)
 
-	_intel_name_lbl.text = "🎯 %s  Lv.%d" % [ename, elv]
+	_intel_name_lbl.text = "◆ %s  Lv.%d" % [ename, elv]
 	_intel_hp_lbl.text = "HP %d / %d" % [ehp, emax]
 	_intel_hp_lbl.add_theme_color_override("font_color", hp_col)
 
@@ -1350,13 +1350,13 @@ func show_enemy_intel(enemy: Dictionary) -> void:
 
 	if weak_list != "":
 		_populate_intel_element_icons(_intel_weak_icons, weak_arr)
-		_intel_weak_lbl.text = ("WEAK: %s" % weak_list) if _intel_weak_icons.get_child_count() > 0 else ("🔥 WEAK: %s" % weak_list)
+		_intel_weak_lbl.text = ("WEAK: %s" % weak_list) if _intel_weak_icons.get_child_count() > 0 else ("▲ WEAK: %s" % weak_list)
 		_intel_weak_lbl.add_theme_color_override("font_color", Color(1.0, 0.62, 0.28, 1.0))
 		_intel_weak_lbl.visible = true
 	elif has_hidden:
 		_clear_hbox_immediate(_intel_weak_icons)
 		_intel_weak_icons.visible = false
-		_intel_weak_lbl.text = "🔍 Affinity: Unknown"
+		_intel_weak_lbl.text = "◈ Affinity: Unknown"
 		_intel_weak_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.56, 1.0))
 		_intel_weak_lbl.visible = true
 	else:
@@ -1368,13 +1368,13 @@ func show_enemy_intel(enemy: Dictionary) -> void:
 
 	if resist_list != "":
 		_populate_intel_element_icons(_intel_resist_icons, resist_arr)
-		_intel_resist_lbl.text = ("RES: %s" % resist_list) if _intel_resist_icons.get_child_count() > 0 else ("🛡 RES: %s" % resist_list)
+		_intel_resist_lbl.text = ("RES: %s" % resist_list) if _intel_resist_icons.get_child_count() > 0 else ("◆ RES: %s" % resist_list)
 		_intel_resist_lbl.add_theme_color_override("font_color", Color(0.54, 0.84, 1.0, 1.0))
 		_intel_resist_lbl.visible = true
 	elif has_hidden and weak_list != "":
 		_clear_hbox_immediate(_intel_resist_icons)
 		_intel_resist_icons.visible = false
-		_intel_resist_lbl.text = "🔍 More affinities hidden"
+		_intel_resist_lbl.text = "◈ More affinities hidden"
 		_intel_resist_lbl.add_theme_color_override("font_color", Color(0.76, 0.72, 0.62, 1.0))
 		_intel_resist_lbl.visible = true
 	else:
@@ -1660,7 +1660,7 @@ func _build_boss_phase_overlay() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	_boss_panel.add_child(vb)
 
-	_boss_actor_lbl = _make_outlined_label("⚠  BOSS PHASE SHIFT  ⚠", 18, Color(1.0, 0.45, 0.40, 1.0), 4)
+	_boss_actor_lbl = _make_outlined_label("▲  BOSS PHASE SHIFT  ▲", 18, Color(1.0, 0.45, 0.40, 1.0), 4)
 	_boss_actor_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_boss_actor_lbl)
 
@@ -1707,7 +1707,7 @@ func _refresh_sprites() -> void:
 	_ally_nodes.clear()
 	_visual_hp.clear()
 
-	# Enemies on left half (Back row x=150, Front row x=350)
+	# Enemies on left half with Suikoden II diagonal perspective stagger (all rows clear above y=428)
 	for i in range(engine.enemies.size()):
 		var e: Dictionary = engine.enemies[i]
 		var uid: String = str(e["uid"])
@@ -1717,23 +1717,25 @@ func _refresh_sprites() -> void:
 		var is_boss: bool = bool(e.get("is_boss", false))
 		var col: int = 0 if str(e["row"]) == "back" else 1
 		var row: int = i % 3
-		var base_x: float = 155.0 + float(col) * 195.0
-		var base_y: float = (225.0 if is_boss else 245.0) + float(row) * 82.0
+		var base_x: float = 128.0 + float(col) * 212.0 - float(row) * 20.0
+		var base_y: float = minf(152.0 + float(row) * 44.0, 240.0) if is_boss else (152.0 + float(row) * 76.0)
 		if is_boss and engine.enemies.size() == 1:
-			base_x = 245.0
-			base_y = 245.0
+			base_x = 220.0
+			base_y = 196.0
 
 		var box: VBoxContainer = VBoxContainer.new()
 		box.position = Vector2(base_x, base_y)
+		box.z_index = row
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 2)
+		box.add_theme_constant_override("separation", 1)
 
 		var sprite_wrap: Control = Control.new()
-		var sz: int = 140 if is_boss else 86
+		var sz: int = 132 if is_boss else 72
 		sprite_wrap.custom_minimum_size = Vector2(sz, sz)
+		sprite_wrap.size_flags_horizontal = SIZE_SHRINK_CENTER
 		box.add_child(sprite_wrap)
 
-		var shadow: Panel = _make_ground_shadow(float(sz) * 0.72, 14.0)
+		var shadow: Panel = _make_ground_shadow(float(sz) * 0.72, 12.0 if not is_boss else 14.0)
 		shadow.position = Vector2(float(sz) * 0.14, float(sz) - 12.0)
 		sprite_wrap.add_child(shadow)
 
@@ -1752,20 +1754,20 @@ func _refresh_sprites() -> void:
 		hp_bar.custom_minimum_size = Vector2(maxf(float(sz), 116.0), 10 if is_boss else 7)
 		box.add_child(hp_bar)
 
-		var hp_lbl: Label = _make_outlined_label("%s (%d/%d)" % [str(e["name"]), int(e["hp"]), int(e["max_hp"])], 13, Color(1.0, 0.92, 0.88, 1.0), 3)
+		var hp_lbl: Label = _make_outlined_label("%s (%d/%d)" % [str(e["name"]), int(e["hp"]), int(e["max_hp"])], 12, Color(1.0, 0.92, 0.88, 1.0), 3)
 		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(hp_lbl)
 
-		var enemy_badges: HBoxContainer = _make_status_badge_row(e, 16, 3)
+		var enemy_badges: HBoxContainer = _make_status_badge_row(e, 14, 3)
 		box.add_child(enemy_badges)
 
 		var weak_text: String = _format_weaknesses(e)
 		if weak_text != "":
-			var is_unknown_tag: bool = weak_text.begins_with("🔍")
+			var is_unknown_tag: bool = weak_text.begins_with("◈")
 			var weak_col: Color = Color(0.84, 0.78, 0.60, 0.95) if is_unknown_tag else Color(1.0, 0.78, 0.32, 1.0)
 			var weak_lbl: Label = _make_outlined_label(weak_text, 11, weak_col, 3)
 			weak_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			weak_lbl.custom_minimum_size = Vector2(maxf(float(sz), 132.0), 16.0)
+			weak_lbl.custom_minimum_size = Vector2(maxf(float(sz), 132.0), 15.0)
 			weak_lbl.clip_text = true
 			weak_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			box.add_child(weak_lbl)
@@ -1787,31 +1789,37 @@ func _refresh_sprites() -> void:
 			"max_hp": int(e["max_hp"]),
 		}
 
-	# Allies on right half (Front row x=805, Back row x=980)
+	# Allies on right half with Suikoden II diagonal perspective stagger (Front x=768+row*28, Back x=968+row*28, y=186+row*74)
 	for i in range(engine.allies.size()):
 		var a: Dictionary = engine.allies[i]
 		var uid: String = str(a["uid"])
 		_visual_hp[uid] = int(a["hp"])
 		var col: int = 0 if str(a["row"]) == "front" else 1
 		var row: int = int(a["slot"]) % 3
+		var ally_x: float = (768.0 if col == 0 else 968.0) + float(row) * 28.0
+		var ally_y: float = 186.0 + float(row) * 74.0
 		var box: VBoxContainer = VBoxContainer.new()
-		box.position = Vector2(805.0 + float(col) * 175.0, 250.0 + float(row) * 80.0)
+		box.position = Vector2(ally_x, ally_y)
+		box.z_index = row
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 1)
+		box.add_theme_constant_override("separation", 0)
+
+		var ally_sz: int = 72
+		var sprite_wrap: Control = Control.new()
+		sprite_wrap.custom_minimum_size = Vector2(ally_sz, ally_sz)
+		sprite_wrap.size_flags_horizontal = SIZE_SHRINK_CENTER
+		box.add_child(sprite_wrap)
 
 		var cursor_lbl: Label = _make_outlined_label("▼ ACTING", 11, UITheme.TEXT_GOLD, 3)
 		cursor_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cursor_lbl.position = Vector2(-12.0, -16.0)
+		cursor_lbl.size = Vector2(float(ally_sz) + 24.0, 16.0)
+		cursor_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 		cursor_lbl.modulate.a = 0.0
-		box.add_child(cursor_lbl)
+		sprite_wrap.add_child(cursor_lbl)
 
-		var has_battle_sprite: bool = _has_dedicated_battle_sprite(str(a["id"]))
-		var ally_sz: int = 88 if has_battle_sprite else 78
-		var sprite_wrap: Control = Control.new()
-		sprite_wrap.custom_minimum_size = Vector2(ally_sz, ally_sz)
-		box.add_child(sprite_wrap)
-
-		var shadow: Panel = _make_ground_shadow(float(ally_sz) * 0.72, 12.0)
-		shadow.position = Vector2(float(ally_sz) * 0.14, float(ally_sz) - 12.0)
+		var shadow: Panel = _make_ground_shadow(float(ally_sz) * 0.72, 11.0)
+		shadow.position = Vector2(float(ally_sz) * 0.14, float(ally_sz) - 11.0)
 		sprite_wrap.add_child(shadow)
 
 		var tex_rect: TextureRect = TextureRect.new()
@@ -1826,11 +1834,11 @@ func _refresh_sprites() -> void:
 		sprite_wrap.add_child(tex_rect)
 
 		var nm_col: Color = UITheme.TEXT_GOLD if bool(a["alive"]) else UITheme.TEXT_MUTED
-		var nm: Label = _make_outlined_label(str(a["name"]), 13, nm_col, 3)
+		var nm: Label = _make_outlined_label(str(a["name"]), 12, nm_col, 3)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(nm)
 
-		var ally_badges: HBoxContainer = _make_status_badge_row(a, 16, 3)
+		var ally_badges: HBoxContainer = _make_status_badge_row(a, 12, 3)
 		box.add_child(ally_badges)
 
 		_arena.add_child(box)
@@ -1878,7 +1886,7 @@ func _refresh_telegraph_banner() -> void:
 
 	var b_name: String = str(charging_boss.get("name", "BOSS")).to_upper()
 	var s_name: String = str(charging_boss.get("charged_skill_name", "ULTIMATE")).to_upper()
-	_telegraph_lbl.text = "⚠ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [b_name, s_name]
+	_telegraph_lbl.text = "▲ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [b_name, s_name]
 	_telegraph_banner.visible = true
 	_telegraph_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
@@ -2018,7 +2026,7 @@ func _format_weaknesses(enemy: Dictionary) -> String:
 	if res_text != "":
 		return "RES: %s" % res_text
 	if has_hidden:
-		return "🔍 Unknown"
+		return "◈ Unknown"
 	return ""
 
 
@@ -2033,7 +2041,7 @@ func _format_enemy_scout_tooltip(enemy: Dictionary) -> String:
 	if r_txt != "":
 		parts.append("RES: %s" % r_txt)
 	if bool(scout.get("has_hidden", false)):
-		parts.append("🔍 Unscouted affinities remain")
+		parts.append("◈ Unscouted affinities remain")
 	return "  •  ".join(parts)
 
 
@@ -2302,7 +2310,7 @@ func _show_main_commands(ally: Dictionary) -> void:
 	var auto_btn: Button = _add_cmd_btn(row3, "[6] Auto [A]", auto_cb)
 	auto_btn.tooltip_text = "Run Auto-Battle using active Tactic (%s) [Press 6 or A; T to cycle]" % CombatEngine.get_auto_tactic_label()
 	btns.append(auto_btn)
-	var repeat_btn: Button = _add_cmd_btn(row3, "↻ Repeat [R]", func() -> void:
+	var repeat_btn: Button = _add_cmd_btn(row3, "↩ Repeat [R]", func() -> void:
 		trigger_repeat_last_turn()
 	)
 	repeat_btn.disabled = _last_round_commands.is_empty()
@@ -2792,7 +2800,7 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				if bp_name == "":
 					bp_name = "Phase %d" % bp_phase
 				var bp_dlg: String = str(ev.get("phase_dialogue", txt)).strip_edges()
-				_show_battle_banner("🔥 %s — %s 🔥" % [bp_actor.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
+				_show_battle_banner("✦ %s — %s ✦" % [bp_actor.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
 				if not _headless:
 					await _play_boss_phase_cutin(bp_actor, bp_dlg, bp_name)
 			"boss_telegraph":
@@ -3162,9 +3170,9 @@ func _trigger_unite_proclamation_banner(ev: Dictionary) -> void:
 func _play_boss_phase_cutin(actor_name: String, taunt_text: String, phase_name: String = "") -> void:
 	var clean_pn: String = phase_name.strip_edges()
 	if clean_pn != "":
-		_boss_actor_lbl.text = "⚠  %s — %s  ⚠" % [actor_name.to_upper(), clean_pn.to_upper()]
+		_boss_actor_lbl.text = "▲  %s — %s  ▲" % [actor_name.to_upper(), clean_pn.to_upper()]
 	else:
-		_boss_actor_lbl.text = "⚠  %s — PHASE SHIFT  ⚠" % actor_name.to_upper()
+		_boss_actor_lbl.text = "▲  %s — PHASE SHIFT  ▲" % actor_name.to_upper()
 	_boss_text_lbl.text = taunt_text
 	_boss_overlay.visible = true
 	_boss_overlay.modulate.a = 0.0
@@ -3760,7 +3768,7 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 	var potch_card: PanelContainer = PanelContainer.new()
 	potch_card.size_flags_horizontal = SIZE_EXPAND_FILL
 	potch_card.add_theme_stylebox_override("panel", _make_compact_style(Color(0.16, 0.12, 0.06, 0.94), UITheme.BORDER_GOLD, 6, 2, 14, 8))
-	var potch_lbl: Label = _make_outlined_label("🪙  POTCH GAINED:   +%d" % potch_gained, 17, Color(1.0, 0.90, 0.45, 1.0), 3)
+	var potch_lbl: Label = _make_outlined_label("◆  POTCH GAINED:   +%d" % potch_gained, 17, Color(1.0, 0.90, 0.45, 1.0), 3)
 	potch_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	potch_card.add_child(potch_lbl)
 	spoils_hb.add_child(potch_card)

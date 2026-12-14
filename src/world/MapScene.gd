@@ -2196,9 +2196,9 @@ static func get_fortress_atmosphere_label(mode: int = -1) -> String:
 	var m: int = get_fortress_atmosphere_mode() if mode < 0 else clampi(mode, FORTRESS_ATMO_DAWN, FORTRESS_ATMO_DUSK)
 	match m:
 		FORTRESS_ATMO_DAWN:
-			return "🌅 Dawn"
+			return "✦ Dawn"
 		FORTRESS_ATMO_DUSK:
-			return "🏮 Dusk"
+			return "☾ Dusk"
 		_:
 			return "☀ Noon"
 
@@ -4029,14 +4029,14 @@ func _build_hud() -> void:
 	hb.add_child(_stats_lbl)
 
 	_hearth_btn = Button.new()
-	_hearth_btn.text = "🔥 Hearth [H]"
+	_hearth_btn.text = "✦ Hearth [H]"
 	_style_hud_button(_hearth_btn, UITheme.BORDER_GOLD)
 	_hearth_btn.visible = false
 	_hearth_btn.pressed.connect(_trigger_chapter_campfire_scene)
 	hb.add_child(_hearth_btn)
 
 	_fish_btn = Button.new()
-	_fish_btn.text = "🎣 Fish [F]"
+	_fish_btn.text = "◈ Fish [F]"
 	_style_hud_button(_fish_btn, Color(0.38, 0.88, 0.96, 1.0))
 	_fish_btn.visible = false
 	_fish_btn.pressed.connect(func() -> void:
@@ -4127,6 +4127,7 @@ func _build_hud() -> void:
 
 	_dialogue_box = DialogueBox.new()
 	_dialogue_box.dialogue_completed.connect(_on_dialogue_completed)
+	_dialogue_box.visibility_changed.connect(_sync_top_right_hud_stack_visibility)
 	add_child(_dialogue_box)
 
 	_pause_menu = PauseMenu.new()
@@ -4292,10 +4293,18 @@ func get_minimap_legend_text() -> String:
 	return ""
 
 
+func _sync_top_right_hud_stack_visibility() -> void:
+	if _top_right_hud_stack == null or not is_instance_valid(_top_right_hud_stack):
+		return
+	var dialogue_open: bool = _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible
+	_top_right_hud_stack.visible = not dialogue_open
+	if not dialogue_open and _minimap_panel != null and is_instance_valid(_minimap_panel):
+		_minimap_panel.visible = _minimap_visible
+
+
 func toggle_minimap() -> bool:
 	_minimap_visible = not _minimap_visible
-	if _minimap_panel != null and is_instance_valid(_minimap_panel):
-		_minimap_panel.visible = _minimap_visible
+	_sync_top_right_hud_stack_visibility()
 	AudioManager.play_sfx("sfx_cursor")
 	var status_word: String = "Shown" if _minimap_visible else "Hidden"
 	_show_toast("Minimap %s" % status_word, "Press [N] anytime to toggle the corner minimap.", "info")
@@ -4389,6 +4398,7 @@ func _refresh_hud() -> void:
 	if _fish_btn != null:
 		_fish_btn.visible = is_fishing_map()
 	_refresh_atmosphere_button()
+	_sync_top_right_hud_stack_visibility()
 
 
 func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
@@ -4429,6 +4439,7 @@ func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_sync_top_right_hud_stack_visibility()
 	if _ui_locked:
 		if _ambient_bark_bubble != null and is_instance_valid(_ambient_bark_bubble) and _ambient_bark_bubble.visible:
 			clear_ambient_bark()
@@ -6004,7 +6015,7 @@ func _apply_medal_toast_content(ach: Dictionary) -> void:
 	var tier_str: String = str(ach.get("tier", "bronze")).to_upper()
 	var title_str: String = str(ach.get("title", str(ach.get("id", ""))))
 	var desc_str: String = str(ach.get("description", ""))
-	_medal_toast_title_lbl.text = "🏆 MEDAL EARNED · %s: %s" % [tier_str, title_str]
+	_medal_toast_title_lbl.text = "★ MEDAL EARNED · %s: %s" % [tier_str, title_str]
 	if _medal_toast_sub_lbl != null and is_instance_valid(_medal_toast_sub_lbl):
 		_medal_toast_sub_lbl.text = desc_str
 		_medal_toast_sub_lbl.visible = desc_str != ""
@@ -6259,7 +6270,7 @@ func _build_world_map_overlay() -> void:
 	atlas_hdr_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	atlas_hdr_vb.add_theme_constant_override("separation", 1)
 	atlas_hdr.add_child(atlas_hdr_vb)
-	atlas_hdr_vb.add_child(UITheme.make_label("🗺️ CLARA MERIDIAN'S REGIONAL INTEL", 10, Color(0.68, 0.88, 0.98, 1.0)))
+	atlas_hdr_vb.add_child(UITheme.make_label("◈ CLARA MERIDIAN'S REGIONAL INTEL", 10, Color(0.68, 0.88, 0.98, 1.0)))
 	_world_map_atlas_region = UITheme.make_label("", 14, UITheme.TEXT_GOLD)
 	_world_map_atlas_region.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	atlas_hdr_vb.add_child(_world_map_atlas_region)
@@ -6620,7 +6631,7 @@ func _update_world_map_inspector(target_id: String, update_travel_target: bool =
 			_world_map_travel_btn.text = "✦ Fast Travel to %s" % mname.replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
 			_world_map_travel_btn.disabled = false
 		else:
-			_world_map_travel_btn.text = "🔒 Undiscovered (Visit on Foot or via Overworld)"
+			_world_map_travel_btn.text = "◆ Undiscovered (Visit on Foot or via Overworld)"
 			_world_map_travel_btn.disabled = true
 
 

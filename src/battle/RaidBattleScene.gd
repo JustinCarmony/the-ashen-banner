@@ -584,7 +584,7 @@ func _exit_tree() -> void:
 func _on_boss_telegraph_started(boss_name: String, skill_name: String, warning_text: String) -> void:
 	_last_telegraph_warning = warning_text
 	if _telegraph_lbl != null:
-		_telegraph_lbl.text = "⚠ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [boss_name.to_upper(), skill_name.to_upper()]
+		_telegraph_lbl.text = "▲ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [boss_name.to_upper(), skill_name.to_upper()]
 
 
 func _on_boss_phase_changed(_boss_name: String, phase: int, _bark: String) -> void:
@@ -617,7 +617,7 @@ func _refresh_speed_button() -> void:
 	if _speed_btn == null or not is_instance_valid(_speed_btn):
 		return
 	var fast: bool = _is_fast_mode()
-	_speed_btn.text = "⚡ Speed: 2×" if fast else "⚡ Speed: 1×"
+	_speed_btn.text = "▶ Speed: 2×" if fast else "▶ Speed: 1×"
 	var bdr: Color = Color(1.0, 0.88, 0.34, 1.0) if fast else UITheme.BORDER_GOLD
 	var bg: Color = Color(0.32, 0.22, 0.08, 0.96) if fast else Color(0.12, 0.10, 0.18, 0.94)
 	var hover_bg: Color = Color(0.42, 0.30, 0.10, 0.98) if fast else Color(0.20, 0.16, 0.28, 0.96)
@@ -652,7 +652,7 @@ func _refresh_tactic_button() -> void:
 		return
 	var mode: int = CombatEngine.get_auto_tactic_mode()
 	var lbl: String = CombatEngine.get_auto_tactic_label(mode)
-	_tactic_btn.text = "🤖 Tactic: %s" % lbl
+	_tactic_btn.text = "◈ Tactic: %s" % lbl
 	var bdr: Color = _get_tactic_accent_color(mode)
 	var is_non_default: bool = (mode != CombatEngine.AUTO_TACTIC_BALANCED)
 	var bg: Color = bdr.darkened(0.76) if is_non_default else Color(0.12, 0.10, 0.18, 0.94)
@@ -900,7 +900,7 @@ func _build_boss_stage() -> void:
 	_boss_phase_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_boss_box.add_child(_boss_phase_lbl)
 
-	_boss_intel_lbl = _make_outlined_label("🔍 Affinity: Unknown", 12, Color(0.86, 0.78, 0.56, 1.0), 3)
+	_boss_intel_lbl = _make_outlined_label("◈ Affinity: Unknown", 12, Color(0.86, 0.78, 0.56, 1.0), 3)
 	_boss_intel_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_intel_lbl.custom_minimum_size = Vector2(340.0, 18.0)
 	_boss_intel_lbl.clip_text = true
@@ -1080,7 +1080,7 @@ func _build_squad_cutin_overlay() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	_squad_cutin_strip.add_child(vb)
 
-	_squad_cutin_tag_lbl = _make_outlined_label("⚑  NIGHT RAID SQUAD ROTATION  ⚑", 14, Color(1.0, 0.86, 0.44, 1.0), 3)
+	_squad_cutin_tag_lbl = _make_outlined_label("◆  NIGHT RAID SQUAD ROTATION  ◆", 14, Color(1.0, 0.86, 0.44, 1.0), 3)
 	_squad_cutin_tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_squad_cutin_tag_lbl)
 
@@ -1238,7 +1238,7 @@ func _build_phase_overlay() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	_phase_panel.add_child(vb)
 
-	_phase_title_lbl = _make_outlined_label("⚠  PHASE TRANSITION  ⚠", 19, Color(1.0, 0.45, 0.40, 1.0), 4)
+	_phase_title_lbl = _make_outlined_label("▲  PHASE TRANSITION  ▲", 19, Color(1.0, 0.45, 0.40, 1.0), 4)
 	_phase_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_phase_title_lbl)
 
@@ -1281,7 +1281,7 @@ func _show_main_actions() -> void:
 	_actions.add_child(b_all)
 
 	var b_def: Button = Button.new()
-	b_def.text = "🛡 DEFEND ALL!" if boss_charging else "🛡 Defend All"
+	b_def.text = "◆ DEFEND ALL!" if boss_charging else "◆ Defend All"
 	b_def.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(b_def, Color(0.42, 0.88, 1.0, 1.0) if boss_charging else UITheme.BORDER_GOLD)
 	b_def.pressed.connect(func() -> void:
@@ -1509,9 +1509,9 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(12.0, 0.36)
 				_refresh_boss_badges()
-				_show_battle_banner("🔥 %s — %s 🔥" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
+				_show_battle_banner("✦ %s — %s ✦" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
 				if not _headless:
-					await _play_phase_banner("⚠  %s — %s  ⚠" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg)
+					await _play_phase_banner("▲  %s — %s  ▲" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg)
 			"boss_telegraph":
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(7.5, 0.24)
@@ -1680,9 +1680,9 @@ func _check_and_play_boss_phase_banners() -> void:
 			_boss_phase_lbl.text = ph_name
 			AudioManager.play_sfx("sfx_war_horn")
 			_shake_arena(12.0, 0.36)
-			_show_battle_banner("🔥 %s — %s 🔥" % [str(boss["name"]).to_upper(), ph_name.to_upper()], dlg, Color(1.0, 0.36, 0.16, 1.0))
+			_show_battle_banner("✦ %s — %s ✦" % [str(boss["name"]).to_upper(), ph_name.to_upper()], dlg, Color(1.0, 0.36, 0.16, 1.0))
 			if not _headless:
-				await _play_phase_banner("⚠  %s  ⚠" % ph_name.to_upper(), dlg)
+				await _play_phase_banner("▲  %s  ▲" % ph_name.to_upper(), dlg)
 
 
 func _find_unite_definition(unite_name: String) -> Dictionary:
@@ -1963,16 +1963,16 @@ func _refresh_boss_intel() -> void:
 	var has_hidden: bool = bool(scout.get("has_hidden", false))
 	var parts: Array[String] = []
 	if w_txt != "":
-		parts.append("🔥 WEAK: %s" % w_txt)
+		parts.append("▲ WEAK: %s" % w_txt)
 	if r_txt != "":
-		parts.append("🛡 RES: %s" % r_txt)
+		parts.append("◆ RES: %s" % r_txt)
 	if parts.is_empty() and has_hidden:
-		_boss_intel_lbl.text = "🔍 Affinity: Unknown"
+		_boss_intel_lbl.text = "◈ Affinity: Unknown"
 		_boss_intel_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.56, 1.0))
 		_boss_intel_lbl.visible = true
 	elif not parts.is_empty():
 		if has_hidden:
-			parts.append("🔍 ?")
+			parts.append("◈ ?")
 		_boss_intel_lbl.text = "  •  ".join(parts)
 		_boss_intel_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.34, 1.0) if w_txt != "" else Color(0.54, 0.84, 1.0, 1.0))
 		_boss_intel_lbl.visible = true
@@ -2010,7 +2010,7 @@ func _refresh_telegraph_banner() -> void:
 
 	var b_name: String = str(charging_boss.get("name", "GENERAL MALAKOR")).to_upper()
 	var s_name: String = str(charging_boss.get("charged_skill_name", "ASHEN CATACLYSM")).to_upper()
-	_telegraph_lbl.text = "⚠ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [b_name, s_name]
+	_telegraph_lbl.text = "▲ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [b_name, s_name]
 	_telegraph_banner.visible = true
 	_telegraph_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
 

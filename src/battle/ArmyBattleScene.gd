@@ -1,16 +1,142 @@
 extends Control
 ## Interactive Tactical Grid Army War Battle Scene with Capture Tiles, Commander Cut-Ins, War Runes & Painted Portraits.
 
-const TERRAIN_COLORS := {
-	"plain": Color(0.38, 0.56, 0.30),
-	"forest": Color(0.18, 0.40, 0.22),
-	"hill": Color(0.56, 0.46, 0.32),
-	"bridge": Color(0.64, 0.46, 0.26),
-	"fort": Color(0.72, 0.68, 0.60),
-	"river": Color(0.16, 0.42, 0.68),
-	"mountain": Color(0.36, 0.34, 0.38),
-	"wall": Color(0.28, 0.26, 0.32),
+const TERRAIN_COLORS: Dictionary = {
+	"plain": Color(0.36, 0.52, 0.28),
+	"forest": Color(0.16, 0.36, 0.20),
+	"hill": Color(0.54, 0.44, 0.30),
+	"bridge": Color(0.62, 0.44, 0.24),
+	"fort": Color(0.60, 0.56, 0.48),
+	"river": Color(0.14, 0.38, 0.64),
+	"mountain": Color(0.34, 0.32, 0.38),
+	"wall": Color(0.26, 0.24, 0.30),
 }
+
+const TERRAIN_BORDER_COLORS: Dictionary = {
+	"plain": Color(0.25, 0.38, 0.20),
+	"forest": Color(0.22, 0.62, 0.32),
+	"hill": Color(0.76, 0.62, 0.40),
+	"bridge": Color(0.86, 0.66, 0.36),
+	"fort": Color(0.88, 0.82, 0.64),
+	"river": Color(0.32, 0.68, 0.92),
+	"mountain": Color(0.56, 0.54, 0.62),
+	"wall": Color(0.46, 0.44, 0.52),
+}
+
+const TERRAIN_GLYPHS: Dictionary = {
+	"plain": "",
+	"forest": "♣",
+	"hill": "▲",
+	"bridge": "═",
+	"fort": "♜",
+	"river": "≈",
+	"mountain": "△",
+	"wall": "▪",
+}
+
+const TERRAIN_GLYPH_COLORS: Dictionary = {
+	"plain": Color(0.84, 0.92, 0.78, 0.75),
+	"forest": Color(0.72, 0.98, 0.74, 0.94),
+	"hill": Color(0.98, 0.90, 0.68, 0.94),
+	"bridge": Color(1.0, 0.92, 0.68, 0.94),
+	"fort": Color(1.0, 0.96, 0.82, 0.98),
+	"river": Color(0.76, 0.94, 1.0, 0.92),
+	"mountain": Color(0.88, 0.88, 0.94, 0.92),
+	"wall": Color(0.76, 0.74, 0.82, 0.86),
+}
+
+
+class TerrainTileArt extends Control:
+	var terrain_type: String = "plain"
+	var has_unit: bool = false
+	var is_capture: bool = false
+	var is_reachable: bool = false
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 8.0 or h < 8.0:
+			return
+		var inset: float = 2.0
+		var motif_alpha: float = 0.14 if has_unit else 0.34
+
+		# Subtle carved tabletop inner bevel (top-left light catch + bottom-right depth shade)
+		var hi_col: Color = Color(1.0, 0.98, 0.92, 0.16 if not has_unit else 0.12)
+		var lo_col: Color = Color(0.02, 0.02, 0.04, 0.26)
+		draw_line(Vector2(inset, inset + 0.5), Vector2(w - inset, inset + 0.5), hi_col, 1.2)
+		draw_line(Vector2(inset + 0.5, inset), Vector2(inset + 0.5, h - inset), hi_col, 1.2)
+		draw_line(Vector2(inset, h - inset - 0.5), Vector2(w - inset, h - inset - 0.5), lo_col, 1.4)
+		draw_line(Vector2(w - inset - 0.5, inset), Vector2(w - inset - 0.5, h - inset), lo_col, 1.4)
+
+		match terrain_type:
+			"forest":
+				var c_dark: Color = Color(0.06, 0.22, 0.10, motif_alpha * 1.15)
+				var c_light: Color = Color(0.36, 0.76, 0.42, motif_alpha * 0.95)
+				draw_circle(Vector2(w * 0.22, h * 0.24), w * 0.13, c_dark)
+				draw_circle(Vector2(w * 0.78, h * 0.24), w * 0.12, c_dark)
+				draw_circle(Vector2(w * 0.20, h * 0.76), w * 0.12, c_light)
+				draw_circle(Vector2(w * 0.80, h * 0.74), w * 0.13, c_light)
+			"hill":
+				var ridge_col: Color = Color(0.92, 0.80, 0.56, motif_alpha)
+				var shade_col: Color = Color(0.28, 0.20, 0.10, motif_alpha)
+				draw_arc(Vector2(w * 0.5, h * 0.92), w * 0.42, PI * 1.15, PI * 1.85, 12, ridge_col, 1.5)
+				draw_arc(Vector2(w * 0.5, h * 0.96), w * 0.28, PI * 1.15, PI * 1.85, 10, shade_col, 1.3)
+			"fort":
+				var stone_hi: Color = Color(0.98, 0.92, 0.76, motif_alpha * 1.25)
+				var merlon: float = maxf(3.0, w * 0.11)
+				draw_rect(Rect2(inset + 1.0, inset + 1.0, merlon, merlon), stone_hi, true)
+				draw_rect(Rect2(w - inset - merlon - 1.0, inset + 1.0, merlon, merlon), stone_hi, true)
+				draw_rect(Rect2(inset + 1.0, h - inset - merlon - 1.0, merlon, merlon), stone_hi, true)
+				draw_rect(Rect2(w - inset - merlon - 1.0, h - inset - merlon - 1.0, merlon, merlon), stone_hi, true)
+				draw_rect(Rect2(inset + 3.0, inset + 3.0, w - (inset + 3.0) * 2.0, h - (inset + 3.0) * 2.0), Color(0.95, 0.86, 0.62, motif_alpha * 0.85), false, 1.0)
+			"bridge":
+				var rail_col: Color = Color(0.32, 0.18, 0.08, motif_alpha * 1.45)
+				var plank_col: Color = Color(0.94, 0.78, 0.50, motif_alpha * 0.95)
+				draw_line(Vector2(inset + 2.0, inset + 3.0), Vector2(w - inset - 2.0, inset + 3.0), rail_col, 2.0)
+				draw_line(Vector2(inset + 2.0, h - inset - 3.0), Vector2(w - inset - 2.0, h - inset - 3.0), rail_col, 2.0)
+				for idx in range(1, 4):
+					var px: float = w * (float(idx) * 0.25)
+					draw_line(Vector2(px, inset + 5.0), Vector2(px, h - inset - 5.0), plank_col, 1.0)
+			"river":
+				var wave_col: Color = Color(0.68, 0.92, 1.0, motif_alpha * 1.05)
+				draw_line(Vector2(w * 0.16, h * 0.28), Vector2(w * 0.44, h * 0.28), wave_col, 1.3)
+				draw_line(Vector2(w * 0.54, h * 0.52), Vector2(w * 0.84, h * 0.52), wave_col, 1.3)
+				draw_line(Vector2(w * 0.22, h * 0.76), Vector2(w * 0.56, h * 0.76), wave_col, 1.3)
+			"mountain":
+				var peak_col: Color = Color(0.84, 0.86, 0.94, motif_alpha * 1.1)
+				var peak_pts: PackedVector2Array = PackedVector2Array([
+					Vector2(w * 0.14, h * 0.80),
+					Vector2(w * 0.38, h * 0.30),
+					Vector2(w * 0.56, h * 0.64),
+					Vector2(w * 0.72, h * 0.36),
+					Vector2(w * 0.88, h * 0.80),
+				])
+				draw_polyline(peak_pts, peak_col, 1.5)
+			"wall":
+				var mortar_col: Color = Color(0.10, 0.09, 0.14, motif_alpha * 1.35)
+				draw_line(Vector2(inset + 1.0, h * 0.34), Vector2(w - inset - 1.0, h * 0.34), mortar_col, 1.2)
+				draw_line(Vector2(inset + 1.0, h * 0.67), Vector2(w - inset - 1.0, h * 0.67), mortar_col, 1.2)
+				draw_line(Vector2(w * 0.50, inset + 1.0), Vector2(w * 0.50, h * 0.34), mortar_col, 1.2)
+				draw_line(Vector2(w * 0.30, h * 0.34), Vector2(w * 0.30, h * 0.67), mortar_col, 1.2)
+				draw_line(Vector2(w * 0.70, h * 0.34), Vector2(w * 0.70, h * 0.67), mortar_col, 1.2)
+			_:
+				var tuft_col: Color = Color(0.68, 0.84, 0.52, motif_alpha * 0.70)
+				draw_line(Vector2(w * 0.22, h * 0.76), Vector2(w * 0.26, h * 0.68), tuft_col, 1.1)
+				draw_line(Vector2(w * 0.74, h * 0.28), Vector2(w * 0.78, h * 0.20), tuft_col, 1.1)
+
+		if is_capture:
+			var gold_col: Color = Color(1.0, 0.88, 0.30, 0.85)
+			var corner_len: float = maxf(5.0, w * 0.18)
+			draw_line(Vector2(inset + 1.0, inset + 1.0), Vector2(inset + 1.0 + corner_len, inset + 1.0), gold_col, 2.0)
+			draw_line(Vector2(inset + 1.0, inset + 1.0), Vector2(inset + 1.0, inset + 1.0 + corner_len), gold_col, 2.0)
+			draw_line(Vector2(w - inset - 1.0, inset + 1.0), Vector2(w - inset - 1.0 - corner_len, inset + 1.0), gold_col, 2.0)
+			draw_line(Vector2(w - inset - 1.0, inset + 1.0), Vector2(w - inset - 1.0, inset + 1.0 + corner_len), gold_col, 2.0)
+			draw_line(Vector2(inset + 1.0, h - inset - 1.0), Vector2(inset + 1.0 + corner_len, h - inset - 1.0), gold_col, 2.0)
+			draw_line(Vector2(inset + 1.0, h - inset - 1.0), Vector2(inset + 1.0, h - inset - 1.0 - corner_len), gold_col, 2.0)
+			draw_line(Vector2(w - inset - 1.0, h - inset - 1.0), Vector2(w - inset - 1.0 - corner_len, h - inset - 1.0), gold_col, 2.0)
+			draw_line(Vector2(w - inset - 1.0, h - inset - 1.0), Vector2(w - inset - 1.0, h - inset - 1.0 - corner_len), gold_col, 2.0)
+		elif is_reachable and not has_unit:
+			draw_rect(Rect2(inset + 1.0, inset + 1.0, w - (inset + 1.0) * 2.0, h - (inset + 1.0) * 2.0), Color(0.56, 0.88, 1.0, 0.58), false, 1.5)
 
 var engine: ArmyEngine = ArmyEngine.new()
 var _return_map: String = "fortress_great_hall"
@@ -547,7 +673,7 @@ func _build_briefing_overlay() -> void:
 	# Sound the Horn Button
 	_briefing_begin_btn = Button.new()
 	_briefing_begin_btn.name = "BriefingBeginButton"
-	_briefing_begin_btn.text = "📯 Sound the Horn — Begin Battle!"
+	_briefing_begin_btn.text = "⚔ Sound the Horn — Begin Battle!"
 	_briefing_begin_btn.size_flags_horizontal = SIZE_EXPAND_FILL
 	_briefing_begin_btn.custom_minimum_size = Vector2(0, 44)
 	UITheme.style_button(_briefing_begin_btn, UITheme.BORDER_CRIMSON)
@@ -597,6 +723,26 @@ func dismiss_briefing() -> void:
 	)
 
 
+func _make_tile_style(bg_col: Color, border_col: Color, bottom_pad: int = 2) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.border_width_top = 2
+	sb.border_width_left = 2
+	sb.border_width_bottom = 3
+	sb.border_width_right = 3
+	sb.border_blend = true
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = bottom_pad
+	sb.shadow_color = Color(0.02, 0.02, 0.04, 0.38)
+	sb.shadow_size = 1
+	sb.shadow_offset = Vector2(0, 1)
+	return sb
+
+
 func _render_grid() -> void:
 	for c in _grid_container.get_children():
 		c.queue_free()
@@ -614,6 +760,8 @@ func _render_grid() -> void:
 	var cap: Vector2i = engine.get_capture_tile()
 	var undo_origin: Vector2i = Vector2i(int(_pending_move_undo.get("from_x", -1)), int(_pending_move_undo.get("from_y", -1))) if can_undo_move() else Vector2i(-1, -1)
 	var tile_sz: int = clampi(int(min(960.0 / float(engine.width), 485.0 / float(engine.height))), 34, 54)
+	var glyph_font_sz: int = 15 if tile_sz >= 44 else 12
+	var def_font_sz: int = 9 if tile_sz >= 44 else 8
 	for y in range(engine.height):
 		for x in range(engine.width):
 			var pos: Vector2i = Vector2i(x, y)
@@ -622,19 +770,38 @@ func _render_grid() -> void:
 			var u: Dictionary = engine.get_unit_at(x, y)
 			var btn: Button = Button.new()
 			btn.custom_minimum_size = Vector2(tile_sz, tile_sz)
-			var bg_col: Color = TERRAIN_COLORS.get(t_name, Color(0.4, 0.5, 0.4))
-			if pos in _reachable:
+			btn.clip_text = true
+			var bg_col_v: Variant = TERRAIN_COLORS.get(t_name, Color(0.4, 0.5, 0.4))
+			var bg_col: Color = bg_col_v as Color if typeof(bg_col_v) == TYPE_COLOR else Color(0.4, 0.5, 0.4)
+			var is_reach: bool = pos in _reachable
+			if is_reach:
 				bg_col = bg_col.lerp(Color(0.25, 0.65, 1.0), 0.45)
-			var border_col: Color = Color(0.15, 0.15, 0.18)
+			var border_col_v: Variant = TERRAIN_BORDER_COLORS.get(t_name, Color(0.22, 0.24, 0.28))
+			var border_col: Color = border_col_v as Color if typeof(border_col_v) == TYPE_COLOR else Color(0.22, 0.24, 0.28)
+			if is_reach and u.is_empty():
+				border_col = Color(0.48, 0.84, 1.0)
+			var def_pct: int = int(t_info.get("def_bonus_pct", 0))
+			var is_impassable: bool = bool(t_info.get("impassable", false))
+			var show_def_badge: bool = false
+			var tile_bottom_pad: int = 2
+
 			if pos == cap:
 				border_col = Color(1.0, 0.85, 0.25)
 				if u.is_empty():
 					btn.text = "★"
+					btn.add_theme_font_size_override("font_size", glyph_font_sz + 1)
+					btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36, 1.0))
+					btn.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.08, 0.95))
+					btn.add_theme_constant_override("outline_size", 2)
 			if pos == undo_origin and u.is_empty():
 				bg_col = bg_col.lerp(Color(0.95, 0.78, 0.28), 0.35)
 				border_col = Color(1.0, 0.88, 0.38)
 				if btn.text == "":
 					btn.text = "↩"
+					btn.add_theme_font_size_override("font_size", glyph_font_sz)
+					btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.74, 1.0))
+					btn.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.08, 0.95))
+					btn.add_theme_constant_override("outline_size", 2)
 			if not u.is_empty():
 				if str(u["side"]) == "player":
 					border_col = Color(1.0, 0.88, 0.35) if str(u["uid"]) == _selected_uid else Color(0.35, 0.72, 1.0)
@@ -658,10 +825,50 @@ func _render_grid() -> void:
 					format_terrain_tactical_summary(t_name), flank_tip
 				]
 			else:
-				var mv_str: String = "Impassable" if bool(t_info["impassable"]) else ("Move %d" % int(t_info["move_cost"]))
+				if btn.text == "":
+					var glyph_str: String = str(TERRAIN_GLYPHS.get(t_name, ""))
+					if glyph_str != "":
+						btn.text = glyph_str
+						btn.add_theme_font_size_override("font_size", glyph_font_sz)
+						var gcol_v: Variant = TERRAIN_GLYPH_COLORS.get(t_name, UITheme.TEXT_CREAM)
+						var gcol: Color = gcol_v as Color if typeof(gcol_v) == TYPE_COLOR else UITheme.TEXT_CREAM
+						btn.add_theme_color_override("font_color", gcol)
+						btn.add_theme_color_override("font_hover_color", gcol.lightened(0.20))
+						btn.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.06, 0.90))
+						btn.add_theme_constant_override("outline_size", 2)
+				if pos != undo_origin and def_pct >= 15 and not is_impassable:
+					show_def_badge = true
+					tile_bottom_pad = 12 if tile_sz >= 44 else 10
+				var mv_str: String = "Impassable" if is_impassable else ("Move %d" % int(t_info["move_cost"]))
 				btn.tooltip_text = "%s (%d, %d) — %s" % [format_terrain_tactical_summary(t_name), x, y, mv_str]
-			btn.add_theme_stylebox_override("normal", UITheme.make_panel_style(bg_col, border_col, 3, 2))
-			btn.add_theme_stylebox_override("hover", UITheme.make_panel_style(bg_col.lightened(0.15), Color(1, 0.9, 0.5), 3, 2))
+
+			btn.add_theme_stylebox_override("normal", _make_tile_style(bg_col, border_col, tile_bottom_pad))
+			btn.add_theme_stylebox_override("hover", _make_tile_style(bg_col.lightened(0.15), Color(1.0, 0.90, 0.50), tile_bottom_pad))
+			btn.add_theme_stylebox_override("focus", _make_tile_style(bg_col.lightened(0.12), Color(1.0, 0.92, 0.56), tile_bottom_pad))
+			btn.add_theme_stylebox_override("pressed", _make_tile_style(bg_col.darkened(0.08), Color(1.0, 0.86, 0.36), tile_bottom_pad))
+
+			var tile_art: TerrainTileArt = TerrainTileArt.new()
+			tile_art.terrain_type = t_name
+			tile_art.has_unit = not u.is_empty()
+			tile_art.is_capture = (pos == cap)
+			tile_art.is_reachable = is_reach
+			tile_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+			tile_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(tile_art)
+
+			if show_def_badge:
+				var def_col: Color = Color(1.0, 0.93, 0.56, 0.98) if def_pct >= 30 else Color(0.82, 0.98, 0.82, 0.96)
+				var def_lbl: Label = UITheme.make_label("+%d%%" % def_pct, def_font_sz, def_col)
+				def_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+				def_lbl.offset_top = -13.0 if tile_sz >= 44 else -11.0
+				def_lbl.offset_bottom = -1.0
+				def_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				def_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+				def_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				def_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.05, 0.95))
+				def_lbl.add_theme_constant_override("outline_size", 2)
+				btn.add_child(def_lbl)
+
 			btn.pressed.connect(func() -> void: _on_tile_clicked(pos))
 			btn.mouse_entered.connect(func() -> void: _on_tile_hovered(pos))
 			btn.focus_entered.connect(func() -> void: _on_tile_hovered(pos))
