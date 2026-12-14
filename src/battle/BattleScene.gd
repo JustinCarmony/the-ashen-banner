@@ -22,6 +22,7 @@ var _enemy_nodes: Dictionary = {}      # uid -> {box, sprite, hp_bar, hp_lbl, ba
 var _ally_nodes: Dictionary = {}       # uid -> {box, sprite, cursor_lbl, name_lbl, status_lbl, base_pos, side, name, id, max_hp}
 var _visual_hp: Dictionary = {}        # uid -> int (animated HP during round playback)
 var _popup_offsets: Dictionary = {}    # uid -> int (stagger multiple popups per target)
+var _low_hp_barked: Dictionary = {}    # star_id -> bool (fired low-HP determination callout)
 
 var _log_lbl: RichTextLabel
 var _turn_order_title: Label
@@ -389,12 +390,15 @@ func _ready() -> void:
 	var map_meta: Dictionary = DataRegistry.maps.get(_return_map, {})
 	var backdrop: String = str(ctx.get("backdrop", map_meta.get("backdrop", "bg_meadow_border")))
 
+	_low_hp_barked.clear()
 	AudioManager.play_bgm(bgm, 0.35)
 	engine.start_battle(GameState.party_formation, enemy_ids, is_boss)
 	engine.boss_phase_changed.connect(_on_boss_phase_changed)
 	engine.boss_telegraph_started.connect(_on_boss_telegraph_started)
 	_apply_difficulty_scaling()
 	_build_ui(backdrop)
+	if is_boss:
+		_log_boss_intro_bark()
 	_refresh_sprites()
 	_refresh_party_hud()
 	_refresh_turn_order()
@@ -854,14 +858,14 @@ func _build_victory_overlay() -> void:
 	var sb: StyleBoxFlat = _make_compact_style(Color(0.08, 0.06, 0.13, 0.97), UITheme.BORDER_GOLD, 10, 3, 24, 18)
 	_victory_panel.add_theme_stylebox_override("panel", sb)
 	_victory_panel.set_anchors_preset(PRESET_CENTER)
-	_victory_panel.offset_left = -390
-	_victory_panel.offset_right = 390
-	_victory_panel.offset_top = -240
-	_victory_panel.offset_bottom = 240
+	_victory_panel.offset_left = -395
+	_victory_panel.offset_right = 395
+	_victory_panel.offset_top = -278
+	_victory_panel.offset_bottom = 278
 	_victory_overlay.add_child(_victory_panel)
 
 	_victory_content = VBoxContainer.new()
-	_victory_content.add_theme_constant_override("separation", 10)
+	_victory_content.add_theme_constant_override("separation", 8)
 	_victory_panel.add_child(_victory_content)
 
 
@@ -936,6 +940,7 @@ func _refresh_sprites() -> void:
 
 		_arena.add_child(box)
 		_enemy_nodes[uid] = {
+			"uid": uid,
 			"box": box,
 			"sprite": tex_rect,
 			"hp_bar": hp_bar,
@@ -995,6 +1000,7 @@ func _refresh_sprites() -> void:
 
 		_arena.add_child(box)
 		_ally_nodes[uid] = {
+			"uid": uid,
 			"box": box,
 			"sprite": tex_rect,
 			"cursor_lbl": cursor_lbl,
@@ -1905,6 +1911,8 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 					_shake_arena(10.0, 0.24)
 					_spawn_floating_popup(target_node, "-%d!" % amount, Color(1.0, 0.36, 0.22, 1.0), 27, true)
 				_apply_visual_hp_delta(target_node, -amount)
+				if amount > 0:
+					_check_low_hp_bark(target_node, recent_lines)
 				if not _headless:
 					await get_tree().create_timer(_t(0.18)).timeout
 			"crit":
@@ -1914,6 +1922,8 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_shake_arena(12.0, 0.28)
 				_spawn_floating_popup(target_node, "CRIT! -%d" % amount, Color(1.0, 0.86, 0.22, 1.0), 28, true)
 				_apply_visual_hp_delta(target_node, -amount)
+				if amount > 0:
+					_check_low_hp_bark(target_node, recent_lines)
 				if not _headless:
 					await get_tree().create_timer(_t(0.26)).timeout
 			"attack":
@@ -1926,6 +1936,8 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				var dmg_col: Color = Color(1.0, 0.38, 0.34, 1.0) if str(target_node.get("side", "")) == "ally" else Color(1.0, 0.96, 0.92, 1.0)
 				_spawn_floating_popup(target_node, "-%d" % amount, dmg_col, 23, false)
 				_apply_visual_hp_delta(target_node, -amount)
+				if amount > 0:
+					_check_low_hp_bark(target_node, recent_lines)
 				if not _headless:
 					await get_tree().create_timer(_t(0.20)).timeout
 			"magic":
@@ -1939,6 +1951,8 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_shake_arena(7.5, 0.22)
 				_spawn_floating_popup(target_node, "-%d" % amount, elem_col.lightened(0.22), 24, false)
 				_apply_visual_hp_delta(target_node, -amount)
+				if amount > 0:
+					_check_low_hp_bark(target_node, recent_lines)
 				if not _headless:
 					await get_tree().create_timer(_t(0.22)).timeout
 			"unite_hit":
@@ -1947,6 +1961,8 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_shake_arena(11.5, 0.26)
 				_spawn_floating_popup(target_node, "-%d!" % amount, Color(1.0, 0.78, 0.26, 1.0), 27, true)
 				_apply_visual_hp_delta(target_node, -amount)
+				if amount > 0:
+					_check_low_hp_bark(target_node, recent_lines)
 				if not _headless:
 					await get_tree().create_timer(_t(0.18)).timeout
 			"heal":
@@ -1966,6 +1982,8 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_animate_hit_recoil(target_node, Color(1.4, 0.6, 1.8, 1.0), Color(1.1, 0.4, 1.4, 1.0))
 				_spawn_floating_popup(target_node, "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 20, false)
 				_apply_visual_hp_delta(target_node, -amount)
+				if amount > 0:
+					_check_low_hp_bark(target_node, recent_lines)
 				if not _headless:
 					await get_tree().create_timer(_t(0.14)).timeout
 			"defend":
@@ -2453,6 +2471,76 @@ func _make_compact_style(bg: Color, border: Color, radius: int, border_w: int, p
 	return sb
 
 
+func _pick_boss_intro_hero() -> Dictionary:
+	if not engine.allies.is_empty():
+		var leader: Dictionary = engine.allies[0]
+		if bool(leader.get("alive", false)):
+			return leader
+	for a in engine.allies:
+		if str(a.get("id", "")) == "kaelen" and bool(a.get("alive", false)):
+			return a
+	for a in engine.allies:
+		if bool(a.get("alive", false)):
+			return a
+	return {}
+
+
+func _log_boss_intro_bark() -> void:
+	var hero: Dictionary = _pick_boss_intro_hero()
+	if hero.is_empty():
+		return
+	var sid: String = str(hero.get("id", ""))
+	var hname: String = str(hero.get("name", sid.capitalize()))
+	var bark: String = DataRegistry.get_star_bark(sid, "boss_intro")
+	if bark == "":
+		return
+	var formatted: String = "[color=#ffd466][b]%s:[/b][/color] [i]\"%s\"[/i]" % [hname, bark]
+	if _log_lbl != null and is_instance_valid(_log_lbl):
+		if _log_lbl.text != "":
+			_log_lbl.text += "\n" + formatted
+		else:
+			_log_lbl.text = formatted
+	engine.battle_log.append("%s: \"%s\"" % [hname, bark])
+
+
+func _check_low_hp_bark(node_info: Dictionary, recent_lines: Array[String]) -> void:
+	if node_info.is_empty() or str(node_info.get("side", "")) != "ally":
+		return
+	var sid: String = str(node_info.get("id", ""))
+	if sid == "" or bool(_low_hp_barked.get(sid, false)):
+		return
+	var uid: String = str(node_info.get("uid", ""))
+	if uid == "":
+		return
+	var cur_hp: int = int(_visual_hp.get(uid, 0))
+	var max_hp_val: int = maxi(1, int(node_info.get("max_hp", 1)))
+	if cur_hp <= 0 or float(cur_hp) >= float(max_hp_val) * 0.25:
+		return
+	_low_hp_barked[sid] = true
+	var bark: String = DataRegistry.get_star_bark(sid, "low_hp")
+	if bark == "":
+		return
+	var hname: String = str(node_info.get("name", sid.capitalize()))
+	var bark_line: String = "[color=#ff9e5e][b]%s:[/b][/color] [i]\"%s\"[/i]" % [hname, bark]
+	recent_lines.append(bark_line)
+	var start_idx: int = maxi(0, recent_lines.size() - 3)
+	if _log_lbl != null and is_instance_valid(_log_lbl):
+		_log_lbl.text = "\n".join(recent_lines.slice(start_idx))
+	engine.battle_log.append("%s: \"%s\"" % [hname, bark])
+
+
+func _pick_victory_quip_hero() -> Dictionary:
+	var survivors: Array[Dictionary] = []
+	for a in engine.allies:
+		if bool(a.get("alive", false)) and int(a.get("hp", 0)) > 0:
+			survivors.append(a)
+	if not survivors.is_empty():
+		return survivors[randi() % survivors.size()]
+	if not engine.allies.is_empty():
+		return engine.allies[0]
+	return {}
+
+
 func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 	_hide_enemy_intel()
 	var potch_gained: int = int(rewards.get("potch", 0))
@@ -2469,9 +2557,51 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 	for c in _victory_content.get_children():
 		c.queue_free()
 
-	var hdr: Label = _make_outlined_label("★  VICTORY  ★", 30, UITheme.TEXT_GOLD, 5)
+	var hdr: Label = _make_outlined_label("★  VICTORY  ★", 28, UITheme.TEXT_GOLD, 5)
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_victory_content.add_child(hdr)
+
+	# Hero Victory Quip Card
+	var quip_hero: Dictionary = _pick_victory_quip_hero()
+	if not quip_hero.is_empty():
+		var quip_sid: String = str(quip_hero.get("id", "kaelen"))
+		var quip_name: String = str(quip_hero.get("name", quip_sid.capitalize()))
+		var quip_text: String = DataRegistry.get_star_bark(quip_sid, "victory_quip")
+		if quip_text != "":
+			var quip_card: PanelContainer = PanelContainer.new()
+			quip_card.name = "HeroVictoryQuipCard"
+			quip_card.add_theme_stylebox_override("panel", _make_compact_style(Color(0.16, 0.11, 0.14, 0.96), UITheme.BORDER_GOLD, 7, 2, 12, 8))
+			_victory_content.add_child(quip_card)
+
+			var qhb: HBoxContainer = HBoxContainer.new()
+			qhb.add_theme_constant_override("separation", 12)
+			qhb.alignment = BoxContainer.ALIGNMENT_BEGIN
+			quip_card.add_child(qhb)
+
+			var qframe: PanelContainer = PanelContainer.new()
+			qframe.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.10, 1.0), UITheme.BORDER_GOLD, 5, 2, 2, 2))
+			qhb.add_child(qframe)
+
+			var qpt: TextureRect = TextureRect.new()
+			qpt.custom_minimum_size = Vector2(54, 54)
+			qpt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			qpt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			qpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			qpt.texture = DataRegistry.get_portrait_texture(quip_sid)
+			qframe.add_child(qpt)
+
+			var qvb: VBoxContainer = VBoxContainer.new()
+			qvb.size_flags_horizontal = SIZE_EXPAND_FILL
+			qvb.alignment = BoxContainer.ALIGNMENT_CENTER
+			qvb.add_theme_constant_override("separation", 2)
+			qhb.add_child(qvb)
+
+			var qname_lbl: Label = UITheme.make_label("✦ %s" % quip_name, 14, UITheme.TEXT_GOLD)
+			qvb.add_child(qname_lbl)
+
+			var qtxt_lbl: Label = UITheme.make_label("\"%s\"" % quip_text, 14, UITheme.TEXT_CREAM)
+			qtxt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			qvb.add_child(qtxt_lbl)
 
 	var spoils_hb: HBoxContainer = HBoxContainer.new()
 	spoils_hb.add_theme_constant_override("separation", 12)

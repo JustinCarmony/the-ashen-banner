@@ -1110,6 +1110,14 @@ func compute_campaign_chronicle() -> Dictionary:
 	var cooking_tot: int = 6 if DataRegistry.cooking_rivals.is_empty() else DataRegistry.cooking_rivals.size()
 	var cooking_done: int = mini(cooking_tot, maxi(0, GameState.cooking_wins))
 
+	# Bounty Hunts Cleared (X / 12)
+	var bounties_tot: int = maxi(12, DataRegistry.monster_hunts.size())
+	var bounties_done: int = mini(bounties_tot, CastleFacilityUI.count_cleared_bounties())
+
+	# Old Books Collected (X / 12)
+	var books_tot: int = maxi(12, CastleFacilityUI.get_old_books_total())
+	var books_done: int = mini(books_tot, CastleFacilityUI.count_unlocked_old_books())
+
 	return {
 		"ending_id": _ending_id,
 		"ending_title": _format_ending_title(_ending_id),
@@ -1135,6 +1143,10 @@ func compute_campaign_chronicle() -> Dictionary:
 		"arena_trials_total": arena_tot,
 		"cooking_rivals_done": cooking_done,
 		"cooking_rivals_total": cooking_tot,
+		"bounties_cleared": bounties_done,
+		"bounties_total": bounties_tot,
+		"old_books_collected": books_done,
+		"old_books_total": books_tot,
 		"castle_tier": GameState.castle_tier,
 		"playtime_seconds": GameState.playtime_seconds,
 		"playtime_formatted": _format_playtime(GameState.playtime_seconds),
@@ -1171,6 +1183,7 @@ func show_campaign_chronicle() -> void:
 			["Side Quests", "%d / %d" % [int(ledger["side_quests_done"]), int(ledger["side_quests_total"])], int(ledger["side_quests_done"]) >= int(ledger["side_quests_total"])],
 			["Dungeon Puzzles", "%d / %d" % [int(ledger["puzzles_solved"]), int(ledger["puzzles_total"])], int(ledger["puzzles_solved"]) >= int(ledger["puzzles_total"])],
 			["Monument Plaques", "%d / %d" % [int(ledger["plaques_read"]), int(ledger["plaques_total"])], int(ledger["plaques_read"]) >= int(ledger["plaques_total"])],
+			["Old Books Collected", "%d / %d" % [int(ledger["old_books_collected"]), int(ledger["old_books_total"])], int(ledger["old_books_collected"]) >= int(ledger["old_books_total"])],
 		]
 		for i in range(left_entries.size()):
 			var entry: Array = left_entries[i] as Array
@@ -1185,6 +1198,7 @@ func show_campaign_chronicle() -> void:
 			["Fortress Theater Plays", "%d / %d" % [int(ledger["theater_plays_done"]), int(ledger["theater_plays_total"])], int(ledger["theater_plays_done"]) >= int(ledger["theater_plays_total"])],
 			["Arena Boss Trials", "%d / %d" % [int(ledger["arena_trials_done"]), int(ledger["arena_trials_total"])], int(ledger["arena_trials_done"]) >= int(ledger["arena_trials_total"])],
 			["Cooking Rivals", "%d / %d" % [int(ledger["cooking_rivals_done"]), int(ledger["cooking_rivals_total"])], int(ledger["cooking_rivals_done"]) >= int(ledger["cooking_rivals_total"])],
+			["Bounty Hunts Cleared", "%d / %d" % [int(ledger["bounties_cleared"]), int(ledger["bounties_total"])], int(ledger["bounties_cleared"]) >= int(ledger["bounties_total"])],
 			["Fortress Alabaster", "Tier %d" % int(ledger["castle_tier"]), int(ledger["castle_tier"]) >= 4],
 			["Total Playtime", str(ledger["playtime_formatted"]), false],
 		]

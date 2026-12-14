@@ -12,7 +12,8 @@ extends RefCounted
 ## all 12 World Codex Scrolls, all 10 Trade Routes, all 3 Difficulty Modes, 12-Slot + Autosave Resilience & Fuzzing,
 ## all 72 Earth Star Bonds (108/108 Bijective), 4 Forge Hammers, 5 Weapon Tempers, Orchard Harvest, 5 UI Themes,
 ## 4 Fortress Alabaster Theater Plays (128 lines), 108-Star Epilogue Roll Call, Campaign Chronicle & NG+ Clear Data Round-Trip,
-## all 12 Collectible Old Books, all 4 Party Formation Synergy Auras, One-Click Optimize Gear & Unequip All, Battle QoL & Living World.
+## all 12 Collectible Old Books, all 4 Party Formation Synergy Auras, One-Click Optimize Gear & Unequip All, Battle QoL & Living World,
+## all 12 Elite Regional Monster Hunts (Bounty Board), 13-Pillar Mastery Tracker & Epilogue Chronicle Integration.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -91,6 +92,7 @@ func run_all() -> Dictionary:
 	test_20_earth72_bonds_forge_harvest_themes()
 	test_21_fortress_theater_and_epilogue_roll_call()
 	test_22_old_books_auras_quick_equip_and_qol()
+	test_23_bounty_board_12_and_mastery_13()
 
 	return {
 		"passed": passed,
@@ -4538,3 +4540,492 @@ func test_22_old_books_auras_quick_equip_and_qol() -> void:
 
 	SceneRouter.pending_context = prev_pending_ctx
 	print("  -> Verified 12 Old Books (%d total words, 0->12 progressive unlock), 4 Formation Auras + CombatEngine math, Quick-Equip conservation across 12 Stars, Battle QoL & Living World wildlife/stroll." % total_book_words)
+
+
+# ==============================================================================
+# 23. ALL 12 ELITE MONSTER HUNTS (BOUNTY BOARD), 13-PILLAR MASTERY & EPILOGUE
+# ==============================================================================
+func _is_bbcode_italics_balanced(txt: String) -> bool:
+	var open_cnt: int = txt.count("[i]")
+	var close_cnt: int = txt.count("[/i]")
+	if open_cnt != close_cnt:
+		return false
+	var depth: int = 0
+	var scan_pos: int = 0
+	while scan_pos < txt.length():
+		var next_open: int = txt.find("[i]", scan_pos)
+		var next_close: int = txt.find("[/i]", scan_pos)
+		if next_open == -1 and next_close == -1:
+			break
+		if next_open != -1 and (next_close == -1 or next_open < next_close):
+			depth += 1
+			if depth > 1:
+				return false
+			scan_pos = next_open + 3
+		else:
+			depth -= 1
+			if depth < 0:
+				return false
+			scan_pos = next_close + 4
+	return depth == 0
+
+
+func _collect_label_texts(node: Node, out: Array[String]) -> void:
+	if node == null:
+		return
+	if node is Label:
+		out.append((node as Label).text)
+	elif node is RichTextLabel:
+		out.append((node as RichTextLabel).text)
+	for child in node.get_children():
+		_collect_label_texts(child, out)
+
+
+func _labels_contain_substring(texts: Array[String], needle: String) -> bool:
+	for t in texts:
+		if t.contains(needle):
+			return true
+	return false
+
+
+func test_23_bounty_board_12_and_mastery_13() -> void:
+	var sname: String = "23_BountyBoard_12_And_Mastery13"
+	print("\n[Suite 23] 12 Elite Regional Monster Hunts, Live Bounty Combat, Idempotent Rewards & 13-Pillar Mastery/Epilogue...")
+
+	var main_loop: MainLoop = Engine.get_main_loop()
+	var tree: SceneTree = main_loop as SceneTree
+	var tree_root: Window = tree.root if tree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+
+	# --------------------------------------------------------------------------
+	# 1. All 12 Elite Regional Monster Hunts (DataRegistry.monster_hunts)
+	# --------------------------------------------------------------------------
+	var hunts_raw: Array = DataRegistry.monster_hunts
+	_assert(hunts_raw.size() == 12, "DataRegistry.monster_hunts contains exactly 12 elite hunts (got %d)" % hunts_raw.size(), sname)
+	var hunts_typed: Array[Dictionary] = CastleFacilityUI.get_monster_hunts()
+	_assert(hunts_typed.size() == 12, "CastleFacilityUI.get_monster_hunts() returns all 12 hunts (got %d)" % hunts_typed.size(), sname)
+
+	var valid_ranks: Array[String] = ["D", "C", "B", "A", "S", "SS"]
+	var rank_counts: Dictionary = {"D": 0, "C": 0, "B": 0, "A": 0, "S": 0, "SS": 0}
+	var seen_hunt_ids: Dictionary = {}
+	var prev_rec_lv: int = 0
+	var prev_potch: int = 0
+	var total_hunt_enemies: int = 0
+
+	for hi in range(hunts_raw.size()):
+		var h_v: Variant = hunts_raw[hi]
+		_assert(typeof(h_v) == TYPE_DICTIONARY, "Monster hunt #%d is a Dictionary" % (hi + 1), sname)
+		if typeof(h_v) != TYPE_DICTIONARY:
+			continue
+		var hunt: Dictionary = h_v as Dictionary
+		var hid: String = str(hunt.get("id", "")).strip_edges()
+		var rank_str: String = str(hunt.get("rank", "")).strip_edges()
+		var title: String = str(hunt.get("title", "")).strip_edges()
+		var poster_star_id: String = str(hunt.get("poster_star_id", "")).strip_edges()
+		var poster_name: String = str(hunt.get("poster_name", "")).strip_edges()
+		var region: String = str(hunt.get("region", "")).strip_edges()
+		var map_id: String = str(hunt.get("map_id", "")).strip_edges()
+		var backdrop: String = str(hunt.get("backdrop", "")).strip_edges()
+		var bgm: String = str(hunt.get("bgm", "")).strip_edges()
+		var min_chapter: String = str(hunt.get("min_chapter", "")).strip_edges()
+		var rec_lv: int = int(hunt.get("recommended_level", 0))
+		var potch_rew: int = int(hunt.get("potch_reward", 0))
+		var reward_item_id: String = str(hunt.get("reward_item_id", "")).strip_edges()
+		var briefing: String = str(hunt.get("briefing", "")).strip_edges()
+		var victory_note: String = str(hunt.get("victory_note", "")).strip_edges()
+		var enemies_v: Variant = hunt.get("enemies", [])
+
+		_assert(hid != "" and not seen_hunt_ids.has(hid), "Hunt #%d ('%s') has unique non-empty id" % [hi + 1, hid], sname)
+		seen_hunt_ids[hid] = true
+		_assert(valid_ranks.has(rank_str), "Hunt '%s' has valid rank '%s' in D/C/B/A/S/SS" % [hid, rank_str], sname)
+		if rank_counts.has(rank_str):
+			rank_counts[rank_str] = int(rank_counts[rank_str]) + 1
+		_assert(title != "" and poster_name != "" and region != "", "Hunt '%s' has non-empty title, poster_name, and region" % hid, sname)
+		_assert(backdrop != "" and bgm != "", "Hunt '%s' specifies backdrop and bgm" % hid, sname)
+		_assert(poster_star_id != "" and DataRegistry.stars.has(poster_star_id), "Hunt '%s' poster_star_id '%s' exists in DataRegistry.stars" % [hid, poster_star_id], sname)
+		_assert(map_id != "" and DataRegistry.maps.has(map_id), "Hunt '%s' map_id '%s' exists in DataRegistry.maps" % [hid, map_id], sname)
+		_assert(min_chapter != "" and DataRegistry.chapters.has(min_chapter), "Hunt '%s' min_chapter '%s' exists in DataRegistry.chapters" % [hid, min_chapter], sname)
+		_assert(potch_rew > 0 and potch_rew > prev_potch, "Hunt '%s' potch_reward (%d) is positive and escalating (> %d)" % [hid, potch_rew, prev_potch], sname)
+		prev_potch = potch_rew
+		_assert(rec_lv > prev_rec_lv and rec_lv <= 60, "Hunt '%s' recommended_level (%d) monotonically escalates (> %d) and <= 60" % [hid, rec_lv, prev_rec_lv], sname)
+		prev_rec_lv = rec_lv
+
+		var valid_reward: bool = reward_item_id != "" and (DataRegistry.items.has(reward_item_id) or DataRegistry.runes.has(reward_item_id))
+		_assert(valid_reward, "Hunt '%s' reward_item_id '%s' exists in DataRegistry.items or DataRegistry.runes" % [hid, reward_item_id], sname)
+
+		_assert(typeof(enemies_v) == TYPE_ARRAY and not (enemies_v as Array).is_empty(), "Hunt '%s' has non-empty enemies lineup" % hid, sname)
+		if typeof(enemies_v) == TYPE_ARRAY:
+			var e_arr: Array = enemies_v as Array
+			for eid_v in e_arr:
+				var eid: String = str(eid_v)
+				total_hunt_enemies += 1
+				_assert(DataRegistry.enemies.has(eid), "Hunt '%s' enemy '%s' exists in DataRegistry.enemies" % [hid, eid], sname)
+				if DataRegistry.enemies.has(eid):
+					var edef: Dictionary = DataRegistry.enemies[eid] as Dictionary
+					var estats: Dictionary = edef.get("stats", {}) as Dictionary
+					var e_hp: int = int(estats.get("hp", edef.get("hp", 0)))
+					_assert(e_hp > 0 and str(edef.get("name", "")) != "", "Hunt '%s' enemy '%s' has positive HP (%d) and valid name" % [hid, eid, e_hp], sname)
+
+		_assert(briefing.length() > 40, "Hunt '%s' briefing has substantive prose" % hid, sname)
+		_assert(victory_note.length() > 40, "Hunt '%s' victory_note has substantive prose" % hid, sname)
+		_assert(not title.contains("*") and not briefing.contains("*") and not victory_note.contains("*"), "Hunt '%s' has zero raw Markdown '*'" % hid, sname)
+		_assert(_is_bbcode_italics_balanced(title), "Hunt '%s' title has balanced [i]...[/i] BBCode" % hid, sname)
+		_assert(_is_bbcode_italics_balanced(briefing), "Hunt '%s' briefing has balanced [i]...[/i] BBCode" % hid, sname)
+		_assert(_is_bbcode_italics_balanced(victory_note), "Hunt '%s' victory_note has balanced [i]...[/i] BBCode" % hid, sname)
+
+	for rk in valid_ranks:
+		_assert(int(rank_counts[rk]) == 2, "Bounty Board has exactly 2 hunts of Rank %s (got %d)" % [rk, int(rank_counts[rk])], sname)
+
+	# Verify chapter-gating & NG+ unlock behavior on CastleFacilityUI.is_bounty_unlocked()
+	GameState.new_game()
+	GameState.current_chapter = "ch01_night_of_ashes"
+	var unlocked_ch1: int = 0
+	for h in hunts_typed:
+		if CastleFacilityUI.is_bounty_unlocked(h):
+			unlocked_ch1 += 1
+	_assert(unlocked_ch1 == 0, "Chapter 1 starts with 0/12 bounties unlocked (got %d)" % unlocked_ch1, sname)
+
+	GameState.current_chapter = "ch06_mist_of_mirefen"
+	var unlocked_ch6: int = 0
+	for h in hunts_typed:
+		if CastleFacilityUI.is_bounty_unlocked(h):
+			unlocked_ch6 += 1
+	_assert(unlocked_ch6 == 5, "Chapter 6 unlocks first 5/12 bounties (got %d)" % unlocked_ch6, sname)
+
+	GameState.current_chapter = "ch18_vault_of_covenants"
+	var unlocked_ch18: int = 0
+	for h in hunts_typed:
+		if CastleFacilityUI.is_bounty_unlocked(h):
+			unlocked_ch18 += 1
+	_assert(unlocked_ch18 == 12, "Chapter 18 unlocks all 12/12 bounties (got %d)" % unlocked_ch18, sname)
+
+	GameState.current_chapter = "ch01_night_of_ashes"
+	GameState.set_flag("ng_plus_unlocked", true)
+	var unlocked_ngp: int = 0
+	for h in hunts_typed:
+		if CastleFacilityUI.is_bounty_unlocked(h):
+			unlocked_ngp += 1
+	_assert(unlocked_ngp == 12, "NG+ flag unlocks all 12/12 bounties even in Chapter 1 (got %d)" % unlocked_ngp, sname)
+
+	# --------------------------------------------------------------------------
+	# 2. Live Bounty Combat (Ranks D, B, S, SS) & Idempotent Reward Claiming
+	# --------------------------------------------------------------------------
+	var rep_indices: Array[int] = [0, 4, 8, 11] # D, B, S, SS
+	var expected_rep_ranks: Array[String] = ["D", "B", "S", "SS"]
+	var bounty_party: Array[String] = ["kaelen", "liora", "garrick", "talia", "seraphina", "mireille"]
+
+	for r_idx in range(rep_indices.size()):
+		var h_i: int = rep_indices[r_idx]
+		var exp_rk: String = expected_rep_ranks[r_idx]
+		var hunt: Dictionary = hunts_typed[h_i]
+		var hid: String = str(hunt.get("id", ""))
+		var h_rank: String = str(hunt.get("rank", ""))
+		var h_lv: int = int(hunt.get("recommended_level", 10))
+		var h_enemies_v: Array = hunt.get("enemies", []) as Array
+		var h_enemies: Array[String] = []
+		for ev in h_enemies_v:
+			h_enemies.append(str(ev))
+
+		_assert(h_rank == exp_rk, "Representative hunt #%d ('%s') is Rank %s" % [h_i + 1, hid, exp_rk], sname)
+
+		GameState.new_game()
+		for slot_i in range(bounty_party.size()):
+			var sid: String = bounty_party[slot_i]
+			GameState.recruit_star(sid, false)
+			GameState.set_formation_slot(slot_i, sid)
+			# Scale party level to meet or exceed recommended_level
+			var st_p: Dictionary = GameState.roster_state[sid] as Dictionary
+			st_p["level"] = maxi(int(st_p.get("level", 1)), h_lv + 2)
+			st_p["weapon_level"] = clampi(int(h_lv / 4) + 2, 1, 16)
+			GameState.recalculate_character_stats(sid, true)
+
+		var ce: CombatEngine = CombatEngine.new(2300 + h_i)
+		ce.start_battle(bounty_party, h_enemies, true)
+		_assert(ce.allies.size() == 6, "Bounty battle '%s' initializes all 6 party allies" % hid, sname)
+		_assert(ce.enemies.size() == h_enemies.size(), "Bounty battle '%s' spawns exact enemy lineup (%d)" % [hid, h_enemies.size()], sname)
+		_assert(ce.is_boss_battle, "Bounty battle '%s' runs with boss battle rules enabled" % hid, sname)
+
+		var initial_enemy_hp: int = 0
+		for a_d in ce.allies:
+			_check_combatant_valid(a_d, "Bounty '%s' init ally" % hid, sname)
+		for e_d in ce.enemies:
+			_check_combatant_valid(e_d, "Bounty '%s' init enemy" % hid, sname)
+			initial_enemy_hp += int(e_d.get("hp", 0))
+		_assert(initial_enemy_hp > 0, "Bounty battle '%s' total enemy HP > 0 (%d)" % [hid, initial_enemy_hp], sname)
+
+		# Execute 4 live combat rounds (or until battle resolves) with attacks, spells & defend
+		var rounds_run: int = 0
+		for rd in range(4):
+			if ce.get_battle_outcome() != "ongoing":
+				break
+			var target_uid: String = ""
+			for e_d in ce.enemies:
+				if bool(e_d.get("alive", false)):
+					target_uid = str(e_d["uid"])
+					break
+			if target_uid == "":
+				break
+			var cmds: Array[Dictionary] = []
+			for a_i in range(ce.allies.size()):
+				var a_d: Dictionary = ce.allies[a_i]
+				if not bool(a_d.get("alive", false)):
+					continue
+				if a_i == 5:
+					cmds.append({"actor_uid": str(a_d["uid"]), "type": "defend"})
+				elif a_i == 4:
+					var sp_list: Array[Dictionary] = ce.get_available_spells(a_d)
+					var cast_sp: Dictionary = {}
+					for sp in sp_list:
+						if bool(sp.get("can_cast", false)) and str(sp.get("kind", "")) == "damage":
+							cast_sp = sp
+							break
+					if not cast_sp.is_empty():
+						cmds.append({"actor_uid": str(a_d["uid"]), "type": "rune", "spell": cast_sp, "target_uid": target_uid})
+					else:
+						cmds.append({"actor_uid": str(a_d["uid"]), "type": "attack", "target_uid": target_uid})
+				else:
+					cmds.append({"actor_uid": str(a_d["uid"]), "type": "attack", "target_uid": target_uid})
+			var round_events: Array[Dictionary] = ce.execute_round(cmds)
+			rounds_run += 1
+			_assert(not round_events.is_empty(), "Bounty '%s' round %d produces combat events" % [hid, rd + 1], sname)
+			for a_d in ce.allies:
+				_check_combatant_valid(a_d, "Bounty '%s' rd %d ally" % [hid, rd + 1], sname)
+			for e_d in ce.enemies:
+				_check_combatant_valid(e_d, "Bounty '%s' rd %d enemy" % [hid, rd + 1], sname)
+
+		var remaining_enemy_hp: int = 0
+		for e_d in ce.enemies:
+			remaining_enemy_hp += int(e_d.get("hp", 0))
+		_assert(rounds_run >= 1, "Bounty '%s' executed live combat rounds (%d)" % [hid, rounds_run], sname)
+		_assert(remaining_enemy_hp < initial_enemy_hp, "Bounty '%s' dealt real damage across live rounds (%d -> %d HP)" % [hid, initial_enemy_hp, remaining_enemy_hp], sname)
+		_assert(not ce.battle_log.is_empty(), "Bounty '%s' populated battle_log (%d entries)" % [hid, ce.battle_log.size()], sname)
+
+	# 2b. Progressive Clears & Strict Idempotent Single + Bulk Reward Claiming
+	GameState.new_game()
+	_assert(CastleFacilityUI.count_cleared_bounties() == 0, "Fresh game starts with 0/12 cleared bounties", sname)
+	_assert(CastleFacilityUI.count_unclaimed_bounties() == 0, "Fresh game starts with 0 unclaimed bounties", sname)
+
+	var potch_initial: int = GameState.potch
+	var first_hid: String = str(hunts_typed[0].get("id", ""))
+	_assert(CastleFacilityUI.claim_bounty_reward(first_hid) == "", "claim_bounty_reward() refuses uncleared hunt '%s'" % first_hid, sname)
+	_assert(CastleFacilityUI.claim_bounty_reward("") == "", "claim_bounty_reward('') returns empty safely", sname)
+	_assert(CastleFacilityUI.claim_bounty_reward("hunt_nonexistent_xyz") == "", "claim_bounty_reward() ignores unknown hunt id safely", sname)
+	_assert(CastleFacilityUI.claim_bounty_rewards().is_empty(), "claim_bounty_rewards() returns empty array when no bounties cleared", sname)
+	_assert(GameState.potch == potch_initial, "Failed/empty bounty claims leave Potch unchanged", sname)
+
+	# Single-claim verification on Hunts 1..6 (indices 0..5)
+	for i in range(6):
+		var hunt: Dictionary = hunts_typed[i]
+		var hid: String = str(hunt.get("id", ""))
+		var potch_rew: int = int(hunt.get("potch_reward", 0))
+		var item_rew: String = str(hunt.get("reward_item_id", ""))
+
+		GameState.set_flag("flag_bounty_cleared_" + hid, true)
+		_assert(CastleFacilityUI.is_bounty_cleared(hid), "Hunt #%d ('%s') reports cleared after victory flag" % [i + 1, hid], sname)
+		_assert(not CastleFacilityUI.is_bounty_claimed(hid), "Hunt #%d ('%s') starts unclaimed before reward payout" % [i + 1, hid], sname)
+		_assert(CastleFacilityUI.count_cleared_bounties() == i + 1, "count_cleared_bounties() reaches %d/12" % (i + 1), sname)
+		_assert(CastleFacilityUI.count_unclaimed_bounties() == 1, "count_unclaimed_bounties() == 1 before claiming '%s'" % hid, sname)
+
+		var potch_before: int = GameState.potch
+		var qty_before: int = int(GameState.inventory.get(item_rew, 0))
+		var receipt: String = CastleFacilityUI.claim_bounty_reward(hid)
+		_assert(receipt != "" and receipt.contains(str(hunt.get("title", ""))), "claim_bounty_reward('%s') returns receipt naming hunt title" % hid, sname)
+		_assert(CastleFacilityUI.is_bounty_claimed(hid), "Hunt '%s' marked claimed after payout" % hid, sname)
+		_assert(CastleFacilityUI.count_unclaimed_bounties() == 0, "count_unclaimed_bounties() drops to 0 after claiming '%s'" % hid, sname)
+		_assert(GameState.potch == potch_before + potch_rew, "claim_bounty_reward('%s') pays exact +%d Potch" % [hid, potch_rew], sname)
+		_assert(int(GameState.inventory.get(item_rew, 0)) == qty_before + 1, "claim_bounty_reward('%s') awards exact +1 '%s'" % [hid, item_rew], sname)
+
+		# Repeat single + bulk calls must be 100% idempotent
+		var repeat_single: String = CastleFacilityUI.claim_bounty_reward(hid)
+		var repeat_bulk: Array = CastleFacilityUI.claim_bounty_rewards()
+		_assert(repeat_single == "", "Repeat claim_bounty_reward('%s') is idempotent (empty string)" % hid, sname)
+		_assert(repeat_bulk.is_empty(), "Repeat claim_bounty_rewards() after single claim '%s' is idempotent (empty array)" % hid, sname)
+		_assert(GameState.potch == potch_before + potch_rew, "Repeat claims on '%s' pay 0 extra Potch" % hid, sname)
+		_assert(int(GameState.inventory.get(item_rew, 0)) == qty_before + 1, "Repeat claims on '%s' award 0 extra '%s'" % [hid, item_rew], sname)
+
+	# Bulk-claim verification on Hunts 7..12 (indices 6..11)
+	var expected_bulk_potch: int = 0
+	var expected_bulk_items: Dictionary = {}
+	var pre_bulk_qty: Dictionary = {}
+	for i in range(6, 12):
+		var hunt: Dictionary = hunts_typed[i]
+		var hid: String = str(hunt.get("id", ""))
+		var item_rew: String = str(hunt.get("reward_item_id", ""))
+		GameState.set_flag("flag_bounty_cleared_" + hid, true)
+		expected_bulk_potch += int(hunt.get("potch_reward", 0))
+		expected_bulk_items[item_rew] = int(expected_bulk_items.get(item_rew, 0)) + 1
+		if not pre_bulk_qty.has(item_rew):
+			pre_bulk_qty[item_rew] = int(GameState.inventory.get(item_rew, 0))
+
+	_assert(CastleFacilityUI.count_cleared_bounties() == 12, "count_cleared_bounties() reaches 12/12 after clearing Hunts 7..12", sname)
+	_assert(CastleFacilityUI.count_unclaimed_bounties() == 6, "count_unclaimed_bounties() == 6 before bulk claim", sname)
+
+	var potch_pre_bulk: int = GameState.potch
+	var bulk_notes: Array = CastleFacilityUI.claim_bounty_rewards()
+	_assert(bulk_notes.size() == 6, "claim_bounty_rewards() claims all 6 remaining hunts in one bulk call (got %d)" % bulk_notes.size(), sname)
+	_assert(CastleFacilityUI.count_unclaimed_bounties() == 0, "count_unclaimed_bounties() == 0 after bulk claim", sname)
+	_assert(GameState.potch == potch_pre_bulk + expected_bulk_potch, "Bulk claim pays exact sum +%d Potch across Hunts 7..12" % expected_bulk_potch, sname)
+	for item_k_v in expected_bulk_items.keys():
+		var item_k: String = str(item_k_v)
+		var exp_qty: int = int(pre_bulk_qty[item_k]) + int(expected_bulk_items[item_k])
+		_assert(int(GameState.inventory.get(item_k, 0)) == exp_qty, "Bulk claim awards exact '%s' quantity (%d)" % [item_k, exp_qty], sname)
+
+	# Full idempotence sweep across all 12 hunts
+	var potch_post_all: int = GameState.potch
+	_assert(CastleFacilityUI.claim_bounty_rewards().is_empty(), "Second bulk claim_bounty_rewards() returns empty array", sname)
+	for i in range(12):
+		var hid: String = str(hunts_typed[i].get("id", ""))
+		_assert(CastleFacilityUI.is_bounty_claimed(hid), "Hunt #%d ('%s') remains claimed" % [i + 1, hid], sname)
+		_assert(CastleFacilityUI.claim_bounty_reward(hid) == "", "Repeat claim_bounty_reward('%s') returns empty after full clear" % hid, sname)
+	_assert(GameState.potch == potch_post_all, "Zero Potch change after full idempotence sweep across all 12 hunts", sname)
+
+	# Smoke-test CastleFacilityUI Bounty Board view (zero orphan leak!)
+	var bb_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(bb_ui)
+	bb_ui.open_facility("bounty_board")
+	var bb_texts: Array[String] = []
+	_collect_label_texts(bb_ui, bb_texts)
+	_assert(_labels_contain_substring(bb_texts, "Fortress Bounty Board (12/12)"), "CastleFacilityUI Bounty Board renders 'Fortress Bounty Board (12/12)' header", sname)
+	if tree_root != null and bb_ui.get_parent() == tree_root:
+		tree_root.remove_child(bb_ui)
+	bb_ui.free()
+
+	# --------------------------------------------------------------------------
+	# 3. 13-Pillar Mastery Tracker (PauseMenu) & Epilogue Chronicle Verification
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	var pm: PauseMenu = PauseMenu.new()
+	if tree_root != null:
+		tree_root.add_child(pm)
+
+	# 3a. Fresh game -> 0/13 pillars, 0/12 bounties
+	var sum_empty: Dictionary = pm.get_campaign_mastery_summary()
+	_assert(int(sum_empty.get("pillars_tot", 0)) == 13, "PauseMenu mastery summary reports pillars_tot == 13", sname)
+	_assert(int(sum_empty.get("pillars_done", -1)) == 0, "Fresh game has 0/13 mastery pillars cleared", sname)
+	_assert(int(sum_empty.get("bounties_done", -1)) == 0 and int(sum_empty.get("bounties_tot", 0)) == 12, "Fresh game reports 0/12 bounties in mastery summary", sname)
+	_assert(int(sum_empty.get("books_done", -1)) == 0 and int(sum_empty.get("books_tot", 0)) == 12, "Fresh game reports 0/12 old books in mastery summary", sname)
+	_assert(float(sum_empty.get("percent", 100.0)) < 5.0, "Fresh game overall mastery starts near 0%% (got %.2f%%)" % float(sum_empty.get("percent", 0.0)), sname)
+
+	# 3b. Complete all first 12 pillars while leaving Bounty Board at 0/12
+	for s_v in DataRegistry.stars_ordered:
+		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+	for q_v in DataRegistry.side_quests:
+		var qid: String = str((q_v as Dictionary).get("id", ""))
+		if qid != "":
+			GameState.set_flag(SideQuestEngine.DONE_FLAG_PREFIX + qid, true)
+	for p_idx in range(1, 12):
+		GameState.set_flag("flag_puzzle_%02d_solved" % p_idx, true)
+	for pl_idx in range(1, 15):
+		GameState.set_flag("read_plaque_%02d" % pl_idx, true)
+	GameState.cooking_wins = 6
+	var all_bonds: Array[String] = pm._get_all_bond_ids(true)
+	for bid in all_bonds:
+		GameState.set_flag("played_bond_" + bid, true)
+	for eid_v in DataRegistry.enemies.keys():
+		GameState.set_flag("defeated_enemy_" + str(eid_v), true)
+	for let_v in DataRegistry.suggestion_box:
+		var lid: String = str((let_v as Dictionary).get("id", ""))
+		if lid != "":
+			GameState.set_flag("flag_letter_read_" + lid, true)
+	for f_idx in range(1, 17):
+		GameState.set_flag("fish_caught_%02d" % f_idx, true)
+	for a_idx in range(1, 5):
+		GameState.set_flag("flag_arena_trial_%d" % a_idx, true)
+	for tp_v in DataRegistry.theater_plays:
+		var tpid: String = str((tp_v as Dictionary).get("id", ""))
+		if tpid != "":
+			GameState.set_flag("flag_theater_cleared_" + tpid, true)
+	for ob_v in DataRegistry.old_books:
+		var obid: String = str((ob_v as Dictionary).get("id", ""))
+		if obid != "":
+			GameState.set_flag("flag_old_book_" + obid, true)
+
+	var sum_12: Dictionary = pm.get_campaign_mastery_summary()
+	_assert(int(sum_12.get("pillars_done", -1)) == 12 and int(sum_12.get("pillars_tot", 0)) == 13, "With 12/13 pillars complete & 0 bounties, pillars_done == 12 / 13 (got %d)" % int(sum_12.get("pillars_done", -1)), sname)
+	_assert(int(sum_12.get("bounties_done", -1)) == 0, "Bounties pillar stays 0/12 before clearing hunts", sname)
+	_assert(float(sum_12.get("percent", 0.0)) < 100.0 and float(sum_12.get("percent", 0.0)) > 95.0, "12/13 pillars yields < 100.0%% overall mastery (got %.2f%%)" % float(sum_12.get("percent", 0.0)), sname)
+
+	# 3c. Progressively clear all 12 bounties -> reaches 13/13 pillars & exact 100.0%!
+	var prev_pct: float = float(sum_12.get("percent", 0.0))
+	for bi in range(12):
+		var hid: String = str(hunts_typed[bi].get("id", ""))
+		GameState.set_flag("flag_bounty_cleared_" + hid, true)
+		var s_step: Dictionary = pm.get_campaign_mastery_summary()
+		var cur_pct: float = float(s_step.get("percent", 0.0))
+		_assert(int(s_step.get("bounties_done", -1)) == bi + 1, "Mastery bounties_done increments to %d/12" % (bi + 1), sname)
+		_assert(cur_pct > prev_pct, "Mastery percent strictly increases after bounty #%d (%.2f%% -> %.2f%%)" % [bi + 1, prev_pct, cur_pct], sname)
+		prev_pct = cur_pct
+
+	var sum_13: Dictionary = pm.get_campaign_mastery_summary()
+	_assert(int(sum_13.get("bounties_done", -1)) == 12 and int(sum_13.get("bounties_tot", 0)) == 12, "Full mastery reports bounties 12/12", sname)
+	_assert(int(sum_13.get("books_done", -1)) == 12 and int(sum_13.get("books_tot", 0)) == 12, "Full mastery reports old books 12/12", sname)
+	_assert(int(sum_13.get("pillars_done", -1)) == 13 and int(sum_13.get("pillars_tot", 0)) == 13, "Full mastery reaches 13/13 Mastery Pillars Cleared", sname)
+	_assert(int(sum_13.get("total_pts", 0)) == int(sum_13.get("max_pts", -1)), "Full mastery total_pts == max_pts (%d)" % int(sum_13.get("max_pts", 0)), sname)
+	_assert(is_equal_approx(float(sum_13.get("percent", 0.0)), 100.0), "Full 13-pillar mastery reaches exact 100.0%% (got %.4f%%)" % float(sum_13.get("percent", 0.0)), sname)
+
+	# Build Mastery UI card and verify 13-pillar copy (then free card immediately -> 0 orphan leaks!)
+	var m_card: PanelContainer = pm._build_campaign_mastery_card()
+	var card_texts: Array[String] = []
+	_collect_label_texts(m_card, card_texts)
+	_assert(_labels_contain_substring(card_texts, "(13 PILLARS)"), "Mastery card header displays '(13 PILLARS)'", sname)
+	_assert(_labels_contain_substring(card_texts, "Overall Mastery: 100.0%"), "Mastery card displays 'Overall Mastery: 100.0%'", sname)
+	_assert(_labels_contain_substring(card_texts, "Bounty Board Cleared: 12 / 12"), "Mastery card displays 'Bounty Board Cleared: 12 / 12'", sname)
+	_assert(_labels_contain_substring(card_texts, "Old Books Collected: 12 / 12"), "Mastery card displays 'Old Books Collected: 12 / 12'", sname)
+	_assert(_labels_contain_substring(card_texts, "Mastery Pillars Cleared: 13 / 13"), "Mastery card displays 'Mastery Pillars Cleared: 13 / 13'", sname)
+	m_card.free()
+
+	if tree_root != null and pm.get_parent() == tree_root:
+		tree_root.remove_child(pm)
+	pm.free()
+
+	# 3d. EpilogueScene Campaign Chronicle Verification (0/0 -> partial 5/7 -> full 12/12)
+	var epilogue_packed: PackedScene = load("res://src/ui/EpilogueScene.tscn") as PackedScene
+	_assert(epilogue_packed != null, "EpilogueScene.tscn loads cleanly for Chronicle 13-pillar check", sname)
+	if epilogue_packed != null:
+		var ep_cases: Array = [
+			{"name": "empty", "bounties": 0, "books": 0},
+			{"name": "partial", "bounties": 5, "books": 7},
+			{"name": "full_12", "bounties": 12, "books": 12},
+		]
+		for ec_v in ep_cases:
+			var ec: Dictionary = ec_v as Dictionary
+			var cname: String = str(ec["name"])
+			var b_cnt: int = int(ec["bounties"])
+			var ob_cnt: int = int(ec["books"])
+
+			GameState.new_game()
+			for bi in range(b_cnt):
+				GameState.set_flag("flag_bounty_cleared_" + str(hunts_typed[bi].get("id", "")), true)
+			for oi in range(ob_cnt):
+				var ob_d: Dictionary = DataRegistry.old_books[oi] as Dictionary
+				GameState.set_flag("flag_old_book_" + str(ob_d.get("id", "")), true)
+
+			SceneRouter.pending_context = {"ending_id": "ending_true_108"}
+			var ep_inst: Control = epilogue_packed.instantiate() as Control
+			_assert(ep_inst != null, "EpilogueScene instantiates for Chronicle case '%s'" % cname, sname)
+			if ep_inst == null:
+				continue
+			if tree_root != null:
+				tree_root.add_child(ep_inst)
+
+			var ledger: Dictionary = ep_inst.call("compute_campaign_chronicle") as Dictionary
+			_assert(int(ledger.get("bounties_cleared", -1)) == b_cnt and int(ledger.get("bounties_total", 0)) == 12, "Epilogue Chronicle '%s' reports bounties_cleared == %d / 12" % [cname, b_cnt], sname)
+			_assert(int(ledger.get("old_books_collected", -1)) == ob_cnt and int(ledger.get("old_books_total", 0)) == 12, "Epilogue Chronicle '%s' reports old_books_collected == %d / 12" % [cname, ob_cnt], sname)
+
+			ep_inst.call("show_campaign_chronicle")
+			var left_rows: Node = ep_inst.get("_chron_left_rows") as Node
+			var right_rows: Node = ep_inst.get("_chron_right_rows") as Node
+			var left_texts: Array[String] = []
+			var right_texts: Array[String] = []
+			_collect_label_texts(left_rows, left_texts)
+			_collect_label_texts(right_rows, right_texts)
+			_assert(_labels_contain_substring(left_texts, "Old Books Collected") and _labels_contain_substring(left_texts, "%d / 12" % ob_cnt), "Epilogue Chronicle '%s' left column renders 'Old Books Collected: %d / 12'" % [cname, ob_cnt], sname)
+			_assert(_labels_contain_substring(right_texts, "Bounty Hunts Cleared") and _labels_contain_substring(right_texts, "%d / 12" % b_cnt), "Epilogue Chronicle '%s' right column renders 'Bounty Hunts Cleared: %d / 12'" % [cname, b_cnt], sname)
+
+			if tree_root != null and ep_inst.get_parent() == tree_root:
+				tree_root.remove_child(ep_inst)
+			ep_inst.free()
+
+	SceneRouter.pending_context = prev_pending_ctx
+	print("  -> Verified all 12 Elite Monster Hunts (%d total enemies, Ranks D-SS), 4 live CombatEngine bounty battles, strict single & bulk idempotent reward claiming, 13-Pillar PauseMenu Mastery (0%% -> 100.0%%), and Epilogue Chronicle ledger." % total_hunt_enemies)

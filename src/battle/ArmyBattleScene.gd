@@ -37,6 +37,12 @@ var _preview_terrain_lbl: Label
 var _preview_combat_lbl: Label
 var _preview_flank_lbl: Label
 
+var _briefing_overlay: Control = null
+var _briefing_card: PanelContainer = null
+var _briefing_begin_btn: Button = null
+var _briefing_active: bool = false
+var _briefing_tween: Tween = null
+
 
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
@@ -48,6 +54,22 @@ func _ready() -> void:
 	_build_ui()
 	_render_grid()
 	_update_preview(Vector2i(0, 0))
+	if _headless:
+		dismiss_briefing()
+	else:
+		show_briefing()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _briefing_active:
+		return
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and not kev.echo:
+			if kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER or kev.keycode == KEY_SPACE or kev.keycode == KEY_ESCAPE:
+				AudioManager.play_sfx("sfx_war_horn")
+				dismiss_briefing()
+				get_viewport().set_input_as_handled()
 
 
 func _build_ui() -> void:
@@ -161,6 +183,318 @@ func _build_ui() -> void:
 	_fx_layer.set_anchors_preset(PRESET_FULL_RECT)
 	_fx_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_fx_layer)
+
+	_build_briefing_overlay()
+
+
+func _make_briefing_box(bg: Color, border: Color, radius: int, border_w: int, pad_x: int, pad_y: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _format_act_label(act_num: int) -> String:
+	match act_num:
+		1:
+			return "ACT I"
+		2:
+			return "ACT II"
+		3:
+			return "ACT III"
+		4:
+			return "ACT IV"
+		_:
+			return "ACT %d" % act_num
+
+
+func _format_victory_condition() -> String:
+	var vc_v: Variant = engine.war_data.get("victory_condition", {})
+	var vc: Dictionary = vc_v as Dictionary if typeof(vc_v) == TYPE_DICTIONARY else {}
+	var vtype: String = str(vc.get("type", "defeat_commander"))
+	var target_uid: String = str(vc.get("target_unit", ""))
+	var target_u: Dictionary = engine._find_unit(target_uid) if target_uid != "" else {}
+	var target_name: String = str(target_u.get("name", "Enemy Commander"))
+	var cap: Vector2i = engine.get_capture_tile()
+	match vtype:
+		"defeat_commander_or_capture":
+			if cap.x >= 0:
+				return "Defeat %s OR capture the objective fort at (%d, %d)." % [target_name, cap.x, cap.y]
+			return "Defeat %s or capture the target fort." % target_name
+		"capture_fort_or_defeat_commander":
+			if cap.x >= 0:
+				return "Capture the target fort at (%d, %d) OR defeat %s." % [cap.x, cap.y, target_name]
+			return "Capture the fortified objective or defeat %s." % target_name
+		"survive_turns_or_defeat_commander":
+			var turns_needed: int = int(vc.get("survive_turns", engine.war_data.get("survive_turns", 6)))
+			return "Hold the line for %d turns OR defeat %s." % [turns_needed, target_name]
+		_:
+			return "Defeat %s on the battlefield." % target_name
+
+
+func _format_defeat_condition() -> String:
+	var dc_v: Variant = engine.war_data.get("defeat_condition", {})
+	var dc: Dictionary = dc_v as Dictionary if typeof(dc_v) == TYPE_DICTIONARY else {}
+	var dtype: String = str(dc.get("type", "commander_defeated"))
+	var target_uid: String = str(dc.get("target_unit", ""))
+	var target_u: Dictionary = engine._find_unit(target_uid) if target_uid != "" else {}
+	var target_name: String = str(target_u.get("name", "Kaelen's Vanguard"))
+	if dtype == "commander_defeated":
+		return "%s falls in battle, or all allied battalions are routed." % target_name
+	return "All allied battalions are defeated."
+
+
+func _get_briefing_elena_note() -> String:
+	var trigs_v: Variant = engine.war_data.get("mid_battle_triggers", [])
+	if typeof(trigs_v) == TYPE_ARRAY:
+		var trigs: Array = trigs_v as Array
+		for trig_v in trigs:
+			if typeof(trig_v) == TYPE_DICTIONARY:
+				var trig: Dictionary = trig_v as Dictionary
+				if int(trig.get("turn", -1)) == 1 and str(trig.get("speaker", "")) == "elena":
+					var t_txt: String = str(trig.get("text", "")).strip_edges()
+					if t_txt != "":
+						return t_txt
+	var vc_v: Variant = engine.war_data.get("victory_condition", {})
+	var vc: Dictionary = vc_v as Dictionary if typeof(vc_v) == TYPE_DICTIONARY else {}
+	var vtype: String = str(vc.get("type", "defeat_commander"))
+	match vtype:
+		"survive_turns_or_defeat_commander":
+			return "Anchor our shieldwall on bridges and forts—make every step across the river cost them dearly."
+		"capture_fort_or_defeat_commander", "defeat_commander_or_capture":
+			return "Pin their vanguard with allied flanks, then drive a spearhead straight onto the objective fort."
+		_:
+			return "Coordinate two battalions on each target for flanking pincers, and hold War Runes for the decisive push."
+
+
+func _count_battalions(side: String) -> int:
+	var count: int = 0
+	for u in engine.units:
+		if str(u.get("side", "")) == side and bool(u.get("alive", false)):
+			count += 1
+	return count
+
+
+func _build_briefing_overlay() -> void:
+	_briefing_overlay = Control.new()
+	_briefing_overlay.name = "WarCouncilBriefingOverlay"
+	_briefing_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	_briefing_overlay.mouse_filter = MOUSE_FILTER_STOP
+	_briefing_overlay.visible = false
+	add_child(_briefing_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(PRESET_FULL_RECT)
+	dim.color = Color(0.04, 0.03, 0.06, 0.78)
+	dim.mouse_filter = MOUSE_FILTER_STOP
+	_briefing_overlay.add_child(dim)
+
+	var parchment_bg: Color = Color(0.93, 0.87, 0.74, 0.98)
+	var vellum_card: Color = Color(0.87, 0.80, 0.65, 0.96)
+	var gold_border: Color = Color(0.78, 0.58, 0.18, 1.0)
+	var ink_dark: Color = Color(0.16, 0.11, 0.07, 1.0)
+	var ink_muted: Color = Color(0.36, 0.27, 0.18, 1.0)
+	var crimson_wax: Color = Color(0.54, 0.12, 0.14, 1.0)
+	var navy_ink: Color = Color(0.13, 0.28, 0.52, 1.0)
+
+	_briefing_card = PanelContainer.new()
+	_briefing_card.name = "WarCouncilBriefingCard"
+	_briefing_card.add_theme_stylebox_override("panel", _make_briefing_box(parchment_bg, gold_border, 10, 4, 26, 20))
+	_briefing_card.set_anchors_preset(PRESET_CENTER)
+	_briefing_card.offset_left = -430
+	_briefing_card.offset_right = 430
+	_briefing_card.offset_top = -268
+	_briefing_card.offset_bottom = 268
+	_briefing_overlay.add_child(_briefing_card)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 12)
+	_briefing_card.add_child(root_vb)
+
+	# Header Ribbon: Act + War Council Title
+	var act_num: int = int(engine.war_data.get("act", 1))
+	var act_banner: PanelContainer = PanelContainer.new()
+	act_banner.add_theme_stylebox_override("panel", _make_briefing_box(Color(0.22, 0.08, 0.10, 0.96), gold_border, 6, 2, 16, 8))
+	root_vb.add_child(act_banner)
+
+	var hdr_vb: VBoxContainer = VBoxContainer.new()
+	hdr_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hdr_vb.add_theme_constant_override("separation", 2)
+	act_banner.add_child(hdr_vb)
+
+	var act_lbl: Label = UITheme.make_label("✦  WAR COUNCIL BRIEFING  ·  %s  ✦" % _format_act_label(act_num), 13, UITheme.TEXT_GOLD)
+	act_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr_vb.add_child(act_lbl)
+
+	var title_lbl: Label = UITheme.make_label(engine.get_battle_title(), 26, UITheme.TEXT_CREAM)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr_vb.add_child(title_lbl)
+
+	var subtitle_txt: String = str(engine.war_data.get("subtitle", "")).strip_edges()
+	if subtitle_txt != "":
+		var sub_lbl: Label = UITheme.make_label(subtitle_txt, 14, Color(0.92, 0.84, 0.66, 1.0))
+		sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hdr_vb.add_child(sub_lbl)
+
+	# Body: Elena Maris Portrait (Left) + Briefing Ledger (Right)
+	var body_hb: HBoxContainer = HBoxContainer.new()
+	body_hb.size_flags_vertical = SIZE_EXPAND_FILL
+	body_hb.add_theme_constant_override("separation", 18)
+	root_vb.add_child(body_hb)
+
+	var elena_col: VBoxContainer = VBoxContainer.new()
+	elena_col.custom_minimum_size = Vector2(180, 0)
+	elena_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	elena_col.add_theme_constant_override("separation", 6)
+	body_hb.add_child(elena_col)
+
+	var portrait_frame: PanelContainer = PanelContainer.new()
+	portrait_frame.add_theme_stylebox_override("panel", _make_briefing_box(Color(0.14, 0.10, 0.08, 1.0), gold_border, 8, 3, 4, 4))
+	elena_col.add_child(portrait_frame)
+
+	var elena_pt: TextureRect = TextureRect.new()
+	elena_pt.custom_minimum_size = Vector2(154, 154)
+	elena_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	elena_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	elena_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	elena_pt.texture = DataRegistry.get_portrait_texture("elena")
+	portrait_frame.add_child(elena_pt)
+
+	var elena_name: Label = UITheme.make_label("Elena Maris", 16, crimson_wax)
+	elena_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	elena_col.add_child(elena_name)
+
+	var elena_role: Label = UITheme.make_label("Chief Strategist", 12, ink_muted)
+	elena_role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	elena_col.add_child(elena_role)
+
+	# Right Ledger Column
+	var ledger_vb: VBoxContainer = VBoxContainer.new()
+	ledger_vb.size_flags_horizontal = SIZE_EXPAND_FILL
+	ledger_vb.size_flags_vertical = SIZE_EXPAND_FILL
+	ledger_vb.add_theme_constant_override("separation", 10)
+	body_hb.add_child(ledger_vb)
+
+	# Elena's Tactical Dispatch Quote
+	var quote_card: PanelContainer = PanelContainer.new()
+	quote_card.add_theme_stylebox_override("panel", _make_briefing_box(vellum_card, gold_border, 6, 2, 12, 8))
+	ledger_vb.add_child(quote_card)
+
+	var quote_lbl: Label = UITheme.make_label("\"%s\"" % _get_briefing_elena_note(), 14, ink_dark)
+	quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quote_card.add_child(quote_lbl)
+
+	# Victory & Defeat Conditions Box
+	var cond_card: PanelContainer = PanelContainer.new()
+	cond_card.add_theme_stylebox_override("panel", _make_briefing_box(vellum_card, Color(0.62, 0.48, 0.22, 0.90), 6, 2, 14, 10))
+	ledger_vb.add_child(cond_card)
+
+	var cond_vb: VBoxContainer = VBoxContainer.new()
+	cond_vb.add_theme_constant_override("separation", 6)
+	cond_card.add_child(cond_vb)
+
+	var vc_hdr: Label = UITheme.make_label("VICTORY CONDITION", 12, navy_ink)
+	cond_vb.add_child(vc_hdr)
+	var vc_lbl: Label = UITheme.make_label(_format_victory_condition(), 14, ink_dark)
+	vc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cond_vb.add_child(vc_lbl)
+
+	var dc_hdr: Label = UITheme.make_label("DEFEAT CONDITION", 12, crimson_wax)
+	cond_vb.add_child(dc_hdr)
+	var dc_lbl: Label = UITheme.make_label(_format_defeat_condition(), 14, ink_dark)
+	dc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cond_vb.add_child(dc_lbl)
+
+	# Allied vs. Enemy Battalion Counts
+	var ally_count: int = _count_battalions("player")
+	var enemy_count: int = _count_battalions("enemy")
+	var counts_hb: HBoxContainer = HBoxContainer.new()
+	counts_hb.add_theme_constant_override("separation", 12)
+	ledger_vb.add_child(counts_hb)
+
+	var ally_box: PanelContainer = PanelContainer.new()
+	ally_box.size_flags_horizontal = SIZE_EXPAND_FILL
+	ally_box.add_theme_stylebox_override("panel", _make_briefing_box(Color(0.14, 0.28, 0.50, 0.96), gold_border, 6, 2, 12, 8))
+	var ally_lbl: Label = UITheme.make_label("ALLIED BATTALIONS:  %d" % ally_count, 15, UITheme.TEXT_CREAM)
+	ally_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ally_box.add_child(ally_lbl)
+	counts_hb.add_child(ally_box)
+
+	var enemy_box: PanelContainer = PanelContainer.new()
+	enemy_box.size_flags_horizontal = SIZE_EXPAND_FILL
+	enemy_box.add_theme_stylebox_override("panel", _make_briefing_box(Color(0.52, 0.13, 0.16, 0.96), gold_border, 6, 2, 12, 8))
+	var enemy_lbl: Label = UITheme.make_label("ENEMY BATTALIONS:  %d" % enemy_count, 15, UITheme.TEXT_CREAM)
+	enemy_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	enemy_box.add_child(enemy_lbl)
+	counts_hb.add_child(enemy_box)
+
+	# Tactical Tip Strip
+	var tip_panel: PanelContainer = PanelContainer.new()
+	tip_panel.add_theme_stylebox_override("panel", _make_briefing_box(Color(0.20, 0.15, 0.10, 0.95), gold_border, 6, 2, 14, 7))
+	root_vb.add_child(tip_panel)
+
+	var tip_lbl: Label = UITheme.make_label("TACTICAL TIP:  FLANKING +25% · BRIDGE/FORT DEFENSE · WAR RUNES", 13, UITheme.TEXT_GOLD)
+	tip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip_panel.add_child(tip_lbl)
+
+	# Sound the Horn Button
+	_briefing_begin_btn = Button.new()
+	_briefing_begin_btn.name = "BriefingBeginButton"
+	_briefing_begin_btn.text = "📯 Sound the Horn — Begin Battle!"
+	_briefing_begin_btn.size_flags_horizontal = SIZE_EXPAND_FILL
+	_briefing_begin_btn.custom_minimum_size = Vector2(0, 44)
+	UITheme.style_button(_briefing_begin_btn, UITheme.BORDER_CRIMSON)
+	_briefing_begin_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_war_horn")
+		dismiss_briefing()
+	)
+	root_vb.add_child(_briefing_begin_btn)
+
+
+func show_briefing() -> void:
+	if _briefing_overlay == null or not is_instance_valid(_briefing_overlay):
+		return
+	if _briefing_tween != null and _briefing_tween.is_valid():
+		_briefing_tween.kill()
+		_briefing_tween = null
+	_briefing_active = true
+	_briefing_overlay.visible = true
+	_briefing_overlay.modulate.a = 1.0
+	if not _headless and _briefing_card != null and is_instance_valid(_briefing_card):
+		_briefing_overlay.modulate.a = 0.0
+		_briefing_card.scale = Vector2(0.95, 0.95)
+		_briefing_card.pivot_offset = _briefing_card.size * 0.5
+		_briefing_tween = create_tween()
+		_briefing_tween.set_parallel(true)
+		_briefing_tween.tween_property(_briefing_overlay, "modulate:a", 1.0, 0.22)
+		_briefing_tween.tween_property(_briefing_card, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _briefing_begin_btn != null and is_instance_valid(_briefing_begin_btn):
+		_briefing_begin_btn.call_deferred("grab_focus")
+
+
+func dismiss_briefing() -> void:
+	if _briefing_tween != null and _briefing_tween.is_valid():
+		_briefing_tween.kill()
+		_briefing_tween = null
+	_briefing_active = false
+	if _briefing_overlay == null or not is_instance_valid(_briefing_overlay):
+		return
+	if _headless or not _briefing_overlay.visible:
+		_briefing_overlay.visible = false
+		return
+	_briefing_tween = create_tween()
+	_briefing_tween.tween_property(_briefing_overlay, "modulate:a", 0.0, 0.18)
+	_briefing_tween.tween_callback(func() -> void:
+		if _briefing_overlay != null and is_instance_valid(_briefing_overlay):
+			_briefing_overlay.visible = false
+	)
 
 
 func _render_grid() -> void:
@@ -314,7 +648,7 @@ func _spawn_grid_popup(tile_pos: Vector2i, text: String, col: Color, font_size: 
 
 
 func _on_tile_clicked(pos: Vector2i) -> void:
-	if engine.outcome != "ongoing":
+	if _briefing_active or engine.outcome != "ongoing":
 		return
 	_hovered_pos = pos
 	var clicked_u: Dictionary = engine.get_unit_at(pos.x, pos.y)
@@ -363,7 +697,7 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 
 
 func _on_support_rune() -> void:
-	if _selected_uid == "" or engine.outcome != "ongoing":
+	if _briefing_active or _selected_uid == "" or engine.outcome != "ongoing":
 		return
 	var res: Dictionary = engine.activate_support_war_rune(_selected_uid)
 	if bool(res.get("ok", false)):
@@ -374,6 +708,8 @@ func _on_support_rune() -> void:
 
 
 func _on_end_turn() -> void:
+	if _briefing_active:
+		return
 	if engine.outcome != "ongoing":
 		SceneRouter.goto_map(_return_map, "return")
 		return

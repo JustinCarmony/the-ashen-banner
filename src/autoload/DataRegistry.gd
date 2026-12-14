@@ -17,6 +17,7 @@ var monster_hunts: Array = []           # 12 regional elite monster hunt contrac
 var items: Dictionary = {}              # item_id -> dict
 var enemies: Dictionary = {}            # enemy_id -> dict
 var encounters: Dictionary = {}         # zone_id -> dict
+var battle_barks: Dictionary = {}       # star_barks & role_barks combat lines
 var duels: Dictionary = {}              # duel_id -> dict
 var war_battles: Dictionary = {}        # war_id -> dict
 var castle_tiers: Array = []            # 4 tier dicts
@@ -53,6 +54,7 @@ func load_all() -> void:
 	items.clear()
 	enemies.clear()
 	encounters.clear()
+	battle_barks.clear()
 	duels.clear()
 	war_battles.clear()
 	castle_tiers.clear()
@@ -106,6 +108,7 @@ func load_all() -> void:
 	for en in _read_json("res://data/combat/enemies.json").get("enemies", []):
 		enemies[en["id"]] = en
 	encounters = _read_json("res://data/combat/encounters.json").get("encounters", {})
+	battle_barks = _read_json("res://data/combat/battle_barks.json")
 
 	# Duels & Army War
 	for dl in _read_json("res://data/duels/duels.json").get("duels", []):
@@ -193,6 +196,54 @@ func _load_maps_dir(dir_path: String) -> void:
 
 func get_star(star_id: String) -> Dictionary:
 	return stars.get(star_id, {})
+
+
+func _extract_bark_line(entry: Dictionary, kind: String) -> String:
+	if kind == "victory_quip" or kind == "victory_quips":
+		var quips_v: Variant = entry.get("victory_quips", [])
+		if typeof(quips_v) == TYPE_ARRAY:
+			var quips: Array = quips_v as Array
+			if not quips.is_empty():
+				var pick_idx: int = randi() % quips.size()
+				return str(quips[pick_idx])
+		return str(entry.get("victory_quip", ""))
+	var val_v: Variant = entry.get(kind, "")
+	if typeof(val_v) == TYPE_ARRAY:
+		var arr: Array = val_v as Array
+		if not arr.is_empty():
+			return str(arr[randi() % arr.size()])
+		return ""
+	return str(val_v)
+
+
+func get_star_bark(star_id: String, kind: String) -> String:
+	var star_barks_v: Variant = battle_barks.get("star_barks", {})
+	if typeof(star_barks_v) == TYPE_DICTIONARY:
+		var star_barks_dict: Dictionary = star_barks_v as Dictionary
+		var entry_v: Variant = star_barks_dict.get(star_id, {})
+		if typeof(entry_v) == TYPE_DICTIONARY and not (entry_v as Dictionary).is_empty():
+			var star_line: String = _extract_bark_line(entry_v as Dictionary, kind)
+			if star_line != "":
+				return star_line
+
+	var star_def: Dictionary = get_star(star_id)
+	var role: String = str(star_def.get("role", "vanguard")).to_lower()
+	var role_barks_v: Variant = battle_barks.get("role_barks", {})
+	if typeof(role_barks_v) == TYPE_DICTIONARY:
+		var role_barks_dict: Dictionary = role_barks_v as Dictionary
+		var role_entry_v: Variant = role_barks_dict.get(role, role_barks_dict.get("vanguard", {}))
+		if typeof(role_entry_v) == TYPE_DICTIONARY and not (role_entry_v as Dictionary).is_empty():
+			var role_line: String = _extract_bark_line(role_entry_v as Dictionary, kind)
+			if role_line != "":
+				return role_line
+
+	match kind:
+		"boss_intro":
+			return "Hold the line! Under the Ashen Banner, we do not yield!"
+		"low_hp":
+			return "Not done yet... I can still stand!"
+		_:
+			return "Another step toward peace along the Silver-Weir."
 
 
 func get_portrait_texture(character_id: String) -> Texture2D:
