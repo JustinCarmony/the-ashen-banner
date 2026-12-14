@@ -3,147 +3,147 @@
   "letters": [
     {
       "id": "letter_01_rowan_saffron",
-      "title": "URGENT: Sunhaven Saffron Shortage",
+      "title": "URGENT: Sunhaven Saffron Crisis in the Broth Pot",
       "sender_id": "rowan",
       "sender_display": "Chef Rowan Emberkettle",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["rowan"],
       "category": "comedy",
-      "body": "Commander Kaelen,\n\nI write to you with a heavy ladle and a heavier heart. Our last jar of Sunhaven saffron gave its life for last night's Silver-Weir fish stew, and if I have to serve Garrick bland barley broth tomorrow morning, he will start eating the wooden trenchers.\n\nDo not let anyone tell you saffron is a [i]luxury[/i]. Morale is built in the belly! Please dispatch Captain Vesper's fastest skiff downriver before the market docks close, and tell him not to trade the spice money for rum on the way back.\n\nYours in frantic simmering,\nRowan Emberkettle",
-      "kaelen_reply_note": "Approved — dispatched Vesper's skiff for two crates of saffron, with Liora's written threat pinned to the manifest."
+      "body": "Commander Kaelen,\n\nI write to you with a trembling ladle and a soot-smudged sleeve. Our last tin of Sunhaven saffron died a noble death inside last night's Silver-Weir perch chowder, and if I set plain salted barley in front of Garrick Thorne at dawn, he will start chewing the oak trenchers.\n\nDo not let any penny-pinching clerk tell you saffron is a [i]frill[/i]. An army marches on its broth pot! Send Captain Vesper's fastest river-skiff down to the Sunhaven spice quays before the tide turns—and nail a note to his tiller reminding him the silver pouch is for saffron, not Corsair Cove rum.\n\nDesperately skimming the stock,\nRowan Emberkettle",
+      "kaelen_reply_note": "Approved—dispatched Vesper's skiff for two tin chests of saffron, with Liora's personal threat wax-sealed to the manifest."
     },
     {
       "id": "letter_02_torin_walnuts",
-      "title": "STOP Using Cinderpeak Hammers on Walnuts!",
+      "title": "STOP Cracking Walnuts With My Cinderpeak Hammers!",
       "sender_id": "torin",
       "sender_display": "Master Smith Torin Ironbrow",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["torin"],
       "category": "comedy",
-      "body": "Lad,\n\nI forged my twelve-pound Cinderpeak finishing hammers to draw temper lines along battle-steel. I did [i]not[/i] forge them so three grinning farmboy recruits could crack autumn walnuts on my quenching anvil while my back was turned!\n\nFound walnut shells floating in my oil barrel this morning. Oil barrel! Next recruit I catch treating a Master-guild sledge like a kitchen nutcracker gets to haul coal baskets from the courtyard to the parapet until his boots smoke.\n\nPost a notice before I weld the forge doors shut.\n— Torin Ironbrow",
-      "kaelen_reply_note": "Posted Torin's notice on the courtyard gate and bought four wooden nutcrackers for the barracks."
+      "body": "Lad,\n\nI drew my twelve-pound Cinderpeak finishing sledges at white heat to lay honest temper-lines down folded steel. I did [i]not[/i] balance them to a hair's grain so three grinning farmboy recruits could smash autumn walnuts across my anvil horn while I stepped out for water!\n\nSkimmed walnut husks out of my quenching-oil barrel at daybreak. My [i]quenching barrel[/i]! The next recruit I catch using master-guild iron as a scullery nutcracker hauls fifty-pound coal hods from the river pier to the high parapet until his boot-leather smokes.\n\nPost an order before I bolt the smithy shutters and forge in the dark.\n— Torin Ironbrow",
+      "kaelen_reply_note": "Pinned Torin's warning to the courtyard arch and bought four ashwood nutcrackers for the barracks."
     },
     {
       "id": "letter_03_garrick_lobsters",
-      "title": "Someone Confiscate Orion's Blinking Mirror!",
+      "title": "Confiscate Orion's Blinking Mirror Before Someone Loses a Toe",
       "sender_id": "garrick",
       "sender_display": "Garrick Thorne",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["garrick", "orion"],
       "category": "comedy",
-      "body": "Kid,\n\nI have survived twenty years of mercenary wars, Vaelorian lance charges, and three winters with nothing but hardtack. I can handle steel. What I will [i]not[/i] handle is stepping into my left steel greave at dawn and getting pinched on the shin by a live, soaking-wet river lobster!\n\nOrion swears he was trying to teleport a bucket of clams straight from Sunhaven Docks to Rowan's pantry and sneezed halfway through the incantation. Tell our absentminded mage to carry a handkerchief—or next time I'm stuffing the lobsters into [i]his[/i] boots.\n\nLimping to morning drill,\nGarrick",
-      "kaelen_reply_note": "Issued Orion six linen handkerchiefs and moved his teleport landing chalk-circle out of Garrick's barracks."
+      "body": "Kid,\n\nI have walked out of twenty years of border scraps, Vaelorian lance walls, and three winters eating hardtack tough enough to shoe a mule. I know how to take steel. What I do [i]not[/i] know how to take is shoving my left foot into a cold steel greave at sunrise and getting clamped on the ankle by a furious, dripping-wet Sunhaven lobster!\n\nOrion Blink swears he was folding space to send a bucket of shellfish straight from the salt quays to Rowan's pantry and sneezed halfway through the syllable. Hand that absentminded wizard a stack of handkerchiefs—because the next crustacean that bites my shin is going straight down [i]his[/i] collar.\n\nHobbling toward morning drill,\nGarrick",
+      "kaelen_reply_note": "Issued Orion six linen handkerchiefs and moved his chalk landing-ring out of Garrick's bunkroom."
     },
     {
       "id": "letter_04_marta_muddy_boots",
-      "title": "Fresh Linen, Hot Tea & Muddy Boots",
+      "title": "Clean Sheets, Roasted Barley & River-Mud Boots",
       "sender_id": "marta_inn",
       "sender_display": "Marta Hearthstone",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["marta_inn"],
       "category": "hearth",
-      "body": "Dear Kaelen,\n\nIt feels strange and wonderful to be hanging clean sheets on a castle line after Greenhollow's old Lantern Inn burned. Half the lads still wake up reaching for their boots like raiders are at the gate, so I've started keeping a kettle of roasted barley tea warm in the hall all night.\n\nOne tiny request: please remind everyone—including yourself, young man—to scrape the Silver-Weir river mud off on the landing mat before climbing to the quarters. Even heroes sleep better on clean floors.\n\nWarmly,\nMarta Hearthstone",
-      "kaelen_reply_note": "Placed two heavy bristle boot-scrapers outside the stairs—and wiped my own boots twice on the way up."
+      "body": "Dear Kaelen,\n\nIt feels odd and unexpectedly sweet to pin washed sheets along a white castle parapet after our old Lantern Inn burned down in Greenhollow. Half the younger lads still bolt upright at midnight reaching for spear-shafts as if raiders are kicking the door, so I've begun keeping a kettle of roasted barley tea warm on the stair landing until dawn.\n\nOne small plea from an old innkeeper: remind the company—and yes, that includes [i]you[/i], young man—to knock the Silver-Weir clay off their heels on the landing grate before climbing to the bunks. Even commanders rest easier on swept boards.\n\nWith a warm kettle waiting,\nMarta Hearthstone",
+      "kaelen_reply_note": "Set two iron boot-scrapers at the foot of the stairs—and scrubbed my own heels twice before climbing up."
     },
     {
       "id": "letter_05_elena_dispatches",
-      "title": "Standardizing River Dispatch Seals",
+      "title": "Uniform Wax Seals for Silver-Weir Dispatches",
       "sender_id": "elena",
       "sender_display": "Strategist Elena Maris",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["elena"],
       "category": "tactics",
-      "body": "Commander,\n\nNow that Fortress Alabaster is fielding couriers between Cedarvale, Sunhaven Port, and the eastern road, we need uniform wax seals on every dispatch pouch. Yesterday a ferryman nearly tossed a troop-movement ledger into the laundry pile because Brennan tied it with kitchen twine.\n\nI have drafted a three-color seal code: crimson for urgent intelligence, amber for supply requisitions, and grey ash for personal mail. Please sign off so Liora can issue the wax stamps before Senate agents try slipping forged orders onto our docks.\n\n— Elena Maris",
-      "kaelen_reply_note": "Signed and adopted immediately. Kept an extra stick of crimson wax beside the Suggestion Box."
+      "body": "Commander,\n\nNow that Fortress Alabaster runs daily couriers between Cedarvale, Sunhaven Port, and the eastern highway, we cannot leave dispatch security to chance. Yesterday a dockhand nearly tossed an imperial cavalry count into the wash-copper because Brennan bundled it with butcher's twine.\n\nI have cut three brass dies: crimson wax for urgent battlefield intelligence, amber for supply requisitions, and ash-grey for personal post. Initial the order below so Liora can issue the stamps before Lord Corvus's clerks try slipping forged tallies across our piers.\n\n— Elena Maris",
+      "kaelen_reply_note": "Initialed and put into force before noon. Kept a spare stick of crimson wax beside the Suggestion Box."
     },
     {
       "id": "letter_06_hemlock_keys",
-      "title": "Old Limestone Speaks When the River Rises",
+      "title": "When the Old Limestone Sings After Rain",
       "sender_id": "hemlock_elder",
       "sender_display": "Old Man Hemlock",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["hemlock_elder"],
       "category": "hearth",
-      "body": "Young Master Kaelen,\n\nThirty years I swept these white flagstones waiting for somebody worthy of the island, and now my broom can't keep up with all the boots! Good trouble, that.\n\nJust a whisper from an old caretaker: when the Silver-Weir rises after autumn rain, the cellar drain beneath the west stair hums like a cello. Don't let the guards think it's ghosts—just turn the brass valve beside the third arch a quarter-turn left. Kept this castle dry since your grandfather's day, it has.\n\nHeh-heh,\nOld Man Hemlock",
-      "kaelen_reply_note": "Marked the brass valve with chalk and thanked Hemlock—the night watch finally stopped challenging the floorboards."
+      "body": "Young Master Kaelen,\n\nThirty lonely winters I pushed a birch broom over these white flagstones waiting for folk worthy of the island, and now my bristles can scarcely keep pace with all the muddy heels! Finer trouble a caretaker never asked for.\n\nOne word to save your watchmen a fright: whenever autumn rain lifts the Silver-Weir two palms above the jetty rings, the drainage pipe beneath the west stair hums like a wet cello. It isn't dead kings groaning—just crack the green brass wheel behind the third cellar arch a quarter-turn left. Kept these vaults dry since your grandfather wore short breeches.\n\nHeh-heh,\nOld Man Hemlock",
+      "kaelen_reply_note": "Chalked an arrow beside the brass wheel and thanked Hemlock—the night watch finally stopped leveling pikes at the floorboards."
     },
     {
       "id": "letter_07_nyx_aqueduct_clue",
-      "title": "Case Note: Sluice Runes in the Sunken Aqueduct",
+      "title": "Case Note: Twin Sluice Runes in the Sunken Aqueduct",
       "sender_id": "nyx",
       "sender_display": "Detective Nyx Veil",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["nyx"],
       "category": "clue",
-      "body": "Commander,\n\nMy ink barely dried on the Sunhaven canal files, and already two solid leads jumped off the page. First: Sunhaven's old engineers wired twin [i]Floodgate Seal Switches[/i]—a West Sluice Rune and an East Sluice Rune—deep inside the Sunken Aqueduct. Trigger both and a hidden floodgate vault unlocks with a crystalline Water Rune inside.\n\nSecond: keep an eye on the upper arches and cistern steps down there. A rooftop burglar named Vex Sparrow and a smooth-talking canal broker named Zarek Coin are both dodging Lord Corvus's blades. Worth recruiting before someone else buys their loyalty.\n\n— Nyx Veil",
-      "kaelen_reply_note": "Pinned to the exploration board—twin sluice runes in the Sunken Aqueduct, plus two sharp leads."
+      "body": "Commander,\n\nInk's still wet on the Sunhaven canal dossiers and two clean leads already fell out of the margins. First: the old aqueduct engineers hid twin [i]Floodgate Seal Switches[/i]—a West Sluice Rune and an East Sluice Rune—deep inside the Sunken Aqueduct. Trip both and the sealed floodgate vault parts, revealing a crystalline Water Rune.\n\nSecond: watch the high arches and dripping cistern steps down there. Rooftop burglar Vex Sparrow and slick canal-broker Zarek Coin are both dodging Lord Corvus's knives. Recruit them before somebody richer buys their loyalty.\n\nP.S. Whoever left three wet clam shells on my desk—tell Orion I found his missing boot-buckle.\n— Nyx Veil",
+      "kaelen_reply_note": "Pinned to the scouting board—twin sluice runes in the Sunken Aqueduct, plus two sharp alleys to check."
     },
     {
       "id": "letter_08_talia_woods_clue",
-      "title": "Ranger Trail Marks in Whispering Woods",
+      "title": "Cedar Waystones & Strange Tracks in Whispering Woods",
       "sender_id": "talia",
       "sender_display": "Talia Wren",
       "anonymous": false,
       "min_chapter": "ch04_the_ashen_banner",
       "required_stars": ["talia"],
       "category": "clue",
-      "body": "Kaelen,\n\nI swept the old cedar trails through Whispering Woods before dawn and noticed two ancient [i]Elder Cedar Waystones[/i] glowing faintly—one in the East Glade and another down in the South Hollow. The old Cedarvale rangers used to seal a gossamer Ranger Cloak in the central clearing whenever both stones were touched.\n\nAlso, I spotted fresh wolf-kin tracks along the mossy verge and heard somebody sneezing upside-down inside a hollow tree. Might want to check both before dusk.\n\n— Talia",
-      "kaelen_reply_note": "Noted: check both Whispering Woods waystones, and bring a ladder in case someone is stuck in a cedar."
+      "body": "Kaelen,\n\nWalked the old needle-trails through Whispering Woods before first smoke and caught two ancient [i]Elder Cedar Waystones[/i] humming pale green—one in the East Glade, the second low in the South Hollow. Old Cedarvale rangers used to unseal a gossamer Ranger Cloak in the central clearing whenever both stones answered.\n\nTwo more marks on the moss: fresh wolf-kin pawprints cutting the northern ridge, and someone sneezing upside-down inside a hollow windfall cedar. Worth checking both before dusk settles.\n\n— Talia",
+      "kaelen_reply_note": "Logged both Whispering Woods waystones—and packed a coil of hemp rope in case someone is wedged in a hollow tree."
     },
     {
       "id": "letter_09_dante_waxed_dice",
-      "title": "Formal Denial Regarding 'Waxed' Crown-Dice",
+      "title": "Formal Refutation of 'Waxed' Crown-Dice Slander",
       "sender_id": "dante",
       "sender_display": "A Concerned Gentleman",
       "anonymous": true,
       "min_chapter": "ch05_senate_of_vipers",
       "required_stars": ["dante"],
       "category": "comedy",
-      "body": "To the Esteemed Commander of Fortress Alabaster,\n\nIt has come to the attention of several [i]entirely impartial[/i] patrons that certain sore losers—whose names rhyme with 'Vesper' and 'Garrick'—have accused the Castle Dice Master of waxing his ivory dice with beeswax to favor 4-5-6 Crown Runs.\n\nThis slander is both unchivalrous and mathematically illiterate. A slight polish with lavender candle-tallow merely protects antique bone from river humidity! Kindly instruct the tavern patrons to accept Lady Luck's verdict with dignity—and larger wagers.\n\nRespectfully,\nA Concerned Gentleman",
-      "kaelen_reply_note": "Nice try, Dante. The lavender scent on the parchment gave you away immediately. Keep the dice dry."
+      "body": "To the Esteemed Commander of Fortress Alabaster,\n\nIt has reached the ears of several [i]wholly disinterested[/i] observers that certain graceless losers—whose surnames rhyme with 'Vane' and 'Thorne'—have accused the Castle Dice Master of doctoring his ivory cubes with beeswax to favor 4-5-6 Crown Runs.\n\nThis libel is both boorish and ignorant of bone-craft. A whisper of lavender candle-tallow merely shields seasoned ivory from Silver-Weir damp! Kindly instruct the tavern bench to accept Fortune's verdict with composure—and heftier coin-purses.\n\nWith wounded dignity,\nA Concerned Gentleman",
+      "kaelen_reply_note": "Nice try, Dante. The parchment smells like a lavender apothecary shop. Keep the ivory bone-dry."
     },
     {
       "id": "letter_10_gideon_inventory_slips",
-      "title": "Missing Warehouse Slips & Cinnamon Smudges",
+      "title": "Missing Requisition Slip #417 & Cinnamon Glaze",
       "sender_id": "gideon_vault",
       "sender_display": "Gideon Ledger",
       "anonymous": false,
       "min_chapter": "ch05_senate_of_vipers",
       "required_stars": ["gideon_vault", "liora"],
       "category": "comedy",
-      "body": "Commander Vance,\n\nI have catalogued ten thousand crates across Sunhaven Docks without misplacing a single horseshoe nail. Yet within forty-eight hours of opening Fortress Alabaster's vault, Requisition Slip #417 (three barrels of pickled herring) vanished—and was replaced by a crumpled napkin smelling strongly of cinnamon roll glaze.\n\nI am not naming names, Commander, because the suspect carries a willow-shaft halberd and happens to be your sister. Please institute a mandatory sign-out ledger before my hair turns completely white.\n\nYours in frantic tallying,\nGideon Ledger",
-      "kaelen_reply_note": "Found Slip #417 tucked inside Liora's shield strap. Bought Gideon an embossed leather ledger to apologize."
+      "body": "Commander Vance,\n\nAcross twelve years on Sunhaven Docks I tallied ten thousand timber crates without misplacing a single coopering nail. Yet within two days of opening Fortress Alabaster's store-vault, Requisition Slip #417 (three firkins of pickled river-herring) vanished from its brass spike—replaced by a crumpled linen napkin smeared with cinnamon-bun glaze.\n\nI will not name the culprit in writing, Commander, because she carries a willow-shaft halberd and shares your surname. Please authorize a locked sign-out ledger before my hairline retreats entirely behind my ears.\n\nClutching my abacus,\nGideon Ledger",
+      "kaelen_reply_note": "Fished Slip #417 out from under Liora's shield-strap. Bought Gideon a brass-clasped calfskin ledger to make peace."
     },
     {
       "id": "letter_11_brennan_carvings",
-      "title": "Wooden Stars for the Great Hall Rafters",
+      "title": "Whittled Pine Stars for the Great Hall Beams",
       "sender_id": "brennan",
       "sender_display": "Brennan Oakhart",
       "anonymous": false,
       "min_chapter": "ch05_senate_of_vipers",
       "required_stars": ["brennan"],
       "category": "hearth",
-      "body": "Hey Kaelen,\n\nSorry to bother you with something small, especially after Orenthia Senate City. Whenever I can't sleep after guard duty, I whittle scrap pine from the dockyard repairs into little five-pointed stars—the kind my dad used to hang over our watermill door in Greenhollow for safe harvests.\n\nI've got a whole sack of them now. Would it be alright if I nailed one onto the Great Hall rafters for every friend who joins the Banner? Might make the stone ceiling feel a little warmer when winter rolls in.\n\n— Brennan",
-      "kaelen_reply_note": "Yes—hang every single one, Brennan. Let's leave room for all 108."
+      "body": "Hey Kaelen,\n\nSorry to drop something small in the box after all that mess in Orenthia Senate City. Whenever sleep won't come after late watch, I take scrap pine offcuts from the pier repairs and whittle little five-pointed stars—the kind my dad nailed over our Greenhollow mill-lintel to bless a harvest.\n\nI've filled a whole flour-sack with them by now. Would you mind if I tapped one onto the Great Hall rafters for every companion who comes under the Banner? Might take the chill off all that white limestone when winter rolls down the river.\n\n— Brennan",
+      "kaelen_reply_note": "Nail every single one up, Brennan—and leave spacing along the ridge-beam for all 108."
     },
     {
       "id": "letter_12_vex_senate_clue",
-      "title": "Corvus's Hidden Treasury Cipher Below the Senate",
+      "title": "Corvus's Hidden Vault Cipher Beneath the Senate",
       "sender_id": "vex_sparrow",
       "sender_display": "A Friend on the Roofs",
       "anonymous": true,
       "min_chapter": "ch05_senate_of_vipers",
       "required_stars": ["vex_sparrow"],
       "category": "clue",
-      "body": "Psst—Boss,\n\nSince I'm [i]officially[/i] retired from burgling Orenthia Senate City, I'll let you in on a little secret beneath the marble tribunal. Down in the Senate Undercroft, Lord Corvus hid a [i]Six-Leagues Treasury Cipher[/i]: trip both the West Treasury Sigil and the East Treasury Sigil, and a secret vault opens with a gilded Senator's Signet and a fat pouch of potch.\n\nAlso, honest clerks are hiding two good men down in those flooded corridors—Senator Marcus Valerius and archivist Julian Quill. Grab them before Corvus's inquisitors do!\n\n— A Friend on the Roofs",
-      "kaelen_reply_note": "Handwriting matches Vex's tavern tab—solid intel on the Senate Undercroft vaults and allies."
+      "body": "Psst—Boss,\n\nSeeing as I'm [i]officially[/i] retired from lifting silver in Orenthia Senate City, consider this a housewarming gift. Below the marble tribunal in the Senate Undercroft, Lord Corvus rigged a [i]Six-Leagues Treasury Cipher[/i]: trip both the West Treasury Sigil and the East Treasury Sigil and a stone panel swings clear, revealing a gilded Senator's Signet and a heavy sack of potch.\n\nMore urgent: honest clerks are hiding two decent men down in those flooded arches—Senator Marcus Valerius and archivist Julian Quill. Pull them out before Corvus's torch-boys find the dry stair!\n\n— A Friend on the Roofs",
+      "kaelen_reply_note": "Same slanted script as Vex's unpaid tavern slate—solid lead on the Senate Undercroft vaults and allies."
     },
     {
       "id": "letter_13_orlov_bathhouse_ducks",
@@ -154,152 +154,152 @@
       "min_chapter": "ch06_mist_of_mirefen",
       "required_stars": ["orlov_bath", "brennan"],
       "category": "comedy",
-      "body": "Commander Kaelen!\n\nA bathhouse is a temple of steam, mineral grace, and dignified relaxation! Yet this morning I opened the cedar doors to discover [i]seventeen[/i] hand-carved wooden river ducks bobbing in the main basin—one of them wearing a tiny painted helmet that looks suspiciously like Garrick!\n\nNow half the infantry refuses to leave the tubs until they've raced their favorite duck across the steam jets. I am furious. Also, tell Brennan the helmeted one floats slightly crooked and needs trimming on the starboard wing.\n\nSteaming politely,\nMaster Orlov",
-      "kaelen_reply_note": "Brennan denies nothing and promises to balance the starboard wing before Friday's soak."
+      "body": "Commander Kaelen!\n\nA cedar bathhouse is a sanctuary of mineral vapor, quiet reflection, and unhurried toes! Yet at dawn I slid open the pine doors to find [i]seventeen[/i] whittled wooden river ducks bobbing across the main basin—one of them sporting a painted iron pot-helm that bears an uncanny scowl like Garrick Thorne!\n\nHalf the spear-line now refuses to towel off until they have raced their favorite duck across the steam jets for copper bets. I am deeply scandalized. Also, tell Brennan Oakhart the helmeted fellow lists to port and needs a hair shaved off his starboard wing before Friday's soak.\n\nSteaming with dignity,\nMaster Orlov",
+      "kaelen_reply_note": "Brennan confessed with zero remorse and promised to balance the starboard wing before Friday's soak."
     },
     {
       "id": "letter_14_calista_river_chains",
-      "title": "Iron Boom-Chains for the Silver-Weir Channel",
+      "title": "Forged Boom-Chains for the Silver-Weir Channel",
       "sender_id": "calista_solano",
       "sender_display": "Admiral Calista Solano",
       "anonymous": false,
       "min_chapter": "ch06_mist_of_mirefen",
       "required_stars": ["calista_solano", "vesper"],
       "category": "tactics",
-      "body": "Kaelen,\n\nVesper thinks sheer charm and fancy rudder-work will keep Vaelorian fire-barges off Fortress Alabaster's piers. I prefer two hundred fathoms of forged link-chain stretched between the east and west shoal pilings, rigged to a capstan winch.\n\nGive my Corsair Cove crew half a day with Torin's scrap iron and we can seal the Silver-Weir channel in thirty seconds flat. Any imperial rammer tries sneaking downriver in the Mirefen fog, it'll bounce right off into our archers' lap.\n\n— Calista Solano",
-      "kaelen_reply_note": "Approved! Torin and Vesper grumbled for five minutes, then immediately started sketching the winch gears."
+      "body": "Kaelen,\n\nVesper Vane swears fancy helm-work and a cocked hat will keep Vaelorian fire-barges off Fortress Alabaster's pilings. Call me old-fashioned—I prefer two hundred fathoms of thumb-thick iron link-chain slung between the east and west shoal stones on a geared capstan.\n\nLend my Corsair Cove deckhands half an afternoon with Torin's scrap-iron pile and we can bar the Silver-Weir channel in thirty seconds flat. Let an imperial rammer nose downriver through the Mirefen fog; she'll kiss cold iron and drift sideways straight under our archers' bowstrings.\n\n— Calista Solano",
+      "kaelen_reply_note": "Approved. Torin and Vesper grumbled for five whole minutes, then elbowed each other aside to sketch the winch drums."
     },
     {
       "id": "letter_15_maren_orchard",
-      "title": "First Apple Blossoms on the Island Terrace",
+      "title": "First Apple Shoots on the South Terrace",
       "sender_id": "maren_clover",
       "sender_display": "Maren Clover",
       "anonymous": false,
       "min_chapter": "ch06_mist_of_mirefen",
       "required_stars": ["maren_clover"],
       "category": "hearth",
-      "body": "Commander Kaelen,\n\nI just wanted to leave some good news inside this box for a change. Three of the Cedarvale apple saplings we rescued from the burnt roadside took root in the south terrace soil this morning! Their leaves are tiny, pale green, and stubborn—rather like our army.\n\nI've also planted silver-willow cuttings near the water's edge for Mireille's fever tonics, and sweet thyme for Rowan. If you ever need five quiet minutes away from war maps, there's a stone bench beneath the trellis with your name on it.\n\n— Maren Clover",
-      "kaelen_reply_note": "Walked down to the terrace at sunset. The smell of wet cedar and thyme was better than any medicine."
+      "body": "Commander Kaelen,\n\nI thought this wooden box deserved one piece of quiet good news between all the battle tallies. Three of the Cedarvale apple saplings we dug out of that scorched hedgerow struck fresh roots in our south terrace loam this morning! Their new shoots are tiny, pale green, and utterly stubborn—much like the folk sleeping under your roof.\n\nI also set silver-willow slips along the wet limestone for Mireille's fever draughts, and lemon-thyme where Rowan's scullery boy can reach it. Whenever the war maps blur together, there is a shaded bench beneath the cedar trellis with your name on it.\n\n— Maren Clover",
+      "kaelen_reply_note": "Sat on the terrace bench at twilight. Wet cedar mulch and crushed thyme cured a three-day headache faster than any tonic."
     },
     {
       "id": "letter_16_nyx_mirefen_clue",
-      "title": "Marsh Leads: Fen-Lantern Sigils & a Silent Petal",
+      "title": "Marsh Leads: Fen-Lantern Sigils & a Stray Blade",
       "sender_id": "nyx",
       "sender_display": "Detective Nyx Veil",
       "anonymous": false,
       "min_chapter": "ch06_mist_of_mirefen",
       "required_stars": ["nyx"],
       "category": "clue",
-      "body": "Commander,\n\nFresh ink from Mirefen's boardwalk scouts. Deep within the Mist Marsh Ruins lies an old [i]Fen-Lantern Covenant Lock[/i]: light both the Southwest Atoll Sigil and the Northeast Lantern Sigil to unseal a marsh-woven Ninja Garb hidden across the archipelago.\n\nMore importantly, an ex-syndicate blade named Linnea Ash sabotaged an assassination contract meant for Elena and is hiding near the ruined shrines. Approach calmly—she's looking for a cause that doesn't pay in blood.\n\n— Nyx Veil",
-      "kaelen_reply_note": "Added to our Mirefen expedition notes. Elena owes Linnea a cup of tea—and a seat at the table."
+      "body": "Commander,\n\nDamp courier ink from Mirefen's stilt-walk scouts. Deep inside Mist Marsh Ruins sits an older [i]Fen-Lantern Covenant Lock[/i]: kindle both the Southwest Atoll Sigil and the Northeast Lantern Sigil to unseal a bog-dyed Ninja Garb hidden across the flooded arches.\n\nMore pressing: an ex-syndicate blade named Linnea Ash burned an assassination writ bearing Elena Maris's name and slipped into the ruined marsh shrines. Leave your steel sheathed when you hail her—she's tired of taking coin dipped in mud.\n\nP.S. My boots still smell of cypress peat. Adding a boot-brush to next week's expense slip.\n— Nyx Veil",
+      "kaelen_reply_note": "Logged for the Mirefen march. Elena owes Linnea a hot pot of jasmine tea—and a seat inside the walls."
     },
     {
       "id": "letter_17_satsuki_ginger_rematch",
-      "title": "DEMAND: Certified Brass Scales for Ginger!",
+      "title": "DEMAND: Calibrated Brass Scales for Ginger!",
       "sender_id": "satsuki",
       "sender_display": "Satsuki Morimoto",
       "anonymous": false,
       "min_chapter": "ch07_bell_of_highspire",
       "required_stars": ["satsuki", "rowan"],
       "category": "comedy",
-      "body": "Commander Kaelen,\n\nRowan Emberkettle claims he beat me in Sunhaven by 'a pinch of ginger.' Do you know how big Rowan's thumbs are?! His 'pinch' weighs as much as a brass counterweight! That is not seasoning—that is culinary highway robbery!\n\nI formally petition the High Command of Fortress Alabaster to install certified brass apothecary scales in the Culinary Arena before my next Iron Skillet challenge. And tell Rowan that his River-Perch Broth is only [i]barely[/i] transcendent.\n\nSharpening my cleaver,\nSatsuki Morimoto",
-      "kaelen_reply_note": "Procured calibrated brass scales from Soraya—though I suspect Rowan will still win on sheer volume."
+      "body": "Commander Kaelen,\n\nRowan Emberkettle tells everyone in the mess hall he bested me in Sunhaven by 'a pinch of ginger.' Have you [i]seen[/i] the size of Rowan's thumbs?! His 'pinch' weighs as much as a foundry plumb-bob! That is not seasoning—that is culinary banditry in broad daylight!\n\nI hereby petition Fortress Alabaster to bolt certified brass apothecary scales to the Cook-Off Arena bench before my next Iron Skillet bout. And kindly inform Rowan that his River-Perch Broth was only [i]marginally[/i] transcendent.\n\nHoning my santoku,\nSatsuki Morimoto",
+      "kaelen_reply_note": "Borrowed calibrated brass scales from Soraya—though I doubt even apothecary weights will stop Rowan's grin."
     },
     {
       "id": "letter_18_milo_flute",
-      "title": "One Extra Lantern on the West Pier?",
+      "title": "One Spare Lantern for the West Pier?",
       "sender_id": "milo_piper",
       "sender_display": "Milo Reedpipe",
       "anonymous": false,
       "min_chapter": "ch07_bell_of_highspire",
       "required_stars": ["milo_piper"],
       "category": "hearth",
-      "body": "Hi Kaelen,\n\nI hope this isn't wasting your time! Most evenings after supper I sit on the west stone pier and play the old Greenhollow herding tunes on my willow flute so I don't keep the infirmary awake. Lately a bunch of the younger watchmen and refugees have started sitting on the steps to listen.\n\nCould we hang one oil lantern on the corner piling so nobody trips into the river on their way back? I promise to trim the wick myself every night.\n\nYour friend from the meadow,\nMilo",
-      "kaelen_reply_note": "Hung two warm amber lanterns on the west pier and added a wooden bench. Keep playing, Milo."
+      "body": "Hi Kaelen,\n\nI hope this isn't taking you away from important maps! Most nights after supper I walk down to the west stone pier and play the old Greenhollow sheep-herding airs on my willow flute so I won't disturb the infirmary wing. Lately a dozen off-watch pikemen and border refugees have started sitting along the wet steps to listen until moonrise.\n\nCould we hang one tallow lantern on the corner bollard so nobody misses a step into the Silver-Weir heading back indoors? I'll trim the wick and scrape the glass myself every morning.\n\nYour friend from the meadow,\nMilo",
+      "kaelen_reply_note": "Hung two warm amber lanterns on the west piling and had Willem bolt down a cedar bench. Keep playing, Milo."
     },
     {
       "id": "letter_19_zarek_highspire_clue",
-      "title": "Whispers From Highspire's Plague Catacombs",
+      "title": "Whispers Beneath Highspire's Plague Catacombs",
       "sender_id": "zarek_dagger",
       "sender_display": "A Canal Whisperer",
       "anonymous": true,
       "min_chapter": "ch07_bell_of_highspire",
       "required_stars": ["zarek_dagger"],
       "category": "clue",
-      "body": "Commander,\n\nFree tip—no potch required this time, consider it my rent for the dry bunk. Below Highspire Abbey, the ancient abbesses built a [i]Purification Ossuary Seal[/i] inside the Plague Catacombs. Activate both the West Chapel Censer Rune and the East Chapel Censer Rune to reveal a consecrated Light Rune hidden in the upper nave.\n\nAnd keep your eyes open at the crypt steps: a towering monk named Brother Alaric forged a warhammer out of a shattered abbey bell. You want that man ringing dawn on [i]our[/i] side.\n\n— A Canal Whisperer",
-      "kaelen_reply_note": "Zarek's first free tip—and worth every copper we didn't spend. Marked the chapel censer runes."
+      "body": "Commander,\n\nNo coin required—call this back-rent for a dry mattress and hot porridge. Beneath Highspire Abbey, the founding abbesses mortared a [i]Purification Ossuary Seal[/i] into the Plague Catacombs. Light both the West Chapel Censer Rune and the East Chapel Censer Rune to wake a consecrated Light Rune hidden in the upper nave.\n\nWhile you're down among the cold flagstones, watch the crypt stairs for a bear-shouldered monk named Brother Alaric who forged his warhammer out of a split abbey bell. Smart commanders put a man like that on [i]their[/i] front line.\n\n— A Canal Whisperer",
+      "kaelen_reply_note": "Zarek's first free rumor—and worth ten times what he usually charges. Marked both chapel censer runes."
     },
     {
       "id": "letter_20_brina_eyebrows",
-      "title": "Regarding Foreman Durin's Eyebrows",
+      "title": "Official Statement Regarding Foreman Durin's Eyebrows",
       "sender_id": "brina_spark",
       "sender_display": "Definitely Not a Pyromancer",
       "anonymous": true,
       "min_chapter": "ch08_iron_and_ember",
       "required_stars": ["brina_spark", "durin"],
       "category": "comedy",
-      "body": "Dear Commander,\n\nBefore Foreman Durin storms into the Great Hall waving a scorched mining helmet, I wish to place three scientific facts into the official record:\n\n1. The blackpowder test charge cleared [i]all[/i] the boulders blocking the south dock culvert.\n2. Eyebrows grow back faster than limestone walls.\n3. The purple sparks were a celebratory bonus, NOT a calculation error!\n\nPlease inform Durin that I left a jar of Mireille's cooling aloe salve outside his door—and ask if we can test the double-sized fireworks after Brassgate.\n\n— Definitely Not a Pyromancer",
-      "kaelen_reply_note": "Brina, your handwriting is literally singed around the edges. No powder kegs within fifty paces of Durin."
+      "body": "Dear Commander,\n\nBefore Foreman Durin Basalt kicks open the Great Hall doors waving a blackened miner's cap, I wish to enter three indisputable facts into the castle record:\n\n1. My test keg cleared [i]every single[/i] limestone boulder jamming the south dock culvert.\n2. Dwarven eyebrows grow back markedly faster than masonry walls.\n3. The lavender-violet spark plume was festive copper-salt seasoning, NOT a fusing miscalculation!\n\nKindly let Durin know I set a cool crock of Mireille's aloe salve outside his bunk—and ask whether we may test the twin-charge celebratory rockets after Brassgate.\n\n— Definitely Not a Pyromancer",
+      "kaelen_reply_note": "Brina, the bottom corner of this parchment is singed brown. Zero powder kegs within fifty paces of Durin."
     },
     {
       "id": "letter_21_aeliana_drills",
-      "title": "Morning Lancer Drills & My Sister's Escapades",
+      "title": "Dawn Pike Drills & My Sister's Tavern Bouts",
       "sender_id": "aeliana",
       "sender_display": "Aeliana Voss",
       "anonymous": false,
       "min_chapter": "ch08_iron_and_ember",
       "required_stars": ["aeliana", "helena_voss"],
       "category": "tactics",
-      "body": "Commander Vance,\n\nThe new Orenthian volunteers show heart, but half of them drop their guard shoulder when pivoting against heavy cavalry. With your permission, Garrick and I will run staggered pike-and-lance drills in the outer courtyard every dawn before Brassgate's siege engines arrive.\n\nOn a separate matter: if you see my younger sister Helena sneaking out to fence tavern regulars for mugs of plum cider, kindly remind her she is a champion of House Voss—though I admit her footwork has never looked sharper.\n\n— Aeliana Voss",
-      "kaelen_reply_note": "Dawn drills approved. As for Helena, she just beat three corsairs with a broomstick—morale has never been higher."
+      "body": "Commander Vance,\n\nThe fresh Orenthian farm-volunteers have steady hearts, yet half of them dip their shield shoulder when turning to receive heavy horse. With your leave, Garrick Thorne and I will run staggered pike-and-lance squares across the outer flags at first bell before Brassgate's siege engines roll south.\n\nOn a private note: if you catch my younger sister Helena slipping off duty to fence off-watch sailors for mugs of spiced plum cider, remind her she bears the silver crest of House Voss—though I confess her lunge has never looked cleaner.\n\n— Aeliana Voss",
+      "kaelen_reply_note": "Dawn drills approved. As for Helena, she disarmed three corsairs with a mop handle at dusk—the whole yard cheered."
     },
     {
       "id": "letter_22_clara_cinderpeak_clue",
-      "title": "Surveyor's Map: Cinderpeak & Ember Foundry Vaults",
+      "title": "Surveyor's Sketch: Cinderpeak & Ember Foundry Vaults",
       "sender_id": "clara_chart",
       "sender_display": "Cartographer Clara Meridian",
       "anonymous": false,
       "min_chapter": "ch08_iron_and_ember",
       "required_stars": ["clara_chart"],
       "category": "clue",
-      "body": "Kaelen!\n\nI mapped the old ventilation tunnels under Brassgate and marked two dwarven rune-locks right on the parchment. In Cinderpeak Mines, the [i]Dwarven Blast-Lock Sigils[/i] sit at the Northwest Drift and South Crucible—trip both for a basalt-tempered Cinder Crest Helm.\n\nDeeper down in Ember Foundry Depths, match the West Smelter Rune and East Ingot Rune to unseal a white-hot [i]Rage Rune[/i] at the forge heart. Also spotted an eastern swordsman named Kenji Takahashi meditating beneath the stone bridge down there. Bring your sharpest stance!\n\n— Clara Meridian",
-      "kaelen_reply_note": "Clara's sketches never miss a tunnel. Marked both Cinderpeak and Ember Foundry rune-locks."
+      "body": "Kaelen!\n\nPaced the forgotten air-drifts beneath Brassgate with a tallow stub and plotted two dwarven rune-locks straight onto my vellum. Inside Cinderpeak Mines, the [i]Dwarven Blast-Lock Sigils[/i] sit at the Northwest Drift and South Crucible—trip both to claim a basalt-forged Cinder Crest Helm.\n\nLower still in Ember Foundry Depths, answer both the West Smelter Rune and East Ingot Rune to crack open a white-hot [i]Rage Rune[/i] beside the deep forge. Also spotted an eastern duelist named Kenji Takahashi sitting motionless under the slag-bridge down there—bring clean footwork!\n\n— Clara Meridian",
+      "kaelen_reply_note": "Clara hates a blank corner on a map more than Malakor hates mercy. Marked both dwarven vaults."
     },
     {
       "id": "letter_23_kestrel_winches",
-      "title": "Counterweight Winches for the Main Portcullis",
+      "title": "Geared Counterweights for the Main Portcullis",
       "sender_id": "kestrel_inez",
       "sender_display": "Artificer Inez Kestrel",
       "anonymous": false,
       "min_chapter": "ch08_iron_and_ember",
       "required_stars": ["kestrel_inez", "willem_stone"],
       "category": "tactics",
-      "body": "Commander,\n\nRight now it takes six sweating guards to haul Fortress Alabaster's main iron gate up in the morning. Willem Stone and I inspected the gatehouse masonry—the original limestone shafts are sound enough for a Brassgate-style geared counterweight winch.\n\nLet us strip two broken siege windlasses from the docks and one watchman will be able to raise or drop the gate with a single hand. My arbalest 'Whiskers' agrees wholeheartedly (she clicked twice when I showed her the blueprints).\n\n— Inez Kestrel",
-      "kaelen_reply_note": "Granted! Please tell Whiskers she gets first inspection rights once the gears are oiled."
+      "body": "Commander,\n\nEvery sunrise it takes six grunting watchmen and a lot of creative swearing to haul Fortress Alabaster's iron portcullis clear of the roadway. Willem Stone and I tapped the gatehouse limestone—the old masonry chases are plumb and solid enough for a Brassgate-pattern geared counterweight.\n\nLet us strip two cracked siege windlasses rotting on the lower jetty and one sentry will lift or drop that iron grille with one hand on the crank. My arbalest 'Whiskers' endorses the plan—she clicked twice while I inked the pinion teeth.\n\n— Inez Kestrel",
+      "kaelen_reply_note": "Granted. Tell Whiskers she gets ceremonial first inspection once the gear-teeth are greased."
     },
     {
       "id": "letter_24_sybil_midnight_oolong",
-      "title": "Please Make Strategist Elena Sleep Before Dawn",
+      "title": "Please Send Strategist Elena to Bed Before Cockcrow",
       "sender_id": "sybil_tea",
       "sender_display": "Sybil Camellia",
       "anonymous": false,
       "min_chapter": "ch08_iron_and_ember",
       "required_stars": ["sybil_tea", "elena"],
       "category": "hearth",
-      "body": "Gentle Commander,\n\nI take great pride in my roasted midnight oolong, truly I do—but Strategist Elena Maris has come to my teahouse at three in the morning four nights running, staring at Brassgate Pass maps until her inkwell dries out.\n\nTonight I quietly swapped her third pot for chamomile and silver-willow blossom. She fell asleep with her chin on a supply ledger within ten minutes. Would you be kind enough to drape a wool cloak over her shoulders and hide the map pins until breakfast?\n\nWith warm regard,\nSybil Camellia",
-      "kaelen_reply_note": "Found Elena still sleeping beside the map table. Draped a spare cloak over her and hid the red pins."
+      "body": "Gentle Commander,\n\nI am rightly proud of my charcoal-roasted midnight oolong, yet Strategist Elena Maris has crept into my teahouse at three in the morning four nights running, staring over Brassgate Pass contours until her quill scratches dry.\n\nTonight I took quiet liberties and brewed her third clay pot with dried chamomile and silver-willow petal instead. Ten minutes later she was fast asleep with her cheek resting on a forage ledger. Would you slip a wool blanket over her shoulders and hide the red map pins until breakfast?\n\nWith quiet affection,\nSybil Camellia",
+      "kaelen_reply_note": "Found Elena still fast asleep over the pass contours. Draped a spare cloak over her and pocketed the red pins."
     },
     {
       "id": "letter_25_rory_hounds_fenris",
-      "title": "Tell Fenris to Stop Teaching My Hounds to Howl!",
+      "title": "Tell Fenris to Stop Leading a Midnight Hound Choir!",
       "sender_id": "rory_hound",
       "sender_display": "Houndmaster Rory Bramble",
       "anonymous": false,
       "min_chapter": "ch09_crown_of_blood",
       "required_stars": ["rory_hound", "fenris"],
       "category": "comedy",
-      "body": "Commander Kaelen,\n\nI trained my border rescue hounds to track lost travelers in complete, disciplined silence. Then Fenris Ashenpaw showed up in the courtyard under a full moon, let out one low highland wolf-call, and now [i]all six dogs[/i] form a choir on the dock steps every time the watch-bell rings!\n\nWorst part is, when I scold them, Fenris just sits there looking dignified with two puppies asleep on his cloak. Kindly issue an executive order forbidding pack-singing before sunrise.\n\n— Rory Bramble",
-      "kaelen_reply_note": "Spoke with Fenris. He solemnly promised to limit howling recitals to twilight—and adopted the smallest hound."
+      "body": "Commander Kaelen,\n\nI spent four seasons training my border hounds to track lost travelers through river fog in crisp, disciplined silence. Then Fenris Ashenpaw stepped into the courtyard under a white moon, let loose one low highland wolf-note, and now [i]all six dogs[/i] line up on the jetty steps and sing four-part harmony whenever the watch-bell strikes!\n\nWorse still, when I march out to scold them, Fenris merely folds his arms looking noble with two spotted puppies snoring across his cloak-hem. Please issue a standing order forbidding pack recitals before sunrise.\n\n— Rory Bramble",
+      "kaelen_reply_note": "Spoke with Fenris. He gravely agreed to move howling recitals to twilight—and quietly adopted the runt of the litter."
     },
     {
       "id": "letter_26_tobias_golden_carp",
@@ -310,8 +310,8 @@
       "min_chapter": "ch09_crown_of_blood",
       "required_stars": ["tobias_fish"],
       "category": "hearth",
-      "body": "Young Commander,\n\nWord reached the lakeside dock about Emerald Bridge and the throne in Vaelor. Folks here don't say much when the wind turns cold, but I saw the look in your eyes when you walked back through the gate.\n\nI left a second bamboo rod leaned against the willow piling with fresh dough-bait tied up. The legendary Golden River-Carp only bites when a fellow stops clenching his jaw and lets the river carry his worries for ten minutes. Come cast a line whenever the Great Hall feels too loud.\n\n— Tobias Netcast",
-      "kaelen_reply_note": "Took Tobias up on the spare rod for half an hour. Didn't catch the Golden Carp, but my hands finally stopped shaking."
+      "body": "Young Commander,\n\nNews travels fast along the riverboats—word reached our jetty about Emerald Bridge and who sits on Vaelor's iron throne now. River-folk don't crowd a man with speeches when the wind turns sharp, yet I saw the set of your shoulders when you crossed our drawbridge.\n\nI leaned a second bamboo pole against the willow piling with fresh dough-bait wrapped in damp rag. The old Golden River-Carp only takes the hook when a fellow unclenches his jaw and lets the Silver-Weir carry his thoughts downstream for ten quiet minutes. Come sit whenever the Great Hall feels too small.\n\n— Tobias Netcast",
+      "kaelen_reply_note": "Took Tobias up on the spare pole at dusk. Never saw the Golden Carp, yet my fingers finally stopped shaking."
     },
     {
       "id": "letter_27_mireille_willow_leaf",
@@ -322,68 +322,68 @@
       "min_chapter": "ch09_crown_of_blood",
       "required_stars": ["mireille"],
       "category": "heartbreak",
-      "body": "Kaelen,\n\nI pressed a dried leaf from Greenhollow's weeping willow inside this fold—the last one I kept in my apothecary box from the summer before everything broke. Everyone in the infirmary whispers about 'Emperor Soren' now, as if my little brother turned into stone overnight.\n\nI know what I saw in his eyes when he used to bandage scraped knees beside yours, Kaelen. He thinks carrying the whole continent's guilt alone will spare the rest of us. [i]Please[/i]—when you meet him again beneath steel and banners, don't let the Seal of Crown convince you he's beyond saving. Bring our brother home.\n\nAlways,\nMireille",
-      "kaelen_reply_note": "Kept the dried willow leaf inside my tunic pocket. I swear to you, Mireille—I won't give up on Soren."
+      "body": "Kaelen,\n\nI slipped a pressed leaf from Greenhollow's weeping willow inside this fold—the very last one kept in my apothecary tin from the summer before Red Lantern burned. Half the infirmary whispers 'Emperor Soren' now, as though my little brother turned into black iron overnight.\n\nI remember the boy who sat cross-legged beside you wrapping linen around scraped knees, Kaelen. He still thinks that if he shoulders the whole continent's sin alone, the rest of us won't have to bleed. [i]Please[/i]—when steel and banners put the two of you face to face again, don't let the Seal of Crown persuade you he is lost. Bring our brother back.\n\nAlways,\nMireille",
+      "kaelen_reply_note": "Tucked the pressed willow leaf inside my coat pocket. I swear it to you, Mireille—I will not give up on Soren."
     },
     {
       "id": "letter_28_balthazar_teacup",
-      "title": "STOP Serving Soup in a Third-Era Celadon Chalice!",
+      "title": "STOP Ladling Turnip Broth Into Third-Era Celadon!",
       "sender_id": "balthazar_appraise",
       "sender_display": "Appraiser Balthazar Lens",
       "anonymous": false,
       "min_chapter": "ch10_scourge_of_malakor",
       "required_stars": ["balthazar_appraise"],
       "category": "comedy",
-      "body": "Commander! Drop everything!\n\nI walked into the mess hall for a modest bowl of lentil stew and nearly fainted into the bread basket! One of the river scouts was drinking lukewarm turnip broth out of a [i]genuine Third-Era Imperial Celadon Chalice[/i]—glaze uncracked, kiln-mark intact—that he fished out of the castle basement!\n\nI traded him two pewter tankards and a wedge of sharp cheese on the spot to rescue the masterpiece. Please tell the army to bring EVERY 'funny-looking cup' to my appraisal table before putting turnips in it!\n\nClutching my spectacles,\nBalthazar Lens",
-      "kaelen_reply_note": "Issued a castle-wide memo: all basement ceramics go to Balthazar before touching Rowan's soup pot."
+      "body": "Commander! Set down your quill!\n\nI stepped into the mess hall for a modest trencher of lentil stew and nearly collapsed headlong into the bread basket! One of our river scouts was slurping lukewarm turnip broth out of an [i]authentic Third-Era Imperial Celadon Chalice[/i]—jade glaze unchipped, royal kiln-mark crisp beneath the foot—that he had fished out of the castle cellar!\n\nI bartered two pewter tankards and half a wheel of sharp Cedarvale cheddar on the spot to ransom the treasure. Kindly post an edict: EVERY 'peculiar green bowl' pulled from the lower vaults comes to my appraisal cloth before it goes near Rowan's soup ladle!\n\nPolishing my spectacles with shaking hands,\nBalthazar Lens",
+      "kaelen_reply_note": "Posted a cellar edict: all unearthed pottery passes Balthazar's desk before meeting Rowan's kettle."
     },
     {
       "id": "letter_29_roderick_vanguard",
-      "title": "Weak Points in Malakor's Iron Vanguard",
+      "title": "Cracks in Prince Malakor's Iron Vanguard",
       "sender_id": "roderick",
       "sender_display": "Roderick Greaves",
       "anonymous": false,
       "min_chapter": "ch10_scourge_of_malakor",
       "required_stars": ["roderick"],
       "category": "tactics",
-      "body": "Commander Kaelen,\n\nI rode alongside Prince Malakor's Third Iron Banner before I broke my oath to his butcheries. Know your enemy before Cedarvale burns: Malakor prizes shock terror over supply discipline. His heavy shock-troopers overextend their flanks whenever their vanguard banner advances beyond horn-range.\n\nIf Elena pins his center with Brennan's shields and hits his pack-trains from three directions at once, his fanatics will shatter faster than they think. Tell the lads not to fear the black armor—it's heavy, blind on the sides, and clumsy in mud.\n\nWith iron resolve,\nRoderick Greaves",
-      "kaelen_reply_note": "Shared directly with Elena's War Council—Roderick's flank notes fit our three-party ambush blueprint."
+      "body": "Commander Kaelen,\n\nI rode under Prince Malakor's Third Iron Banner before I broke my lance over his butcheries. Know what rides toward Cedarvale: Malakor worships shock terror and sneers at supply discipline. Whenever his black-plated shock-troopers surge past brass horn-range, they leave both flanks wide open to river-mud and skirmishers.\n\nHave Elena anchor the center behind Brennan's shield-wall and strike his baggage train from three angles at once; his zealots will come apart faster than their boasts. Tell the young volunteers not to blink at the black plate—it is heavy, narrow-slitted, and helpless once a boot sinks in wet clay.\n\nWith iron resolve,\nRoderick Greaves",
+      "kaelen_reply_note": "Laid straight onto Elena's War Council table—Roderick's notes fit our three-wing Cedarvale ambush to the yard."
     },
     {
       "id": "letter_30_nadia_triage",
-      "title": "Soldiers Hiding Cracked Ribs Before Battle",
+      "title": "Vanguard Soldiers Hiding Cracked Ribs Before Battle",
       "sender_id": "nadia_coldwell",
       "sender_display": "Surgeon Nadia Coldwell",
       "anonymous": false,
       "min_chapter": "ch10_scourge_of_malakor",
       "required_stars": ["nadia_coldwell", "soraya_alchemy"],
       "category": "tactics",
-      "body": "Commander,\n\nSoraya Al-Mansur and I now have enough antiseptic amber-salve and linen splints to equip three full field squads—which would be lovely if your stubborn vanguard stopped hiding cracked ribs so they won't be benched before the Cedarvale push!\n\nA brave hero who faints mid-swing gets the friend beside him killed. Give me your written authority to ground any Star who fails a breath-check, regardless of rank. Yes, that includes Garrick.\n\n— Dr. Nadia Coldwell",
-      "kaelen_reply_note": "Full medical authority granted. Garrick protested loudly—until Nadia poked his left rib and he sat right down."
+      "body": "Commander,\n\nSoraya Al-Mansur and I now hold enough amber antiseptic salve and boiled linen splints to carry three full field companies—which would cheer me immensely if your stubborn front line stopped concealing bruised lungs and cracked ribs so they won't be held back from Cedarvale!\n\nA proud hero who blacks out mid-parry gets the companion beside him killed. Sign me clear medical authority to pull any Star who fails a breath-check out of formation, regardless of rank or seniority. Yes, Commander—that explicitly includes Garrick Thorne.\n\n— Dr. Nadia Coldwell",
+      "kaelen_reply_note": "Full medical authority signed. Garrick roared like a bear—until Nadia pressed his left rib and he sat right down."
     },
     {
       "id": "letter_31_arthur_granary",
-      "title": "The Granary Ledger Balances—Even With Refugees",
+      "title": "The Granary Ledger Balances—Even After Last Night",
       "sender_id": "arthur_quarter",
       "sender_display": "Steward Arthur Tally",
       "anonymous": false,
       "min_chapter": "ch10_scourge_of_malakor",
       "required_stars": ["arthur_quarter"],
       "category": "hearth",
-      "body": "Commander Vance,\n\nThree hundred Cedarvale families crossed our drawbridge last night with nothing but the coats on their backs. I stayed up with Liora until first light weighing every sack of wheat, dried bean, and salted perch in the vaults.\n\nI am pleased to report the ledger balances—not one child will go to bed hungry while the Ashen Banner flies. Folks keep asking what we'll charge them for shelter; I told them a loaf of bread and a warm hearth don't carry a Senate tax.\n\nRespectfully,\nArthur Tally",
-      "kaelen_reply_note": "Best news I've read all week. Thank you, Arthur—Fortress Alabaster is a home before it's a fortress."
+      "body": "Commander Vance,\n\nThree hundred Cedarvale families walked across our drawbridge before midnight carrying little beyond the coats on their backs and soot in their hair. Liora and I stayed in the lower vaults until cockcrow weighing every sack of winter wheat, dried bean, and salted river-perch by lantern-light.\n\nI am glad to report the tally balances—not a single child will go to sleep hungry beneath the Ashen Banner. Several fathers asked quietly what rent the castle charges for shelter; I told them a loaf of bread and dry straw carry no Senate tax here.\n\nRespectfully,\nArthur Tally",
+      "kaelen_reply_note": "Best ledger I've seen all season. Thank you, Arthur—Fortress Alabaster is a refuge before it is a citadel."
     },
     {
       "id": "letter_32_kenji_night_raid",
-      "title": "Still Water Before Eighteen Blades Strike",
+      "title": "Still Water Before Eighteen Blades Move",
       "sender_id": "kenji_takahashi",
       "sender_display": "Kenji Takahashi",
       "anonymous": false,
       "min_chapter": "ch11_night_raid_vanguard",
       "required_stars": ["kenji_takahashi"],
       "category": "tactics",
-      "body": "Kaelen,\n\nEighteen fighters divided into three midnight strike teams is an ambitious stroke. A blade swung in anger cuts air; a blade swung in calm cuts iron. Before we march back to Red Lantern Camp, remind each squad leader to keep a healer and a long-range rune-caster in the rear row.\n\nMalakor's fury is loud, like a waterfall in flood. Stand like the stone beneath it, breathe once before every parry, and he will break against you.\n\nOn the lakeside pier at dusk,\nKenji Takahashi",
-      "kaelen_reply_note": "Balanced all three 6-hero raid formations with healers and rune support. Steady hands tonight."
+      "body": "Kaelen,\n\nEighteen fighters split across three midnight strike wings is an audacious stroke. Steel swung in rage cuts smoke; steel swung in stillness parts iron. Before we march back up the bank to Red Lantern Camp, remind each wing leader to anchor their rear file with both a steady healer and a clear-eyed rune-caster.\n\nMalakor's wrath roars like a spring freshet in flood. Stand like river-stone beneath the rush, draw one measured breath before every parry, and his fury will spend itself against your edge.\n\nOn the lakeside pier at dusk,\nKenji Takahashi",
+      "kaelen_reply_note": "Balanced all three six-hero strike wings with healers and rune support. Clear eyes and steady hands tonight."
     },
     {
       "id": "letter_33_tomas_after_malakor",
@@ -394,56 +394,56 @@
       "min_chapter": "ch11_night_raid_vanguard",
       "required_stars": ["tomas_reed"],
       "category": "heartbreak",
-      "body": "Kaelen,\n\nI couldn't say this out loud while everyone was cheering after Malakor fell, so I slipped it in the box instead. When we stood on Red Lantern Camp again tonight, I kept looking over at the burnt mess-tent where young Bram used to sneak me extra biscuits before bugle call.\n\nWe survived the river, Kaelen. Eighteen of our friends didn't. Tonight I sounded Taps softly from the south tower so they'd know the butcher who betrayed them can't hurt another border kid ever again. Thank you for never forgetting them.\n\n— Tomas Reed",
-      "kaelen_reply_note": "Stood on the rampart listening to your bugle, Tomas. Their names belong beside ours in the chronicle."
+      "body": "Kaelen,\n\nI couldn't get these words past my throat while everyone was cheering after Malakor fell, so I slid them into your box instead. Standing back on Red Lantern Camp tonight, my eyes kept drifting toward the charred mess-tent stakes where young Bram used to slip me warm butter-biscuits before morning bugle.\n\nWe swam clear of the gorge, Kaelen. Eighteen of our friends didn't. After lights-out I stood on the south battlement and blew Taps softly toward the river so they'd know the man who sold them to the flames can never hurt another farmboy again. Thank you for never leaving them behind.\n\n— Tomas Reed",
+      "kaelen_reply_note": "Stood on the west parapet listening to your brass horn, Tomas. Their names belong at the head of our chronicle."
     },
     {
       "id": "letter_34_garrick_veteran_tribute",
-      "title": "A Mug Poured Out for Red Lantern Camp",
+      "title": "A Mug Poured on the Stones for Red Lantern",
       "sender_id": "garrick",
       "sender_display": "Garrick Thorne",
       "anonymous": false,
       "min_chapter": "ch11_night_raid_vanguard",
       "required_stars": ["garrick"],
       "category": "heartbreak",
-      "body": "Kid,\n\nI don't write sappy letters, so burn this once you read it. Tonight a few of us old graybeards—me, Torin, Roderick, and Brother Alaric—poured out a mug of cider on the courtyard stones for the Youth Brigade and for your foster father.\n\nYou carried Red Lantern's ashes all the way across this basin without turning into the monster Malakor was. That's harder than any duel I've ever seen. Your old man would be grinning ear to ear tonight. Get some sleep, Commander.\n\n— Garrick",
-      "kaelen_reply_note": "I'm not burning this letter, Garrick. Thank you for pulling me out of that river."
+      "body": "Kid,\n\nI don't write sentimental letters, so toss this into the hearth once you've read it. Tonight a few of us stiff-kneed veterans—me, Torin, Roderick, and Brother Alaric—tipped a mug of warm cider onto the courtyard limestone for the Youth Brigade and for your foster father.\n\nYou carried Red Lantern's ashes across half a continent without letting grief turn you into another Malakor. That takes a harder backbone than any duel I've watched in forty years. Your old man would be grinning ear to ear tonight. Now go get six hours of sleep, Commander.\n\n— Garrick",
+      "kaelen_reply_note": "I'm not burning this, Garrick. Thank you for dragging me out of that river—and for staying."
     },
     {
       "id": "letter_35_florian_roses_ramps",
-      "title": "Proposal: Lavender Paint & Climbing Roses on the Ramparts",
+      "title": "Proposal: Royal Lavender & Tea-Roses for the Ramparts",
       "sender_id": "florian_rose",
       "sender_display": "Perfumer Florian Briar",
       "anonymous": false,
       "min_chapter": "ch12_white_bastion",
       "required_stars": ["florian_rose", "kestrel_inez"],
       "category": "comedy",
-      "body": "Magnificent Commander!\n\nNow that Fortress Alabaster gleams as a grand Tier-4 White Bastion, we must address a tragic aesthetic oversight: the siege trebuchets on the north battlement are [i]hideously[/i] beige! I proposed painting their throwing arms royal lavender and weaving climbing tea-roses along the counterweights.\n\nArtificer Inez threatened to launch my rosewater barrels into the Silver-Weir if I touched her grease-gears. Surely a compromise exists—perhaps eucalyptus garlands on the handrails?\n\nAwaiting beauty,\nFlorian Briar",
-      "kaelen_reply_note": "Denied on the trebuchets (Inez's eyes actually flashed), enthusiastically approved for climbing roses on the archway."
+      "body": "Magnificent Commander!\n\nNow that Fortress Alabaster rises four gleaming storeys as a true White Bastion, we must confront a heartbreaking aesthetic failure: the siege trebuchets atop the north wall are [i]unforgivably[/i] beige! I offered to lacquer their throwing-arms in royal lavender and train climbing tea-roses around the stone counterweights.\n\nArtificer Inez Kestrel threatened to hurl my rosewater casks straight into the Silver-Weir if a single petal drifted near her axle-grease. Surely civilization allows a middle path—perhaps crushed eucalyptus wreaths along the stair rails?\n\nPleading for beauty,\nFlorian Briar",
+      "kaelen_reply_note": "Vetoed on the trebuchets (Inez's wrench hand twitched), warmly approved for climbing tea-roses over the courtyard arch."
     },
     {
       "id": "letter_36_oskar_destriers",
-      "title": "Dry Straw, Northern Destriers & Extra Apples",
+      "title": "Dry Straw, Northern Destriers & Bruised Orchard Apples",
       "sender_id": "oskar_rime",
       "sender_display": "Stable Master Oskar Rime",
       "anonymous": false,
       "min_chapter": "ch12_white_bastion",
       "required_stars": ["oskar_rime"],
       "category": "hearth",
-      "body": "Commander Kaelen,\n\nThe twenty Vaelorian warhorses I smuggled south wouldn't let anyone near their halters a month ago—too many whips and forced marches under Malakor's riders. This morning the big dapple-grey mare rested her chin right on young Milo's shoulder while he braided clover into her mane.\n\nHorses judge an army faster than senators do. If we march north past Iron Pass, these hooves will carry your banners through any drift. Just keep sending Maren's bruised apples down to the paddock.\n\n— Oskar Rime",
-      "kaelen_reply_note": "Reserved a bushel of orchard apples every week for the stables. Good work, Oskar."
+      "body": "Commander Kaelen,\n\nA month back, the twenty Vaelorian warhorses I smuggled across the border laid their ears flat if anyone even rattled a halter—too many bloody spurs and forced night marches under Malakor's outriders. At dawn I caught the great dapple-grey mare resting her muzzle quietly on young Milo's shoulder while he braided sweet clover into her forelock.\n\nHorses read an army's temper quicker than any senator does. When we turn north past Iron Pass, these hooves will carry your banners through shoulder-deep drift. Just keep Maren's bruised windfall apples coming down to the paddock.\n\n— Oskar Rime",
+      "kaelen_reply_note": "Set aside a full bushel of windfall apples every week for the stables. Fine work, Oskar."
     },
     {
       "id": "letter_37_dietrich_grain_roads",
-      "title": "Northern Grain Depots Beyond Frostwatch",
+      "title": "Northern Grain Sheds Beyond Frostwatch",
       "sender_id": "dietrich",
       "sender_display": "Dietrich Stahl",
       "anonymous": false,
       "min_chapter": "ch13_frostwatch_oath",
       "required_stars": ["dietrich"],
       "category": "tactics",
-      "body": "Commander Vance,\n\nI spent fifteen winters quartermastering northern roads under General Cassian Falk. As our columns cross Frostwatch toward Wolf Ridge, remember two truths: first, the wind off the crags freezes wet bowstrings in an hour—keep spare strings oiled inside wool coats.\n\nSecond, do [i]not[/i] burn the imperial grain sheds outside the northern villages. Soren's grain laws are the only thing keeping Frostwatch families alive through snowmelt. Feed the civilians first, and half of Vaelor's garrison will lay down their halberds without a fight.\n\n— Dietrich Stahl",
-      "kaelen_reply_note": "Strict orders issued: northern grain depots are protected sanctuaries. We march to end a war, not starve villages."
+      "body": "Commander Vance,\n\nI spent fifteen winters quartermastering these northern roads under General Cassian Falk. As our baggage columns cross Frostwatch toward Wolf Ridge, keep two rules inked on every sergeant's slate: first, wind off those limestone crags freezes wet hemp bowstrings brittle in an hour—grease spare strings and button them inside wool coats.\n\nSecond, do [i]not[/i] put a torch to the imperial grain sheds outside the northern villages. Soren's grain quotas are the lone wall keeping Frostwatch cottages alive until snowmelt. Leave those doors unbarred for the townsfolk, and half Vaelor's local garrison will stack their halberds before a horn blows.\n\n— Dietrich Stahl",
+      "kaelen_reply_note": "Standing orders cut: every northern grain shed is protected ground. We march to end a war, not starve farmsteads."
     },
     {
       "id": "letter_38_ulfgar_winter_famine",
@@ -454,8 +454,8 @@
       "min_chapter": "ch13_frostwatch_oath",
       "required_stars": ["ulfgar"],
       "category": "heartbreak",
-      "body": "Young Bear of the South,\n\nMy clansmen saw you bow to General Cassian Falk on Wolf Ridge Trail, and saw you listen to Frostwatch's elders without interrupting. That matters more than ten won skirmishes.\n\nSix winters ago, when our granaries froze empty and Orenthia's Senate shut the river locks to drive up wheat prices, my granddaughter nearly didn't make it to thaw. Remember that grief when you judge Vaelor's people—and remember why Soren believed only an iron crown could break southern greed. Win the peace, Kaelen, not just the war.\n\n— Ulfgar Ironhide",
-      "kaelen_reply_note": "I will never forget Frostwatch's winter. When this war ends, the Silver-Weir locks stay open for both banks."
+      "body": "Young Bear of the South,\n\nMy clansmen watched you bow your bare head to General Cassian Falk on Wolf Ridge Trail, and watched you hear Frostwatch's elders out without once breaking in. In snow country, silence like that weighs more than ten won skirmishes.\n\nSix winters past, when our bins scraped bare and Orenthia's Senate chained the river locks to push wheat prices skyward, my granddaughter nearly slipped away before spring thaw. Hold that winter in your palm when you judge Vaelor's folk—and remember why Soren believed only a crown hammered of iron could break southern greed. Win the peace, Kaelen, not merely the siege.\n\n— Ulfgar Ironhide",
+      "kaelen_reply_note": "I will carry Frostwatch's winter with me. When this ends, the Silver-Weir locks stay open to both banks."
     },
     {
       "id": "letter_39_celeste_glacier_clue",
@@ -466,8 +466,8 @@
       "min_chapter": "ch14_glacier_sanctum",
       "required_stars": ["celeste_star"],
       "category": "clue",
-      "body": "Commander Kaelen,\n\nThrough my rooftop brass telescope, the northern constellation above Glacier Sanctum splits into two symmetrical crystal nodes. Inside the ice cathedral, look for the [i]First Schism Frost-Seals[/i]: touching both the West Glacier Resonance Rune and the East Glacier Resonance Rune unseals a peerless [i]Flowing Rune[/i] at the north apse.\n\nAlso, the Wolf Ridge Trail holds two Highland Beacon Cairn Runes (South Watchfire and Summit Beacon) guarding an insulated Frostwatch Hauberk. And seek out Oracle Freya Stormcaller in the ice halls—she sees all 108 lights clearer than any lens.\n\n— Celeste Lune",
-      "kaelen_reply_note": "Logged both Glacier Sanctum and Wolf Ridge rune-seals. That Flowing Rune could save lives in the siege."
+      "body": "Commander Kaelen,\n\nThrough my brass roof-glass last night, the pale constellation hanging over Glacier Sanctum divided into two mirrored crystal nodes. Deep inside the ice nave, watch for the [i]First Schism Frost-Seals[/i]: waking both the West Glacier Resonance Rune and the East Glacier Resonance Rune unlocks a peerless [i]Flowing Rune[/i] set in the north apse.\n\nTwo more bearings before snow covers them: Wolf Ridge Trail holds twin Highland Beacon Cairn Runes (South Watchfire and Summit Beacon) guarding a fur-lined Frostwatch Hauberk. And seek Oracle Freya Stormcaller among the ice pillars—she sees all 108 lights clearer than any lens I grind.\n\n— Celeste Lune",
+      "kaelen_reply_note": "Entered both Glacier Sanctum and Wolf Ridge rune-seals on our chart. That Flowing Rune could bring friends home alive."
     },
     {
       "id": "letter_40_liora_red_ribbon",
@@ -478,8 +478,8 @@
       "min_chapter": "ch14_glacier_sanctum",
       "required_stars": ["liora"],
       "category": "heartbreak",
-      "body": "Hey little brother,\n\nDon't laugh at me for using your own Suggestion Box—you're always surrounded by strategists and couriers these days, and I wanted to say something without making a fuss in front of the whole Great Hall.\n\n[i]If I forget to mend the red ribbon before we march north[/i]—the old frayed one from Greenhollow that you used to tie around my halberd shaft—promise me you'll keep an eye on it? And promise me you'll eat a hot breakfast before Iron Pass, even if Rowan has to chase you down the stairs with a frying pan.\n\nWhatever the Glacier Sanctum says about curses and Twin Seals, you're still the boy who shared his last roasted chestnut with me and Soren under the willow. Stay behind my spear if things get ugly, alright? That's what big sisters are for.\n\nAlways watching your back,\nLiora",
-      "kaelen_reply_note": "Mended the red ribbon myself with Cassia's spare thread and left it beside your spear. We're both coming home, Liora."
+      "body": "Hey little brother,\n\nDon't grin at me for using your own Suggestion Box—you're surrounded by scouts, quartermasters, and sealing wax from dawn to midnight these days, and I wanted a word without making a scene in the Great Hall.\n\n[i]If I forget to stitch the frayed red ribbon before we march north[/i]—the old faded strip from Greenhollow you used to knot around my halberd shaft—keep an eye out for it, alright? And eat a hot bowl of oats before Iron Pass, even if Rowan has to chase you down the white steps waving his cast-iron skillet.\n\nNo matter what Glacier Sanctum carves in frost about ancient curses and Twin Seals, you're still the scraped-knee boy who split his last roasted chestnut three ways with me and Soren under the willow. Stay behind my spear if the snow turns ugly. That's still my job.\n\nAlways watching your back,\nLiora",
+      "kaelen_reply_note": "Stitched the red ribbon tight with Cassia's waxed thread and laid it across your halberd. We are both coming home, Liora."
     },
     {
       "id": "letter_41_quintus_dumbwaiter",
@@ -490,32 +490,32 @@
       "min_chapter": "ch14_glacier_sanctum",
       "required_stars": ["quintus_tinker", "tomas_reed"],
       "category": "comedy",
-      "body": "Commander Vance,\n\nI engineered Fortress Alabaster's brass-geared dumbwaiter lift to transport [i]soup tureens and laundry baskets[/i] smoothly between the Market Wing and the Great Hall. I calibrated the hemp ropes for eighty pounds maximum!\n\nThis afternoon I heard singing inside the wall shaft and pulled open the hatch to find Tomas Reed and Vex Sparrow squeezed inside together, eating stolen honey-tarts and calling it 'The Express Lift.' One snapped gear and Rowan's souffles drop two stories! Please post a weight limit!\n\nOiling frayed gears,\nQuintus Cog",
-      "kaelen_reply_note": "Painted 'FOOD ONLY — NO COURIERS OR ROOFTOP THIEVES' on the hatch in bold crimson letters."
+      "body": "Commander Vance,\n\nI drafted Fortress Alabaster's brass-geared dumbwaiter shaft to hoist [i]broth kettles and folded table linen[/i] smoothly between the Market Wing and the Great Hall. I rated those braided hemp cords for eighty pounds at the utmost!\n\nAfter noon bell I heard muffled harmonizing inside the stone wall, yanked open the hatch, and found Tomas Reed and Vex Sparrow folded knee-to-chin inside the box, sharing stolen honey-tarts and calling it 'The Alabaster Express.' One sheared pinion tooth and Rowan's saffron custard pies plunge two storeys! Post a strict weight limit at once!\n\nGreasing frayed sheaves,\nQuintus Cog",
+      "kaelen_reply_note": "Stenciled 'SOUP & LINEN ONLY — NO BUGLERS OR ROOFTOP THIEVES' across the hatch in crimson paint."
     },
     {
       "id": "letter_42_orpheus_ensemble",
-      "title": "Evening Chamber Music Beneath the Limestone Vaults",
+      "title": "Evening Chamber Music Beneath the Vaults",
       "sender_id": "orpheus_cello",
       "sender_display": "Orpheus Strings",
       "anonymous": false,
       "min_chapter": "ch14_glacier_sanctum",
       "required_stars": ["orpheus_cello", "lysandre_bard"],
       "category": "hearth",
-      "body": "Commander,\n\nWhen Lord Corvus shuttered Orenthia's Civic Conservatory to quarter mercenaries, I thought I would only ever play elegies on rain-slick bridges again. Tonight Lysandre tuned his lute, Irina hummed a highland frost-air, and my cello answered beneath Fortress Alabaster's vaulted limestone.\n\nEven the stone guards paused on the stairs to listen. With your leave, we will hold an open recital in the Great Hall before the northern campaign—not a march, just a song worth coming home to.\n\nWith gratitude,\nOrpheus Strings",
-      "kaelen_reply_note": "Approved wholeheartedly. Every Star in the castle needs that song before we march on Ironcrown."
+      "body": "Commander,\n\nWhen Lord Corvus boarded up Orenthia's Civic Conservatory to billet mercenaries, I assumed my cello would only ever play damp elegies on rain-slick bridges again. Tonight Lysandre tuned his pearwood lute, Irina hummed a slow Frostwatch winter-air, and my bow answered beneath Fortress Alabaster's high limestone ribs.\n\nEven the armored stair-sentries leaned their pikes against the stone to listen. With your leave, we would like to play an open evening recital in the Great Hall before the columns head north—no drums, no war-march, only a melody worth coming back to.\n\nWith gratitude,\nOrpheus Strings",
+      "kaelen_reply_note": "Granted with all my heart. Every soul inside these walls needs that melody before Ironcrown."
     },
     {
       "id": "letter_43_isolde_bedside_vigil",
-      "title": "Hold On, Commander — We Keep the Watch",
+      "title": "Hold Steady, Commander — We Keep the Watch",
       "sender_id": "isolde",
       "sender_display": "Isolde Frost",
       "anonymous": false,
       "min_chapter": "ch15_tragedy_at_iron_pass",
       "required_stars": ["isolde"],
       "category": "heartbreak",
-      "body": "Kaelen,\n\nI am not good with gentle words. Where I come from in the Frostwatch highlands, we show grief by standing watch in the cold so the wounded don't have to face the dark alone.\n\nSister Magdalena and Mireille have not left Liora's bedside since we carried her back from the Ironcrown approaches. Her breathing is shallow, but she is fierce—the Valkyrie spirit does not yield easily. Do not drown in guilt behind closed doors, Commander. My glacier-axe stands outside her room all night, and a hundred companions stand behind you.\n\n— Isolde Frost",
-      "kaelen_reply_note": "Thank you, Isolde. I'll sit beside her tonight—and tomorrow I'll finish what we started."
+      "body": "Kaelen,\n\nI have never been graceful with soft words. Up in the Frostwatch crags, we honor grief by standing watch in the bitter wind so the wounded never face the dark alone.\n\nAbbess Magdalena and Mireille have not stepped away from Liora's cot since we carried her south from Iron Pass. Her breath is thin, yet her pulse refuses to break—Valkyrie steel does not surrender to one cold night. Do not lock yourself in the dark with your guilt, Commander. My glacier-axe leans outside her door until dawn, and a hundred companions stand at your back.\n\n— Isolde Frost",
+      "kaelen_reply_note": "Thank you, Isolde. I'll take the chair beside her tonight—and at dawn I'll finish what we began."
     },
     {
       "id": "letter_44_nyx_ponr_clue",
@@ -526,32 +526,32 @@
       "min_chapter": "ch16_eve_of_ironcrown",
       "required_stars": ["nyx"],
       "category": "clue",
-      "body": "Commander Kaelen,\n\nDrop the coffee cup and read this twice. Once you give Elena the order to march on Ironcrown at dawn, [i]there is no turning back[/i]—the 108-Star constellation locks into place.\n\nIf even a single seat on the Stone Tablet of Embers is still dark, check my Caseboard in the Market Wing right now! Rumor says an orphan shrine-maiden named Sera Willowkeep lights the 108th twilight candle beneath the weeping willow at Willow Shrine once Fortress Alabaster shines at Tier 4—and rumor says all 108 Stars united can work a miracle even against a Twin Seal curse.\n\nDon't march one Star short.\n— Nyx Veil",
-      "kaelen_reply_note": "Checked the Stone Tablet and Nyx's Caseboard twice. Not leaving a single lamp unlit before dawn."
+      "body": "Commander Kaelen,\n\nSet down your teacup and read every word twice. The moment you give Elena Maris the word to march on Ironcrown at daybreak, [i]there is no turning back[/i]—the 108-Star constellation sets into stone.\n\nIf even one seat on the Stone Tablet of Embers still stands unlit, walk straight to my Caseboard in the Market Wing tonight! Word along the river says an orphan shrine-maiden named Sera Willowkeep kindles the 108th twilight candle beneath the weeping willow at Willow Shrine once Fortress Alabaster shines at Tier 4—and older chronicles whisper that all 108 Stars gathered whole can bend even a Twin Seal blood-curse.\n\nP.S. Don't make me file an unfinished case, kid. Don't march one Star short.\n— Nyx Veil",
+      "kaelen_reply_note": "Checked the Stone Tablet and Nyx's Caseboard twice by lamplight. Not leaving a single seat dark before dawn."
     },
     {
       "id": "letter_45_rhys_standard",
-      "title": "Carrying the Charred Banner Into Ironcrown",
+      "title": "Bearing the Charred Standard Into Ironcrown",
       "sender_id": "rhys_emberguard",
       "sender_display": "Rhys Emberguard",
       "anonymous": false,
       "min_chapter": "ch17_siege_of_ironcrown",
       "required_stars": ["rhys_emberguard"],
       "category": "tactics",
-      "body": "Commander Kaelen,\n\nI still remember dragging our half-burned squad pennant out of the mud at Red Lantern Camp while the bridge went up in flames. Cassia Loom stitched that charred hem right into the border of our new grand standard so we'd never forget where we began.\n\nWhen the horns sound across the Ironcrown plains, keep your vanguard tight on my flagstaff. If the smoke gets thick and the siege lines tangle, look up—wherever the crimson-and-ash banner flies, the Ashen Banner holds.\n\nHonored to march beside you,\nRhys Emberguard",
-      "kaelen_reply_note": "Carry it high, Rhys. We finish the road we started at Red Lantern Camp together."
+      "body": "Commander Kaelen,\n\nI can still feel the river mud between my fingers from the night I dragged our scorched squad pennant out of the flames at Red Lantern Camp. Before we broke camp, Cassia Loom hemmed that blackened strip straight along the lower edge of our grand battle standard so none of us would forget where this road started.\n\nWhen the siege horns sound across the Ironcrown flats, dress your vanguard tight on my ashwood pole. If black smoke swallows the causeway and the ranks tangle, lift your chin—wherever crimson linen and charred wool fly together, the Ashen Banner holds.\n\nProud to walk ahead of you,\nRhys Emberguard",
+      "kaelen_reply_note": "Hold it high, Rhys. We finish the road we began at Red Lantern Camp side by side."
     },
     {
       "id": "letter_46_edgar_white_raven",
-      "title": "A White Raven Carried Across Both Banks",
+      "title": "Seven Charcoal Words From Across the Wall",
       "sender_id": "edgar_raven",
       "sender_display": "Edgar Crowquill",
       "anonymous": false,
       "min_chapter": "ch17_siege_of_ironcrown",
       "required_stars": ["edgar_raven"],
       "category": "heartbreak",
-      "body": "Commander Kaelen,\n\nOne of my oldest white ravens returned from inside Ironcrown's outer wall before dawn with a scrap of birch-bark tied to its leg. It was written by a baker's wife whose son serves in the Imperial Gate Watch and whose brother farms south of Cedarvale.\n\nShe only wrote seven words: [i]'Tell both armies we want our boys.'[/i] Even inside the obsidian walls, ordinary people aren't praying for conquest—they're praying for tomorrow. General Cassian heard those prayers too. Please remember them inside the palace.\n\n— Edgar Crowquill",
-      "kaelen_reply_note": "Read her seven words to the vanguard before we crossed the gate. No civilian in Ironcrown will be harmed."
+      "body": "Commander Kaelen,\n\nMy oldest white hen-raven fluttered back from over Ironcrown's outer curtain wall before daybreak with a curled sliver of birchbark knotted to her leg. It came from a baker's wife whose son stands watch on the Imperial Gate and whose younger brother ploughs wheat south of Cedarvale.\n\nShe had room for only seven words in hearth-charcoal: [i]'Tell both armies we want our boys.'[/i] Even behind black obsidian walls, ordinary mothers aren't praying for empires—they're praying for supper tables with no empty chairs. General Cassian heard those voices too. Please carry them with you inside the palace.\n\n— Edgar Crowquill",
+      "kaelen_reply_note": "Read her seven words aloud to the vanguard before we crossed the gate. No civilian roof in Ironcrown will burn."
     },
     {
       "id": "letter_47_elena_ledger_closed",
@@ -562,8 +562,8 @@
       "min_chapter": "ch18_vault_of_covenants",
       "required_stars": ["elena"],
       "category": "heartbreak",
-      "body": "Kaelen,\n\nIn the War College they taught us to measure victories in bridges held and regiments broken. I used to believe strategy was mathematics—until a nineteen-year-old boy with soot on his cheek refused to treat human lives like wooden pieces.\n\nAlso, Seraphina noted that deep inside the Vault of Covenants, the [i]Twin Covenant Resonance Seals[/i]—Ember Pedestal to the west, Crown Pedestal to the east—still guard the Brooch of 108 Stars. And when you face Soren beneath the weeping willow at the end of everything... remember that sometimes the bravest tactical move in the world is choosing [i]not[/i] to strike.\n\nIt has been the honor of my life serving beside you.\n— Elena Maris",
-      "kaelen_reply_note": "Folded this carefully beside Mireille's willow leaf. I hear you, Elena—mercy over steel."
+      "body": "Kaelen,\n\nAt Orenthia's War College they trained us to weigh victories in stone bridges held and regiments spent. I used to believe strategy was cold geometry—until a nineteen-year-old farmboy with alder soot across his cheek refused to move human lives like carved oak counters.\n\nOne practical footnote from Seraphina Dusk: deep within the Vault of Covenants, the [i]Twin Covenant Resonance Seals[/i]—Ember Pedestal to the west, Crown Pedestal to the east—still keep watch over the Brooch of 108 Stars. And when the corridor ends beneath the weeping willow with Soren standing across from you... remember that sometimes the bravest stroke in all of statecraft is choosing [i]not[/i] to strike.\n\nIt has been the privilege of my life to read the board beside you.\n— Elena Maris",
+      "kaelen_reply_note": "Folded this gently against Mireille's willow leaf. I hear you, Elena—mercy over steel."
     },
     {
       "id": "letter_48_sera_108th_candle",
@@ -574,8 +574,8 @@
       "min_chapter": "ch19_epilogue",
       "required_stars": ["sera_willowkeep"],
       "category": "hearth",
-      "body": "Dear Kaelen,\n\nThe old willow by the shrine dropped its first spring catkins into the Silver-Weir this morning, and the river smelled of rain and cedar instead of smoke. I lit all one hundred and eight stone lanterns at twilight just like I promised when I was small.\n\nEvery companion who passed through Fortress Alabaster left a mark on this basin that no winter can erase. Even after the Ashen Banner is folded away, this wooden box will always have room for old friends writing home. Thank you for keeping the light.\n\nWith quiet joy,\nSera Willowkeep",
-      "kaelen_reply_note": "The war is over, the lanterns are lit, and Fortress Alabaster's doors will stay open forever."
+      "body": "Dear Kaelen,\n\nThe old weeping willow by the shrine shook its first pale spring catkins into the Silver-Weir at sunrise, and the breeze off the reeds smelled of wet cedar and rain instead of smoke. At twilight I touched a taper to all one hundred and eight stone lanterns, just as I promised when I was small.\n\nEvery soul who dried their boots beside Fortress Alabaster's hearth left a warmth on this basin no frost will ever scrub away. Even after the Ashen Banner is folded neatly into cedar chests, this scarred wooden box will always keep room for old friends writing home. Thank you for guarding the light.\n\nWith quiet joy,\nSera Willowkeep",
+      "kaelen_reply_note": "The war is done, the lanterns are lit, and Fortress Alabaster's gates will never lock against an old friend."
     }
   ]
 }

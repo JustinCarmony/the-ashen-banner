@@ -21,7 +21,8 @@ extends RefCounted
 ## War Sand-Table Replay Archive (8 Campaigns & Victory Tracking), Tactical Grid Undo Move (ArmyBattleScene), Duel Flawless Honors (80% HP & Mercy True Ending), Live Medal Unlock Toast (Single-Fire Dedup), & NG+ Legacy vs. Fresh Title Selector (0 Orphan Leaks),
 ## Unite Attack Codex & 1-Click Squad Loader (CastleFacilityUI), 3 Saved Party Formation Presets & Auto-Build Balanced Squad (GameState & PauseMenu), & Minimap Toggle [N], Legend & Location Ribbon (MapScene, 0 Orphan Leaks),
 ## Banner & Crown 3x3 Tabletop Card Mini-Game (24 Cards, 6 Tavern Rivals, Deterministic N/E/S/W & Double/Triple Flips, 6/6 Simulated Matches, Save/Load, 0 Orphan Leaks) & All 12 Cross-Star Trio/Quartet Fortress Banters (Both Choice Branches),
-## Wave 27 Auto-Battle Tactical AI Modes (Balanced / All-Out / Conserve MP / Heal First + Save/Load), Cartographer Clara Meridian's 7-Region Political Atlas (34 Maps, 108 Stars, 24 Side Quests, 11 Dungeon Puzzles + CastleFacilityUI 0 Leaks), & 8 Bespoke 64x64 PS1 UI Pixel Emblems.
+## Wave 27 Auto-Battle Tactical AI Modes (Balanced / All-Out / Conserve MP / Heal First + Save/Load), Cartographer Clara Meridian's 7-Region Political Atlas (34 Maps, 108 Stars, 24 Side Quests, 11 Dungeon Puzzles + CastleFacilityUI 0 Leaks), & 8 Bespoke 64x64 PS1 UI Pixel Emblems,
+## Wave 28 Live PS1 UI Emblems (CastleFacilityUI / TabletopCardGame / FishingMiniGame), Suikoden II Chinchirorin Crown-Dice (All 6 Hand Tiers, 3 Escalating Rivals, Strict int/bool Flag Safety), 40/40 Music Hall Composer Liner Notes & Jukebox, & Fortress Alabaster Dawn/Noon/Dusk Atmosphere + Save-Crystal Restoration Pulse (0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -109,6 +110,7 @@ func run_all() -> Dictionary:
 	test_29_unite_squad_loader_presets3_auto_sort_minimap_ribbon()
 	test_30_banner_and_crown_card_game_and_12_trio_banters()
 	_test_suite_31_wave27_tactics_atlas_emblems()
+	_test_suite_32_wave28_emblems_dice_jukebox_atmosphere()
 
 	return {
 		"passed": passed,
@@ -9461,3 +9463,644 @@ func _test_suite_31_wave27_tactics_atlas_emblems() -> void:
 	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_assert(suite_orphans_end == suite_orphans_start, "Suite 31 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
 	print("  -> Verified Wave 27 Auto-Battle Tactical AI Modes (Balanced / All-Out / Conserve MP / Heal First + Save/Load across all 4 modes), Clara Meridian's 7-Region Political Atlas (34/34 maps, 108/108 Stars, 24/24 Side Quests, 11/11 Dungeon Puzzles + CastleFacilityUI 0 orphan leaks), and all 8 bespoke 64x64 PS1 UI pixel emblems.")
+
+
+# ==============================================================================
+# 32. WAVE 28: LIVE PS1 UI EMBLEMS, CHINCHIRORIN CROWN-DICE, 40/40 MUSIC HALL
+#     COMPOSER LINER NOTES & FORTRESS ALABASTER ATMOSPHERE / SAVE-CRYSTAL PULSE
+# ==============================================================================
+func _collect_active_texture_rects(node: Node, out: Array[TextureRect]) -> void:
+	if node == null or node.is_queued_for_deletion():
+		return
+	if node is TextureRect:
+		out.append(node as TextureRect)
+	for child in node.get_children():
+		_collect_active_texture_rects(child, out)
+
+
+func _has_active_emblem_texture(rects: Array[TextureRect], expected_path: String) -> bool:
+	for tr in rects:
+		if tr == null or tr.is_queued_for_deletion() or tr.texture == null:
+			continue
+		if tr.texture.resource_path == expected_path and tr.texture.get_width() == 64 and tr.texture.get_height() == 64:
+			return true
+	return false
+
+
+func _test_suite_32_wave28_emblems_dice_jukebox_atmosphere() -> void:
+	var sname: String = "32_Wave28_Emblems_Dice_Jukebox_Atmosphere"
+	print("\n[Suite 32] Wave 28 Live PS1 UI Emblems, Suikoden II Chinchirorin Crown-Dice, 40/40 Music Hall Liner Notes & Fortress Alabaster Atmosphere / Save-Crystal Pulse...")
+
+	var stree: SceneTree = Engine.get_main_loop() as SceneTree
+	var tree_root: Window = stree.root if stree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var suite_orphans_start: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	# --------------------------------------------------------------------------
+	# 1. All 8 Live PS1 UI Emblems in CastleFacilityUI, TabletopCardGame, & FishingMiniGame
+	# --------------------------------------------------------------------------
+	var expected_emblems: Dictionary = {
+		"card_game": "res://assets/art/ui/icon_card_banner.png",
+		"fishing": "res://assets/art/ui/icon_fishing_koi.png",
+		"suggestion_box": "res://assets/art/ui/icon_suggestion_letter.png",
+		"theater": "res://assets/art/ui/icon_theater_masks.png",
+		"blacksmith": "res://assets/art/ui/icon_forge_hammer.png",
+		"bounty_board": "res://assets/art/ui/icon_bounty_skull.png",
+		"crafting": "res://assets/art/ui/icon_alchemy_flask.png",
+		"medals": "res://assets/art/ui/icon_medal_starlight.png",
+	}
+	var returned_emblems: Dictionary = CastleFacilityUI.get_facility_emblem_paths()
+	_assert(returned_emblems.size() == 8, "CastleFacilityUI.get_facility_emblem_paths() returns exactly 8 keys (got %d)" % returned_emblems.size(), sname)
+
+	# Verify duplicate isolation (mutating return dict does not mutate const)
+	var mut_probe: Dictionary = CastleFacilityUI.get_facility_emblem_paths()
+	mut_probe["__wave28_canary__"] = "canary_probe_value"
+	_assert(not CastleFacilityUI.get_facility_emblem_paths().has("__wave28_canary__"), "get_facility_emblem_paths() returns an isolated duplicate Dictionary", sname)
+
+	var unique_emblem_paths: Dictionary = {}
+	var expected_keys: Array = expected_emblems.keys()
+	expected_keys.sort()
+	for ek_v in expected_keys:
+		var ek: String = str(ek_v)
+		var exp_path: String = str(expected_emblems[ek])
+		_assert(returned_emblems.has(ek), "get_facility_emblem_paths() contains key '%s'" % ek, sname)
+		var got_path: String = str(returned_emblems.get(ek, ""))
+		_assert(got_path == exp_path, "Emblem key '%s' maps to '%s' (got '%s')" % [ek, exp_path, got_path], sname)
+		_assert(got_path.begins_with("res://assets/art/ui/icon_") and got_path.ends_with(".png"), "Emblem '%s' follows res://assets/art/ui/icon_*.png naming" % ek, sname)
+		unique_emblem_paths[got_path] = true
+		_assert(FileAccess.file_exists(got_path), "Emblem '%s' exists on disk: %s" % [ek, got_path], sname)
+		_assert(ResourceLoader.exists(got_path), "Emblem '%s' exists in ResourceLoader: %s" % [ek, got_path], sname)
+		var loaded_e: Resource = ResourceLoader.load(got_path)
+		_assert(loaded_e != null and loaded_e is Texture2D, "Emblem '%s' loads as valid Texture2D" % ek, sname)
+		if loaded_e is Texture2D:
+			var etex: Texture2D = loaded_e as Texture2D
+			_assert(etex.get_width() == 64 and etex.get_height() == 64, "Emblem '%s' Texture2D is exactly 64x64 (got %dx%d)" % [ek, etex.get_width(), etex.get_height()], sname)
+			var eimg: Image = etex.get_image()
+			_assert(eimg != null and eimg.get_width() == 64 and eimg.get_height() == 64, "Emblem '%s' Image is valid 64x64" % ek, sname)
+			var e_opaque: int = 0
+			if eimg != null:
+				for py in range(0, 64, 4):
+					for px in range(0, 64, 4):
+						if eimg.get_pixel(px, py).a > 0.05:
+							e_opaque += 1
+			_assert(e_opaque > 0, "Emblem '%s' has visible non-transparent pixel artwork (sampled=%d)" % [ek, e_opaque], sname)
+	_assert(unique_emblem_paths.size() == 8, "All 8 facility emblem paths are unique (got %d)" % unique_emblem_paths.size(), sname)
+
+	# 1B. Mount CastleFacilityUI and open all 8 requested facilities (+ medals & music_hall) with 0 orphan leaks
+	GameState.new_game()
+	GameState.potch = 50000
+	for star_seed in ["garrick", "talia", "brennan", "mireille", "lysandre_bard", "orpheus_cello"]:
+		GameState.recruit_star(star_seed, false)
+	var orphans_before_fac: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var fac_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(fac_ui)
+
+	var fac_checks: Array = [
+		{"ftype": "blacksmith", "meta": {}, "emblem": "blacksmith", "header": true},
+		{"ftype": "crafting", "meta": {}, "emblem": "crafting", "header": true},
+		{"ftype": "bounty_board", "meta": {}, "emblem": "bounty_board", "header": true},
+		{"ftype": "theater", "meta": {}, "emblem": "theater", "header": true},
+		{"ftype": "suggestion_box", "meta": {}, "emblem": "suggestion_box", "header": true},
+		{"ftype": "dice", "meta": {}, "emblem": "card_game", "header": true},
+		{"ftype": "gallery", "meta": {}, "emblem": "fishing", "header": true},
+		{"ftype": "medals", "meta": {}, "emblem": "medals", "header": true},
+		{"ftype": "music_hall", "meta": {}, "emblem": "fishing", "header": true},
+		{"ftype": "region_atlas", "meta": {"return_to": "war_room"}, "emblem": "", "header": false},
+	]
+	for fc_v in fac_checks:
+		var fc: Dictionary = fc_v as Dictionary
+		var ftype: String = str(fc["ftype"])
+		var fmeta: Dictionary = fc["meta"] as Dictionary
+		var femblem: String = str(fc["emblem"])
+		var has_hdr: bool = bool(fc["header"])
+
+		fac_ui.open_facility(ftype, fmeta)
+		_assert(fac_ui.visible, "CastleFacilityUI opens '%s' visibly" % ftype, sname)
+
+		var f_labels: Array[String] = []
+		var f_buttons: Array[String] = []
+		_collect_active_ui_texts(fac_ui, f_labels, f_buttons)
+		_assert(f_labels.size() >= 2, "CastleFacilityUI '%s' renders visible Label content (got %d labels)" % [ftype, f_labels.size()], sname)
+		_assert(f_buttons.size() >= 1, "CastleFacilityUI '%s' renders interactive Button controls (got %d buttons)" % [ftype, f_buttons.size()], sname)
+
+		var title_emb: TextureRect = fac_ui.get("_title_emblem") as TextureRect
+		var f_rects: Array[TextureRect] = []
+		_collect_active_texture_rects(fac_ui, f_rects)
+		if has_hdr and femblem != "":
+			var exp_epath: String = str(expected_emblems[femblem])
+			_assert(title_emb != null and title_emb.visible and title_emb.texture != null, "CastleFacilityUI '%s' displays visible header emblem '%s'" % [ftype, femblem], sname)
+			if title_emb != null and title_emb.texture != null:
+				_assert(title_emb.texture.resource_path == exp_epath, "CastleFacilityUI '%s' header emblem texture matches '%s' (got '%s')" % [ftype, exp_epath, title_emb.texture.resource_path], sname)
+				_assert(title_emb.texture.get_width() == 64 and title_emb.texture.get_height() == 64, "CastleFacilityUI '%s' header emblem is 64x64" % ftype, sname)
+			_assert(_has_active_emblem_texture(f_rects, exp_epath), "CastleFacilityUI '%s' mounts active 64x64 emblem TextureRect for '%s'" % [ftype, femblem], sname)
+		if ftype == "gallery":
+			_assert(_has_active_emblem_texture(f_rects, str(expected_emblems["medals"])), "CastleFacilityUI 'gallery' also mounts live 64x64 Starlight Medal emblem in mastery strip", sname)
+		elif ftype == "music_hall":
+			_assert(_labels_contain_substring(f_labels, "Liner Note"), "CastleFacilityUI 'music_hall' displays Composer Liner Note label", sname)
+			_assert(_labels_contain_substring(f_buttons, "Auto-Cycle"), "CastleFacilityUI 'music_hall' exposes Auto-Cycle jukebox button", sname)
+		elif ftype == "region_atlas":
+			for reg_v in DataRegistry.region_atlas:
+				var r_nm: String = str((reg_v as Dictionary).get("name", ""))
+				_assert(_labels_contain_substring(f_labels, r_nm), "CastleFacilityUI 'region_atlas' renders region '%s'" % r_nm, sname)
+
+	fac_ui._close()
+	_assert(not fac_ui.visible, "CastleFacilityUI closes cleanly after opening all facilities", sname)
+	if tree_root != null and fac_ui.get_parent() == tree_root:
+		tree_root.remove_child(fac_ui)
+	fac_ui.free()
+	var orphans_after_fac: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_fac == orphans_before_fac, "CastleFacilityUI 10-facility mount & teardown frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_fac, orphans_after_fac], sname)
+
+	# 1C. Mount & free TabletopCardGame + verify CARD_BANNER_EMBLEM_PATH texture & 0 orphan leaks
+	_assert(TabletopCardGame.CARD_BANNER_EMBLEM_PATH == "res://assets/art/ui/icon_card_banner.png", "TabletopCardGame.CARD_BANNER_EMBLEM_PATH matches icon_card_banner.png", sname)
+	var cg_emb_res: Resource = ResourceLoader.load(TabletopCardGame.CARD_BANNER_EMBLEM_PATH)
+	_assert(cg_emb_res != null and cg_emb_res is Texture2D and (cg_emb_res as Texture2D).get_width() == 64 and (cg_emb_res as Texture2D).get_height() == 64, "TabletopCardGame emblem loads as 64x64 Texture2D", sname)
+	var orphans_before_tcg: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var tcg_ui: TabletopCardGame = TabletopCardGame.new()
+	if tree_root != null:
+		tree_root.add_child(tcg_ui)
+	tcg_ui.open_game()
+	_assert(tcg_ui.visible, "TabletopCardGame mounts and opens visibly", sname)
+	var tcg_rects: Array[TextureRect] = []
+	_collect_active_texture_rects(tcg_ui, tcg_rects)
+	_assert(_has_active_emblem_texture(tcg_rects, TabletopCardGame.CARD_BANNER_EMBLEM_PATH), "TabletopCardGame renders live 64x64 icon_card_banner.png header emblem", sname)
+	tcg_ui.close_game()
+	_assert(not tcg_ui.visible, "TabletopCardGame closes cleanly via close_game()", sname)
+	if tree_root != null and tcg_ui.get_parent() == tree_root:
+		tree_root.remove_child(tcg_ui)
+	tcg_ui.free()
+	var orphans_after_tcg: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_tcg == orphans_before_tcg, "TabletopCardGame mount/free leaves 0 orphan node leaks (before=%d, after=%d)" % [orphans_before_tcg, orphans_after_tcg], sname)
+
+	# 1D. Mount & free FishingMiniGame + verify FISHING_KOI_EMBLEM_PATH texture & 0 orphan leaks
+	_assert(FishingMiniGame.FISHING_KOI_EMBLEM_PATH == "res://assets/art/ui/icon_fishing_koi.png", "FishingMiniGame.FISHING_KOI_EMBLEM_PATH matches icon_fishing_koi.png", sname)
+	var fish_emb_res: Resource = ResourceLoader.load(FishingMiniGame.FISHING_KOI_EMBLEM_PATH)
+	_assert(fish_emb_res != null and fish_emb_res is Texture2D and (fish_emb_res as Texture2D).get_width() == 64 and (fish_emb_res as Texture2D).get_height() == 64, "FishingMiniGame emblem loads as 64x64 Texture2D", sname)
+	var orphans_before_fish: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var fish_ui: FishingMiniGame = FishingMiniGame.new()
+	if tree_root != null:
+		tree_root.add_child(fish_ui)
+	fish_ui.start_fishing(FishingMiniGame.DEFAULT_SPOT_ID)
+	_assert(fish_ui.visible, "FishingMiniGame mounts and opens visibly via start_fishing()", sname)
+	var fish_rects: Array[TextureRect] = []
+	_collect_active_texture_rects(fish_ui, fish_rects)
+	_assert(_has_active_emblem_texture(fish_rects, FishingMiniGame.FISHING_KOI_EMBLEM_PATH), "FishingMiniGame renders live 64x64 icon_fishing_koi.png dock emblem", sname)
+	fish_ui.close_fishing()
+	_assert(not fish_ui.visible, "FishingMiniGame closes cleanly via close_fishing()", sname)
+	if tree_root != null and fish_ui.get_parent() == tree_root:
+		tree_root.remove_child(fish_ui)
+	fish_ui.free()
+	var orphans_after_fish: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_fish == orphans_before_fish, "FishingMiniGame mount/free leaves 0 orphan node leaks (before=%d, after=%d)" % [orphans_before_fish, orphans_after_fish], sname)
+
+	# --------------------------------------------------------------------------
+	# 2. Suikoden II Chinchirorin Crown-Dice (CastleFacilityUI)
+	# --------------------------------------------------------------------------
+	# 2A. Category 1: Triple Ones Grand Jackpot [1, 1, 1]
+	var ev_111: Dictionary = CastleFacilityUI.evaluate_chinchirorin_hand([1, 1, 1])
+	_assert(int(ev_111.get("rank", -999)) == 100, "Chinchirorin [1,1,1] -> rank == 100 (got %d)" % int(ev_111.get("rank", -999)), sname)
+	_assert(int(ev_111.get("mult", 0)) == 5, "Chinchirorin [1,1,1] -> mult == 5 (got %d)" % int(ev_111.get("mult", 0)), sname)
+	_assert(bool(ev_111.get("is_triple", false)), "Chinchirorin [1,1,1] -> is_triple == true", sname)
+	_assert(not bool(ev_111.get("is_storm", false)) and not bool(ev_111.get("is_bust", false)), "Chinchirorin [1,1,1] -> is_storm == false & is_bust == false", sname)
+	_assert(str(ev_111.get("name", "")).strip_edges() != "", "Chinchirorin [1,1,1] has non-empty hand name", sname)
+
+	# 2B. Category 2: Triples [2,2,2] through [6,6,6]
+	var prev_triple_rank: int = 0
+	for n_tr in range(2, 7):
+		var ev_tr: Dictionary = CastleFacilityUI.evaluate_chinchirorin_hand([n_tr, n_tr, n_tr])
+		var exp_tr_rank: int = 80 + n_tr
+		_assert(int(ev_tr.get("rank", -999)) == exp_tr_rank, "Chinchirorin [%d,%d,%d] -> rank == %d (got %d)" % [n_tr, n_tr, n_tr, exp_tr_rank, int(ev_tr.get("rank", -999))], sname)
+		_assert(int(ev_tr.get("mult", 0)) == 3, "Chinchirorin [%d,%d,%d] -> mult == 3 (got %d)" % [n_tr, n_tr, n_tr, int(ev_tr.get("mult", 0))], sname)
+		_assert(bool(ev_tr.get("is_triple", false)), "Chinchirorin [%d,%d,%d] -> is_triple == true" % [n_tr, n_tr, n_tr], sname)
+		_assert(int(ev_tr.get("point", 0)) == n_tr, "Chinchirorin [%d,%d,%d] -> point == %d" % [n_tr, n_tr, n_tr, n_tr], sname)
+		_assert(not bool(ev_tr.get("is_storm", false)) and not bool(ev_tr.get("is_bust", false)), "Chinchirorin [%d,%d,%d] -> not storm & not bust" % [n_tr, n_tr, n_tr], sname)
+		_assert(exp_tr_rank > prev_triple_rank and exp_tr_rank < int(ev_111.get("rank", 0)), "Triple %ds ranks strictly between previous triple and Triple Ones" % n_tr, sname)
+		prev_triple_rank = exp_tr_rank
+
+	# 2C. Category 3: Storm 4-5-6 across all 6 permutations
+	var storm_perms: Array = [
+		[4, 5, 6], [4, 6, 5], [5, 4, 6], [5, 6, 4], [6, 4, 5], [6, 5, 4],
+	]
+	for sp_v in storm_perms:
+		var sp_dice: Array = sp_v as Array
+		var ev_st: Dictionary = CastleFacilityUI.evaluate_chinchirorin_hand(sp_dice)
+		_assert(int(ev_st.get("rank", -999)) == 70, "Chinchirorin Storm %s -> rank == 70 (got %d)" % [str(sp_dice), int(ev_st.get("rank", -999))], sname)
+		_assert(int(ev_st.get("mult", 0)) == 2, "Chinchirorin Storm %s -> mult == 2 (got %d)" % [str(sp_dice), int(ev_st.get("mult", 0))], sname)
+		_assert(bool(ev_st.get("is_storm", false)), "Chinchirorin Storm %s -> is_storm == true" % str(sp_dice), sname)
+		_assert(not bool(ev_st.get("is_triple", false)) and not bool(ev_st.get("is_bust", false)), "Chinchirorin Storm %s -> not triple & not bust" % str(sp_dice), sname)
+
+	# 2D. Category 4: Pairs across all odd-die positions & point values 1..6 (including [3,3,5], [5,3,3], [6,1,6])
+	var pair_cases: Array = [
+		{"dice": [3, 3, 5], "point": 5},
+		{"dice": [5, 3, 3], "point": 5},
+		{"dice": [3, 5, 3], "point": 5},
+		{"dice": [6, 1, 6], "point": 1},
+		{"dice": [1, 6, 6], "point": 1},
+		{"dice": [6, 6, 1], "point": 1},
+		{"dice": [2, 2, 6], "point": 6},
+		{"dice": [6, 2, 2], "point": 6},
+		{"dice": [4, 2, 4], "point": 2},
+		{"dice": [5, 3, 5], "point": 3},
+		{"dice": [1, 4, 1], "point": 4},
+		{"dice": [4, 4, 6], "point": 6},
+	]
+	for pc_v in pair_cases:
+		var pc: Dictionary = pc_v as Dictionary
+		var p_dice: Array = pc["dice"] as Array
+		var exp_pt: int = int(pc["point"])
+		var ev_p: Dictionary = CastleFacilityUI.evaluate_chinchirorin_hand(p_dice)
+		_assert(int(ev_p.get("rank", -999)) == 10 + exp_pt, "Chinchirorin Pair %s -> rank == %d (got %d)" % [str(p_dice), 10 + exp_pt, int(ev_p.get("rank", -999))], sname)
+		_assert(int(ev_p.get("mult", 0)) == 1, "Chinchirorin Pair %s -> mult == 1" % str(p_dice), sname)
+		_assert(int(ev_p.get("point", 0)) == exp_pt, "Chinchirorin Pair %s -> point == %d (got %d)" % [str(p_dice), exp_pt, int(ev_p.get("point", 0))], sname)
+		_assert(not bool(ev_p.get("is_triple", false)) and not bool(ev_p.get("is_storm", false)) and not bool(ev_p.get("is_bust", false)), "Chinchirorin Pair %s -> normal pair flags" % str(p_dice), sname)
+
+	# 2E. Category 5: Bust 1-2-3 across all 6 permutations
+	var bust_perms: Array = [
+		[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1],
+	]
+	for bp_v in bust_perms:
+		var bp_dice: Array = bp_v as Array
+		var ev_b: Dictionary = CastleFacilityUI.evaluate_chinchirorin_hand(bp_dice)
+		_assert(int(ev_b.get("rank", 999)) == -10, "Chinchirorin Bust %s -> rank == -10 (got %d)" % [str(bp_dice), int(ev_b.get("rank", 999))], sname)
+		_assert(int(ev_b.get("mult", 0)) == 2, "Chinchirorin Bust %s -> mult == 2 (got %d)" % [str(bp_dice), int(ev_b.get("mult", 0))], sname)
+		_assert(bool(ev_b.get("is_bust", false)), "Chinchirorin Bust %s -> is_bust == true" % str(bp_dice), sname)
+		_assert(not bool(ev_b.get("is_triple", false)) and not bool(ev_b.get("is_storm", false)), "Chinchirorin Bust %s -> not triple & not storm" % str(bp_dice), sname)
+
+	# 2F. Category 6: No Hand (Reroll) & malformed short-array guards
+	var nohand_cases: Array = [
+		[1, 3, 5], [2, 4, 6], [1, 4, 6], [2, 3, 5], [1, 2, 6], [3, 5, 6], [], [4, 5],
+	]
+	for nh_v in nohand_cases:
+		var nh_dice: Array = nh_v as Array
+		var ev_nh: Dictionary = CastleFacilityUI.evaluate_chinchirorin_hand(nh_dice)
+		_assert(int(ev_nh.get("rank", -999)) == 0, "Chinchirorin No-Hand %s -> rank == 0 (got %d)" % [str(nh_dice), int(ev_nh.get("rank", -999))], sname)
+		_assert(int(ev_nh.get("mult", 0)) == 1, "Chinchirorin No-Hand %s -> mult == 1" % str(nh_dice), sname)
+		_assert(int(ev_nh.get("point", -1)) == 0, "Chinchirorin No-Hand %s -> point == 0" % str(nh_dice), sname)
+		_assert(not bool(ev_nh.get("is_triple", false)) and not bool(ev_nh.get("is_storm", false)) and not bool(ev_nh.get("is_bust", false)), "Chinchirorin No-Hand %s -> all special flags false" % str(nh_dice), sname)
+
+	# Strict ranking hierarchy sanity across all 6 hand categories
+	var rank_111: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([1, 1, 1])["rank"])
+	var rank_666: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([6, 6, 6])["rank"])
+	var rank_222: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([2, 2, 2])["rank"])
+	var rank_456: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([4, 5, 6])["rank"])
+	var rank_pt6: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([2, 2, 6])["rank"])
+	var rank_pt1: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([6, 6, 1])["rank"])
+	var rank_nil: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([1, 3, 5])["rank"])
+	var rank_123: int = int(CastleFacilityUI.evaluate_chinchirorin_hand([1, 2, 3])["rank"])
+	_assert(rank_111 > rank_666 and rank_666 > rank_222 and rank_222 > rank_456 and rank_456 > rank_pt6 and rank_pt6 > rank_pt1 and rank_pt1 > rank_nil and rank_nil > rank_123, "Chinchirorin full 6-category rank hierarchy is strictly monotonic (100>86>82>70>16>11>0>-10)", sname)
+
+	# 2G. Verify 3 escalating Chinchirorin rivals (Pip, Bram, Seraphina) with strictly increasing stakes
+	var rivals: Array = CastleFacilityUI.get_chinchirorin_rivals()
+	_assert(rivals.size() == 3, "CastleFacilityUI.get_chinchirorin_rivals() returns exactly 3 rivals (got %d)" % rivals.size(), sname)
+	var exp_rival_ids: Array[String] = ["pip", "bram", "seraphina"]
+	var exp_rival_names: Array[String] = ["Pip", "Bram", "Seraphina"]
+	var prev_min_w: int = 0
+	var prev_max_w: int = 0
+	for r_i in range(mini(3, rivals.size())):
+		var rd: Dictionary = rivals[r_i] as Dictionary
+		var r_id: String = str(rd.get("id", ""))
+		var r_name: String = str(rd.get("name", ""))
+		var r_title: String = str(rd.get("title", ""))
+		var r_quote: String = str(rd.get("quote", ""))
+		var r_min: int = int(rd.get("min_wager", 0))
+		var r_max: int = int(rd.get("max_wager", 0))
+		var r_wagers: Array = rd.get("wagers", []) as Array
+		_assert(r_id == exp_rival_ids[r_i], "Chinchirorin rival %d id == '%s' (got '%s')" % [r_i, exp_rival_ids[r_i], r_id], sname)
+		_assert(r_name.contains(exp_rival_names[r_i]), "Chinchirorin rival %d name contains '%s' (got '%s')" % [r_i, exp_rival_names[r_i], r_name], sname)
+		_assert(r_title.strip_edges() != "" and r_quote.strip_edges() != "", "Chinchirorin rival '%s' has non-empty title & quote" % r_id, sname)
+		_assert(r_min > prev_min_w, "Chinchirorin rival '%s' min_wager (%d) strictly exceeds previous (%d)" % [r_id, r_min, prev_min_w], sname)
+		_assert(r_max > prev_max_w and r_max > r_min, "Chinchirorin rival '%s' max_wager (%d) strictly exceeds previous (%d) and min_wager" % [r_id, r_max, prev_max_w], sname)
+		_assert(r_wagers.size() >= 3, "Chinchirorin rival '%s' exposes >= 3 wager tiers (got %d)" % [r_id, r_wagers.size()], sname)
+		for wv in r_wagers:
+			var wi: int = int(wv)
+			_assert(wi >= r_min and wi <= r_max, "Chinchirorin rival '%s' wager %d lies within [%d, %d]" % [r_id, wi, r_min, r_max], sname)
+		prev_min_w = r_min
+		prev_max_w = r_max
+
+	# 2H. Live Chinchirorin round execution & strict int/bool flag safety for dice_jackpots_won & dice_high_roller_beaten
+	GameState.new_game()
+	GameState.potch = 500000
+	var orphans_before_dice: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var dice_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(dice_ui)
+	var dice_rng_ref: RandomNumberGenerator = dice_ui.get("_dice_rng") as RandomNumberGenerator
+	if dice_rng_ref != null:
+		dice_rng_ref.seed = 283201
+
+	# Guard invalid wager & insufficient potch
+	var bad_low: Dictionary = dice_ui.call("_play_chinchirorin_round", "pip", 10) as Dictionary
+	_assert(not bool(bad_low.get("ok", true)), "Chinchirorin rejects wager below Pip's minimum", sname)
+	var bad_high: Dictionary = dice_ui.call("_play_chinchirorin_round", "pip", 9999) as Dictionary
+	_assert(not bool(bad_high.get("ok", true)), "Chinchirorin rejects wager above Pip's maximum", sname)
+	GameState.potch = 50
+	var bad_poor: Dictionary = dice_ui.call("_play_chinchirorin_round", "pip", 100) as Dictionary
+	_assert(not bool(bad_poor.get("ok", true)), "Chinchirorin rejects wager when Potch is insufficient", sname)
+
+	# Play seeded rounds against High-Roller Seraphina until both a win (high_roller_beaten) and a jackpot (dice_jackpots_won >= 1) trigger
+	GameState.potch = 500000
+	var rounds_played: int = 0
+	var saw_win: bool = false
+	var saw_jackpot: bool = false
+	while rounds_played < 80 and (not saw_win or not saw_jackpot):
+		var res_r: Dictionary = dice_ui.call("_play_chinchirorin_round", "seraphina", 2000) as Dictionary
+		_assert(bool(res_r.get("ok", false)), "Seeded Chinchirorin round #%d vs Seraphina succeeds" % rounds_played, sname)
+		rounds_played += 1
+		if str(res_r.get("outcome", "")) == "win":
+			saw_win = true
+		if bool(res_r.get("jackpot_hit", false)):
+			saw_jackpot = true
+
+	_assert(saw_win, "Seeded Chinchirorin rounds achieved victory against High-Roller Seraphina (in %d rounds)" % rounds_played, sname)
+	_assert(saw_jackpot, "Seeded Chinchirorin rounds achieved at least 1 Storm/Triple jackpot win (in %d rounds)" % rounds_played, sname)
+
+	var raw_jp_flag: Variant = GameState.flags.get("dice_jackpots_won", null)
+	var raw_hr_flag: Variant = GameState.flags.get("dice_high_roller_beaten", null)
+	_assert(typeof(raw_jp_flag) == TYPE_INT, "GameState.flags['dice_jackpots_won'] is strictly TYPE_INT, never String (got type=%d, val=%s)" % [typeof(raw_jp_flag), str(raw_jp_flag)], sname)
+	_assert(typeof(raw_jp_flag) != TYPE_STRING and int(raw_jp_flag) >= 1, "dice_jackpots_won >= 1 and never String (got %d)" % int(raw_jp_flag), sname)
+	_assert(typeof(raw_hr_flag) == TYPE_BOOL, "GameState.flags['dice_high_roller_beaten'] is strictly TYPE_BOOL, never String (got type=%d, val=%s)" % [typeof(raw_hr_flag), str(raw_hr_flag)], sname)
+	_assert(typeof(raw_hr_flag) != TYPE_STRING and bool(raw_hr_flag) == true and GameState.has_flag("dice_high_roller_beaten"), "dice_high_roller_beaten is strictly bool true", sname)
+
+	# Re-open dice UI after winning against Seraphina to confirm UI reflects jackpot count & High-Roller Crown
+	dice_ui.open_facility("dice")
+	var dice_labels: Array[String] = []
+	var dice_buttons: Array[String] = []
+	_collect_active_ui_texts(dice_ui, dice_labels, dice_buttons)
+	_assert(_labels_contain_substring(dice_labels, "High-Roller Crown: EARNED"), "Dice Tavern UI reflects earned High-Roller Crown after beating Seraphina", sname)
+	_assert(_labels_contain_substring(dice_labels, "Jackpots Won: %d" % int(raw_jp_flag)), "Dice Tavern UI renders exact Jackpots Won tally (%d)" % int(raw_jp_flag), sname)
+
+	dice_ui._close()
+	if tree_root != null and dice_ui.get_parent() == tree_root:
+		tree_root.remove_child(dice_ui)
+	dice_ui.free()
+	var orphans_after_dice: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_dice == orphans_before_dice, "Chinchirorin Crown-Dice live test frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_dice, orphans_after_dice], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Music Hall Composer Liner Notes & Jukebox (All 40/40 OST Tracks)
+	# --------------------------------------------------------------------------
+	_assert(CastleFacilityUI.MUSIC_LINER_NOTES.size() >= 40, "CastleFacilityUI.MUSIC_LINER_NOTES.size() >= 40 (got %d)" % CastleFacilityUI.MUSIC_LINER_NOTES.size(), sname)
+
+	var manifest_path: String = "res://data/audio/manifest.json"
+	_assert(FileAccess.file_exists(manifest_path), "Audio manifest exists at %s" % manifest_path, sname)
+	var manifest_file: FileAccess = FileAccess.open(manifest_path, FileAccess.READ)
+	_assert(manifest_file != null, "Audio manifest opens cleanly for reading", sname)
+	var manifest_raw: String = manifest_file.get_as_text() if manifest_file != null else ""
+	if manifest_file != null:
+		manifest_file.close()
+
+	var json_parser: JSON = JSON.new()
+	var parse_err: Error = json_parser.parse(manifest_raw)
+	_assert(parse_err == OK, "data/audio/manifest.json parses cleanly via JSON.new().parse() (err=%d)" % int(parse_err), sname)
+	var manifest_data: Dictionary = json_parser.data as Dictionary if typeof(json_parser.data) == TYPE_DICTIONARY else {}
+	var bgm_dict: Dictionary = manifest_data.get("bgm", {}) as Dictionary if typeof(manifest_data.get("bgm", null)) == TYPE_DICTIONARY else {}
+	_assert(bgm_dict.size() == 40, "data/audio/manifest.json contains exact 40 OST BGM tracks (got %d)" % bgm_dict.size(), sname)
+
+	var track_ids: Array = bgm_dict.keys()
+	track_ids.sort()
+	var seen_notes: Dictionary = {}
+	for tid_v in track_ids:
+		var tid: String = str(tid_v)
+		var tmeta: Dictionary = bgm_dict[tid] as Dictionary
+		var ttitle: String = str(tmeta.get("title", ""))
+		var tcat: String = str(tmeta.get("category", ""))
+		var tpath: String = str(tmeta.get("path", ""))
+
+		_assert(CastleFacilityUI.MUSIC_LINER_NOTES.has(tid), "MUSIC_LINER_NOTES contains bespoke entry for OST track '%s'" % tid, sname)
+		var note_direct: String = CastleFacilityUI.get_music_liner_note(tid)
+		var note_full: String = CastleFacilityUI.get_music_liner_note(tid, tcat, ttitle)
+		_assert(note_direct.strip_edges().length() > 20, "OST track '%s' liner note length > 20 chars (len=%d)" % [tid, note_direct.strip_edges().length()], sname)
+		_assert(note_direct == note_full and note_direct == str(CastleFacilityUI.MUSIC_LINER_NOTES.get(tid, "")), "OST track '%s' resolves identical bespoke liner note with or without fallback args" % tid, sname)
+		_assert(not note_direct.contains("*"), "OST track '%s' liner note contains zero raw '*' markdown" % tid, sname)
+		_assert(not seen_notes.has(note_direct), "OST track '%s' has a unique bespoke liner note (no copy-paste duplicates)" % tid, sname)
+		seen_notes[note_direct] = tid
+		_assert(tpath != "" and FileAccess.file_exists(tpath), "OST track '%s' audio file exists on disk: %s" % [tid, tpath], sname)
+	_assert(seen_notes.size() == 40, "All 40/40 OST tracks have distinct bespoke composer liner notes (got %d)" % seen_notes.size(), sname)
+
+	# Verify category fallbacks for any unknown track ID still return substantive > 20 char liner notes
+	for fb_cat in ["castle", "town", "battle", "war", "dungeon", "story", "minigame", "misc"]:
+		var fb_note: String = CastleFacilityUI.get_music_liner_note("unlisted_test_track_xyz", fb_cat, "Test Theme")
+		_assert(fb_note.strip_edges().length() > 20, "Fallback liner note for category '%s' is > 20 chars (len=%d)" % [fb_cat, fb_note.strip_edges().length()], sname)
+
+	# Verify live Music Hall jukebox stepping & Auto-Cycle state without leaking orphans
+	var orphans_before_juke: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var juke_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(juke_ui)
+	AudioManager.play_bgm("bgm_title", 0.0)
+	juke_ui.open_facility("music_hall")
+	var j_labels: Array[String] = []
+	var j_buttons: Array[String] = []
+	_collect_active_ui_texts(juke_ui, j_labels, j_buttons)
+	_assert(_labels_contain_substring(j_labels, str(CastleFacilityUI.MUSIC_LINER_NOTES["bgm_title"])), "Music Hall jukebox renders active Now Playing liner note for bgm_title", sname)
+	juke_ui.call("_step_music_track", 1)
+	var after_next_bgm: String = AudioManager.current_bgm_id
+	_assert(after_next_bgm != "" and after_next_bgm != "bgm_title" and CastleFacilityUI.MUSIC_LINER_NOTES.has(after_next_bgm), "Music Hall _step_music_track(+1) advances to next valid OST track (got '%s')" % after_next_bgm, sname)
+	juke_ui.call("_step_music_track", -1)
+	_assert(AudioManager.current_bgm_id == "bgm_title", "Music Hall _step_music_track(-1) returns cleanly to bgm_title (got '%s')" % AudioManager.current_bgm_id, sname)
+	juke_ui._close()
+	if tree_root != null and juke_ui.get_parent() == tree_root:
+		tree_root.remove_child(juke_ui)
+	juke_ui.free()
+	AudioManager.stop_bgm()
+	var orphans_after_juke: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_juke == orphans_before_juke, "Music Hall jukebox UI frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_juke, orphans_after_juke], sname)
+
+	# --------------------------------------------------------------------------
+	# 4. Fortress Alabaster Dawn/Noon/Dusk Atmosphere & Save-Crystal Restoration Pulse (MapScene)
+	# --------------------------------------------------------------------------
+	var map_script: GDScript = load("res://src/world/MapScene.gd") as GDScript
+	var map_packed: PackedScene = load("res://src/world/MapScene.tscn") as PackedScene
+	_assert(map_script != null and map_packed != null, "MapScene.gd and MapScene.tscn load cleanly", sname)
+
+	GameState.new_game()
+	if map_script != null:
+		var def_mode: int = int(map_script.call("get_fortress_atmosphere_mode"))
+		_assert(def_mode == 1, "Default get_fortress_atmosphere_mode() == 1 (Noon) on fresh game (got %d)" % def_mode, sname)
+
+		var lbl_0: String = str(map_script.call("get_fortress_atmosphere_label", 0))
+		var lbl_1: String = str(map_script.call("get_fortress_atmosphere_label", 1))
+		var lbl_2: String = str(map_script.call("get_fortress_atmosphere_label", 2))
+		_assert(lbl_0.strip_edges() != "" and lbl_1.strip_edges() != "" and lbl_2.strip_edges() != "", "get_fortress_atmosphere_label(0/1/2) all return non-empty strings", sname)
+		_assert(lbl_0 != lbl_1 and lbl_1 != lbl_2 and lbl_0 != lbl_2, "get_fortress_atmosphere_label(0/1/2) are all distinct ('%s', '%s', '%s')" % [lbl_0, lbl_1, lbl_2], sname)
+		_assert(lbl_0.contains("Dawn") and lbl_1.contains("Noon") and lbl_2.contains("Dusk"), "Atmosphere labels identify Dawn, Noon, and Dusk", sname)
+
+		var tint_0_v: Variant = map_script.call("get_fortress_atmosphere_tint", 0)
+		var tint_1_v: Variant = map_script.call("get_fortress_atmosphere_tint", 1)
+		var tint_2_v: Variant = map_script.call("get_fortress_atmosphere_tint", 2)
+		_assert(typeof(tint_0_v) == TYPE_COLOR and typeof(tint_1_v) == TYPE_COLOR and typeof(tint_2_v) == TYPE_COLOR, "get_fortress_atmosphere_tint(0/1/2) all return strict Color values", sname)
+		var tint_0: Color = tint_0_v as Color
+		var tint_1: Color = tint_1_v as Color
+		var tint_2: Color = tint_2_v as Color
+		_assert(tint_0 != tint_1 and tint_1 != tint_2 and tint_0 != tint_2, "get_fortress_atmosphere_tint(0/1/2) are all distinct Colors", sname)
+
+		# Verify default (< 0 reads current mode) & upper-bound clamping on static label & tint helpers
+		_assert(str(map_script.call("get_fortress_atmosphere_label", -1)) == lbl_1, "get_fortress_atmosphere_label(-1) resolves current GameState mode (Noon)", sname)
+		_assert(str(map_script.call("get_fortress_atmosphere_label", 77)) == lbl_2, "get_fortress_atmosphere_label(77) clamps to Dusk (2)", sname)
+		_assert((map_script.call("get_fortress_atmosphere_tint", -1) as Color) == tint_1, "get_fortress_atmosphere_tint(-1) resolves current GameState mode tint (Noon)", sname)
+		_assert((map_script.call("get_fortress_atmosphere_tint", 77) as Color) == tint_2, "get_fortress_atmosphere_tint(77) clamps to Dusk tint", sname)
+
+	# 4A. Mount MapScene on fortress_courtyard: atmosphere modes, clamping, cycle, hotkey, & Save-Crystal Restoration Pulse
+	if map_packed != null:
+		GameState.new_game()
+		for p_sid in ["garrick", "mireille"]:
+			GameState.recruit_star(p_sid, false)
+		GameState.set_formation_slot(0, "kaelen")
+		GameState.set_formation_slot(1, "garrick")
+		GameState.set_formation_slot(3, "liora")
+		GameState.set_formation_slot(4, "mireille")
+		for a_sid in GameState.get_active_party_ids():
+			GameState.award_xp(a_sid, 15000)
+
+		var orphans_before_fort: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"map_id": "fortress_courtyard", "spawn_id": "default"}
+		var ms_fort: Node2D = map_packed.instantiate() as Node2D
+		_assert(ms_fort != null, "MapScene.tscn instantiates cleanly on fortress_courtyard", sname)
+		if ms_fort != null:
+			if tree_root != null:
+				tree_root.add_child(ms_fort)
+
+			_assert(bool(ms_fort.call("is_fortress_map")), "fortress_courtyard reports is_fortress_map() == true", sname)
+			for fw_id in ["fortress_courtyard", "fortress_great_hall", "fortress_market_wing", "fortress_docks_garden"]:
+				_assert(bool(ms_fort.call("is_fortress_map", fw_id)), "is_fortress_map('%s') == true" % fw_id, sname)
+			_assert(not bool(ms_fort.call("is_fortress_map", "greenhollow_village")), "is_fortress_map('greenhollow_village') == false", sname)
+
+			var atmo_overlay: Node2D = ms_fort.call("get_fortress_atmosphere_overlay") as Node2D
+			_assert(atmo_overlay != null, "Fortress MapScene creates non-null _fortress_atmo_overlay", sname)
+			var atmo_btn: Button = ms_fort.get("_atmosphere_btn") as Button
+			_assert(atmo_btn != null and atmo_btn.visible, "Fortress MapScene shows HUD _atmosphere_btn", sname)
+			var tile_layer: Node2D = ms_fort.get("_tile_layer") as Node2D
+
+			# Test set_fortress_atmosphere_mode(0), (1), (2)
+			for m_idx in range(3):
+				var applied_m: int = int(ms_fort.call("set_fortress_atmosphere_mode", m_idx))
+				_assert(applied_m == m_idx, "set_fortress_atmosphere_mode(%d) returns %d" % [m_idx, applied_m], sname)
+				_assert(int(ms_fort.call("get_fortress_atmosphere_mode")) == m_idx, "get_fortress_atmosphere_mode() reflects mode %d" % m_idx, sname)
+				var f_raw: Variant = GameState.flags.get("fortress_atmosphere_mode", null)
+				_assert(typeof(f_raw) == TYPE_INT and int(f_raw) == m_idx, "GameState.flags['fortress_atmosphere_mode'] is strictly TYPE_INT == %d (type=%d)" % [m_idx, typeof(f_raw)], sname)
+				var exp_tint: Color = ms_fort.call("get_fortress_atmosphere_tint", m_idx) as Color
+				if tile_layer != null:
+					_assert(tile_layer.modulate.is_equal_approx(exp_tint), "Fortress tile_layer.modulate matches mode %d tint" % m_idx, sname)
+				if atmo_btn != null:
+					var exp_lbl: String = str(ms_fort.call("get_fortress_atmosphere_label", m_idx))
+					_assert(atmo_btn.text.contains(exp_lbl), "Fortress HUD _atmosphere_btn displays '%s' (got '%s')" % [exp_lbl, atmo_btn.text], sname)
+
+			# Test out-of-range clamping (-3 -> 0, 99 -> 2)
+			var clamped_low: int = int(ms_fort.call("set_fortress_atmosphere_mode", -3))
+			_assert(clamped_low == 0 and int(ms_fort.call("get_fortress_atmosphere_mode")) == 0, "set_fortress_atmosphere_mode(-3) clamps strictly to 0 (Dawn)", sname)
+			_assert(typeof(GameState.flags.get("fortress_atmosphere_mode", null)) == TYPE_INT, "Clamped -3 stores strict TYPE_INT", sname)
+			var clamped_high: int = int(ms_fort.call("set_fortress_atmosphere_mode", 99))
+			_assert(clamped_high == 2 and int(ms_fort.call("get_fortress_atmosphere_mode")) == 2, "set_fortress_atmosphere_mode(99) clamps strictly to 2 (Dusk)", sname)
+			_assert(typeof(GameState.flags.get("fortress_atmosphere_mode", null)) == TYPE_INT, "Clamped 99 stores strict TYPE_INT", sname)
+
+			# Test full cycle_fortress_atmosphere(): 0 -> 1 -> 2 -> 0
+			ms_fort.call("set_fortress_atmosphere_mode", 0)
+			var cyc_1: int = int(ms_fort.call("cycle_fortress_atmosphere"))
+			_assert(cyc_1 == 1 and typeof(GameState.flags.get("fortress_atmosphere_mode", null)) == TYPE_INT, "cycle_fortress_atmosphere() advances 0 -> 1 as TYPE_INT", sname)
+			var cyc_2: int = int(ms_fort.call("cycle_fortress_atmosphere"))
+			_assert(cyc_2 == 2 and typeof(GameState.flags.get("fortress_atmosphere_mode", null)) == TYPE_INT, "cycle_fortress_atmosphere() advances 1 -> 2 as TYPE_INT", sname)
+			var cyc_0: int = int(ms_fort.call("cycle_fortress_atmosphere"))
+			_assert(cyc_0 == 0 and typeof(GameState.flags.get("fortress_atmosphere_mode", null)) == TYPE_INT, "cycle_fortress_atmosphere() wraps 2 -> 0 as TYPE_INT", sname)
+
+			# Test [V] hotkey on Fortress advances 0 -> 1 -> 2
+			var ev_v: InputEventKey = InputEventKey.new()
+			ev_v.keycode = KEY_V
+			ev_v.physical_keycode = KEY_V
+			ev_v.pressed = true
+			ev_v.echo = false
+			ms_fort.call("_unhandled_input", ev_v)
+			_assert(int(ms_fort.call("get_fortress_atmosphere_mode")) == 1, "[V] hotkey advances Fortress atmosphere 0 -> 1", sname)
+			ms_fort.call("_unhandled_input", ev_v)
+			_assert(int(ms_fort.call("get_fortress_atmosphere_mode")) == 2, "[V] hotkey advances Fortress atmosphere 1 -> 2 (Dusk)", sname)
+
+			# Save-Crystal Restoration Pulse: damage active party HP & MP, then restore via Save Crystal + direct trigger_save_crystal_restore_pulse()
+			var active_ids: Array[String] = GameState.get_active_party_ids()
+			_assert(active_ids.size() >= 4, "Test party has >= 4 active heroes for Save-Crystal restore check (got %d)" % active_ids.size(), sname)
+			for p_id in active_ids:
+				var pst: Dictionary = GameState.roster_state[p_id] as Dictionary
+				pst["hp"] = 1
+				pst["mp"] = [0, 0, 0, 0]
+				_assert(int(pst["hp"]) == 1 and int(pst["hp"]) < int(pst["max_hp"]), "Pre-crystal hero '%s' HP damaged to 1/%d" % [p_id, int(pst["max_hp"])], sname)
+
+			# Interact with Save Crystal -> restores full party HP/MP + fires golden restoration pulse
+			ms_fort.call("_interact_with_save_crystal", {"type": "save_crystal", "id": "fortress_courtyard_crystal"})
+			for p_id in active_ids:
+				var pst_after: Dictionary = GameState.roster_state[p_id] as Dictionary
+				var cur_hp: int = int(pst_after["hp"])
+				var max_hp: int = int(pst_after["max_hp"])
+				_assert(cur_hp == max_hp and max_hp > 1, "Save-Crystal interaction fully restores '%s' HP (%d/%d)" % [p_id, cur_hp, max_hp], sname)
+				var cur_mp: Array = pst_after["mp"] as Array
+				var max_mp: Array = pst_after["max_mp"] as Array
+				for tier_i in range(4):
+					_assert(int(cur_mp[tier_i]) == int(max_mp[tier_i]), "Save-Crystal interaction fully restores '%s' MP tier %d (%d/%d)" % [p_id, tier_i + 1, int(cur_mp[tier_i]), int(max_mp[tier_i])], sname)
+
+			var pulse_from_interact: Node2D = ms_fort.get("_restore_pulse_node") as Node2D
+			_assert(pulse_from_interact != null and pulse_from_interact.name == "SaveCrystalRestorePulse", "_interact_with_save_crystal() spawns SaveCrystalRestorePulse node", sname)
+			if pulse_from_interact != null:
+				var aura_vis: Node = pulse_from_interact.get_node_or_null("GoldenAuraPulse")
+				var rest_lbl: Label = pulse_from_interact.get_node_or_null("RestoredLabel") as Label
+				_assert(aura_vis != null, "SaveCrystalRestorePulse contains GoldenAuraPulse visual child", sname)
+				_assert(rest_lbl != null and rest_lbl.text.contains("HP & MP RESTORED"), "SaveCrystalRestorePulse contains 'HP & MP RESTORED' floating label", sname)
+
+			# Close pause menu opened by Save Crystal in headless mode
+			var fort_pm: Node = ms_fort.get("_pause_menu") as Node
+			if fort_pm != null and fort_pm.has_method("close_menu"):
+				fort_pm.call("close_menu")
+			ms_fort.set("_ui_locked", false)
+
+			# Directly verify trigger_save_crystal_restore_pulse(false) + clean teardown via _cleanup_restore_pulse()
+			var direct_pulse: Node2D = ms_fort.call("trigger_save_crystal_restore_pulse", false) as Node2D
+			_assert(direct_pulse != null and direct_pulse.is_inside_tree() and ms_fort.get("_restore_pulse_node") == direct_pulse, "trigger_save_crystal_restore_pulse(false) mounts active SaveCrystalRestorePulse Node2D", sname)
+			_assert(direct_pulse != null and direct_pulse.get_node_or_null("GoldenAuraPulse") != null and direct_pulse.get_node_or_null("RestoredLabel") != null, "Direct trigger_save_crystal_restore_pulse() mounts GoldenAuraPulse & RestoredLabel children", sname)
+			_assert(ms_fort.get("_restore_pulse_tween") == null, "Headless trigger_save_crystal_restore_pulse() creates 0 lingering tweens", sname)
+			ms_fort.call("_cleanup_restore_pulse")
+			_assert(ms_fort.get("_restore_pulse_node") == null and ms_fort.get("_restore_pulse_tween") == null, "_cleanup_restore_pulse() cleanly clears pulse references", sname)
+
+			if tree_root != null and ms_fort.get_parent() == tree_root:
+				tree_root.remove_child(ms_fort)
+			ms_fort.free()
+		var orphans_after_fort: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_fort == orphans_before_fort, "MapScene (fortress_courtyard) atmosphere & Save-Crystal audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_fort, orphans_after_fort], sname)
+
+		# 4B. Mount MapScene on non-Fortress map (greenhollow_village): verify isolation & 0 orphan leaks
+		# Leave GameState.flags["fortress_atmosphere_mode"] == 2 (Dusk) to prove non-Fortress map stays untinted & preserves Fortress flag
+		var saved_fort_mode: int = int(GameState.flags.get("fortress_atmosphere_mode", -1))
+		_assert(saved_fort_mode == 2, "Fortress atmosphere flag remains 2 (Dusk) prior to entering greenhollow_village", sname)
+		var orphans_before_gh: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"map_id": "greenhollow_village", "spawn_id": "default"}
+		var ms_gh: Node2D = map_packed.instantiate() as Node2D
+		_assert(ms_gh != null, "MapScene.tscn instantiates cleanly on greenhollow_village", sname)
+		if ms_gh != null:
+			if tree_root != null:
+				tree_root.add_child(ms_gh)
+			_assert(not bool(ms_gh.call("is_fortress_map")), "greenhollow_village reports is_fortress_map() == false", sname)
+			var gh_atmo_btn: Button = ms_gh.get("_atmosphere_btn") as Button
+			_assert(gh_atmo_btn != null and not gh_atmo_btn.visible, "greenhollow_village keeps _atmosphere_btn cleanly hidden", sname)
+			var gh_tile_layer: Node2D = ms_gh.get("_tile_layer") as Node2D
+			if gh_tile_layer != null:
+				_assert(gh_tile_layer.modulate.is_equal_approx(Color(1.0, 1.0, 1.0, 1.0)), "greenhollow_village stays neutral white (Fortress Dusk tint isolated cleanly)", sname)
+
+			# Pressing [V] on a non-Fortress map must NOT alter the Fortress atmosphere preference
+			var ev_v_gh: InputEventKey = InputEventKey.new()
+			ev_v_gh.keycode = KEY_V
+			ev_v_gh.physical_keycode = KEY_V
+			ev_v_gh.pressed = true
+			ev_v_gh.echo = false
+			ms_gh.call("_unhandled_input", ev_v_gh)
+			var post_gh_raw: Variant = GameState.flags.get("fortress_atmosphere_mode", null)
+			_assert(typeof(post_gh_raw) == TYPE_INT and int(post_gh_raw) == 2, "[V] hotkey on greenhollow_village leaves Fortress atmosphere flag isolated at 2 (TYPE_INT)", sname)
+
+			if tree_root != null and ms_gh.get_parent() == tree_root:
+				tree_root.remove_child(ms_gh)
+			ms_gh.free()
+		var orphans_after_gh: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_gh == orphans_before_gh, "MapScene (greenhollow_village) non-Fortress isolation audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_gh, orphans_after_gh], sname)
+
+	# Final Suite 32 cleanup & global 0-orphan-leak assertion
+	SceneRouter.pending_context = prev_pending_ctx
+	GameState.new_game()
+	AudioManager.stop_bgm()
+	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(suite_orphans_end == suite_orphans_start, "Suite 32 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
+	print("  -> Verified Wave 28 Live PS1 UI Emblems (all 8 64x64 icons in CastleFacilityUI, TabletopCardGame & FishingMiniGame), Suikoden II Chinchirorin Crown-Dice (all 6 hand tiers + permutations, 3 escalating rivals, strict int/bool flags), all 40/40 Music Hall Composer Liner Notes & Jukebox stepping, and Fortress Alabaster Dawn/Noon/Dusk Atmosphere + Save-Crystal Restoration Pulse (0 orphan leaks).")

@@ -18,7 +18,7 @@ import random
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1111,6 +1111,447 @@ def render_10_dungeons_showcase() -> Path:
     return out
 
 
+# Fortress Alabaster Tier 4 Courtyard decorations (mirrors MapScene._rebuild_fortress_tier_decorations)
+FORTRESS_COURTYARD_T4_BANNERS: list[tuple[int, int]] = [
+    (15, 5), (18, 5),
+    (10, 4), (23, 4), (6, 2), (27, 2),
+    (4, 2), (29, 2), (8, 4), (25, 4),
+    (12, 4), (21, 4), (15, 4), (18, 4),
+]
+FORTRESS_COURTYARD_T4_LANTERNS: list[tuple[int, int]] = [
+    (15, 19), (18, 19),
+    (14, 12), (19, 12), (14, 15), (19, 15),
+    (14, 8), (19, 8), (14, 17), (19, 17), (9, 12), (24, 15),
+    (5, 12), (28, 12), (5, 15), (28, 15), (15, 20), (18, 20),
+]
+
+
+def _multiply_rgb(img: Image.Image, r_mul: float, g_mul: float, b_mul: float, lift: tuple[int, int, int] = (0, 0, 0)) -> Image.Image:
+    """Apply per-channel multiplicative color grading + subtle warm lift, preserving alpha."""
+    r, g, b, a = img.split()
+    lr, lg, lb = lift
+    r = r.point(lambda v: max(0, min(255, int(round(v * r_mul)) + lr)))
+    g = g.point(lambda v: max(0, min(255, int(round(v * g_mul)) + lg)))
+    b = b.point(lambda v: max(0, min(255, int(round(v * b_mul)) + lb)))
+    return Image.merge("RGBA", (r, g, b, a))
+
+
+def _additive_blend(base: Image.Image, glow_rgba: Image.Image) -> Image.Image:
+    """Premultiply glow_rgba by its alpha and add onto base RGB (mirrors CanvasItemMaterial.BLEND_MODE_ADD)."""
+    gr, gg, gb, ga = glow_rgba.split()
+    # Scale RGB by alpha channel
+    gr = ImageChops.multiply(gr, ga)
+    gg = ImageChops.multiply(gg, ga)
+    gb = ImageChops.multiply(gb, ga)
+    br, bg, bb, ba = base.split()
+    out_r = ImageChops.add(br, gr)
+    out_g = ImageChops.add(bg, gg)
+    out_b = ImageChops.add(bb, gb)
+    return Image.merge("RGBA", (out_r, out_g, out_b, ba))
+
+
+def _apply_vignette(img: Image.Image, col: tuple[int, int, int], strength: float) -> Image.Image:
+    """Apply a smooth radial edge vignette matching warm_atmosphere.gdshader."""
+    w, h = img.size
+    mask = Image.new("L", (w, h), 0)
+    md = ImageDraw.Draw(mask)
+    # Draw concentric darkened border bands then blur heavily for silky falloff
+    steps = 12
+    for i in range(steps):
+        frac = float(i + 1) / float(steps)
+        pad_x = int(w * 0.20 * (1.0 - frac))
+        pad_y = int(h * 0.22 * (1.0 - frac))
+        alpha_v = int(round(255.0 * strength * (frac * frac) * 0.35))
+        if alpha_v <= 0:
+            continue
+        band = Image.new("L", (w, h), 255)
+        bd = ImageDraw.Draw(band)
+        bd.ellipse([pad_x, pad_y, w - pad_x, h - pad_y], fill=0)
+        band = band.point(lambda v, av=alpha_v: (v * av) // 255)
+        mask = ImageChops.lighter(mask, band)
+    mask = mask.filter(ImageFilter.GaussianBlur(radius=max(18, min(w, h) // 10)))
+    vig_layer = Image.new("RGBA", (w, h), col + (255,))
+    vig_layer.putalpha(mask)
+    out = img.copy()
+    out.alpha_composite(vig_layer)
+    return out
+
+
+def _build_fortress_courtyard_base(tile_px: int = 26) -> tuple[Image.Image, dict]:
+    """Render Fortress Alabaster Courtyard with MapDepthOverlay, Tier 4 banners/lanterns, and entities."""
+    bp = json.loads((DATA / "world" / "maps" / "fortress_courtyard.json").read_text())
+    w, h = int(bp["width"]), int(bp["height"])
+    ground = bp.get("ground", [])
+    props = bp.get("props", [])
+    ts = Image.open(ART / "tilesets" / "tileset_castle.png").convert("RGBA")
+    cell = ts.width // 8
+    canvas = Image.new("RGBA", (w * tile_px, h * tile_px), (15, 15, 22, 255))
+    tile_cache: dict[int, Image.Image] = {}
+
+    def get_tile(idx: int) -> Image.Image:
+        if idx not in tile_cache:
+            gx, gy = (idx % 8) * cell, (idx // 8) * cell
+            tile_cache[idx] = ts.crop((gx, gy, gx + cell, gy + cell)).resize(
+                (tile_px, tile_px), Image.Resampling.NEAREST
+            )
+        return tile_cache[idx]
+
+    for y in range(h):
+        for x in range(w):
+            canvas.paste(get_tile(int(ground[y][x])), (x * tile_px, y * tile_px))
+            pi = int(props[y][x])
+            if pi >= 0:
+                canvas.alpha_composite(get_tile(pi), (x * tile_px, y * tile_px))
+
+    _apply_map_depth_overlay(canvas, ground, props, w, h, tile_px, "castle")
+
+    # Overlay Tier 4 Ashen Banner standards (tile 13) & festival lanterns (tile 20)
+    for bx, by in FORTRESS_COURTYARD_T4_BANNERS:
+        if 0 <= bx < w and 0 <= by < h:
+            canvas.alpha_composite(get_tile(13), (bx * tile_px, by * tile_px))
+    for lx, ly in FORTRESS_COURTYARD_T4_LANTERNS:
+        if 0 <= lx < w and 0 <= ly < h:
+            canvas.alpha_composite(get_tile(20), (lx * tile_px, ly * tile_px))
+
+    # Entities (Kaelen + courtyard NPCs/facilities)
+    spawns = bp.get("spawns", {}).get("default", [w // 2, h // 2])
+    _paste_hero(canvas, "kaelen", int(spawns[0]) * tile_px, int(spawns[1]) * tile_px, tile_px)
+    for npc in bp.get("npcs", []) + bp.get("facilities", []):
+        sid = npc.get("sprite_id") or npc.get("npc_id") or ""
+        if sid:
+            _paste_hero(canvas, sid, int(npc["x"]) * tile_px, int(npc["y"]) * tile_px, tile_px)
+
+    return canvas, bp
+
+
+def _render_fortress_golden_dawn(base: Image.Image) -> Image.Image:
+    """Apply Wave 28 FortressAtmosphereOverlay Mode 0 (Golden Dawn): apricot-gold light + diagonal sunbeams."""
+    w, h = base.size
+    # Exact tint from MapScene.get_fortress_atmosphere_tint(FORTRESS_ATMO_DAWN) + warm lift
+    graded = _multiply_rgb(base, 1.09, 0.99, 0.87, lift=(12, 6, 0))
+    graded = ImageEnhance.Contrast(graded).enhance(1.04)
+
+    # Soft apricot-gold morning shimmer + 6 diagonal sunbeam washes (mirrors FortressAtmosphereOverlay._draw)
+    beams = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(beams)
+    bd.rectangle([0, 0, w, h], fill=(255, 224, 168, 22))
+
+    beam_count = 6
+    span_x = float(w) + 180.0
+    step_x = span_x / float(beam_count)
+    slant = float(h) * 0.42
+    for i in range(beam_count):
+        bx = -120.0 + float(i) * step_x
+        bw = 52.0 + float(i % 3) * 18.0
+        alpha = 64 if (i % 2 == 0) else 46
+        poly = [
+            (bx, 0.0),
+            (bx + bw, 0.0),
+            (bx + bw + slant, float(h)),
+            (bx + slant, float(h)),
+        ]
+        bd.polygon(poly, fill=(255, 224, 142, alpha))
+        # Brighter core ribbon inside each sunbeam
+        inner_pad = bw * 0.28
+        poly_in = [
+            (bx + inner_pad, 0.0),
+            (bx + bw - inner_pad, 0.0),
+            (bx + bw - inner_pad + slant, float(h)),
+            (bx + inner_pad + slant, float(h)),
+        ]
+        bd.polygon(poly_in, fill=(255, 238, 178, int(alpha * 0.6)))
+
+    # Warm sunrise horizon bloom from top-left
+    bd.ellipse([-w * 0.22, -h * 0.30, w * 0.56, h * 0.46], fill=(255, 210, 126, 62))
+    beams = beams.filter(ImageFilter.GaussianBlur(radius=10))
+    out = _additive_blend(graded, beams)
+
+    # Subtle sunlit golden motes drifting in the dawn rays
+    motes = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    md = ImageDraw.Draw(motes)
+    rng = random.Random(2801)
+    for _ in range(36):
+        mx = rng.randint(24, w - 24)
+        my = rng.randint(24, h - 24)
+        mr = rng.uniform(1.1, 2.2)
+        md.ellipse([mx - mr * 2.2, my - mr * 2.2, mx + mr * 2.2, my + mr * 2.2], fill=(255, 224, 134, 64))
+        md.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=(255, 244, 194, 175))
+    out = _additive_blend(out, motes.filter(ImageFilter.GaussianBlur(radius=0.7)))
+    out = _apply_vignette(out, (56, 36, 20), 0.22)
+    return out
+
+
+def _render_fortress_lantern_dusk(base: Image.Image, bp: dict, tile_px: int = 26) -> Image.Image:
+    """Apply Wave 28 FortressAtmosphereOverlay Mode 2 (Lantern Dusk): twilight indigo-amber mood,
+    additive radial lantern/brazier/window/save-crystal light pools, and 46 golden fireflies."""
+    w, h = base.size
+    mw, mh = int(bp["width"]), int(bp["height"])
+    ground = bp.get("ground", [])
+    props = bp.get("props", [])
+    sc = tile_px / 48.0
+
+    # Deep twilight indigo-violet grade (stronger shadow contrast so warm amber lantern pools glow vividly)
+    graded = _multiply_rgb(base, 0.52, 0.56, 0.78, lift=(0, 2, 14))
+    graded = ImageEnhance.Contrast(graded).enhance(1.08)
+
+    # Subtle top-to-bottom twilight sky gradient wash
+    sky_grad = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sky_grad)
+    for y in range(h):
+        t = float(y) / float(max(1, h - 1))
+        # Cooler indigo upper dusk -> warm amber-plum lower horizon
+        r_c = int(18 + 26 * t)
+        g_c = int(16 + 14 * t)
+        b_c = int(58 - 18 * t)
+        a_c = int(42 * (1.0 - 0.35 * t))
+        sd.line([0, y, w, y], fill=(r_c, g_c, b_c, a_c))
+    graded.alpha_composite(sky_grad)
+
+    # Gather every light emitter identically to FortressAtmosphereOverlay.configure()
+    seen: set[tuple[int, int]] = set()
+    lights: list[tuple[float, float, str]] = []
+    for y in range(mh):
+        for x in range(mw):
+            pi = int(props[y][x])
+            kind = ""
+            if pi == 20:
+                kind = "lantern"
+            elif pi == 23:
+                kind = "brazier"
+            elif pi in (27, 29):
+                kind = "crystal"
+            elif pi == 30:
+                kind = "seal"
+            if kind:
+                seen.add((x, y))
+                lights.append((x * tile_px + tile_px * 0.5, y * tile_px + tile_px * 0.5, kind))
+
+    for lx, ly in FORTRESS_COURTYARD_T4_LANTERNS:
+        if (lx, ly) not in seen and 0 <= lx < mw and 0 <= ly < mh:
+            seen.add((lx, ly))
+            lights.append((lx * tile_px + tile_px * 0.5, ly * tile_px + tile_px * 0.5, "lantern"))
+
+    for y in range(mh):
+        for x in range(mw):
+            gi = int(ground[y][x])
+            if gi in (9, 11) and (x, y) not in seen:
+                seen.add((x, y))
+                lights.append((x * tile_px + tile_px * 0.5, y * tile_px + tile_px * 0.5, "window"))
+
+    # Soft wide ambient pools layer + crisp bright core layer
+    pool_soft = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ps = ImageDraw.Draw(pool_soft)
+    pool_core = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    pc = ImageDraw.Draw(pool_core)
+
+    def circle(draw_obj: ImageDraw.ImageDraw, cx: float, cy: float, rad: float, fill: tuple[int, int, int, int]) -> None:
+        draw_obj.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=fill)
+
+    for cx, cy, kind in lights:
+        if kind == "brazier":
+            circle(ps, cx, cy, 98.0 * sc, (255, 132, 28, 96))
+            circle(ps, cx, cy, 58.0 * sc, (255, 174, 52, 126))
+            circle(pc, cx, cy, 22.0 * sc, (255, 216, 108, 160))
+        elif kind == "crystal":
+            circle(ps, cx, cy, 80.0 * sc, (108, 218, 255, 88))
+            circle(ps, cx, cy, 46.0 * sc, (245, 208, 102, 86))
+            circle(pc, cx, cy, 20.0 * sc, (158, 244, 255, 172))
+        elif kind == "window":
+            circle(ps, cx, cy + 4.0 * sc, 56.0 * sc, (255, 162, 44, 74))
+            circle(ps, cx, cy + 2.0 * sc, 28.0 * sc, (255, 202, 82, 104))
+            rw, rh = 8.0 * sc, 10.0 * sc
+            pc.rectangle([cx - rw, cy - rh, cx + rw, cy + rh], fill=(255, 218, 106, 152))
+        elif kind == "seal":
+            circle(ps, cx, cy, 52.0 * sc, (255, 192, 76, 56))
+            circle(pc, cx, cy, 18.0 * sc, (255, 224, 124, 96))
+        else:  # lantern
+            ly = cy - 3.0 * sc
+            circle(ps, cx, ly, 78.0 * sc, (255, 148, 34, 86))
+            circle(ps, cx, ly, 46.0 * sc, (255, 188, 64, 114))
+            circle(pc, cx, ly, 16.0 * sc, (255, 224, 118, 154))
+
+    pool_soft = pool_soft.filter(ImageFilter.GaussianBlur(radius=14))
+    pool_core = pool_core.filter(ImageFilter.GaussianBlur(radius=4))
+    out = _additive_blend(graded, pool_soft)
+    out = _additive_blend(out, pool_core)
+
+    # 46 Golden Fireflies (mirrors MapScene.gd:3850 p.amount = 46 if is_fortress_dusk)
+    ff_halo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    fh = ImageDraw.Draw(ff_halo)
+    ff_core = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    fc = ImageDraw.Draw(ff_core)
+    rng = random.Random(2802)
+    for _ in range(46):
+        fx = rng.randint(18, w - 18)
+        fy = rng.randint(18, h - 18)
+        rad = rng.uniform(1.2, 2.2)
+        circle(fh, fx, fy, rad * 3.6, (255, 196, 54, rng.randint(84, 142)))
+        circle(fc, fx, fy, rad, (255, 236, 134, rng.randint(205, 255)))
+    out = _additive_blend(out, ff_halo.filter(ImageFilter.GaussianBlur(radius=2.2)))
+    out = _additive_blend(out, ff_core.filter(ImageFilter.GaussianBlur(radius=0.5)))
+    out = _apply_vignette(out, (12, 10, 32), 0.44)
+    return out
+
+
+def _draw_sun_icon(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int = 11) -> None:
+    """Crisp vector Golden Dawn sun emblem (zero emoji font fallback risk)."""
+    col_hi = (255, 224, 116, 255)
+    col_core = (255, 244, 186, 255)
+    for deg in range(0, 360, 45):
+        rad = math.radians(deg)
+        x0 = cx + math.cos(rad) * (r + 3)
+        y0 = cy + math.sin(rad) * (r + 3)
+        x1 = cx + math.cos(rad) * (r + 8)
+        y1 = cy + math.sin(rad) * (r + 8)
+        draw.line([x0, y0, x1, y1], fill=col_hi, width=2)
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col_hi, outline=col_core, width=2)
+
+
+def _draw_lantern_icon(draw: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
+    """Crisp vector Lantern Dusk warm paper-lantern emblem (zero emoji font fallback risk)."""
+    draw.rectangle([cx - 5, cy - 13, cx + 5, cy - 10], fill=COL_GOLD)
+    draw.rounded_rectangle([cx - 9, cy - 10, cx + 9, cy + 9], radius=5, fill=(224, 114, 42, 255), outline=(255, 226, 136, 255), width=2)
+    draw.ellipse([cx - 4, cy - 5, cx + 4, cy + 4], fill=(255, 242, 182, 255))
+    draw.rectangle([cx - 5, cy + 9, cx + 5, cy + 12], fill=COL_GOLD)
+    draw.line([cx, cy + 12, cx, cy + 16], fill=COL_GOLD, width=2)
+
+
+def render_fortress_day_dusk_showcase() -> Path:
+    """Render a sleek 16:9 (1920x1080) side-by-side comparison of Fortress Alabaster Courtyard
+    in Golden Dawn (left) vs. Lantern Dusk (right), mirroring Wave 28's FortressAtmosphereOverlay."""
+    W, H = 1920, 1080
+    tile_px = 26  # 34*26 = 884px wide x 24*26 = 624px tall per panel
+
+    base_map, bp = _build_fortress_courtyard_base(tile_px=tile_px)
+    dawn_map = _render_fortress_golden_dawn(base_map)
+    dusk_map = _render_fortress_lantern_dusk(base_map, bp, tile_px=tile_px)
+
+    sheet = Image.new("RGBA", (W, H), (12, 12, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+
+    f_hdr = _load_font(30, bold=True, serif=True)
+    f_hdr_sub = _load_font(15, bold=False)
+    f_mode = _load_font(22, bold=True, serif=True)
+    f_pill = _load_font(13, bold=True)
+    f_body = _load_font(14, bold=False)
+    f_body_b = _load_font(14, bold=True)
+    f_foot = _load_font(14, bold=True)
+
+    # Top Header Bar
+    draw.rectangle([0, 0, W, 98], fill=(17, 16, 26, 255))
+    draw.line([0, 98, W, 98], fill=COL_GOLD, width=2)
+    draw.line([0, 94, W, 94], fill=COL_GOLD_DIM, width=1)
+
+    hdr_txt = "THE ASHEN BANNER  —  FORTRESS ALABASTER COURTYARD  •  DAWN VS. DUSK"
+    hb = draw.textbbox((0, 0), hdr_txt, font=f_hdr)
+    draw.text(((W - (hb[2] - hb[0])) // 2, 16), hdr_txt, font=f_hdr, fill=COL_GOLD)
+
+    sub_txt = "Wave 28 FortressAtmosphereOverlay  •  Tier 4 Fortress Courtyard  •  Live 32-Bit Tile Lighting & Additive Atmosphere Comparison"
+    sb = draw.textbbox((0, 0), sub_txt, font=f_hdr_sub)
+    draw.text(((W - (sb[2] - sb[0])) // 2, 58), sub_txt, font=f_hdr_sub, fill=COL_MUTED)
+
+    # Side-by-Side Panel Geometry (916px wide each, 28px outer margin, 32px center gap)
+    panels = [
+        {
+            "x0": 28,
+            "x1": 944,
+            "img": dawn_map,
+            "icon": "sun",
+            "title": "GOLDEN DAWN",
+            "mode_pill": "MODE 0  •  APRICOT-GOLD MORNING",
+            "pill_fill": (62, 42, 20, 255),
+            "pill_border": (255, 206, 108, 255),
+            "pill_txt": (255, 234, 168, 255),
+            "accent": (255, 212, 118, 255),
+            "bullets": [
+                ((255, 216, 134), "Warm Apricot-Gold Grade", "Tint (1.06, 0.96, 0.88) + sunlit warm lift across alabaster stone & banners"),
+                ((255, 232, 166), "6 Diagonal Sunbeam Washes", "Slanted additive morning light rays & drifting golden dust motes"),
+                ((134, 198, 224), "Silver-Weir Morning Shimmer", "Crisp water banks, sunlit roof ridges, and gentle warm edge vignette"),
+            ],
+        },
+        {
+            "x0": 976,
+            "x1": 1892,
+            "img": dusk_map,
+            "icon": "lantern",
+            "title": "LANTERN DUSK",
+            "mode_pill": "MODE 2  •  TWILIGHT INDIGO-AMBER",
+            "pill_fill": (28, 26, 56, 255),
+            "pill_border": (166, 184, 248, 255),
+            "pill_txt": (214, 224, 255, 255),
+            "accent": (255, 190, 86, 255),
+            "bullets": [
+                ((116, 128, 196), "Twilight Indigo-Amber Mood", "Cool indigo shadows (0.76, 0.78, 0.94) + moonlit vignette contrast"),
+                ((255, 180, 62), "39+ Additive Light Halos", "Warm pools over 24 lanterns, courtyard brazier, 14 windows & Save Crystal"),
+                ((255, 236, 140), "46 Golden Dusk Fireflies", "Elevated twilight firefly swarm drifting over courtyard gardens & moat"),
+            ],
+        },
+    ]
+
+    py0, py1 = 116, 994
+    for p in panels:
+        x0, x1 = int(p["x0"]), int(p["x1"])
+        _draw_panel(draw, (x0, py0, x1, py1), fill=(19, 18, 29, 255), outline=COL_GOLD, inner_outline=COL_GOLD_DIM, radius=10)
+
+        # Panel Header Strip
+        if p["icon"] == "sun":
+            _draw_sun_icon(draw, x0 + 36, py0 + 38, r=10)
+        else:
+            _draw_lantern_icon(draw, x0 + 36, py0 + 38)
+        draw.text((x0 + 62, py0 + 23), str(p["title"]), font=f_mode, fill=p["accent"])
+
+        pill_txt = str(p["mode_pill"])
+        pb = draw.textbbox((0, 0), pill_txt, font=f_pill)
+        pw = pb[2] - pb[0]
+        px_end = x1 - 18
+        px_start = px_end - pw - 24
+        draw.rounded_rectangle([px_start, py0 + 22, px_end, py0 + 54], radius=6, fill=p["pill_fill"], outline=p["pill_border"], width=1)
+        draw.text((px_start + 12, py0 + 30), pill_txt, font=f_pill, fill=p["pill_txt"])
+
+        # Crisp Framed Map Viewport (884x624)
+        map_im: Image.Image = p["img"]
+        mx = x0 + (x1 - x0 - map_im.width) // 2
+        my = py0 + 70
+        draw.rectangle([mx - 2, my - 2, mx + map_im.width + 1, my + map_im.height + 1], outline=p["accent"], width=2)
+        sheet.paste(map_im, (mx, my))
+
+        # Bottom Lighting Breakdown Cards inside Panel
+        by = my + map_im.height + 18
+        for idx, (swatch_rgb, heading, detail) in enumerate(p["bullets"]):
+            ry = by + idx * 44
+            draw.rounded_rectangle([x0 + 18, ry, x1 - 18, ry + 36], radius=5, fill=(26, 25, 38, 255), outline=(66, 58, 44, 255), width=1)
+            draw.ellipse([x0 + 30, ry + 11, x0 + 44, ry + 25], fill=swatch_rgb + (255,), outline=COL_GOLD, width=1)
+            draw.text((x0 + 54, ry + 9), heading, font=f_body_b, fill=COL_TEXT)
+            hb_w = draw.textbbox((0, 0), heading, font=f_body_b)
+            sep_x = x0 + 54 + (hb_w[2] - hb_w[0]) + 12
+            draw.text((sep_x, ry + 9), "•  " + detail, font=f_body, fill=COL_MUTED)
+
+    # Center VS / Transition Medallion between Dawn & Dusk panels
+    cx_mid, cy_mid = W // 2, py0 + 70 + (24 * tile_px) // 2
+    draw.line([cx_mid, py0 + 14, cx_mid, py1 - 14], fill=COL_GOLD_DIM, width=2)
+    draw.ellipse([cx_mid - 26, cy_mid - 26, cx_mid + 26, cy_mid + 26], fill=(22, 20, 32, 255), outline=COL_GOLD, width=2)
+    vs_txt = "[V]"
+    vb = draw.textbbox((0, 0), vs_txt, font=f_foot)
+    draw.text((cx_mid - (vb[2] - vb[0]) // 2, cy_mid - (vb[3] - vb[1]) // 2 - 2), vs_txt, font=f_foot, fill=COL_GOLD)
+
+    # Bottom Studio Footer Bar
+    draw.rectangle([0, 1014, W, H], fill=(17, 16, 26, 255))
+    draw.line([0, 1014, W, 1014], fill=COL_GOLD, width=2)
+    foot_l = "FORTRESS ALABASTER COURTYARD (34x24 TILES, CASTLE BIOME)  •  MAPDEPTHOVERLAY + TIER 4 BANNERS & LANTERNS + FORTRESSATMOSPHEREOVERLAY"
+    draw.text((28, 1038), foot_l, font=f_foot, fill=COL_MUTED)
+
+    badge_r = "PRESS [V] IN FORTRESS ALABASTER TO CYCLE DAWN / NOON / DUSK"
+    rb = draw.textbbox((0, 0), badge_r, font=f_pill)
+    rw = rb[2] - rb[0]
+    draw.rounded_rectangle([W - 28 - rw - 24, 1029, W - 28, 1063], radius=6, fill=(44, 30, 20, 255), outline=COL_GOLD, width=1)
+    draw.text((W - 28 - rw - 12, 1038), badge_r, font=f_pill, fill=(255, 228, 138, 255))
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "showcase_fortress_day_dusk.png"
+    sheet.save(out, optimize=True)
+    return out
+
+
 def render_contact_sheets() -> list[Path]:
     OUT.mkdir(parents=True, exist_ok=True)
     created = []
@@ -1161,17 +1602,20 @@ def main() -> int:
     ap.add_argument("--duel", action="store_true")
     ap.add_argument("--war", action="store_true")
     ap.add_argument("--dungeons", action="store_true")
+    ap.add_argument("--fortress", action="store_true")
     args = ap.parse_args()
     if args.map:
         print("Rendered:", render_map_preview(args.map))
         return 0
-    if args.duel or args.war or args.dungeons:
+    if args.duel or args.war or args.dungeons or args.fortress:
         if args.duel:
             print("Rendered duel:", render_duel_preview())
         if args.war:
             print("Rendered war:", render_war_battle_preview())
         if args.dungeons:
             print("Rendered dungeons:", render_10_dungeons_showcase())
+        if args.fortress:
+            print("Rendered fortress dawn/dusk:", render_fortress_day_dusk_showcase())
         return 0
     for mid in ["fortress_courtyard", "red_lantern_camp", "sunhaven_port", "world_overworld", "frostwatch_village"]:
         print("Rendered map:", render_map_preview(mid))
@@ -1180,6 +1624,7 @@ def main() -> int:
     print("Rendered duel:", render_duel_preview())
     print("Rendered war:", render_war_battle_preview())
     print("Rendered dungeons:", render_10_dungeons_showcase())
+    print("Rendered fortress dawn/dusk:", render_fortress_day_dusk_showcase())
     for p in render_contact_sheets():
         print("Rendered sheet:", p)
     return 0
