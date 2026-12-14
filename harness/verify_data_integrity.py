@@ -647,6 +647,105 @@ def main() -> int:
         rep_ach.check(tier_counts[tk] == exp_n, f"Achievements tier '{tk}' count expected {exp_n}, got {tier_counts[tk]}")
     reports.append(rep_ach)
 
+    # 17. data/castle/card_game.json (24 Banner & Crown Cards + 6 Tavern Rivals)
+    rep_card = DbReport("castle/card_game.json")
+    cg_doc = load_json("data/castle/card_game.json")
+    cg_cards = cg_doc.get("cards", [])
+    cg_rivals = cg_doc.get("rivals", [])
+    rep_card.records = len(cg_cards) + len(cg_rivals)
+    rep_card.check(len(cg_cards) == 24, f"Expected 24 Banner & Crown cards, got {len(cg_cards)}")
+    rep_card.check(len(cg_rivals) == 6, f"Expected 6 Tavern Card Rivals, got {len(cg_rivals)}")
+
+    for hdr_k in ("title", "subtitle"):
+        hdr_s = str(cg_doc.get(hdr_k, "")).strip()
+        rep_card.check(bool(hdr_s), f"card_game.{hdr_k} missing/empty")
+        rep_card.check("*" not in hdr_s, f"card_game.{hdr_k} contains raw '*'")
+
+    valid_card_rarities = {"common", "uncommon", "rare", "epic", "starlight"}
+    valid_card_factions = {"ashen", "vaelor", "relic"}
+    card_ids: set[str] = set()
+    starter_count = 0
+
+    for c in cg_cards:
+        cid = str(c.get("id", "")).strip()
+        rep_card.check(bool(cid) and cid not in card_ids, f"Invalid/duplicate card id: '{cid}'")
+        card_ids.add(cid)
+        cname = str(c.get("name", "")).strip()
+        cflavor = str(c.get("flavor", "")).strip()
+        rep_card.check(bool(cname), f"Card {cid} missing/empty name")
+        rep_card.check(bool(cflavor), f"Card {cid} missing/empty flavor")
+        rarity = str(c.get("rarity", "")).strip().lower()
+        rep_card.check(rarity in valid_card_rarities, f"Card {cid} invalid rarity '{rarity}'")
+        faction = str(c.get("faction", "")).strip().lower()
+        rep_card.check(faction in valid_card_factions, f"Card {cid} invalid faction '{faction}'")
+
+        ranks = c.get("ranks", {})
+        rep_card.check(isinstance(ranks, dict), f"Card {cid} ranks must be a dict")
+        if isinstance(ranks, dict):
+            for dkey in ("n", "e", "s", "w"):
+                rval = ranks.get(dkey)
+                is_valid_rank = isinstance(rval, int) and not isinstance(rval, bool) and 1 <= rval <= 9
+                rep_card.check(is_valid_rank, f"Card {cid} rank '{dkey}' must be int in 1..9 (got {rval!r})")
+
+        is_starter = c.get("starter")
+        rep_card.check(isinstance(is_starter, bool), f"Card {cid} starter must be bool (got {is_starter!r})")
+        if is_starter is True:
+            starter_count += 1
+
+        pid = str(c.get("portrait_id", "")).strip()
+        if pid:
+            p_path = portrait_dir / f"portrait_{pid}.png"
+            rep_card.check(read_png_size(p_path) is not None, f"Card {cid} portrait_id '{pid}' missing/invalid PNG: {p_path.relative_to(ROOT)}")
+
+        for s_txt in collect_strings(c):
+            rep_card.check("*" not in s_txt, f"Card {cid} contains raw '*': {s_txt[:60]}")
+            rep_card.check(has_balanced_italics(s_txt), f"Card {cid} has unbalanced [i]...[/i]")
+
+    rep_card.check(starter_count >= 8, f"Expected >= 8 starter cards, got {starter_count}")
+
+    cg_rival_ids: set[str] = set()
+    cg_rival_ranks: set[int] = set()
+    for rv in cg_rivals:
+        rvid = str(rv.get("id", "")).strip()
+        rep_card.check(bool(rvid) and rvid not in cg_rival_ids, f"Invalid/duplicate card rival id: '{rvid}'")
+        cg_rival_ids.add(rvid)
+        for req_f in ("name", "title", "intro_quote", "win_quote", "lose_quote"):
+            rv_txt = str(rv.get(req_f, "")).strip()
+            rep_card.check(bool(rv_txt), f"Card rival {rvid} missing/empty '{req_f}'")
+        rk = rv.get("rank")
+        is_valid_rk = isinstance(rk, int) and not isinstance(rk, bool) and 1 <= rk <= 6 and rk not in cg_rival_ranks
+        rep_card.check(is_valid_rk, f"Card rival {rvid} invalid/duplicate rank {rk!r}")
+        if isinstance(rk, int) and not isinstance(rk, bool):
+            cg_rival_ranks.add(rk)
+
+        r_star_id = str(rv.get("star_id", "")).strip()
+        if r_star_id:
+            rp_path = portrait_dir / f"portrait_{r_star_id}.png"
+            rep_card.check(read_png_size(rp_path) is not None, f"Card rival {rvid} star_id '{r_star_id}' missing/invalid portrait PNG: {rp_path.relative_to(ROOT)}")
+
+        deck = rv.get("deck", [])
+        rep_card.check(isinstance(deck, list) and len(deck) == 5, f"Card rival {rvid} deck must have exact 5 cards (got {len(deck) if isinstance(deck, list) else type(deck).__name__})")
+        if isinstance(deck, list):
+            for dcid in deck:
+                dcid_s = str(dcid)
+                rep_card.check(dcid_s in card_ids, f"Card rival {rvid} deck card '{dcid_s}' not in cards")
+
+        rew_cid = str(rv.get("reward_card_id", "")).strip()
+        rep_card.check(rew_cid in card_ids, f"Card rival {rvid} reward_card_id '{rew_cid}' not in cards")
+
+        potch_r = rv.get("potch_reward")
+        rep_card.check(isinstance(potch_r, int) and not isinstance(potch_r, bool) and potch_r > 0, f"Card rival {rvid} potch_reward must be > 0 (got {potch_r!r})")
+
+        ai_lv = rv.get("ai_level")
+        rep_card.check(isinstance(ai_lv, int) and not isinstance(ai_lv, bool) and 1 <= ai_lv <= 3, f"Card rival {rvid} ai_level must be in 1..3 (got {ai_lv!r})")
+
+        for s_txt in collect_strings(rv):
+            rep_card.check("*" not in s_txt, f"Card rival {rvid} contains raw '*': {s_txt[:60]}")
+            rep_card.check(has_balanced_italics(s_txt), f"Card rival {rvid} has unbalanced [i]...[/i]")
+
+    rep_card.check(cg_rival_ranks == set(range(1, 7)), f"Card rival ranks do not cover 1..6 exactly (got {sorted(cg_rival_ranks)})")
+    reports.append(rep_card)
+
     # Print clean summary table
     print("=" * 86)
     print("THE ASHEN BANNER — CROSS-DATABASE INTEGRITY REPORT (L1e)")

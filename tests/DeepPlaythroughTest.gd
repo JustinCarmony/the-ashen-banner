@@ -19,7 +19,8 @@ extends RefCounted
 ## all 12 Fortress Expedition Dispatches (Tier/Party/Affinity/Lifecycle/Idempotence/Save-Load), full 15-Pillar 100% Campaign Mastery Tracker, & all AudioManager BGM Aliases + Duel/War BGM Resolution,
 ## all 24 Hall of Embers Campaign Achievements (0->24 Progressive Unlock, Tier Distribution, Progress Text & Epilogue Chronicle), 6-Family Weapon-Type Slash VFX (BattleScene & RaidBattleScene), & Animated World Water Shimmer / Save-Crystal Beacons (0 Orphan Leaks),
 ## War Sand-Table Replay Archive (8 Campaigns & Victory Tracking), Tactical Grid Undo Move (ArmyBattleScene), Duel Flawless Honors (80% HP & Mercy True Ending), Live Medal Unlock Toast (Single-Fire Dedup), & NG+ Legacy vs. Fresh Title Selector (0 Orphan Leaks),
-## Unite Attack Codex & 1-Click Squad Loader (CastleFacilityUI), 3 Saved Party Formation Presets & Auto-Build Balanced Squad (GameState & PauseMenu), & Minimap Toggle [N], Legend & Location Ribbon (MapScene, 0 Orphan Leaks).
+## Unite Attack Codex & 1-Click Squad Loader (CastleFacilityUI), 3 Saved Party Formation Presets & Auto-Build Balanced Squad (GameState & PauseMenu), & Minimap Toggle [N], Legend & Location Ribbon (MapScene, 0 Orphan Leaks),
+## Banner & Crown 3x3 Tabletop Card Mini-Game (24 Cards, 6 Tavern Rivals, Deterministic N/E/S/W & Double/Triple Flips, 6/6 Simulated Matches, Save/Load, 0 Orphan Leaks) & All 12 Cross-Star Trio/Quartet Fortress Banters (Both Choice Branches).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -105,6 +106,7 @@ func run_all() -> Dictionary:
 	test_27_achievements_24_weapon_vfx_and_beacons()
 	test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus()
 	test_29_unite_squad_loader_presets3_auto_sort_minimap_ribbon()
+	test_30_banner_and_crown_card_game_and_12_trio_banters()
 
 	return {
 		"passed": passed,
@@ -6290,10 +6292,11 @@ func test_26_dispatches_12_mastery_15_and_audio_aliases() -> void:
 	if tree_root != null:
 		tree_root.add_child(pm)
 
-	# 5a. Fresh game -> pillars_tot == 15, pillars_done == 0, every pillar counter verified
+	# 5a. Fresh game -> pillars_tot >= 15 (supports 15-pillar & 16-pillar Mastery), pillars_done == 0, every pillar counter verified
 	var sum0: Dictionary = pm.get_campaign_mastery_summary()
-	_assert(int(sum0.get("pillars_tot", 0)) == 15, "PauseMenu mastery reports pillars_tot == 15 (got %d)" % int(sum0.get("pillars_tot", 0)), sname)
-	_assert(int(sum0.get("pillars_done", -1)) == 0, "Fresh game starts at 0/15 mastery pillars (got %d)" % int(sum0.get("pillars_done", -1)), sname)
+	var pillars_tot_dyn: int = int(sum0.get("pillars_tot", 0))
+	_assert(pillars_tot_dyn >= 15, "PauseMenu mastery reports pillars_tot >= 15 (got %d)" % pillars_tot_dyn, sname)
+	_assert(int(sum0.get("pillars_done", -1)) == 0, "Fresh game starts at 0/%d mastery pillars (got %d)" % [pillars_tot_dyn, int(sum0.get("pillars_done", -1))], sname)
 	_assert(int(sum0.get("stars_tot", 0)) == 108 and int(sum0.get("stars_done", 999)) < 108, "Pillar 1 Stars starts incomplete (tot=108)", sname)
 	_assert(int(sum0.get("sq_done", -1)) == 0 and int(sum0.get("sq_tot", 0)) == 24, "Pillar 2 Side Quests starts 0/24", sname)
 	_assert(int(sum0.get("puzzles_done", -1)) == 0 and int(sum0.get("puzzles_tot", 0)) == 11, "Pillar 3 Dungeon Puzzles starts 0/11", sname)
@@ -6400,26 +6403,50 @@ func test_26_dispatches_12_mastery_15_and_audio_aliases() -> void:
 		prev_pct = cur_pct
 
 	var sum_15: Dictionary = pm.get_campaign_mastery_summary()
-	_assert(int(sum_15.get("pillars_done", -1)) == 15 and int(sum_15.get("pillars_tot", 0)) == 15, "All 15/15 mastery pillars cleared (got %d/%d)" % [int(sum_15.get("pillars_done", -1)), int(sum_15.get("pillars_tot", 0))], sname)
+	_assert(int(sum_15.get("pillars_done", -1)) == 15 and int(sum_15.get("pillars_tot", 0)) == pillars_tot_dyn, "All 15 core mastery pillars cleared (%d / %d)" % [int(sum_15.get("pillars_done", -1)), int(sum_15.get("pillars_tot", 0))], sname)
 	_assert(int(sum_15.get("workshop_done", -1)) == 18 and int(sum_15.get("dispatches_done", -1)) == 12, "Mastery summary reports Workshop 18/18 & Dispatches 12/12", sname)
-	_assert(int(sum_15.get("total_pts", 0)) == int(sum_15.get("max_pts", -1)), "Full 15-pillar total_pts == max_pts (%d)" % int(sum_15.get("max_pts", 0)), sname)
-	_assert(is_equal_approx(float(sum_15.get("percent", 0.0)), 100.0), "Full 15-pillar mastery reaches exact 100.0%% (got %.4f%%)" % float(sum_15.get("percent", 0.0)), sname)
 
-	# Verify 15-Pillar Mastery UI Card rendering & zero orphan leaks
+	# 5e. If 16-pillar Mastery is active (Banner & Crown Rivals), step all 6 card rivals -> exact 16/16 (100.0%)!
+	var sum_final: Dictionary = sum_15
+	if pillars_tot_dyn >= 16:
+		_assert(int(sum_15.get("card_rivals_done", -1)) == 0 and int(sum_15.get("card_rivals_tot", 0)) == 6, "Pillar 16 Banner & Crown Rivals starts 0/6", sname)
+		var cg_rivals_v: Variant = DataRegistry.card_game.get("rivals", [])
+		var cg_rivals_arr: Array = cg_rivals_v as Array if typeof(cg_rivals_v) == TYPE_ARRAY else []
+		_assert(cg_rivals_arr.size() == 6, "DataRegistry.card_game defines 6 card rivals for Pillar 16", sname)
+		for cri in range(cg_rivals_arr.size()):
+			var cr_dict: Dictionary = cg_rivals_arr[cri] as Dictionary
+			var crid: String = str(cr_dict.get("id", ""))
+			GameState.set_flag("flag_card_rival_" + crid + "_won", true)
+			var s_crv: Dictionary = pm.get_campaign_mastery_summary()
+			var cur_pct_cr: float = float(s_crv.get("percent", 0.0))
+			_assert(int(s_crv.get("card_rivals_done", -1)) == cri + 1, "Banner & Crown pillar increments to %d/6" % (cri + 1), sname)
+			_assert(cur_pct_cr > prev_pct, "Mastery percent strictly increases after Card Rival #%d (%.2f%% -> %.2f%%)" % [cri + 1, prev_pct, cur_pct_cr], sname)
+			prev_pct = cur_pct_cr
+		sum_final = pm.get_campaign_mastery_summary()
+
+	var final_pillars_done: int = int(sum_final.get("pillars_done", -1))
+	var final_pct: float = float(sum_final.get("percent", 0.0))
+	_assert(final_pillars_done == pillars_tot_dyn and int(sum_final.get("pillars_tot", 0)) == pillars_tot_dyn, "All %d/%d mastery pillars cleared (got %d/%d)" % [pillars_tot_dyn, pillars_tot_dyn, final_pillars_done, int(sum_final.get("pillars_tot", 0))], sname)
+	_assert(int(sum_final.get("total_pts", 0)) == int(sum_final.get("max_pts", -1)), "Full %d-pillar total_pts == max_pts (%d)" % [pillars_tot_dyn, int(sum_final.get("max_pts", 0))], sname)
+	_assert(is_equal_approx(final_pct, 100.0), "Full %d-pillar mastery reaches exact 100.0%% (got %.4f%%)" % [pillars_tot_dyn, final_pct], sname)
+
+	# Verify Mastery UI Card rendering & zero orphan leaks
 	var m_card15: PanelContainer = pm._build_campaign_mastery_card()
 	var card15_texts: Array[String] = []
 	_collect_label_texts(m_card15, card15_texts)
-	_assert(_labels_contain_substring(card15_texts, "(15 PILLARS)"), "Mastery card header displays '(15 PILLARS)'", sname)
+	_assert(_labels_contain_substring(card15_texts, "(%d PILLARS)" % pillars_tot_dyn), "Mastery card header displays '(%d PILLARS)'" % pillars_tot_dyn, sname)
 	_assert(_labels_contain_substring(card15_texts, "Overall Mastery: 100.0%"), "Mastery card displays 'Overall Mastery: 100.0%'", sname)
 	_assert(_labels_contain_substring(card15_texts, "Workshop Recipes Crafted: 18 / 18"), "Mastery card displays 'Workshop Recipes Crafted: 18 / 18'", sname)
 	_assert(_labels_contain_substring(card15_texts, "Fortress Dispatches Cleared: 12 / 12"), "Mastery card displays 'Fortress Dispatches Cleared: 12 / 12'", sname)
-	_assert(_labels_contain_substring(card15_texts, "Mastery Pillars Cleared: 15 / 15"), "Mastery card displays 'Mastery Pillars Cleared: 15 / 15'", sname)
+	if pillars_tot_dyn >= 16:
+		_assert(_labels_contain_substring(card15_texts, "Banner & Crown Rivals: 6 / 6"), "Mastery card displays 'Banner & Crown Rivals: 6 / 6'", sname)
+	_assert(_labels_contain_substring(card15_texts, "Mastery Pillars Cleared: %d / %d" % [final_pillars_done, pillars_tot_dyn]), "Mastery card displays 'Mastery Pillars Cleared: %d / %d'" % [final_pillars_done, pillars_tot_dyn], sname)
 	m_card15.free()
 	if tree_root != null and pm.get_parent() == tree_root:
 		tree_root.remove_child(pm)
 	pm.free()
 	var orphans_after_pm: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	_assert(orphans_after_pm == orphans_before_pm, "PauseMenu 15-pillar Mastery Card frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_pm, orphans_after_pm], sname)
+	_assert(orphans_after_pm == orphans_before_pm, "PauseMenu %d-pillar Mastery Card frees with 0 orphan leaks (before=%d, after=%d)" % [pillars_tot_dyn, orphans_before_pm, orphans_after_pm], sname)
 
 	# --------------------------------------------------------------------------
 	# 6. All AudioManager.BGM_ALIASES & Duel / War Battle / World BGM Resolution
@@ -8410,3 +8437,452 @@ func test_29_unite_squad_loader_presets3_auto_sort_minimap_ribbon() -> void:
 	SceneRouter.pending_context = prev_pending_ctx
 	AudioManager.stop_bgm()
 	print("  -> Verified Unite Attack Codex & 1-Click Squad Loader (all 4 filters across 60 Unites + 13 diverse Unite loads + unrecruited/unknown guards + UI 0 leaks), 3 Formation Presets & Auto-Build Balanced Squad (0..2 save/load, SaveManager round-trip, legacy fallback, progressive auto-sort >=3 Auras, PauseMenu Combat Reference Strip 0 leaks), and Minimap Toggle [N] / Legend / Location Ribbon across 4 maps (0 orphan leaks).")
+
+
+# ==============================================================================
+# 30. BANNER & CROWN 3x3 CARD GAME (24 CARDS, 6 RIVALS) & 12 TRIO/QUARTET BANTERS
+# ==============================================================================
+func test_30_banner_and_crown_card_game_and_12_trio_banters() -> void:
+	var sname: String = "30_BannerAndCrownCardGame_And_12TrioBanters"
+	print("\n[Suite 30] Banner & Crown 3x3 Card Game (24 Cards, 6 Rivals, Flips, Save/Load, 0 Leaks) & All 12 Trio/Quartet Fortress Banters...")
+
+	var tree_root: Window = null
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		tree_root = (ml as SceneTree).root
+
+	# --------------------------------------------------------------------------
+	# 1. DataRegistry.card_game Schema & Cross-Database Audit (24 Cards, 6 Rivals)
+	# --------------------------------------------------------------------------
+	var cg_doc: Dictionary = DataRegistry.card_game
+	_assert(not cg_doc.is_empty(), "DataRegistry.card_game loaded non-empty Dictionary", sname)
+	var cg_title: String = str(cg_doc.get("title", "")).strip_edges()
+	var cg_sub: String = str(cg_doc.get("subtitle", "")).strip_edges()
+	_assert(cg_title != "" and not cg_title.contains("*"), "card_game.title non-empty with zero raw '*'", sname)
+	_assert(cg_sub != "" and not cg_sub.contains("*"), "card_game.subtitle non-empty with zero raw '*'", sname)
+
+	var raw_cards_v: Variant = cg_doc.get("cards", [])
+	var raw_rivals_v: Variant = cg_doc.get("rivals", [])
+	var raw_cards: Array = raw_cards_v as Array if typeof(raw_cards_v) == TYPE_ARRAY else []
+	var raw_rivals: Array = raw_rivals_v as Array if typeof(raw_rivals_v) == TYPE_ARRAY else []
+	_assert(raw_cards.size() == 24, "DataRegistry.card_game defines exactly 24 cards (got %d)" % raw_cards.size(), sname)
+	_assert(raw_rivals.size() == 6, "DataRegistry.card_game defines exactly 6 tavern rivals (got %d)" % raw_rivals.size(), sname)
+
+	var valid_rarities: Dictionary = {"common": true, "uncommon": true, "rare": true, "epic": true, "starlight": true}
+	var valid_factions: Dictionary = {"ashen": true, "vaelor": true, "relic": true}
+	var seen_card_ids: Dictionary = {}
+	var starter_count: int = 0
+	var faction_counts: Dictionary = {"ashen": 0, "vaelor": 0, "relic": 0}
+
+	for ci in range(raw_cards.size()):
+		var c_v: Variant = raw_cards[ci]
+		_assert(typeof(c_v) == TYPE_DICTIONARY, "Card #%d entry is Dictionary" % (ci + 1), sname)
+		if typeof(c_v) != TYPE_DICTIONARY:
+			continue
+		var c: Dictionary = c_v as Dictionary
+		var cid: String = str(c.get("id", "")).strip_edges()
+		var cname: String = str(c.get("name", "")).strip_edges()
+		var cflavor: String = str(c.get("flavor", "")).strip_edges()
+		var crar: String = str(c.get("rarity", "")).strip_edges().to_lower()
+		var cfac: String = str(c.get("faction", "")).strip_edges().to_lower()
+		var pid: String = str(c.get("portrait_id", "")).strip_edges()
+
+		_assert(cid != "" and not seen_card_ids.has(cid), "Card #%d has unique non-empty id '%s'" % [ci + 1, cid], sname)
+		seen_card_ids[cid] = c
+		_assert(cname != "" and cflavor != "", "Card '%s' has non-empty name & flavor" % cid, sname)
+		_assert(valid_rarities.has(crar), "Card '%s' has valid rarity '%s'" % [cid, crar], sname)
+		_assert(valid_factions.has(cfac), "Card '%s' has valid faction '%s'" % [cid, cfac], sname)
+		if faction_counts.has(cfac):
+			faction_counts[cfac] = int(faction_counts[cfac]) + 1
+
+		var ranks_v: Variant = c.get("ranks", {})
+		_assert(typeof(ranks_v) == TYPE_DICTIONARY, "Card '%s' ranks is Dictionary" % cid, sname)
+		if typeof(ranks_v) == TYPE_DICTIONARY:
+			var ranks_d: Dictionary = ranks_v as Dictionary
+			for dkey in ["n", "e", "s", "w"]:
+				var rv_val: Variant = ranks_d.get(dkey, 0)
+				var rv_int: int = int(rv_val)
+				_assert(rv_int >= 1 and rv_int <= 9, "Card '%s' rank.%s strictly in 1..9 (got %d)" % [cid, dkey, rv_int], sname)
+
+		if bool(c.get("starter", false)):
+			starter_count += 1
+
+		if pid != "":
+			var p_path: String = "res://assets/art/portraits/portrait_%s.png" % pid
+			_assert(FileAccess.file_exists(p_path), "Card '%s' portrait_id '%s' exists on disk (%s)" % [cid, pid, p_path], sname)
+			_assert(DataRegistry.get_portrait_texture(pid) != null, "Card '%s' portrait_id '%s' resolves valid Texture2D" % [cid, pid], sname)
+
+		for c_txt in [cid, cname, cflavor, crar, cfac]:
+			_assert(not c_txt.contains("*"), "Card '%s' text contains zero raw '*'" % cid, sname)
+			_assert(_is_bbcode_italics_balanced(c_txt), "Card '%s' text has balanced [i]...[/i]" % cid, sname)
+
+	_assert(starter_count == 8, "Banner & Crown defines exactly 8 starter cards (got %d)" % starter_count, sname)
+	_assert(int(faction_counts["ashen"]) > 0 and int(faction_counts["vaelor"]) > 0 and int(faction_counts["relic"]) > 0, "All 3 factions (ashen/vaelor/relic) represented across 24 cards", sname)
+
+	var seen_rival_ids: Dictionary = {}
+	var seen_rival_ranks: Dictionary = {}
+	var seen_reward_cards: Dictionary = {}
+	for ri in range(raw_rivals.size()):
+		var rv_v: Variant = raw_rivals[ri]
+		_assert(typeof(rv_v) == TYPE_DICTIONARY, "Rival #%d entry is Dictionary" % (ri + 1), sname)
+		if typeof(rv_v) != TYPE_DICTIONARY:
+			continue
+		var rv: Dictionary = rv_v as Dictionary
+		var rvid: String = str(rv.get("id", "")).strip_edges()
+		var rname: String = str(rv.get("name", "")).strip_edges()
+		var rtitle: String = str(rv.get("title", "")).strip_edges()
+		var rstar: String = str(rv.get("star_id", "")).strip_edges()
+		var rrank: int = int(rv.get("rank", 0))
+		var rpotch: int = int(rv.get("potch_reward", 0))
+		var rai: int = int(rv.get("ai_level", 0))
+		var rrew: String = str(rv.get("reward_card_id", "")).strip_edges()
+		var q_intro: String = str(rv.get("intro_quote", "")).strip_edges()
+		var q_win: String = str(rv.get("win_quote", "")).strip_edges()
+		var q_lose: String = str(rv.get("lose_quote", "")).strip_edges()
+
+		_assert(rvid != "" and not seen_rival_ids.has(rvid), "Rival #%d has unique non-empty id '%s'" % [ri + 1, rvid], sname)
+		seen_rival_ids[rvid] = rv
+		_assert(rrank >= 1 and rrank <= 6 and not seen_rival_ranks.has(rrank), "Rival '%s' has unique rank in 1..6 (got %d)" % [rvid, rrank], sname)
+		seen_rival_ranks[rrank] = true
+		_assert(rname != "" and rtitle != "", "Rival '%s' has non-empty name & title" % rvid, sname)
+		_assert(q_intro.length() >= 20 and q_win.length() >= 20 and q_lose.length() >= 20, "Rival '%s' has substantive intro/win/lose quotes" % rvid, sname)
+		_assert(rpotch > 0, "Rival '%s' has positive potch_reward (%d)" % [rvid, rpotch], sname)
+		_assert(rai >= 1 and rai <= 3, "Rival '%s' ai_level strictly in 1..3 (got %d)" % [rvid, rai], sname)
+		_assert(seen_card_ids.has(rrew), "Rival '%s' reward_card_id '%s' exists in 24 cards" % [rvid, rrew], sname)
+		seen_reward_cards[rrew] = true
+
+		var rp_path: String = "res://assets/art/portraits/portrait_%s.png" % rstar
+		_assert(rstar != "" and FileAccess.file_exists(rp_path), "Rival '%s' portrait '%s' exists on disk" % [rvid, rstar], sname)
+		_assert(DataRegistry.get_portrait_texture(rstar) != null, "Rival '%s' portrait '%s' resolves valid Texture2D" % [rvid, rstar], sname)
+
+		var rdeck_v: Variant = rv.get("deck", [])
+		var rdeck: Array = rdeck_v as Array if typeof(rdeck_v) == TYPE_ARRAY else []
+		_assert(rdeck.size() == 5, "Rival '%s' deck has exactly 5 cards (got %d)" % [rvid, rdeck.size()], sname)
+		for dcid_v in rdeck:
+			var dcid_s: String = str(dcid_v)
+			_assert(seen_card_ids.has(dcid_s), "Rival '%s' deck card '%s' exists in 24 cards" % [rvid, dcid_s], sname)
+
+		for r_txt in [rvid, rname, rtitle, q_intro, q_win, q_lose]:
+			_assert(not r_txt.contains("*"), "Rival '%s' text contains zero raw '*'" % rvid, sname)
+			_assert(_is_bbcode_italics_balanced(r_txt), "Rival '%s' text has balanced [i]...[/i]" % rvid, sname)
+
+	_assert(seen_rival_ranks.size() == 6, "All 6 rival ranks 1..6 covered uniquely", sname)
+	_assert(seen_reward_cards.size() == 6, "All 6 rivals grant 6 distinct reward cards", sname)
+
+	# --------------------------------------------------------------------------
+	# 2. TabletopCardGame Engine: Deterministic N/E/S/W Flips, Double/Triple Flips,
+	#    All 6 Rival Matches, Rewards, Save/Load Round-Trip & 0 Orphan Leaks
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	GameState.potch = 1000
+	var orphans_before_cg: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var cg: TabletopCardGame = TabletopCardGame.new()
+	if tree_root != null:
+		tree_root.add_child(cg)
+
+	_assert(cg.get_all_cards().size() == 24, "TabletopCardGame.get_all_cards() returns 24 cards", sname)
+	_assert(cg.get_all_rivals().size() == 6, "TabletopCardGame.get_all_rivals() returns 6 sorted rivals", sname)
+	_assert(cg.get_owned_card_ids().size() == 8, "Fresh game owns exact 8 starter cards (got %d)" % cg.get_owned_card_ids().size(), sname)
+	_assert(TabletopCardGame.get_owned_card_count() == 8 and TabletopCardGame.get_total_card_count() == 24, "Static card counts report 8/24 on fresh game", sname)
+	_assert(cg.count_beaten_rivals() == 0 and TabletopCardGame.get_beaten_rival_count() == 0 and TabletopCardGame.get_total_rival_count() == 6, "Fresh game reports 0/6 beaten rivals", sname)
+	_assert(cg.get_best_player_deck().size() == 5, "get_best_player_deck() builds a 5-card hand from starter cards", sname)
+
+	# Custom deck API validation
+	var starter_five: Array[String] = ["card_tomas_reed", "card_brennan", "card_mireille", "card_cedric", "card_rowan"]
+	_assert(cg.set_custom_deck(starter_five), "set_custom_deck() accepts 5 owned starter cards", sname)
+	_assert(cg.get_best_player_deck() == starter_five, "get_best_player_deck() honors valid custom deck", sname)
+	var unowned_deck: Array[String] = ["card_kaelen", "card_soren", "card_covenant_dragon", "card_tomas_reed", "card_brennan"]
+	_assert(not cg.set_custom_deck(unowned_deck), "set_custom_deck() rejects unowned cards", sname)
+
+	# 2a. Deterministic directional N / E / S / W flips + strict-greater tie rule + Double/Triple Flips
+	var c_tomas: Dictionary = cg.get_card_def("card_tomas_reed")       # n=4, e=3, s=2, w=4
+	var c_brennan: Dictionary = cg.get_card_def("card_brennan")        # n=3, e=4, s=5, w=2
+	var c_mireille: Dictionary = cg.get_card_def("card_mireille")      # n=2, e=5, s=3, w=4
+	var c_kaelen: Dictionary = cg.get_card_def("card_kaelen")          # n=9, e=8, s=7, w=8
+	var c_fort: Dictionary = cg.get_card_def("card_fortress_alabaster") # n=6, e=6, s=6, w=6
+
+	# North Flip: Kaelen at (1,2) attacks Tomas at (1,1) -> N=9 > S=2
+	_assert(bool(cg.start_match("rival_01_tomas").get("ok", false)), "start_match('rival_01_tomas') succeeds for N-flip test", sname)
+	cg._apply_placement("rival", c_tomas, 1, 1)
+	var res_n: Dictionary = cg._apply_placement("player", c_kaelen, 1, 2)
+	_assert(int(res_n.get("flips", -1)) == 1 and int(res_n.get("player_score", 0)) == 2 and int(res_n.get("rival_score", -1)) == 0, "North Flip: Kaelen(N=9) flips Tomas(S=2) at (1,1) -> 2-0", sname)
+	_assert(str(cg._board[4].get("owner", "")) == "player" and bool(cg._board[4].get("flipped", false)), "North Flip sets center cell owner='player' & flipped=true", sname)
+
+	# East Flip: Kaelen at (1,1) attacks Tomas at (2,1) -> E=8 > W=4
+	cg.start_match("rival_01_tomas")
+	cg._apply_placement("rival", c_tomas, 2, 1)
+	var res_e: Dictionary = cg._apply_placement("player", c_kaelen, 1, 1)
+	_assert(int(res_e.get("flips", -1)) == 1 and str(cg._board[5].get("owner", "")) == "player", "East Flip: Kaelen(E=8) flips Tomas(W=4) at (2,1)", sname)
+
+	# South Flip: Kaelen at (1,1) attacks Tomas at (1,2) -> S=7 > N=4
+	cg.start_match("rival_01_tomas")
+	cg._apply_placement("rival", c_tomas, 1, 2)
+	var res_s: Dictionary = cg._apply_placement("player", c_kaelen, 1, 1)
+	_assert(int(res_s.get("flips", -1)) == 1 and str(cg._board[7].get("owner", "")) == "player", "South Flip: Kaelen(S=7) flips Tomas(N=4) at (1,2)", sname)
+
+	# West Flip: Kaelen at (1,1) attacks Tomas at (0,1) -> W=8 > E=3
+	cg.start_match("rival_01_tomas")
+	cg._apply_placement("rival", c_tomas, 0, 1)
+	var res_w: Dictionary = cg._apply_placement("player", c_kaelen, 1, 1)
+	_assert(int(res_w.get("flips", -1)) == 1 and str(cg._board[3].get("owner", "")) == "player", "West Flip: Kaelen(W=8) flips Tomas(E=3) at (0,1)", sname)
+
+	# Strict '>' Tie Rule: Fortress(N=6) vs Fortress(S=6) does NOT flip
+	cg.start_match("rival_01_tomas")
+	cg._apply_placement("rival", c_fort, 1, 1)
+	var res_tie: Dictionary = cg._apply_placement("player", c_fort, 1, 2)
+	_assert(int(res_tie.get("flips", -1)) == 0 and str(cg._board[4].get("owner", "")) == "rival" and int(res_tie.get("player_score", 0)) == 1 and int(res_tie.get("rival_score", 0)) == 1, "Equal edge rank (6 vs 6) strictly does NOT flip", sname)
+
+	# Double Flip Multi-Capture: Kaelen at (1,1) flips Tomas at (1,0) [N=9>S=2] AND Brennan at (2,1) [E=8>W=2]
+	cg.start_match("rival_01_tomas")
+	cg._apply_placement("rival", c_tomas, 1, 0)
+	cg._apply_placement("rival", c_brennan, 2, 1)
+	var res_dbl: Dictionary = cg._apply_placement("player", c_kaelen, 1, 1)
+	_assert(int(res_dbl.get("flips", -1)) == 2, "Double Flip captures exactly 2 adjacent rival cards", sname)
+	_assert(str(res_dbl.get("callout", "")) == "★ DOUBLE FLIP! ★", "Double Flip triggers exact '★ DOUBLE FLIP! ★' callout (got '%s')" % str(res_dbl.get("callout", "")), sname)
+	_assert(int(res_dbl.get("player_score", 0)) == 3 and int(res_dbl.get("rival_score", -1)) == 0, "Double Flip swings board score to 3-0", sname)
+	_assert(cg._double_flips == 1, "Double Flip increments _double_flips counter to 1", sname)
+
+	# Triple Flip Multi-Capture: Kaelen at (1,1) flips N=(1,0), E=(2,1), W=(0,1)
+	cg.start_match("rival_01_tomas")
+	cg._apply_placement("rival", c_tomas, 1, 0)
+	cg._apply_placement("rival", c_brennan, 2, 1)
+	cg._apply_placement("rival", c_mireille, 0, 1)
+	var res_tri: Dictionary = cg._apply_placement("player", c_kaelen, 1, 1)
+	_assert(int(res_tri.get("flips", -1)) == 3 and str(res_tri.get("callout", "")) == "★ TRIPLE FLIP! ★", "Triple Flip captures 3 cards & emits '★ TRIPLE FLIP! ★'", sname)
+	_assert(int(res_tri.get("player_score", 0)) == 4 and int(res_tri.get("rival_score", -1)) == 0, "Triple Flip swings board score to 4-0", sname)
+
+	# Guard checks on start_match() and play_player_move()
+	_assert(not bool(cg.start_match("rival_nonexistent_xyz").get("ok", true)), "start_match() rejects unknown rival ID cleanly", sname)
+	cg.start_match("rival_01_tomas")
+	_assert(not bool(cg.play_player_move(-1, 0, 0, true).get("ok", true)), "play_player_move() rejects negative hand index", sname)
+	_assert(not bool(cg.play_player_move(0, 3, 0, true).get("ok", true)), "play_player_move() rejects out-of-bounds board coordinate", sname)
+	var valid_mv: Dictionary = cg.play_player_move(0, 0, 0, true)
+	_assert(bool(valid_mv.get("ok", false)) and cg._board_filled_count() == 2, "play_player_move(0, 0, 0, true) places player card + triggers immediate AI reply (2 cells filled)", sname)
+	_assert(not bool(cg.play_player_move(0, 0, 0, true).get("ok", true)), "play_player_move() rejects already-occupied cell (0,0)", sname)
+
+	# 2b. Simulate ALL 6 Tavern Rival Matches via simulate_full_match_for_test()
+	var sorted_rivals: Array[Dictionary] = cg.get_all_rivals()
+	var legend_deck: Array[String] = ["card_covenant_dragon", "card_seal_crown", "card_kaelen", "card_soren", "card_seal_ember"]
+	var expected_owned_after: int = 8
+	for r_idx in range(sorted_rivals.size()):
+		var rdef: Dictionary = sorted_rivals[r_idx]
+		var rid: String = str(rdef.get("id", ""))
+		var exp_potch: int = int(rdef.get("potch_reward", 0))
+		var rew_cid: String = str(rdef.get("reward_card_id", ""))
+		var potch_before: int = GameState.potch
+		_assert(not cg.is_rival_beaten(rid), "Rival #%d '%s' starts unbeaten before match" % [r_idx + 1, rid], sname)
+
+		var sim_res: Dictionary = {}
+		for _attempt in range(10):
+			sim_res = cg.simulate_full_match_for_test(rid, legend_deck)
+			if bool(sim_res.get("player_won", false)):
+				break
+
+		_assert(bool(sim_res.get("ok", false)) and bool(sim_res.get("player_won", false)), "simulate_full_match_for_test('%s') achieves clean player victory" % rid, sname)
+		_assert(bool(sim_res.get("first_clear", false)), "Rival '%s' victory records first_clear == true" % rid, sname)
+		var p_sc: int = int(sim_res.get("player_score", 0))
+		var r_sc: int = int(sim_res.get("rival_score", 0))
+		_assert(p_sc > r_sc and (p_sc + r_sc) == 9 and int(sim_res.get("moves", 0)) == 9, "Rival '%s' finished full 9-move 3x3 board with player ahead (%d-%d)" % [rid, p_sc, r_sc], sname)
+		_assert(int(sim_res.get("potch_awarded", 0)) == exp_potch, "Rival '%s' awards exact first-clear Potch (%d)" % [rid, exp_potch], sname)
+		_assert(GameState.potch == potch_before + exp_potch, "GameState.potch incremented by exact +%d after beating '%s'" % [exp_potch, rid], sname)
+		_assert(GameState.has_flag("flag_card_rival_" + rid + "_won") and cg.is_rival_beaten(rid), "flag_card_rival_%s_won persisted cleanly" % rid, sname)
+		_assert(GameState.has_flag("card_owned_" + rew_cid) and cg.is_card_owned(rew_cid), "Reward card '%s' unlocked via card_owned_%s" % [rew_cid, rew_cid], sname)
+		_assert(str(sim_res.get("unlocked_card_id", "")) == rew_cid, "Match result reports unlocked_card_id == '%s'" % rew_cid, sname)
+		expected_owned_after += 1
+		_assert(cg.count_beaten_rivals() == r_idx + 1 and TabletopCardGame.get_beaten_rival_count() == r_idx + 1, "count_beaten_rivals() increments to %d/6" % (r_idx + 1), sname)
+		_assert(cg.get_owned_card_ids().size() == expected_owned_after, "Owned card count increments to %d/24" % expected_owned_after, sname)
+
+	_assert(cg.count_beaten_rivals() == 6 and TabletopCardGame.get_beaten_rival_count() == 6, "All 6/6 Banner & Crown Tavern Rivals defeated!", sname)
+	_assert(cg.get_owned_card_ids().size() == 14 and TabletopCardGame.get_owned_card_count() == 14, "Collection reflects 14/24 owned cards (8 starters + 6 rival rewards)", sname)
+
+	# 2c. Rematch Potch halving (50%, floor 250) on Rival 1
+	var potch_pre_rematch: int = GameState.potch
+	var rematch_res: Dictionary = {}
+	for _ra in range(10):
+		rematch_res = cg.simulate_full_match_for_test("rival_01_tomas", legend_deck)
+		if bool(rematch_res.get("player_won", false)):
+			break
+	_assert(bool(rematch_res.get("player_won", false)) and not bool(rematch_res.get("first_clear", true)), "Rematch against rival_01_tomas reports first_clear == false", sname)
+	_assert(int(rematch_res.get("potch_awarded", 0)) == 300 and GameState.potch == potch_pre_rematch + 300, "Rematch awards exact half Potch (+300)", sname)
+	_assert(cg.count_beaten_rivals() == 6, "Rematch keeps count_beaten_rivals() == 6", sname)
+
+	# 2d. Save / Load Persistence Round-Trip (Slot 11)
+	var saved_potch_cg: int = GameState.potch
+	var saved_owned_cg: int = cg.get_owned_card_ids().size()
+	var cg_save_slot: int = 11
+	_assert(SaveManager.save_game(cg_save_slot), "SaveManager.save_game(11) persists Banner & Crown progression", sname)
+	GameState.new_game()
+	_assert(cg.count_beaten_rivals() == 0 and TabletopCardGame.get_beaten_rival_count() == 0, "Fresh GameState resets beaten rivals to 0/6", sname)
+	_assert(cg.get_owned_card_ids().size() == 8, "Fresh GameState resets owned cards to 8 starters", sname)
+	_assert(SaveManager.load_game(cg_save_slot), "SaveManager.load_game(11) restores Banner & Crown progression cleanly", sname)
+	_assert(cg.count_beaten_rivals() == 6 and TabletopCardGame.get_beaten_rival_count() == 6, "Save/Load restores all 6/6 beaten card rivals", sname)
+	_assert(cg.get_owned_card_ids().size() == saved_owned_cg and TabletopCardGame.get_owned_card_count() == saved_owned_cg, "Save/Load restores exact %d owned cards" % saved_owned_cg, sname)
+	_assert(GameState.potch == saved_potch_cg, "Save/Load restores exact Potch (%d)" % saved_potch_cg, sname)
+	for rdef_sl in sorted_rivals:
+		var sl_rid: String = str(rdef_sl.get("id", ""))
+		var sl_rew: String = str(rdef_sl.get("reward_card_id", ""))
+		_assert(GameState.has_flag("flag_card_rival_" + sl_rid + "_won"), "Save/Load preserves flag_card_rival_%s_won" % sl_rid, sname)
+		_assert(GameState.has_flag("card_owned_" + sl_rew), "Save/Load preserves card_owned_%s" % sl_rew, sname)
+	SaveManager.delete_save(cg_save_slot)
+
+	# 2e. Exercise all TabletopCardGame UI views & verify 0 orphan leaks on free()
+	cg.open_game()
+	_assert(cg.visible, "TabletopCardGame.open_game() displays lobby view", sname)
+	cg._switch_view("collection")
+	cg._refresh_collection_ui()
+	cg._switch_view("rules")
+	cg._switch_view("lobby")
+	cg._refresh_lobby_ui()
+	cg.close_game()
+	_assert(not cg.visible, "TabletopCardGame.close_game() hides overlay cleanly", sname)
+	if tree_root != null and cg.get_parent() == tree_root:
+		tree_root.remove_child(cg)
+	cg.free()
+	var orphans_after_cg: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_cg == orphans_before_cg, "TabletopCardGame full UI + 6 rival matches frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_cg, orphans_after_cg], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. All 12 Cross-Star Trio/Quartet Fortress Banters (banter_trio_01..12)
+	# --------------------------------------------------------------------------
+	var valid_fortress_wings: Dictionary = {
+		"fortress_courtyard": true,
+		"fortress_great_hall": true,
+		"fortress_market_wing": true,
+		"fortress_docks_garden": true,
+	}
+	var covered_wings: Dictionary = {}
+	var featured_stars: Dictionary = {}
+	var total_trio_lines_checked: int = 0
+	var choice_scenes_verified: int = 0
+
+	for t_num in range(1, 13):
+		var b_id: String = "banter_trio_%02d" % t_num
+		_assert(DataRegistry.dialogues.has(b_id), "DataRegistry.dialogues contains ensemble scene '%s'" % b_id, sname)
+		if not DataRegistry.dialogues.has(b_id):
+			continue
+		var sc: Dictionary = DataRegistry.dialogues[b_id] as Dictionary
+		var sc_title: String = str(sc.get("title", "")).strip_edges()
+		var sc_cat: String = str(sc.get("category", "")).strip_edges()
+		var sc_wing: String = str(sc.get("wing", "")).strip_edges()
+		var sc_tier: int = int(sc.get("min_castle_tier", 0))
+		var sc_bgm: String = str(sc.get("bgm", "")).strip_edges()
+
+		_assert(str(sc.get("id", "")) == b_id and sc_title != "", "Trio banter '%s' has matching id & non-empty title" % b_id, sname)
+		_assert(sc_cat == "ensemble", "Trio banter '%s' category == 'ensemble' (got '%s')" % [b_id, sc_cat], sname)
+		_assert(not sc_title.contains("*") and _is_bbcode_italics_balanced(sc_title), "Trio banter '%s' title has zero '*' & balanced [i]...[/i]" % b_id, sname)
+		_assert(valid_fortress_wings.has(sc_wing) and DataRegistry.map_blueprints.has(sc_wing), "Trio banter '%s' wing '%s' is a valid Fortress Alabaster wing" % [b_id, sc_wing], sname)
+		if valid_fortress_wings.has(sc_wing):
+			covered_wings[sc_wing] = true
+		_assert(sc_tier >= 1 and sc_tier <= 4, "Trio banter '%s' min_castle_tier in 1..4 (got %d)" % [b_id, sc_tier], sname)
+
+		# Verify BGM resolves via AudioManager to a real .ogg file on disk
+		var res_bgm: String = str(AudioManager.BGM_ALIASES.get(sc_bgm, sc_bgm))
+		var bgm_path: String = "res://assets/audio/bgm/%s.ogg" % res_bgm
+		_assert(sc_bgm.begins_with("bgm_") and FileAccess.file_exists(bgm_path) and ResourceLoader.exists(bgm_path), "Trio banter '%s' bgm '%s' -> '%s' resolves to real .ogg" % [b_id, sc_bgm, res_bgm], sname)
+		AudioManager.stop_bgm()
+		AudioManager.play_bgm(sc_bgm)
+		_assert(AudioManager.current_bgm_id == res_bgm, "AudioManager.play_bgm('%s') resolves cleanly to '%s'" % [sc_bgm, res_bgm], sname)
+
+		# Verify required_stars (3 or 4 unique canonical Stars)
+		var req_stars_v: Variant = sc.get("required_stars", [])
+		var req_stars_arr: Array = req_stars_v as Array if typeof(req_stars_v) == TYPE_ARRAY else []
+		_assert(req_stars_arr.size() >= 3 and req_stars_arr.size() <= 4, "Trio banter '%s' requires 3..4 Stars (got %d)" % [b_id, req_stars_arr.size()], sname)
+		var req_star_set: Dictionary = {}
+		for rs_v in req_stars_arr:
+			var rs_id: String = str(rs_v).strip_edges()
+			_assert(rs_id != "" and not req_star_set.has(rs_id) and DataRegistry.stars.has(rs_id), "Trio banter '%s' required_star '%s' is a unique canonical Star" % [b_id, rs_id], sname)
+			_assert(DataRegistry.get_portrait_texture(rs_id) != null, "Trio banter '%s' required_star '%s' resolves valid portrait" % [b_id, rs_id], sname)
+			req_star_set[rs_id] = true
+			featured_stars[rs_id] = true
+
+		# Static line audit: speaker_id, speaker, text, BBCode, zero '*', choices
+		var raw_lines_v: Variant = sc.get("lines", [])
+		var raw_lines: Array = raw_lines_v as Array if typeof(raw_lines_v) == TYPE_ARRAY else []
+		_assert(raw_lines.size() >= 8, "Trio banter '%s' has >= 8 lines (got %d)" % [b_id, raw_lines.size()], sname)
+
+		var choice_flags: Array[String] = []
+		var speakers_in_raw: Dictionary = {}
+		for li in range(raw_lines.size()):
+			var ln: Dictionary = raw_lines[li] as Dictionary
+			var spk_id: String = str(ln.get("speaker_id", "")).strip_edges()
+			var spk_name: String = str(ln.get("speaker", "")).strip_edges()
+			var ln_txt: String = str(ln.get("text", "")).strip_edges()
+			var is_valid_spk: bool = (spk_id == "narrator") or (DataRegistry.stars.has(spk_id) and req_star_set.has(spk_id))
+			_assert(is_valid_spk, "Trio banter '%s' line #%d speaker_id '%s' is narrator or canonical required_star" % [b_id, li, spk_id], sname)
+			_assert(spk_name != "" and ln_txt != "", "Trio banter '%s' line #%d has non-empty speaker & text" % [b_id, li], sname)
+			_assert(not ln_txt.contains("*") and not spk_name.contains("*"), "Trio banter '%s' line #%d contains zero raw Markdown '*'" % [b_id, li], sname)
+			_assert(_is_bbcode_italics_balanced(ln_txt), "Trio banter '%s' line #%d has balanced [i]...[/i] BBCode" % [b_id, li], sname)
+			if spk_id != "narrator":
+				speakers_in_raw[spk_id] = true
+			if ln.has("bgm"):
+				var l_bgm: String = str(ln.get("bgm", ""))
+				var l_res: String = str(AudioManager.BGM_ALIASES.get(l_bgm, l_bgm))
+				_assert(FileAccess.file_exists("res://assets/audio/bgm/%s.ogg" % l_res), "Trio banter '%s' line #%d bgm '%s' resolves to .ogg" % [b_id, li, l_bgm], sname)
+			if ln.has("choices"):
+				var ch_v: Variant = ln.get("choices", [])
+				var ch_arr: Array = ch_v as Array if typeof(ch_v) == TYPE_ARRAY else []
+				_assert(ch_arr.size() == 2, "Trio banter '%s' choice node has exactly 2 options (got %d)" % [b_id, ch_arr.size()], sname)
+				for chi in range(ch_arr.size()):
+					var ch_d: Dictionary = ch_arr[chi] as Dictionary
+					var ch_txt: String = str(ch_d.get("text", "")).strip_edges()
+					var ch_flg: String = str(ch_d.get("set_flag", "")).strip_edges()
+					_assert(ch_txt != "" and not ch_txt.contains("*") and _is_bbcode_italics_balanced(ch_txt), "Trio banter '%s' choice #%d text clean & balanced" % [b_id, chi], sname)
+					_assert(ch_flg != "", "Trio banter '%s' choice #%d sets non-empty branch flag" % [b_id, chi], sname)
+					choice_flags.append(ch_flg)
+			total_trio_lines_checked += 1
+
+		for rs_key_v in req_star_set.keys():
+			var rs_key: String = str(rs_key_v)
+			_assert(speakers_in_raw.has(rs_key), "Trio banter '%s' gives speaking line(s) to every required_star ('%s')" % [b_id, rs_key], sname)
+
+		# Step scene end-to-end through DialogueEngine (BOTH choice branches when choices exist!)
+		if choice_flags.size() == 2:
+			choice_scenes_verified += 1
+			var branch_traces: Array[String] = []
+			for b_choice in range(2):
+				GameState.new_game()
+				var eng: DialogueEngine = DialogueEngine.new()
+				_assert(eng.start_scene(b_id), "DialogueEngine.start_scene('%s') succeeds (branch %d)" % [b_id, b_choice], sname)
+				var steps: int = 0
+				var trace_parts: Array[String] = []
+				var saw_chosen_req_line: bool = false
+				var saw_other_req_line: bool = false
+				var chosen_flag: String = choice_flags[b_choice]
+				var other_flag: String = choice_flags[1 - b_choice]
+				while not eng.finished and steps < 60:
+					var cur_ln: Dictionary = eng.get_current_line()
+					_assert(not cur_ln.is_empty(), "Trio banter '%s' branch %d step %d returns valid line" % [b_id, b_choice, steps], sname)
+					var ln_req: String = str(cur_ln.get("require_flag", ""))
+					if ln_req == chosen_flag:
+						saw_chosen_req_line = true
+					elif ln_req == other_flag:
+						saw_other_req_line = true
+					trace_parts.append(str(cur_ln.get("speaker_id", "")) + ":" + str(cur_ln.get("text", "")).left(24))
+					var cur_ch_v: Variant = cur_ln.get("choices", [])
+					var pick_idx: int = b_choice if (typeof(cur_ch_v) == TYPE_ARRAY and not (cur_ch_v as Array).is_empty()) else -1
+					eng.advance(pick_idx)
+					steps += 1
+				_assert(eng.finished, "Trio banter '%s' branch %d completes cleanly in %d steps" % [b_id, b_choice, steps], sname)
+				_assert(GameState.has_flag(chosen_flag) and not GameState.has_flag(other_flag), "Trio banter '%s' branch %d sets '%s' exclusively" % [b_id, b_choice, chosen_flag], sname)
+				_assert(saw_chosen_req_line and not saw_other_req_line, "Trio banter '%s' branch %d visits '%s' reaction and skips '%s'" % [b_id, b_choice, chosen_flag, other_flag], sname)
+				_assert(steps == raw_lines.size() - 1, "Trio banter '%s' branch %d visits exact %d lines (skipped 1 opposite branch)" % [b_id, b_choice, raw_lines.size() - 1], sname)
+				branch_traces.append("|".join(trace_parts))
+			_assert(branch_traces[0] != branch_traces[1], "Trio banter '%s' produces distinct dialogue traces across branch 0 vs branch 1" % b_id, sname)
+		else:
+			GameState.new_game()
+			var eng_lin: DialogueEngine = DialogueEngine.new()
+			_assert(eng_lin.start_scene(b_id), "DialogueEngine.start_scene('%s') succeeds" % b_id, sname)
+			var steps_lin: int = 0
+			while not eng_lin.finished and steps_lin < 60:
+				var cur_ln_lin: Dictionary = eng_lin.get_current_line()
+				_assert(not cur_ln_lin.is_empty(), "Trio banter '%s' step %d returns valid line" % [b_id, steps_lin], sname)
+				eng_lin.advance(-1)
+				steps_lin += 1
+			_assert(eng_lin.finished and steps_lin == raw_lines.size(), "Trio banter '%s' steps all %d lines to completion cleanly" % [b_id, raw_lines.size()], sname)
+
+	_assert(covered_wings.size() == 4, "All 4 Fortress Alabaster wings featured across the 12 Trio/Quartet banters (got %d)" % covered_wings.size(), sname)
+	_assert(choice_scenes_verified == 3, "Verified BOTH branches on all 3 interactive-choice Trio/Quartet banters (got %d)" % choice_scenes_verified, sname)
+	_assert(featured_stars.size() >= 36, "12 Trio/Quartet banters showcase >= 36 distinct Stars (got %d)" % featured_stars.size(), sname)
+
+	AudioManager.stop_bgm()
+	print("  -> Verified Banner & Crown 3x3 Card Game (24 cards, 8 starters, 6 rivals, N/E/S/W + Tie + Double/Triple Flips, 6/6 simulated matches, Potch & card_owned/rival flags, Save/Load, 0 orphan leaks) and all 12 Cross-Star Trio/Quartet Fortress Banters (%d lines, %d choice scenes x 2 branches, %d unique Stars across all 4 Fortress wings)." % [total_trio_lines_checked, choice_scenes_verified, featured_stars.size()])

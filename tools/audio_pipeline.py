@@ -4582,25 +4582,279 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# All 55 Crisp RPG Sound Effects
+# All 55 Crisp RPG Sound Effects (Pass 2 Foley & Mastering Engine)
 # ---------------------------------------------------------------------------
-def _sfx_stereo(mono: np.ndarray, pan: float = 0.0, rev_wet: float = 0.14, rev_dec: float = 0.55) -> np.ndarray:
+def _sfx_cosine_fade(arr: np.ndarray, fade_in_sec: float = 0.002, fade_out_sec: float = 0.055) -> np.ndarray:
+    """Apply click-free raised-cosine onset & fade-out with guaranteed zero-clamp tail."""
+    out = arr.copy()
+    n = len(out)
+    if n < 8:
+        return out
+    fi = min(max(int(fade_in_sec * SR), 2), n // 6)
+    fo = min(max(int(fade_out_sec * SR), 16), n // 3)
+    in_curve = 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, fi)))
+    out_curve = 0.5 * (1.0 + np.cos(np.pi * np.linspace(0.0, 1.0, fo)))
+    if out.ndim == 2:
+        out[:fi] *= in_curve[:, None]
+        out[-fo:] *= out_curve[:, None]
+        z = min(32, n // 8)
+        if z > 0:
+            out[-z:] *= np.linspace(1.0, 0.0, z)[:, None]
+        out[-1] = 0.0
+    else:
+        out[:fi] *= in_curve
+        out[-fo:] *= out_curve
+        z = min(32, n // 8)
+        if z > 0:
+            out[-z:] *= np.linspace(1.0, 0.0, z)
+        out[-1] = 0.0
+    return out
+
+
+def _sfx_stereo_sweep(mono: np.ndarray, pan_start: float, pan_end: float) -> np.ndarray:
+    """Constant-power dynamic stereo trajectory panning."""
     n = len(mono)
     out = np.zeros((n, 2), dtype=np.float64)
-    add_mono_to_stereo(out, mono, 0, pan=pan, gain=1.0)
+    if n == 0:
+        return out
+    pans = np.clip(np.linspace(pan_start, pan_end, n), -1.0, 1.0)
+    angles = (pans + 1.0) * (math.pi * 0.25)
+    out[:, 0] = mono * np.cos(angles)
+    out[:, 1] = mono * np.sin(angles)
+    return out
+
+
+def _sfx_add_stereo(buf: np.ndarray, stereo_src: np.ndarray, start_idx: int = 0, gain: float = 1.0) -> None:
+    """Mix a stereo foley layer into a stereo SFX buffer."""
+    if start_idx >= len(buf) or len(stereo_src) == 0:
+        return
+    end_idx = min(len(buf), start_idx + len(stereo_src))
+    buf[start_idx:end_idx] += stereo_src[: end_idx - start_idx] * gain
+
+
+def _sfx_early_reflections(st: np.ndarray, room: str = "medium") -> np.ndarray:
+    """Short prime-ms stereo early reflections for crisp 3D spatial presence."""
+    if room == "none" or len(st) < 512:
+        return st
+    presets = {
+        "tight": (
+            [(0.0041, 0.14), (0.0089, -0.10), (0.0143, 0.07)],
+            [(0.0053, 0.14), (0.0107, -0.10), (0.0167, 0.07)],
+        ),
+        "medium": (
+            [(0.0067, 0.19), (0.0131, -0.15), (0.0211, 0.11), (0.0293, -0.08)],
+            [(0.0083, 0.18), (0.0157, -0.14), (0.0241, 0.10), (0.0331, -0.07)],
+        ),
+        "hall": (
+            [(0.0103, 0.22), (0.0193, -0.17), (0.0297, 0.13), (0.0419, -0.09)],
+            [(0.0127, 0.21), (0.0223, -0.16), (0.0337, 0.12), (0.0461, -0.08)],
+        ),
+    }
+    taps_l, taps_r = presets.get(room, presets["medium"])
+    out = st.copy()
+    n = len(st)
+    src_l = lowpass(highpass(st[:, 0], 220.0, order=1), 7200.0, order=1)
+    src_r = lowpass(highpass(st[:, 1], 220.0, order=1), 7200.0, order=1)
+    for sec, amp in taps_l:
+        d = int(sec * SR)
+        if 0 < d < n:
+            out[d:, 0] += src_r[:-d] * amp
+    for sec, amp in taps_r:
+        d = int(sec * SR)
+        if 0 < d < n:
+            out[d:, 1] += src_l[:-d] * amp
+    return out
+
+
+def _sfx_swept_bandpass(noise: np.ndarray, f_curve: np.ndarray, bw_ratio: float = 0.52, n_bands: int = 10) -> np.ndarray:
+    """Artifact-free parallel filter-bank swept resonant bandpass for realistic whooshes, gales & voids."""
+    n = len(noise)
+    if n < 32:
+        return noise.copy()
+    f_clamped = np.clip(f_curve[:n], 65.0, SR * 0.40)
+    f_lo = max(60.0, float(np.min(f_clamped)) * 0.85)
+    f_hi = min(SR * 0.41, float(np.max(f_clamped)) * 1.18)
+    if f_hi <= f_lo * 1.05:
+        return bandpass(noise, max(40.0, f_lo * 0.72), min(SR * 0.44, f_hi * 1.38), order=2)
+    centers = np.geomspace(f_lo, f_hi, n_bands)
+    log_c = np.log2(centers)
+    log_f = np.log2(f_clamped)
+    sigma = max(0.32, (log_c[-1] - log_c[0]) / max(n_bands - 1, 1) * 1.15)
+    weights = np.exp(-0.5 * ((log_f[:, None] - log_c[None, :]) / sigma) ** 2)
+    weights /= np.sum(weights, axis=1, keepdims=True) + 1e-12
+    out = np.zeros(n, dtype=np.float64)
+    half_bw = max(0.18, min(0.65, bw_ratio * 0.5))
+    for k, fc in enumerate(centers):
+        lo = max(40.0, fc * (1.0 - half_bw))
+        hi = min(SR * 0.44, fc * (1.0 + half_bw * 1.35))
+        if hi <= lo + 25.0:
+            hi = min(SR * 0.45, lo + 40.0)
+        band = bandpass(noise, lo, hi, order=2)
+        out += band * weights[:, k]
+    return out
+
+
+def _sfx_modal_ring(
+    n: int,
+    modes: list[tuple[float, float, float]],
+    rng: np.random.Generator,
+    pitch_bend_cents: float = 0.0,
+    bend_tau: float = 0.022,
+    spread: float = 0.36,
+    doublet_detune_hz: float = 0.0,
+) -> np.ndarray:
+    """Physical-modeling stereo modal resonator for steel blades, shields, coins, anvils & brass bells."""
+    t = np.arange(n, dtype=np.float64) / SR
+    st = np.zeros((n, 2), dtype=np.float64)
+    bend_ratio = (2.0 ** (pitch_bend_cents / 1200.0) - 1.0) if abs(pitch_bend_cents) > 0.1 else 0.0
+    m_count = max(len(modes) - 1, 1)
+    for k, (f, amp, dec) in enumerate(modes):
+        if f >= SR * 0.44:
+            continue
+        if abs(bend_ratio) > 1e-6:
+            inst_f = f * (1.0 + bend_ratio * np.exp(-t / max(bend_tau, 0.004)))
+            ph = np.cumsum(TWO_PI * inst_f / SR) + rng.uniform(0.0, TWO_PI)
+        else:
+            ph = TWO_PI * f * t + rng.uniform(0.0, TWO_PI)
+        env = np.exp(-t * dec)
+        sig = amp * np.sin(ph) * env
+        if doublet_detune_hz > 0.05 and f + doublet_detune_hz < SR * 0.44:
+            det = doublet_detune_hz * (1.0 + 0.25 * k)
+            ph2 = ph + TWO_PI * det * t + rng.uniform(0.0, 0.6)
+            sig = 0.66 * sig + 0.38 * amp * np.sin(ph2) * env
+        pan = spread * ((-1.0) ** k) * (0.28 + 0.72 * (k / m_count)) if k > 0 else 0.0
+        add_mono_to_stereo(st, sig, 0, pan=pan, gain=1.0)
+    return st
+
+
+def _sfx_crackle_bed(
+    n: int,
+    density: float,
+    decay_coef: float,
+    f_lo: float,
+    f_hi: float,
+    rng: np.random.Generator,
+    stereo: bool = True,
+) -> np.ndarray:
+    """Organic heavy-tailed crackling impulses for fire embers, skillet sizzle, and electric arcs."""
+    def _one_ch() -> np.ndarray:
+        mask = rng.random(n) < density
+        imp = np.zeros(n, dtype=np.float64)
+        cnt = int(np.sum(mask))
+        if cnt > 0:
+            amps = (rng.exponential(0.85, cnt) ** 1.35) * rng.choice((-1.0, 1.0), cnt)
+            imp[mask] = np.clip(amps, -4.5, 4.5)
+        shaped = signal.lfilter([1.0], [1.0, -decay_coef], imp)
+        return bandpass(shaped, f_lo, f_hi, order=2)
+
+    if not stereo:
+        return _one_ch()
+    l_ch = _one_ch()
+    r_ch = _one_ch()
+    st = np.zeros((n, 2), dtype=np.float64)
+    st[:, 0] = 0.84 * l_ch + 0.16 * r_ch
+    st[:, 1] = 0.84 * r_ch + 0.16 * l_ch
+    return st
+
+
+def _sfx_stereo(
+    mono: np.ndarray,
+    pan: float = 0.0,
+    rev_wet: float = 0.14,
+    rev_dec: float = 0.55,
+    room: str = "medium",
+    tail_pad: float = 0.18,
+    pan_end: float | None = None,
+) -> np.ndarray:
+    if pan_end is not None:
+        out = _sfx_stereo_sweep(mono, pan, pan_end)
+    else:
+        out = np.zeros((len(mono), 2), dtype=np.float64)
+        add_mono_to_stereo(out, mono, 0, pan=pan, gain=1.0)
+    if room != "none":
+        out = _sfx_early_reflections(out, room=room)
     if rev_wet > 0.01:
-        # Pad short tail for natural reverb decay
-        pad = int(0.18 * SR)
+        pad = int(tail_pad * SR)
         padded = np.vstack([out, np.zeros((pad, 2), dtype=np.float64)])
-        padded = hall_reverb(padded, wet=rev_wet, decay=rev_dec, damp=0.35)
-        # Smooth end fade
-        fn = min(int(0.04 * SR), len(padded) // 4)
-        if fn > 2:
-            padded[-fn:] *= np.linspace(1.0, 0.0, fn)[:, None]
-        return padded
-    fn = min(int(0.012 * SR), n // 4)
-    if fn > 2:
-        out[-fn:] *= np.linspace(1.0, 0.0, fn)[:, None]
+        padded = hall_reverb(padded, wet=rev_wet, decay=rev_dec, damp=0.34)
+        return _sfx_cosine_fade(padded, fade_in_sec=0.0015, fade_out_sec=min(0.085, tail_pad * 0.48))
+    return _sfx_cosine_fade(out, fade_in_sec=0.0015, fade_out_sec=0.022)
+
+
+def _master_sfx(
+    stereo: np.ndarray,
+    target_rms_db: float = -14.0,
+    peak_ceiling: float = 0.77,
+    warmth_db: float = 0.0,
+    sheen_db: float = 0.0,
+    width: float = 1.12,
+    fade_in_sec: float = 0.002,
+    fade_out_sec: float = 0.065,
+) -> np.ndarray:
+    """Dedicated studio SFX mastering chain: clean DC removal, tonal polish, M/S stage, 2-pass punch limiter & zero-click tail."""
+    out = stereo.astype(np.float64, copy=True)
+    # Cap peak_ceiling slightly to guarantee Vorbis MDCT overshoot stays well below 0.92
+    eff_ceil = min(peak_ceiling, 0.77)
+
+    for ch in (0, 1):
+        sig = lowpass(highpass(out[:, ch], 28.0, order=2), 14800.0, order=2)
+        if abs(warmth_db) > 0.05:
+            sig = peaking_eq(sig, 210.0, 0.90, warmth_db)
+        if abs(sheen_db) > 0.05:
+            sig = peaking_eq(sig, 5600.0, 0.85, sheen_db)
+        out[:, ch] = sig
+
+    # Frequency-selective Mid/Side spatial presence: keep sub-170Hz centered and punchy
+    if abs(width - 1.0) > 0.01 and len(out) > 256:
+        mid = 0.5 * (out[:, 0] + out[:, 1])
+        side = 0.5 * (out[:, 0] - out[:, 1])
+        side_hi = highpass(side, 170.0, order=2)
+        side_lo = side - side_hi
+        side_shaped = side_lo * 0.82 + side_hi * width
+        out[:, 0] = mid + side_shaped
+        out[:, 1] = mid - side_shaped
+
+    def _soft_limit(buf: np.ndarray, ceil: float) -> np.ndarray:
+        pk = float(np.max(np.abs(buf)))
+        if pk <= ceil * 0.68:
+            return buf
+        thresh = ceil * 0.62
+        mag = np.abs(buf)
+        over = np.maximum(mag - thresh, 0.0)
+        headroom = max(ceil - thresh, 1e-6)
+        shaped = np.where(mag > thresh, thresh + headroom * np.tanh(over / headroom), mag)
+        return np.sign(buf) * shaped
+
+    target_rms = 10.0 ** (target_rms_db / 20.0)
+    # Two-pass studio loudness + soft-knee transient leveling (preserves percussive punch & cohesive RMS)
+    for pass_idx in range(2):
+        rms = float(np.sqrt(np.mean(out * out) + 1e-14))
+        if rms > 1e-7:
+            max_gain = 14.0 if pass_idx == 0 else 1.55
+            gain = min(target_rms / rms, max_gain)
+            if pass_idx == 0 or gain > 1.04:
+                out *= gain
+        out = _soft_limit(out, eff_ceil)
+
+    # Zero-DC enforcement AFTER saturation, then smooth raised-cosine onset & tail
+    if len(out) > 512:
+        out[:, 0] = highpass(out[:, 0], 24.0, order=2)
+        out[:, 1] = highpass(out[:, 1], 24.0, order=2)
+    out -= np.mean(out, axis=0, keepdims=True)
+    out = _sfx_cosine_fade(out, fade_in_sec=fade_in_sec, fade_out_sec=fade_out_sec)
+    # Subtract tiny post-window residual DC on interior samples while preserving exact zero endpoints
+    n = len(out)
+    if n > 128:
+        win = np.sin(np.pi * np.linspace(0.0, 1.0, n)) ** 2
+        w_sum = float(np.sum(win))
+        if w_sum > 1.0:
+            dc_res = np.mean(out, axis=0)
+            out -= (dc_res[None, :] * (n / w_sum)) * win[:, None]
+
+    # Final safety ceiling before Vorbis MDCT encode
+    peak2 = float(np.max(np.abs(out)))
+    if peak2 > eff_ceil:
+        out *= eff_ceil / peak2
     return out
 
 
@@ -4617,681 +4871,1422 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 
     # --- UI & SYSTEM ---
     if sfx_id == "sfx_cursor":
-        n = int(0.085 * SR)
+        n = int(0.095 * SR)
         t = np.arange(n) / SR
-        sig = (np.sin(TWO_PI * 1046.5 * t) + 0.35 * np.sin(TWO_PI * 2093.0 * t)) * np.exp(-t * 48.0)
-        sig *= np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.05), -16.0, 0.84), {"category": "ui"}
+        # Tactile wooden-harp / ivory marimba pip with silky click transient
+        body = (
+            1.00 * np.sin(TWO_PI * 987.77 * t)
+            + 0.34 * np.sin(TWO_PI * 1975.53 * t)
+            + 0.12 * np.sin(TWO_PI * 2963.3 * t)
+        ) * np.exp(-t * 44.0)
+        tick = bandpass(rng.standard_normal(n), 2200.0, 6200.0) * np.exp(-t * 140.0) * 0.24
+        sig = (body + tick) * np.clip(t / 0.0018, 0.0, 1.0)
+        st = _sfx_stereo(sig, 0.0, rev_wet=0.07, rev_dec=0.45, room="tight", tail_pad=0.10)
+        return _master_sfx(st, -15.8, 0.78, warmth_db=1.0, width=1.18, fade_out_sec=0.045), {"category": "ui"}
 
     if sfx_id == "sfx_confirm":
-        n = int(0.24 * SR)
-        buf = np.zeros(n)
-        for offset, f in [(0.0, 1046.5), (0.055, 1567.98)]:
-            i0 = int(offset * SR)
-            m = n - i0
-            t = np.arange(m) / SR
-            tone = (np.sin(TWO_PI * f * t) + 0.30 * np.sin(TWO_PI * f * 2.0 * t)) * np.exp(-t * 15.0)
-            buf[i0:] += tone * np.clip(t / 0.003, 0.0, 1.0)
-        return master_audio(_sfx_stereo(buf, 0.0, 0.14), -15.0, 0.84), {"category": "ui"}
-
-    if sfx_id == "sfx_cancel":
-        n = int(0.18 * SR)
-        buf = np.zeros(n)
-        for offset, f in [(0.0, 587.3), (0.045, 392.0)]:
-            i0 = int(offset * SR)
-            m = n - i0
-            t = np.arange(m) / SR
-            tone = (np.sin(TWO_PI * f * t) + 0.25 * np.sin(TWO_PI * f * 2.0 * t)) * np.exp(-t * 20.0)
-            buf[i0:] += tone * np.clip(t / 0.003, 0.0, 1.0)
-        return master_audio(_sfx_stereo(buf, 0.0, 0.08), -15.5, 0.84), {"category": "ui"}
-
-    if sfx_id == "sfx_error":
         n = int(0.28 * SR)
-        buf = np.zeros(n)
-        for offset in (0.0, 0.11):
-            i0 = int(offset * SR)
-            m = min(int(0.11 * SR), n - i0)
-            t = np.arange(m) / SR
-            tone = (np.sin(TWO_PI * 196.0 * t) + 0.7 * np.sin(TWO_PI * 207.65 * t) + 0.4 * np.sin(TWO_PI * 392.0 * t))
-            tone = lowpass(np.tanh(tone * 1.4), 1200.0) * np.exp(-t * 16.0) * np.clip(t / 0.004, 0.0, 1.0)
-            buf[i0 : i0 + m] += tone
-        return master_audio(_sfx_stereo(buf, 0.0, 0.06), -14.5, 0.84), {"category": "ui"}
-
-    if sfx_id == "sfx_menu_open":
-        n = int(0.24 * SR)
-        buf = np.zeros(n)
-        for k, note in enumerate(("D5", "F#5", "A5", "D6")):
-            s = synth_harp(note_to_hz(note), 0.16, 0.75, rng)
-            i0 = int(k * 0.028 * SR)
-            m = min(len(s), n - i0)
-            buf[i0 : i0 + m] += s[:m]
-        return master_audio(_sfx_stereo(buf, 0.0, 0.18), -15.0, 0.84), {"category": "ui"}
-
-    if sfx_id == "sfx_page_turn":
-        n = int(0.26 * SR)
-        t = np.arange(n) / SR
-        noise = rng.standard_normal(n)
-        swish1 = bandpass(noise, 1400.0, 5200.0) * np.exp(-((t - 0.06) / 0.038) ** 2)
-        swish2 = bandpass(rng.standard_normal(n), 2200.0, 7500.0) * np.exp(-((t - 0.14) / 0.045) ** 2) * 0.7
-        sig = (swish1 + swish2) * np.clip(t / 0.006, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.05, 0.08), -17.0, 0.84), {"category": "ui"}
-
-    if sfx_id == "sfx_save_chime":
-        n = int(1.35 * SR)
-        st = np.zeros((n, 2))
-        for k, note in enumerate(("D5", "A5", "D6", "F#6", "A6")):
-            s = synth_celesta(note_to_hz(note), 0.75, 0.85, rng)
-            add_mono_to_stereo(st, s, int(k * 0.09 * SR), pan=-0.25 + 0.12 * k, gain=0.9)
-            h = synth_harp(note_to_hz(note) * 0.5, 0.85, 0.65, rng)
-            add_mono_to_stereo(st, h, int(k * 0.09 * SR), pan=0.20 - 0.08 * k, gain=0.65)
-        st = hall_reverb(st, wet=0.35, decay=0.80)
-        st[-int(0.12 * SR) :] *= np.linspace(1.0, 0.0, int(0.12 * SR))[:, None]
-        return master_audio(st, -14.5, 0.84), {"category": "ui"}
-
-    if sfx_id == "sfx_coin":
-        n = int(0.40 * SR)
-        buf = np.zeros(n)
-        for off, f0 in [(0.0, 2637.0), (0.075, 3520.0)]:
+        st = np.zeros((n, 2), dtype=np.float64)
+        for off, note, pan in [(0.0, "C6", -0.16), (0.055, "G6", 0.18)]:
             i0 = int(off * SR)
             m = n - i0
             t = np.arange(m) / SR
-            clink = (np.sin(TWO_PI * f0 * t) + 0.5 * np.sin(TWO_PI * f0 * 1.498 * t) + 0.3 * np.sin(TWO_PI * f0 * 2.75 * t))
-            buf[i0:] += clink * np.exp(-t * 14.0) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(buf, 0.0, 0.15), -14.5, 0.84), {"category": "ui"}
+            f = note_to_hz(note)
+            chime = (
+                1.00 * np.sin(TWO_PI * f * t)
+                + 0.34 * np.sin(TWO_PI * f * 2.0 * t)
+                + 0.14 * np.sin(TWO_PI * f * 3.003 * t)
+            ) * np.exp(-t * 15.0)
+            harp = synth_harp(f * 0.5, 0.14, 0.55, rng)
+            add_mono_to_stereo(st, chime * np.clip(t / 0.0022, 0.0, 1.0), i0, pan, 0.85)
+            add_mono_to_stereo(st, harp, i0, -pan * 0.6, 0.45)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.16, decay=0.58, damp=0.34)
+        return _master_sfx(padded, -14.8, 0.78, sheen_db=1.2, width=1.22, fade_out_sec=0.07), {"category": "ui"}
+
+    if sfx_id == "sfx_cancel":
+        n = int(0.21 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        for off, f, pan in [(0.0, 587.33, 0.14), (0.048, 392.00, -0.14)]:
+            i0 = int(off * SR)
+            m = n - i0
+            t = np.arange(m) / SR
+            wood = (
+                1.00 * np.sin(TWO_PI * f * t)
+                + 0.24 * np.sin(TWO_PI * f * 2.0 * t)
+                + 0.09 * np.sin(TWO_PI * f * 3.1 * t)
+            ) * np.exp(-t * 21.0)
+            tap = bandpass(rng.standard_normal(m), 900.0, 2800.0) * np.exp(-t * 95.0) * 0.16
+            add_mono_to_stereo(st, (wood + tap) * np.clip(t / 0.0025, 0.0, 1.0), i0, pan, 0.88)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.11 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.10, decay=0.48, damp=0.38)
+        return _master_sfx(padded, -15.4, 0.78, warmth_db=1.2, width=1.18, fade_out_sec=0.055), {"category": "ui"}
+
+    if sfx_id == "sfx_error":
+        n = int(0.30 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        for k, offset in enumerate((0.0, 0.115)):
+            i0 = int(offset * SR)
+            m = min(int(0.125 * SR), n - i0)
+            t = np.arange(m) / SR
+            f1 = 196.0 if k == 0 else 174.6
+            f2 = 207.65 if k == 0 else 185.0
+            buzz = np.sin(TWO_PI * f1 * t) + 0.72 * np.sin(TWO_PI * f2 * t) + 0.35 * np.sin(TWO_PI * f1 * 2.0 * t)
+            buzz = lowpass(np.tanh(buzz * 1.45), 1150.0) * np.exp(-t * 17.0)
+            thud = lowpass(rng.standard_normal(m), 420.0) * np.exp(-t * 48.0) * 0.38
+            add_mono_to_stereo(st, (buzz + thud) * np.clip(t / 0.003, 0.0, 1.0), i0, -0.10 if k == 0 else 0.10, 0.90)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.09, decay=0.46, damp=0.42)
+        return _master_sfx(padded, -14.2, 0.78, warmth_db=1.5, width=1.15, fade_out_sec=0.055), {"category": "ui"}
+
+    if sfx_id == "sfx_menu_open":
+        n = int(0.30 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        t_all = np.arange(n) / SR
+        # Subtle folio open rustle under cascading D-major harp fan
+        folio = _sfx_swept_bandpass(rng.standard_normal(n), np.linspace(1200.0, 3800.0, n), bw_ratio=0.58)
+        folio *= np.exp(-((t_all - 0.055) / 0.036) ** 2) * 0.22
+        _sfx_add_stereo(st, _sfx_stereo_sweep(folio, -0.25, 0.25), 0, 1.0)
+        for k, note in enumerate(("D5", "F#5", "A5", "D6")):
+            s = synth_harp(note_to_hz(note), 0.18, 0.78, rng)
+            add_mono_to_stereo(st, s, int(k * 0.026 * SR), pan=-0.28 + 0.19 * k, gain=0.85)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.18, decay=0.60, damp=0.34)
+        return _master_sfx(padded, -14.8, 0.78, sheen_db=1.0, width=1.22, fade_out_sec=0.075), {"category": "ui"}
+
+    if sfx_id == "sfx_page_turn":
+        # Crisp tactile medieval parchment rustle sliding L -> R
+        n = int(0.32 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Stage 1: Dry finger-lift fiber flick
+        lift = bandpass(rng.standard_normal(n), 2400.0, 7400.0) * np.exp(-((t - 0.042) / 0.018) ** 2) * 0.65
+        add_mono_to_stereo(st, lift, 0, pan=-0.30, gain=0.90)
+        # Stage 2: Swept parchment fold/glide across stereo (correlated core + subtle airy stereo width)
+        f_curve = 1400.0 + 3400.0 * np.sin(np.pi * np.clip((t - 0.03) / 0.20, 0.0, 1.0))
+        glide_core = _sfx_swept_bandpass(rng.standard_normal(n), f_curve, bw_ratio=0.55)
+        glide_air_l = _sfx_swept_bandpass(rng.standard_normal(n), f_curve * 1.05, bw_ratio=0.55)
+        glide_air_r = _sfx_swept_bandpass(rng.standard_normal(n), f_curve * 0.96, bw_ratio=0.55)
+        g_env = np.exp(-((t - 0.125) / 0.058) ** 2) * (0.78 + 0.22 * np.sin(TWO_PI * 24.0 * t))
+        pan_l = np.cos((np.linspace(-0.34, 0.34, n) + 1.0) * math.pi * 0.25)
+        pan_r = np.sin((np.linspace(-0.34, 0.34, n) + 1.0) * math.pi * 0.25)
+        st[:, 0] += (0.76 * glide_core + 0.28 * glide_air_l) * g_env * pan_l * 1.10
+        st[:, 1] += (0.76 * glide_core + 0.28 * glide_air_r) * g_env * pan_r * 1.10
+        # Stage 3: Soft paper settle onto folio
+        settle = bandpass(rng.standard_normal(n), 800.0, 3200.0) * np.exp(-((t - 0.22) / 0.022) ** 2) * 0.42
+        add_mono_to_stereo(st, settle, 0, pan=0.30, gain=0.85)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.08 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.08, decay=0.45, damp=0.42)
+        return _master_sfx(padded, -16.2, 0.78, sheen_db=1.6, width=1.28, fade_out_sec=0.055), {"category": "ui"}
+
+    if sfx_id == "sfx_save_chime":
+        # Ethereal crystalline save chime with shimmering glass-bell cascade & harp halo
+        n = int(1.50 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        notes = ("D5", "A5", "D6", "E6", "F#6", "A6")
+        for k, note in enumerate(notes):
+            i0 = int(k * 0.082 * SR)
+            pan = -0.36 + 0.144 * k
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_celesta(f, 0.80, 0.84, rng), i0, pan, 0.86)
+            add_mono_to_stereo(st, synth_harp(f * 0.5, 0.90, 0.62, rng), i0, -pan * 0.75, 0.60)
+            # Crystalline glass harmonic ping
+            m = min(int(0.55 * SR), n - i0)
+            if m > 64:
+                cryst = _sfx_modal_ring(
+                    m,
+                    [(f * 2.0, 0.34, 4.2), (f * 3.005, 0.16, 6.4), (f * 4.01, 0.09, 8.5)],
+                    rng,
+                    spread=0.45,
+                    doublet_detune_hz=1.6,
+                )
+                _sfx_add_stereo(st, cryst, i0, gain=0.48)
+        # Warm shimmering sanctuary pad
+        for ch_n, p in [("D4", -0.25), ("A4", 0.25)]:
+            add_mono_to_stereo(st, synth_strings_pad(note_to_hz(ch_n), 0.95, 0.45, rng), int(0.18 * SR), p, 0.42)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.34, decay=0.78, damp=0.30)
+        return _master_sfx(st, -14.4, 0.80, sheen_db=1.8, width=1.24, fade_out_sec=0.22), {"category": "ui"}
+
+    if sfx_id == "sfx_coin":
+        # Authentic clinking gold coins with bright alloy modal partials & micro-bounce
+        n = int(0.52 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        hits = [
+            (0.000, 2480.0, -0.18, 1.00),
+            (0.068, 3320.0, 0.20, 0.92),
+            (0.145, 2960.0, -0.06, 0.52),
+        ]
+        for off, f0, pan, amp in hits:
+            i0 = int(off * SR)
+            m = n - i0
+            modes = [
+                (f0, 1.00, 11.5),
+                (f0 * 1.498, 0.62, 14.2),
+                (f0 * 2.135, 0.40, 18.0),
+                (f0 * 2.754, 0.24, 22.0),
+                (f0 * 3.410, 0.14, 27.0),
+            ]
+            coin_st = _sfx_modal_ring(m, modes, rng, pitch_bend_cents=18.0, bend_tau=0.008, spread=0.35, doublet_detune_hz=3.2)
+            # Crisp metallic rim contact transient
+            tc = np.arange(m) / SR
+            clink_tr = bandpass(rng.standard_normal(m), 3800.0, 10800.0) * np.exp(-tc * 110.0) * 0.45
+            add_mono_to_stereo(coin_st, clink_tr, 0, pan=pan, gain=1.0)
+            _sfx_add_stereo(st, coin_st, i0, gain=amp)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.14, decay=0.54, damp=0.30)
+        return _master_sfx(padded, -14.2, 0.80, sheen_db=1.8, width=1.26, fade_out_sec=0.085), {"category": "ui"}
 
     if sfx_id == "sfx_equip":
-        n = int(0.28 * SR)
+        # Supple leather strap + forged steel buckle snap + brief armor settle
+        n = int(0.36 * SR)
         t = np.arange(n) / SR
-        leather = lowpass(rng.standard_normal(n), 950.0) * np.exp(-t * 32.0) * 0.6
-        t2 = np.maximum(t - 0.055, 0.0)
-        buckle = (
-            np.sin(TWO_PI * 1680.0 * t2) + 0.6 * np.sin(TWO_PI * 2940.0 * t2) + 0.4 * np.sin(TWO_PI * 4210.0 * t2)
-        ) * np.exp(-t2 * 26.0) * (t >= 0.055)
-        sig = (leather + buckle) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.10), -14.5, 0.84), {"category": "ui"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        leather = _sfx_swept_bandpass(rng.standard_normal(n), np.linspace(450.0, 1150.0, n), bw_ratio=0.60)
+        leather *= np.exp(-((t - 0.032) / 0.024) ** 2) * 0.85
+        thump = lowpass(rng.standard_normal(n), 320.0) * np.exp(-t * 36.0) * 0.55
+        _sfx_add_stereo(st, _sfx_stereo_sweep(leather + thump, -0.22, 0.12), 0, 1.0)
+        i_buck = int(0.058 * SR)
+        mb = n - i_buck
+        tb = np.arange(mb) / SR
+        buckle_st = _sfx_modal_ring(
+            mb,
+            [(1580.0, 1.0, 22.0), (2790.0, 0.65, 28.0), (4120.0, 0.44, 34.0), (5680.0, 0.22, 42.0)],
+            rng,
+            pitch_bend_cents=14.0,
+            bend_tau=0.009,
+            spread=0.34,
+        )
+        latch = bandpass(rng.standard_normal(mb), 2400.0, 8600.0) * np.exp(-tb * 95.0) * 0.55
+        add_mono_to_stereo(buckle_st, latch, 0, pan=0.14, gain=1.0)
+        _sfx_add_stereo(st, buckle_st, i_buck, gain=0.95)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.12, decay=0.50, damp=0.35)
+        return _master_sfx(padded, -14.6, 0.78, warmth_db=1.2, width=1.20, fade_out_sec=0.06), {"category": "ui"}
 
     if sfx_id == "sfx_text_blip":
-        n = int(0.065 * SR)
+        # Gentle, warm, non-fatiguing rounded wooden dialogue pip
+        n = int(0.072 * SR)
         t = np.arange(n) / SR
-        sig = (np.sin(TWO_PI * 680.0 * t) + 0.25 * np.sin(TWO_PI * 1360.0 * t)) * np.exp(-t * 62.0) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.02), -17.5, 0.84), {"category": "ui"}
+        f_drop = 615.0 * (1.0 + 0.06 * np.exp(-t / 0.012))
+        ph = np.cumsum(TWO_PI * f_drop / SR)
+        sig = (1.00 * np.sin(ph) + 0.18 * np.sin(2.0 * ph + 0.25)) * np.exp(-t * 52.0)
+        sig = lowpass(sig, 2600.0, order=2)
+        st = _sfx_stereo(sig, 0.0, rev_wet=0.04, rev_dec=0.40, room="tight", tail_pad=0.06)
+        return _master_sfx(st, -17.2, 0.72, warmth_db=2.0, width=1.10, fade_in_sec=0.003, fade_out_sec=0.035), {"category": "ui"}
 
     # --- PROGRESSION / WORLD ---
     if sfx_id == "sfx_level_up":
-        n = int(1.65 * SR)
-        st = np.zeros((n, 2))
-        notes = [("C5", 0.0, 0.14), ("E5", 0.13, 0.14), ("G5", 0.26, 0.14), ("C6", 0.40, 0.85)]
+        # Warm triumphant JRPG chordal fanfare with brass, celesta, harp & orchestral bloom
+        n = int(1.78 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        notes = [("C5", 0.0, 0.13), ("E5", 0.125, 0.13), ("G5", 0.25, 0.13), ("C6", 0.39, 0.92)]
         for note, off, d in notes:
             i0 = int(off * SR)
-            add_mono_to_stereo(st, synth_trumpet(note_to_hz(note), d, 0.82, rng), i0, 0.12, 0.78)
-            add_mono_to_stereo(st, synth_celesta(note_to_hz(note) * 2.0, d + 0.3, 0.65, rng), i0, -0.18, 0.58)
-        for ch_n in ("C4", "E4", "G4"):
-            add_mono_to_stereo(st, synth_strings_pad(note_to_hz(ch_n), 0.9, 0.65, rng), int(0.40 * SR), 0.0, 0.50)
-        st = hall_reverb(st, wet=0.32, decay=0.78)
-        st[-int(0.15 * SR) :] *= np.linspace(1.0, 0.0, int(0.15 * SR))[:, None]
-        return master_audio(st, -13.5, 0.84), {"category": "progression"}
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_trumpet(f, d, 0.80, rng), i0, 0.18, 0.76)
+            add_mono_to_stereo(st, synth_brass_horn(f * 0.5, d + 0.08, 0.76, rng), i0, -0.20, 0.68)
+            add_mono_to_stereo(st, synth_celesta(f * 2.0, d + 0.35, 0.68, rng), i0, -0.26, 0.54)
+        # Sparkling harp flourish into final C-major chord
+        for k, h_n in enumerate(("C5", "E5", "G5", "B5", "C6", "E6")):
+            add_mono_to_stereo(st, synth_harp(note_to_hz(h_n), 0.72, 0.68, rng), int((0.36 + k * 0.032) * SR), -0.40 + 0.16 * k, 0.55)
+        for ch_n, p in [("C4", -0.30), ("E4", -0.10), ("G4", 0.12), ("C5", 0.30)]:
+            add_mono_to_stereo(st, synth_strings_pad(note_to_hz(ch_n), 0.98, 0.68, rng), int(0.39 * SR), p, 0.52)
+        add_mono_to_stereo(st, synth_timpani(note_to_hz("C3"), 0.55, 0.72, rng), int(0.39 * SR), 0.0, 0.64)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.30, decay=0.76, damp=0.32)
+        return _master_sfx(st, -13.4, 0.80, warmth_db=1.2, sheen_db=1.0, width=1.22, fade_out_sec=0.22), {"category": "progression"}
 
     if sfx_id == "sfx_star_recruited":
-        # Iconic magical 108-Star Destiny chime!
-        n = int(2.25 * SR)
-        st = np.zeros((n, 2))
+        # Iconic 108-Star Destiny warm chordal fanfare!
+        n = int(2.35 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
         gliss = ["D4", "F#4", "A4", "D5", "E5", "F#5", "A5", "D6", "F#6", "A6"]
         for k, note in enumerate(gliss):
-            i0 = int(k * 0.065 * SR)
-            pan = -0.45 + 0.10 * k
-            add_mono_to_stereo(st, synth_harp(note_to_hz(note), 0.9, 0.78, rng), i0, pan, 0.72)
-            if k >= 4:
-                add_mono_to_stereo(st, synth_celesta(note_to_hz(note), 1.1, 0.72, rng), i0, -pan * 0.7, 0.60)
-        # Radiant choir + strings swell on arrival
-        for ch_n, p in [("D4", -0.25), ("A4", 0.0), ("F#5", 0.25)]:
-            add_mono_to_stereo(st, synth_choir(note_to_hz(ch_n), 1.25, 0.70, rng), int(0.55 * SR), p, 0.62)
-            add_mono_to_stereo(st, synth_strings_pad(note_to_hz(ch_n), 1.25, 0.65, rng), int(0.55 * SR), -p, 0.55)
-        add_mono_to_stereo(st, synth_bell(note_to_hz("D5"), 1.3, 0.65, rng), int(0.58 * SR), 0.0, 0.52)
-        st = hall_reverb(st, wet=0.40, decay=0.84)
-        st[-int(0.22 * SR) :] *= np.linspace(1.0, 0.0, int(0.22 * SR))[:, None]
-        return master_audio(st, -13.8, 0.84), {"category": "progression"}
+            i0 = int(k * 0.062 * SR)
+            pan = -0.50 + 0.11 * k
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_harp(f, 0.95, 0.80, rng), i0, pan, 0.74)
+            if k >= 3:
+                add_mono_to_stereo(st, synth_celesta(f, 1.15, 0.74, rng), i0, -pan * 0.75, 0.60)
+        # Radiant warm Dmaj9 orchestral + choir + French horn arrival swell
+        for ch_n, p in [("D4", -0.35), ("F#4", -0.15), ("A4", 0.0), ("E5", 0.18), ("F#5", 0.35)]:
+            f = note_to_hz(ch_n)
+            add_mono_to_stereo(st, synth_choir(f, 1.32, 0.68, rng), int(0.54 * SR), p, 0.56)
+            add_mono_to_stereo(st, synth_strings_pad(f, 1.32, 0.66, rng), int(0.54 * SR), -p, 0.54)
+        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("D4"), 1.20, 0.68, rng), int(0.54 * SR), -0.18, 0.55)
+        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("A4"), 1.20, 0.65, rng), int(0.56 * SR), 0.18, 0.52)
+        add_mono_to_stereo(st, synth_bell(note_to_hz("D5"), 1.40, 0.68, rng), int(0.58 * SR), 0.0, 0.54)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.38, decay=0.82, damp=0.30)
+        return _master_sfx(st, -13.6, 0.80, warmth_db=1.4, sheen_db=1.4, width=1.26, fade_out_sec=0.28), {"category": "progression"}
 
     if sfx_id == "sfx_castle_upgrade":
-        n = int(2.05 * SR)
-        st = np.zeros((n, 2))
-        # Timpani roll into heroic brass chord + bell
+        # Regal stronghold ascension fanfare: timpani crescendo + anvil strike -> warm brass/strings/bell chord
+        n = int(2.15 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
         for k in range(8):
-            add_mono_to_stereo(st, synth_timpani(note_to_hz("D2"), 0.35, 0.40 + 0.07 * k, rng), int(k * 0.07 * SR), 0.0, 0.75)
-        fanfare = [("D4", 0.55, 0.18), ("A4", 0.73, 0.18), ("D5", 0.92, 0.95)]
+            add_mono_to_stereo(st, synth_timpani(note_to_hz("D2"), 0.36, 0.42 + 0.07 * k, rng), int(k * 0.068 * SR), -0.18 + 0.05 * k, 0.72)
+        add_mono_to_stereo(st, synth_anvil_perc(0.62, rng, 1.0), int(0.52 * SR), 0.22, 0.50)
+        fanfare = [("D4", 0.54, 0.18), ("A4", 0.72, 0.18), ("D5", 0.90, 0.98)]
         for note, off, d in fanfare:
-            add_mono_to_stereo(st, synth_brass_horn(note_to_hz(note), d, 0.85, rng), int(off * SR), -0.15, 0.82)
-            add_mono_to_stereo(st, synth_trumpet(note_to_hz(note), d, 0.78, rng), int(off * SR), 0.15, 0.72)
-        for ch_n in ("D4", "F#4", "A4", "D5"):
-            add_mono_to_stereo(st, synth_strings_pad(note_to_hz(ch_n), 0.95, 0.65, rng), int(0.92 * SR), 0.0, 0.50)
-        add_mono_to_stereo(st, synth_bell(note_to_hz("D5"), 1.0, 0.65, rng), int(0.92 * SR), 0.0, 0.55)
-        st = hall_reverb(st, wet=0.36, decay=0.80)
-        st[-int(0.18 * SR) :] *= np.linspace(1.0, 0.0, int(0.18 * SR))[:, None]
-        return master_audio(st, -13.5, 0.84), {"category": "progression"}
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_brass_horn(f, d, 0.86, rng), int(off * SR), -0.22, 0.80)
+            add_mono_to_stereo(st, synth_trumpet(f, d, 0.78, rng), int(off * SR), 0.22, 0.72)
+        for ch_n, p in [("D3", -0.30), ("F#4", -0.15), ("A4", 0.15), ("D5", 0.30)]:
+            add_mono_to_stereo(st, synth_strings_pad(note_to_hz(ch_n), 1.02, 0.68, rng), int(0.90 * SR), p, 0.54)
+        add_mono_to_stereo(st, synth_choir(note_to_hz("A4"), 1.00, 0.58, rng), int(0.92 * SR), 0.0, 0.48)
+        add_mono_to_stereo(st, synth_bell(note_to_hz("D5"), 1.10, 0.68, rng), int(0.90 * SR), 0.0, 0.58)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.35, decay=0.80, damp=0.32)
+        return _master_sfx(st, -13.4, 0.80, warmth_db=1.4, sheen_db=1.0, width=1.24, fade_out_sec=0.24), {"category": "progression"}
 
     if sfx_id == "sfx_chest_open":
-        n = int(0.80 * SR)
-        st = np.zeros((n, 2))
-        # Wood latch creak
+        # Iron latch click + resonant oak creak -> shimmering G-major treasure sparkle
+        n = int(0.96 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Iron latch pop
+        m_l = int(0.06 * SR)
+        tl = np.arange(m_l) / SR
+        latch = (np.sin(TWO_PI * 1920.0 * tl) + 0.5 * bandpass(rng.standard_normal(m_l), 2200.0, 7400.0)) * np.exp(-tl * 85.0)
+        add_mono_to_stereo(st, latch, 0, -0.18, 0.65)
+        # Gritty wooden hinge creak
         creak_n = int(0.24 * SR)
         tc = np.arange(creak_n) / SR
-        creak = np.sin(TWO_PI * (240.0 + 180.0 * tc + 30.0 * np.sin(TWO_PI * 22.0 * tc)) * tc)
-        creak = bandpass(np.tanh(creak * 2.0), 300.0, 1800.0) * np.sin(np.pi * tc / 0.24) * 0.55
-        add_mono_to_stereo(st, creak, 0, -0.1, 0.8)
-        for k, note in enumerate(("G5", "B5", "D6", "G6")):
-            add_mono_to_stereo(st, synth_celesta(note_to_hz(note), 0.4, 0.8, rng), int((0.20 + k * 0.065) * SR), 0.1 * (k - 1.5), 0.85)
-        st = hall_reverb(st, wet=0.24, decay=0.72)
-        st[-int(0.08 * SR) :] *= np.linspace(1.0, 0.0, int(0.08 * SR))[:, None]
-        return master_audio(st, -14.5, 0.84), {"category": "world"}
+        f_cr = 210.0 + 195.0 * (tc / 0.24) + 34.0 * np.sin(TWO_PI * 24.0 * tc)
+        creak = np.tanh(np.sin(np.cumsum(TWO_PI * f_cr / SR)) * 2.1)
+        creak = bandpass(creak, 260.0, 2100.0) * np.sin(np.pi * tc / 0.24) * 0.60
+        _sfx_add_stereo(st, _sfx_stereo_sweep(creak, -0.24, 0.14), int(0.025 * SR), 0.88)
+        # Shimmering G-major treasure chime + harp bloom
+        for k, note in enumerate(("G5", "B5", "D6", "F#6", "G6")):
+            i0 = int((0.20 + k * 0.062) * SR)
+            pan = -0.32 + 0.16 * k
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_celesta(f, 0.45, 0.82, rng), i0, pan, 0.82)
+            add_mono_to_stereo(st, synth_harp(f * 0.5, 0.50, 0.58, rng), i0, -pan * 0.6, 0.52)
+        st = _sfx_early_reflections(st, "medium")
+        st = hall_reverb(st, wet=0.24, decay=0.70, damp=0.32)
+        return _master_sfx(st, -14.2, 0.80, sheen_db=1.4, width=1.24, fade_out_sec=0.14), {"category": "world"}
 
     if sfx_id == "sfx_door_open":
-        n = int(0.58 * SR)
+        # Heavy oak fortress door: iron handle click + timber creak swing + deep frame thud
+        n = int(0.64 * SR)
         t = np.arange(n) / SR
-        # Heavy wooden creak + hollow oak thud
-        creak_f = 160.0 + 120.0 * np.sin(np.pi * np.clip(t / 0.38, 0.0, 1.0)) + 25.0 * np.sin(TWO_PI * 19.0 * t)
-        creak = np.tanh(np.sin(np.cumsum(TWO_PI * creak_f / SR)) * 2.2)
-        creak = bandpass(creak, 180.0, 1400.0) * np.exp(-((t - 0.18) / 0.12) ** 2) * 0.65
-        t_thud = np.maximum(t - 0.34, 0.0)
-        thud = (np.sin(TWO_PI * 92.0 * t_thud) + 0.5 * lowpass(rng.standard_normal(n), 320.0)) * np.exp(-t_thud * 18.0) * (t >= 0.34)
-        sig = (creak + thud) * np.clip(t / 0.005, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.22), -15.0, 0.84), {"category": "world"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Iron latch click
+        latch = (np.sin(TWO_PI * 1420.0 * t) + 0.6 * bandpass(rng.standard_normal(n), 1800.0, 6200.0)) * np.exp(-t * 75.0) * 0.55
+        add_mono_to_stereo(st, latch, 0, -0.25, 0.80)
+        # Resonant oak hinge creak panning gently L -> R
+        creak_f = 152.0 + 135.0 * np.sin(np.pi * np.clip((t - 0.04) / 0.36, 0.0, 1.0)) + 26.0 * np.sin(TWO_PI * 18.5 * t)
+        creak = np.tanh(np.sin(np.cumsum(TWO_PI * creak_f / SR)) * 2.3)
+        creak = bandpass(creak, 170.0, 1550.0) * np.exp(-((t - 0.20) / 0.115) ** 2) * 0.72
+        _sfx_add_stereo(st, _sfx_stereo_sweep(creak, -0.28, 0.24), 0, 1.0)
+        # Hollow heavy oak stop thud
+        t_thud = np.maximum(t - 0.36, 0.0)
+        thud = (
+            np.sin(TWO_PI * 88.0 * t_thud) * 0.90
+            + 0.45 * np.sin(TWO_PI * 155.0 * t_thud)
+            + 0.55 * lowpass(rng.standard_normal(n), 360.0)
+        ) * np.exp(-t_thud * 17.5) * (t >= 0.36)
+        add_mono_to_stereo(st, thud, 0, 0.16, 0.92)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.22, decay=0.62, damp=0.38)
+        return _master_sfx(padded, -14.8, 0.78, warmth_db=1.8, width=1.18, fade_out_sec=0.09), {"category": "world"}
 
     if sfx_id == "sfx_footstep_grass":
-        n = int(0.16 * SR)
+        # Organic soft meadow footstep: muted earthy heel cushion + dual-phase stereo grass rustle
+        n = int(0.19 * SR)
         t = np.arange(n) / SR
-        noise = rng.standard_normal(n)
-        rustle = bandpass(noise, 1200.0, 6200.0) * np.exp(-t * 24.0) * 0.75
-        thump = lowpass(rng.standard_normal(n), 260.0) * np.exp(-t * 36.0) * 0.55
-        sig = (rustle + thump) * np.clip(t / 0.006, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.04), -17.0, 0.84), {"category": "world"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Soft turf heel thump
+        thump = (
+            np.sin(TWO_PI * (105.0 * (1.0 + 0.3 * np.exp(-t / 0.015))) * t) * 0.48
+            + lowpass(rng.standard_normal(n), 280.0) * 0.65
+        ) * np.exp(-t * 32.0)
+        add_mono_to_stereo(st, thump, 0, pan=-0.04, gain=0.88)
+        # Decorrelated stereo grass blade brush (heel contact + toe push-off)
+        env_g = 0.85 * np.exp(-((t - 0.032) / 0.024) ** 2) + 0.55 * np.exp(-((t - 0.092) / 0.030) ** 2)
+        brush_l = bandpass(rng.standard_normal(n), 1400.0, 6400.0) * env_g
+        brush_r = bandpass(rng.standard_normal(n), 1600.0, 6800.0) * env_g
+        st[:, 0] += (0.78 * brush_l + 0.22 * brush_r) * 0.62
+        st[:, 1] += (0.78 * brush_r + 0.22 * brush_l) * 0.62
+        padded = np.vstack([st, np.zeros((int(0.08 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.06, decay=0.42, damp=0.45)
+        return _master_sfx(padded, -16.8, 0.74, warmth_db=1.4, width=1.24, fade_in_sec=0.004, fade_out_sec=0.055), {"category": "world"}
 
     if sfx_id == "sfx_footstep_stone":
-        n = int(0.15 * SR)
+        # Organic soft leather-sole cobblestone step with micro-grit & courtyard early reflections
+        n = int(0.17 * SR)
         t = np.arange(n) / SR
-        tap = bandpass(rng.standard_normal(n), 600.0, 3800.0) * np.exp(-t * 48.0)
-        body = np.sin(TWO_PI * 220.0 * t) * np.exp(-t * 40.0) * 0.65
-        sig = (tap + body) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.18, 0.52), -16.0, 0.84), {"category": "world"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Warm stone body resonance + soft leather sole contact
+        body = (
+            0.75 * np.sin(TWO_PI * 235.0 * t) * np.exp(-t * 38.0)
+            + 0.42 * np.sin(TWO_PI * 540.0 * t) * np.exp(-t * 54.0)
+        )
+        tap = bandpass(rng.standard_normal(n), 680.0, 3600.0) * np.exp(-t * 46.0) * 0.88
+        grit = bandpass(rng.standard_normal(n), 3200.0, 7400.0) * np.exp(-((t - 0.022) / 0.015) ** 2) * 0.34
+        add_mono_to_stereo(st, body + tap, 0, pan=0.0, gain=0.90)
+        st[:, 0] += grit * 0.85
+        st[:, 1] += bandpass(rng.standard_normal(n), 3200.0, 7400.0) * np.exp(-((t - 0.025) / 0.015) ** 2) * 0.30
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.16, decay=0.52, damp=0.38)
+        return _master_sfx(padded, -16.0, 0.76, warmth_db=1.2, width=1.22, fade_in_sec=0.0025, fade_out_sec=0.065), {"category": "world"}
 
     # --- PHYSICAL COMBAT ---
     if sfx_id == "sfx_sword_slash":
-        n = int(0.32 * SR)
+        # Sweeping razor air-whoosh L->R + gleaming forged steel blade harmonics + crisp slice transient
+        n = int(0.36 * SR)
         t = np.arange(n) / SR
-        whoosh = bandpass(rng.standard_normal(n), 1400.0, 7800.0) * np.exp(-((t - 0.06) / 0.045) ** 2)
-        ring = (np.sin(TWO_PI * 2850.0 * t) + 0.6 * np.sin(TWO_PI * 4320.0 * t)) * np.exp(-t * 16.0) * 0.45
-        edge = _sweep(2400.0, 420.0, 0.32) * np.exp(-t * 18.0) * 0.35
-        sig = (whoosh * 1.1 + ring + edge) * np.clip(t / 0.003, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.14), -13.5, 0.84), {"category": "combat"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Dynamic swept air cut panning across stereo
+        f_air = 3600.0 * np.exp(-t * 6.5) + 520.0
+        whoosh_l = _sfx_swept_bandpass(rng.standard_normal(n), f_air, bw_ratio=0.52)
+        whoosh_r = _sfx_swept_bandpass(rng.standard_normal(n), f_air * 1.07, bw_ratio=0.52)
+        w_env = np.exp(-((t - 0.062) / 0.044) ** 2)
+        pan_ang = (np.linspace(-0.46, 0.46, n) + 1.0) * math.pi * 0.25
+        st[:, 0] += whoosh_l * w_env * np.cos(pan_ang) * 1.30
+        st[:, 1] += whoosh_r * w_env * np.sin(pan_ang) * 1.30
+        # Gleaming steel harmonic ring
+        steel = _sfx_modal_ring(
+            n,
+            [(2420.0, 0.62, 13.5), (3760.0, 0.44, 16.5), (5390.0, 0.26, 21.0)],
+            rng,
+            pitch_bend_cents=-28.0,
+            bend_tau=0.032,
+            spread=0.45,
+            doublet_detune_hz=2.8,
+        )
+        _sfx_add_stereo(st, steel, 0, gain=0.58)
+        # Edge cut sweep + snap
+        edge = _sweep(2650.0, 390.0, 0.28) * np.exp(-np.arange(int(0.28 * SR)) / (0.055 * SR)) * 0.36
+        _sfx_add_stereo(st, _sfx_stereo_sweep(edge, -0.35, 0.35), 0, 1.0)
+        snap = bandpass(rng.standard_normal(n), 1800.0, 7800.0) * np.exp(-((t - 0.055) / 0.012) ** 2) * 0.55
+        add_mono_to_stereo(st, snap, 0, pan=0.10, gain=0.85)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.15, decay=0.54, damp=0.32)
+        return _master_sfx(padded, -13.6, 0.80, sheen_db=1.6, width=1.28, fade_out_sec=0.075), {"category": "combat"}
 
     if sfx_id == "sfx_heavy_strike":
-        n = int(0.45 * SR)
-        t = np.arange(n) / SR
-        boom = _sweep(180.0, 38.0, 0.45) * np.exp(-t * 9.0)
-        crunch = bandpass(rng.standard_normal(n), 320.0, 3400.0) * np.exp(-t * 16.0) * 0.9
-        sig = np.tanh((boom * 1.3 + crunch) * 1.35) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.18), -12.5, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_spear_thrust":
-        n = int(0.30 * SR)
-        t = np.arange(n) / SR
-        zip_s = _sweep(3200.0, 680.0, 0.30) * np.exp(-t * 20.0) * 0.6
-        air = bandpass(rng.standard_normal(n), 2000.0, 8800.0) * np.exp(-((t - 0.045) / 0.032) ** 2)
-        snap = bandpass(rng.standard_normal(n), 700.0, 2800.0) * np.exp(-np.maximum(t - 0.06, 0.0) * 30.0) * (t >= 0.06)
-        sig = (zip_s + air + snap * 0.9) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.12), -13.5, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_bow_shoot":
-        n = int(0.34 * SR)
-        t = np.arange(n) / SR
-        twang = synth_karplus(145.0, 0.18, 0.85, rng, decay=0.975, pluck_pos=0.30, brightness=0.55)[:n]
-        if len(twang) < n:
-            twang = np.pad(twang, (0, n - len(twang)))
-        whistle = bandpass(rng.standard_normal(n), 2400.0, 6500.0) * np.exp(-((t - 0.11) / 0.055) ** 2) * 0.8
-        sig = (twang * 1.1 + whistle) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.10), -14.0, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_arrow_hit":
-        n = int(0.22 * SR)
-        t = np.arange(n) / SR
-        thwack = lowpass(rng.standard_normal(n), 1800.0) * np.exp(-t * 42.0)
-        wood = (np.sin(TWO_PI * 340.0 * t) + 0.5 * np.sin(TWO_PI * 520.0 * t)) * np.exp(-t * 28.0)
-        sig = np.tanh((thwack + wood) * 1.4) * np.clip(t / 0.0015, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.08), -13.5, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_claw_swipe":
-        n = int(0.35 * SR)
-        buf = np.zeros(n)
-        for off, f0 in [(0.0, 2600.0), (0.065, 3100.0), (0.13, 2800.0)]:
-            i0 = int(off * SR)
-            m = min(int(0.14 * SR), n - i0)
-            t = np.arange(m) / SR
-            tear = bandpass(rng.standard_normal(m), 1600.0, 8200.0) * np.exp(-t * 24.0)
-            wh = _sweep(f0, 520.0, m / SR)[:m] * np.exp(-t * 26.0) * 0.55
-            buf[i0 : i0 + m] += (tear + wh) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(buf, 0.0, 0.12), -13.5, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_staff_hit":
-        n = int(0.28 * SR)
-        t = np.arange(n) / SR
-        bonk = _sweep(420.0, 125.0, 0.28) * np.exp(-t * 20.0)
-        knock = bandpass(rng.standard_normal(n), 500.0, 2200.0) * np.exp(-t * 36.0) * 0.7
-        hum = np.sin(TWO_PI * 587.3 * t) * np.exp(-t * 14.0) * 0.25
-        sig = (bonk + knock + hum) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.12), -13.5, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_crit_hit":
-        n = int(0.58 * SR)
-        t = np.arange(n) / SR
-        boom = _sweep(240.0, 42.0, 0.58) * np.exp(-t * 7.5)
-        flash = bandpass(rng.standard_normal(n), 1500.0, 9500.0) * np.exp(-t * 12.0)
-        ring = (np.sin(TWO_PI * 1760.0 * t) + 0.65 * np.sin(TWO_PI * 2637.0 * t) + 0.45 * np.sin(TWO_PI * 3520.0 * t)) * np.exp(-t * 9.0) * 0.65
-        sig = np.tanh((boom * 1.2 + flash * 0.9 + ring) * 1.3) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.22), -12.0, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_miss_whoosh":
-        n = int(0.28 * SR)
-        t = np.arange(n) / SR
-        env = np.sin(np.pi * np.clip(t / 0.26, 0.0, 1.0)) ** 1.5
-        sig = bandpass(rng.standard_normal(n), 380.0, 2400.0) * env
-        return master_audio(_sfx_stereo(sig, 0.0, 0.08), -16.5, 0.84), {"category": "combat"}
-
-    if sfx_id == "sfx_block_clang":
+        # Earth-shaking heavy impact: punchy sub-bass drop + bone/armor crunch + metallic ring + shockwave
         n = int(0.50 * SR)
         t = np.arange(n) / SR
-        freqs = (820.0, 1290.0, 1985.0, 2870.0, 4120.0, 5610.0)
-        metal = np.zeros(n)
-        for k, f in enumerate(freqs):
-            metal += (1.0 / (k + 1.0)) * np.sin(TWO_PI * f * t) * np.exp(-t * (6.5 + 2.8 * k))
-        strike = bandpass(rng.standard_normal(n), 1800.0, 8500.0) * np.exp(-t * 55.0) * 0.85
-        sig = np.tanh((metal * 1.3 + strike) * 1.2) * np.clip(t / 0.0015, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.22), -13.0, 0.84), {"category": "combat"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Centered sub-bass chest thump
+        boom = _sweep(195.0, 36.0, 0.50) * np.exp(-t * 8.2)
+        sub_punch = np.sin(TWO_PI * 62.0 * t) * np.exp(-t * 11.0) * 0.65
+        add_mono_to_stereo(st, np.tanh((boom * 1.25 + sub_punch) * 1.2), 0, pan=0.0, gain=1.05)
+        # Wide stereo impact crunch & debris snap
+        c_env = np.exp(-t * 15.5)
+        cr_l = bandpass(rng.standard_normal(n), 300.0, 4200.0) * c_env
+        cr_r = bandpass(rng.standard_normal(n), 340.0, 4400.0) * c_env
+        st[:, 0] += (0.80 * cr_l + 0.20 * cr_r) * 0.88
+        st[:, 1] += (0.80 * cr_r + 0.20 * cr_l) * 0.88
+        # Heavy forged steel/plate dent ring
+        plate = _sfx_modal_ring(
+            n,
+            [(460.0, 0.50, 10.5), (920.0, 0.36, 14.0), (1680.0, 0.24, 19.0), (2840.0, 0.14, 24.0)],
+            rng,
+            pitch_bend_cents=-35.0,
+            bend_tau=0.020,
+            spread=0.40,
+        )
+        _sfx_add_stereo(st, plate, 0, gain=0.52)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.16 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.20, decay=0.60, damp=0.38)
+        return _master_sfx(padded, -12.8, 0.80, warmth_db=2.2, sheen_db=0.8, width=1.24, fade_out_sec=0.095), {"category": "combat"}
+
+    if sfx_id == "sfx_spear_thrust":
+        # High-velocity lance thrust: tight swept air whistle + piercing snap + steel shaft quiver
+        n = int(0.34 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Fast narrow high-velocity whistle panning L -> R
+        f_wh = 4400.0 * np.exp(-t * 9.5) + 780.0
+        air_l = _sfx_swept_bandpass(rng.standard_normal(n), f_wh, bw_ratio=0.42)
+        air_r = _sfx_swept_bandpass(rng.standard_normal(n), f_wh * 1.05, bw_ratio=0.42)
+        a_env = np.exp(-((t - 0.044) / 0.028) ** 2)
+        ang = (np.linspace(-0.40, 0.44, n) + 1.0) * math.pi * 0.25
+        st[:, 0] += air_l * a_env * np.cos(ang) * 1.25
+        st[:, 1] += air_r * a_env * np.sin(ang) * 1.25
+        zip_s = _sweep(3500.0, 640.0, 0.26) * np.exp(-np.arange(int(0.26 * SR)) / (0.045 * SR)) * 0.48
+        _sfx_add_stereo(st, _sfx_stereo_sweep(zip_s, -0.32, 0.36), 0, 1.0)
+        # Piercing impact snap & lance-tip steel ring
+        i_hit = int(0.056 * SR)
+        mh = n - i_hit
+        th = np.arange(mh) / SR
+        pierce = bandpass(rng.standard_normal(mh), 820.0, 4800.0) * np.exp(-th * 34.0) * 0.92
+        add_mono_to_stereo(st, pierce, i_hit, pan=0.18, gain=0.95)
+        tip = _sfx_modal_ring(
+            mh,
+            [(2180.0, 0.48, 16.0), (3640.0, 0.32, 20.0), (5280.0, 0.18, 25.0)],
+            rng,
+            pitch_bend_cents=16.0,
+            bend_tau=0.010,
+            spread=0.38,
+        )
+        _sfx_add_stereo(st, tip, i_hit, gain=0.52)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.14, decay=0.52, damp=0.34)
+        return _master_sfx(padded, -13.6, 0.80, sheen_db=1.5, width=1.26, fade_out_sec=0.07), {"category": "combat"}
+
+    if sfx_id == "sfx_bow_shoot":
+        # Authentic yew longbow: taut Karplus string twang + leather bracer snap + swept fletching flyby
+        n = int(0.38 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        twang = synth_karplus(142.0, 0.20, 0.90, rng, decay=0.976, pluck_pos=0.28, brightness=0.58, body_hz=240.0)[:n]
+        if len(twang) < n:
+            twang = np.pad(twang, (0, n - len(twang)))
+        twang_hi = synth_karplus(284.0, 0.14, 0.42, rng, decay=0.968, pluck_pos=0.22, brightness=0.68, body_hz=480.0)[:n]
+        if len(twang_hi) < n:
+            twang_hi = np.pad(twang_hi, (0, n - len(twang_hi)))
+        bracer = bandpass(rng.standard_normal(n), 450.0, 2200.0) * np.exp(-t * 68.0) * 0.55
+        add_mono_to_stereo(st, twang * 1.05 + twang_hi * 0.45 + bracer, 0, pan=-0.26, gain=1.0)
+        # Arrow fletching air-slice zipping L -> R
+        f_arr = 3600.0 * np.exp(-np.maximum(t - 0.04, 0.0) * 5.2) + 1150.0
+        fly = _sfx_swept_bandpass(rng.standard_normal(n), f_arr, bw_ratio=0.45)
+        fly *= np.exp(-((t - 0.135) / 0.062) ** 2) * 0.95
+        _sfx_add_stereo(st, _sfx_stereo_sweep(fly, -0.36, 0.52), 0, 1.0)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.12, decay=0.50, damp=0.35)
+        return _master_sfx(padded, -14.0, 0.80, sheen_db=1.2, width=1.28, fade_out_sec=0.075), {"category": "combat"}
+
+    if sfx_id == "sfx_arrow_hit":
+        # Crisp feathered arrow strike: tip pierce transient + resonant hardwood shaft vibration + thwack
+        n = int(0.26 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        thwack = lowpass(rng.standard_normal(n), 1900.0) * np.exp(-t * 44.0) * 0.95
+        sub_hit = np.sin(TWO_PI * (155.0 * (1.0 + 0.4 * np.exp(-t / 0.012))) * t) * np.exp(-t * 34.0) * 0.72
+        add_mono_to_stereo(st, np.tanh((thwack + sub_hit) * 1.25), 0, pan=0.0, gain=0.95)
+        # Hardwood shaft resonant twang modes in stereo
+        shaft = _sfx_modal_ring(
+            n,
+            [(318.0, 0.85, 22.0), (545.0, 0.56, 28.0), (915.0, 0.34, 36.0), (1680.0, 0.18, 48.0)],
+            rng,
+            pitch_bend_cents=22.0,
+            bend_tau=0.010,
+            spread=0.32,
+        )
+        _sfx_add_stereo(st, shaft, 0, gain=0.72)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.10, decay=0.48, damp=0.38)
+        return _master_sfx(padded, -13.6, 0.78, warmth_db=1.5, width=1.20, fade_out_sec=0.06), {"category": "combat"}
+
+    if sfx_id == "sfx_claw_swipe":
+        # Ferocious triple beast rake slicing across stereo with serrated high bite
+        n = int(0.40 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        slashes = [
+            (0.000, 2750.0, -0.50, -0.05),
+            (0.068, 3350.0, -0.15, 0.25),
+            (0.138, 2950.0, 0.05, 0.52),
+        ]
+        for off, f0, p0, p1 in slashes:
+            i0 = int(off * SR)
+            m = min(int(0.16 * SR), n - i0)
+            tm = np.arange(m) / SR
+            f_c = np.geomspace(f0 * 1.15, 620.0, m)
+            tear = _sfx_swept_bandpass(rng.standard_normal(m), f_c, bw_ratio=0.58) * np.exp(-tm * 20.0)
+            bite = _sweep(f0, 480.0, m / SR)[:m] * np.exp(-tm * 24.0) * 0.48
+            rasp = bandpass(rng.standard_normal(m), 3200.0, 9200.0) * np.exp(-tm * 32.0) * 0.42
+            slash_mono = (tear * 1.15 + bite + rasp) * np.clip(tm / 0.002, 0.0, 1.0)
+            _sfx_add_stereo(st, _sfx_stereo_sweep(slash_mono, p0, p1), i0, 0.92)
+        # Subtle low beast swipe body
+        t = np.arange(n) / SR
+        body = _sweep(210.0, 75.0, 0.28) * np.exp(-np.arange(int(0.28 * SR)) / (0.08 * SR)) * 0.35
+        add_mono_to_stereo(st, body, 0, pan=0.0, gain=0.80)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.14, decay=0.54, damp=0.35)
+        return _master_sfx(padded, -13.4, 0.80, sheen_db=1.4, width=1.28, fade_out_sec=0.07), {"category": "combat"}
+
+    if sfx_id == "sfx_staff_hit":
+        # Solid oak battle-staff thwack: hardwood hollow knock + resonant mystic crystal hum
+        n = int(0.32 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        bonk = _sweep(410.0, 118.0, 0.28) * np.exp(-np.arange(int(0.28 * SR)) / (0.048 * SR)) * 0.95
+        knock = bandpass(rng.standard_normal(n), 460.0, 2400.0) * np.exp(-t * 36.0) * 0.78
+        add_mono_to_stereo(st, bonk, 0, pan=-0.06, gain=0.95)
+        add_mono_to_stereo(st, knock, 0, pan=0.06, gain=0.88)
+        # Hollow wood body + faint enchanted staff hum
+        wood_hum = _sfx_modal_ring(
+            n,
+            [(248.0, 0.65, 18.0), (495.0, 0.42, 22.0), (587.33, 0.32, 11.5), (1174.66, 0.16, 15.0)],
+            rng,
+            spread=0.35,
+            doublet_detune_hz=1.8,
+        )
+        _sfx_add_stereo(st, wood_hum, 0, gain=0.58)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.14, decay=0.54, damp=0.36)
+        return _master_sfx(padded, -13.6, 0.78, warmth_db=1.6, width=1.20, fade_out_sec=0.07), {"category": "combat"}
+
+    if sfx_id == "sfx_crit_hit":
+        # Electrifying JRPG Critical Hit: seismic shockwave + stereo steel-flash burst + shatter crack!
+        n = int(0.64 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Massive centered sub impact
+        boom = _sweep(255.0, 38.0, 0.58) * np.exp(-np.arange(int(0.58 * SR)) / (0.12 * SR))
+        add_mono_to_stereo(st, np.tanh(boom * 1.45), 0, pan=0.0, gain=1.08)
+        # Blinding high-energy shatter flash (decorrelated stereo)
+        f_env = np.exp(-t * 11.5)
+        fl_l = bandpass(rng.standard_normal(n), 1400.0, 9600.0) * f_env
+        fl_r = bandpass(rng.standard_normal(n), 1550.0, 9800.0) * f_env
+        st[:, 0] += (0.78 * fl_l + 0.22 * fl_r) * 0.85
+        st[:, 1] += (0.78 * fl_r + 0.22 * fl_l) * 0.85
+        # Radiant heroic steel-crit harmonic ring bursting wide in stereo
+        crit_ring = _sfx_modal_ring(
+            n,
+            [(1318.5, 0.62, 7.2), (1760.0, 0.85, 8.2), (2637.0, 0.64, 9.8), (3520.0, 0.45, 11.8), (4698.6, 0.28, 14.5)],
+            rng,
+            pitch_bend_cents=28.0,
+            bend_tau=0.016,
+            spread=0.54,
+            doublet_detune_hz=3.0,
+        )
+        _sfx_add_stereo(st, crit_ring, 0, gain=0.76)
+        # Secondary spark crackle burst
+        sparks = _sfx_crackle_bed(n, density=0.0055, decay_coef=0.52, f_lo=2800.0, f_hi=10200.0, rng=rng, stereo=True)
+        _sfx_add_stereo(st, sparks * np.exp(-t * 8.0)[:, None], 0, gain=0.45)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.22, decay=0.66, damp=0.30)
+        return _master_sfx(padded, -12.4, 0.80, warmth_db=1.6, sheen_db=1.8, width=1.30, fade_out_sec=0.11), {"category": "combat"}
+
+    if sfx_id == "sfx_miss_whoosh":
+        # Clean sweeping hollow-air whiff panning smoothly across stereo with mono-safe core
+        n = int(0.32 * SR)
+        t = np.arange(n) / SR
+        env = np.sin(np.pi * np.clip(t / 0.29, 0.0, 1.0)) ** 1.45
+        f_curve = 1850.0 * np.exp(-t * 5.2) + 340.0
+        air_core = _sfx_swept_bandpass(rng.standard_normal(n), f_curve, bw_ratio=0.56) * env
+        air_l = _sfx_swept_bandpass(rng.standard_normal(n), f_curve * 1.05, bw_ratio=0.56) * env
+        air_r = _sfx_swept_bandpass(rng.standard_normal(n), f_curve * 0.95, bw_ratio=0.56) * env
+        st = np.zeros((n, 2), dtype=np.float64)
+        ang = (np.linspace(-0.46, 0.46, n) + 1.0) * math.pi * 0.25
+        st[:, 0] = (0.78 * air_core + 0.26 * air_l) * np.cos(ang) * 1.15
+        st[:, 1] = (0.78 * air_core + 0.26 * air_r) * np.sin(ang) * 1.15
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.10, decay=0.46, damp=0.38)
+        return _master_sfx(padded, -15.6, 0.76, width=1.16, fade_out_sec=0.065), {"category": "combat"}
+
+    if sfx_id == "sfx_block_clang":
+        # Authentic steel-on-steel shield clang: 8-mode forged-steel resonance + spark scrape + arm shock thud
+        n = int(0.58 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        modes = [
+            (785.0, 0.95, 5.8),
+            (1265.0, 0.76, 7.4),
+            (1945.0, 0.58, 9.2),
+            (2830.0, 0.44, 11.8),
+            (3980.0, 0.30, 14.8),
+            (5340.0, 0.20, 18.5),
+            (6620.0, 0.12, 23.0),
+        ]
+        metal = _sfx_modal_ring(n, modes, rng, pitch_bend_cents=24.0, bend_tau=0.012, spread=0.46, doublet_detune_hz=3.6)
+        _sfx_add_stereo(st, metal, 0, gain=0.95)
+        # Sharp metallic impact transient + brief spark burst
+        strike_l = bandpass(rng.standard_normal(n), 1800.0, 9200.0) * np.exp(-t * 58.0)
+        strike_r = bandpass(rng.standard_normal(n), 2000.0, 9400.0) * np.exp(-t * 58.0)
+        st[:, 0] += strike_l * 0.72
+        st[:, 1] += strike_r * 0.72
+        # Solid shield-arm low shock thud
+        thud = _sweep(185.0, 72.0, 0.14) * np.exp(-np.arange(int(0.14 * SR)) / (0.032 * SR)) * 0.55
+        add_mono_to_stereo(st, thud, 0, pan=0.0, gain=0.88)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.22, decay=0.64, damp=0.30)
+        return _master_sfx(padded, -13.0, 0.80, sheen_db=1.6, width=1.28, fade_out_sec=0.11), {"category": "combat"}
 
     if sfx_id == "sfx_enemy_death":
-        n = int(0.74 * SR)
+        # Dramatic defeated foe dissolve: descending spectral groan + stereo ash-wind scatter
+        n = int(0.80 * SR)
         t = np.arange(n) / SR
-        drop = _sweep(520.0, 68.0, 0.74) * np.exp(-t * 4.2)
-        dissolve = bandpass(rng.standard_normal(n), 500.0, 4600.0) * np.exp(-t * 4.8) * (0.6 + 0.4 * np.sin(TWO_PI * 16.0 * t))
-        sig = (drop * 0.85 + dissolve * 0.75) * np.clip(t / 0.005, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.26), -13.5, 0.84), {"category": "combat"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        drop = _sweep(480.0, 58.0, 0.78) * np.exp(-np.arange(int(0.78 * SR)) / (0.24 * SR))
+        drop2 = _sweep(360.0, 44.0, 0.78) * np.exp(-np.arange(int(0.78 * SR)) / (0.26 * SR)) * 0.55
+        add_mono_to_stereo(st, drop * 0.78 + drop2, 0, pan=0.0, gain=0.88)
+        # Swirling stereo ash dissipation
+        f_ash = np.geomspace(3600.0, 620.0, n)
+        ash_l = _sfx_swept_bandpass(rng.standard_normal(n), f_ash, bw_ratio=0.62)
+        ash_r = _sfx_swept_bandpass(rng.standard_normal(n), f_ash * 1.12, bw_ratio=0.62)
+        trem = (0.68 + 0.32 * np.sin(TWO_PI * 14.5 * t)) * np.exp(-t * 3.8)
+        st[:, 0] += ash_l * trem * 0.78
+        st[:, 1] += ash_r * trem * 0.78
+        embers = _sfx_crackle_bed(n, density=0.0028, decay_coef=0.58, f_lo=1800.0, f_hi=7600.0, rng=rng, stereo=True)
+        _sfx_add_stereo(st, embers * np.exp(-t * 3.4)[:, None], 0, gain=0.36)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.26, decay=0.70, damp=0.34)
+        return _master_sfx(padded, -13.6, 0.80, warmth_db=1.2, width=1.26, fade_out_sec=0.14), {"category": "combat"}
 
     if sfx_id == "sfx_flee":
-        n = int(0.60 * SR)
-        buf = np.zeros(n)
-        for k in range(5):
-            i0 = int(k * 0.085 * SR)
-            m = min(int(0.08 * SR), n - i0)
-            t = np.arange(m) / SR
-            step = bandpass(rng.standard_normal(m), 500.0, 3200.0) * np.exp(-t * 40.0) * (1.0 - 0.14 * k)
-            buf[i0 : i0 + m] += step
+        # Urgent tactical retreat: receding footsteps panning L->R + sweeping cloak wind dash
+        n = int(0.68 * SR)
         t_all = np.arange(n) / SR
-        dash = bandpass(rng.standard_normal(n), 900.0, 4800.0) * np.sin(np.pi * t_all / 0.60) * 0.55
-        return master_audio(_sfx_stereo(buf + dash, 0.0, 0.12), -15.0, 0.84), {"category": "combat"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        for k in range(6):
+            i0 = int(k * 0.082 * SR)
+            m = min(int(0.085 * SR), n - i0)
+            if m > 32:
+                tm = np.arange(m) / SR
+                pan = -0.52 + 0.21 * k
+                att = 1.0 - 0.11 * k
+                step = (
+                    np.sin(TWO_PI * (165.0 - 8.0 * k) * tm) * 0.45
+                    + bandpass(rng.standard_normal(m), 520.0, 3600.0) * 0.85
+                ) * np.exp(-tm * 42.0) * att
+                add_mono_to_stereo(st, step, i0, pan=pan, gain=0.92)
+        f_dash = np.geomspace(900.0, 3600.0, n)
+        dash = _sfx_swept_bandpass(rng.standard_normal(n), f_dash, bw_ratio=0.58) * np.sin(np.pi * t_all / 0.68) * 0.72
+        _sfx_add_stereo(st, _sfx_stereo_sweep(dash, -0.55, 0.60), 0, 1.0)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.14, decay=0.52, damp=0.38)
+        return _master_sfx(padded, -14.8, 0.78, width=1.30, fade_out_sec=0.085), {"category": "combat"}
 
     # --- SKILLS / ITEMS / BUFFS ---
     if sfx_id == "sfx_unite_activate":
-        n = int(1.15 * SR)
-        st = np.zeros((n, 2))
-        t = np.arange(n) / SR
-        # Rising heroic surge + twin steel ring + brass hit
-        surge = _sweep(330.0, 1320.0, 0.55) * np.sin(np.pi * np.linspace(0, 1, int(0.55 * SR)))
-        add_mono_to_stereo(st, surge * 0.55, 0, 0.0, 0.75)
-        for off, p in [(0.12, -0.35), (0.28, 0.35)]:
-            m = int(0.45 * SR)
-            tm = np.arange(m) / SR
-            ring = (np.sin(TWO_PI * 2240.0 * tm) + 0.6 * np.sin(TWO_PI * 3420.0 * tm)) * np.exp(-tm * 10.0)
-            add_mono_to_stereo(st, ring, int(off * SR), p, 0.65)
-        for note, p in [("D4", -0.2), ("A4", 0.0), ("D5", 0.2), ("F#5", 0.0)]:
-            add_mono_to_stereo(st, synth_trumpet(note_to_hz(note), 0.55, 0.82, rng), int(0.42 * SR), p, 0.60)
-        st = hall_reverb(st, wet=0.30, decay=0.78)
-        st[-int(0.14 * SR) :] *= np.linspace(1.0, 0.0, int(0.14 * SR))[:, None]
-        return master_audio(st, -13.0, 0.84), {"category": "skill"}
+        # Iconic Suikoden Unite Attack activation: rising energy surge + twin opposing steel flashes + brass & timpani chord!
+        n = int(1.26 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Rising arcane-heroic surge
+        m_s = int(0.52 * SR)
+        ts = np.arange(m_s) / SR
+        surge = _sweep(293.66, 1174.66, 0.52) * np.sin(np.pi * ts / 0.52) * 0.55
+        whoosh = _sfx_swept_bandpass(rng.standard_normal(m_s), np.geomspace(500.0, 4800.0, m_s), bw_ratio=0.50) * np.sin(np.pi * ts / 0.52) * 0.65
+        _sfx_add_stereo(st, _sfx_stereo_sweep(surge + whoosh, -0.45, 0.45), 0, 0.85)
+        # Twin opposing steel-blade flashes (L then R!)
+        for off, side_p, base_f in [(0.11, -0.52, 2180.0), (0.25, 0.52, 2560.0)]:
+            i0 = int(off * SR)
+            m = int(0.46 * SR)
+            blade = _sfx_modal_ring(
+                m,
+                [(base_f, 0.85, 9.5), (base_f * 1.52, 0.55, 12.0), (base_f * 2.24, 0.30, 16.0)],
+                rng,
+                pitch_bend_cents=26.0,
+                bend_tau=0.012,
+                spread=0.25,
+                doublet_detune_hz=2.5,
+            )
+            # Bias to opposing stereo side
+            ang = (side_p + 1.0) * math.pi * 0.25
+            blade[:, 0] *= math.cos(ang) * 1.35
+            blade[:, 1] *= math.sin(ang) * 1.35
+            _sfx_add_stereo(st, blade, i0, gain=0.68)
+        # Triumphant brass + timpani + celesta unison impact
+        add_mono_to_stereo(st, synth_timpani(note_to_hz("D2"), 0.65, 0.85, rng), int(0.41 * SR), 0.0, 0.72)
+        for note, p in [("D4", -0.28), ("A4", 0.0), ("D5", 0.28), ("F#5", 0.14)]:
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_trumpet(f, 0.60, 0.82, rng), int(0.42 * SR), p, 0.56)
+            add_mono_to_stereo(st, synth_brass_horn(f * 0.5, 0.62, 0.74, rng), int(0.42 * SR), -p, 0.50)
+        add_mono_to_stereo(st, synth_celesta(note_to_hz("D6"), 0.68, 0.74, rng), int(0.43 * SR), 0.0, 0.54)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.28, decay=0.74, damp=0.30)
+        return _master_sfx(st, -12.8, 0.80, warmth_db=1.2, sheen_db=1.6, width=1.26, fade_out_sec=0.16), {"category": "skill"}
 
     if sfx_id == "sfx_potion_drink":
-        n = int(0.58 * SR)
-        buf = np.zeros(n)
-        for k, off in enumerate((0.0, 0.14, 0.28)):
+        # Cork pop + 3 organic resonant liquid glugs + sparkling herbal vitality finish
+        n = int(0.68 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Small hollow cork pop
+        mp = int(0.055 * SR)
+        tp = np.arange(mp) / SR
+        cork = _sweep(260.0, 740.0, 0.055)[:mp] * np.exp(-tp * 58.0) * 0.55
+        add_mono_to_stereo(st, cork, 0, -0.14, 0.80)
+        # Three resonant liquid gulps with soft bubble splash
+        for k, off in enumerate((0.06, 0.19, 0.32)):
             i0 = int(off * SR)
-            m = min(int(0.13 * SR), n - i0)
-            t = np.arange(m) / SR
-            gulp = _sweep(240.0 + 40.0 * k, 560.0 + 60.0 * k, m / SR)[:m] * np.sin(np.pi * t / (m / SR))
-            buf[i0 : i0 + m] += gulp * 0.75
-        # Soft sparkle finish
-        s = synth_celesta(note_to_hz("A5"), 0.22, 0.65, rng)
-        i0 = int(0.36 * SR)
-        m = min(len(s), n - i0)
-        buf[i0 : i0 + m] += s[:m] * 0.6
-        return master_audio(_sfx_stereo(buf, 0.0, 0.16), -14.5, 0.84), {"category": "item"}
+            m = min(int(0.125 * SR), n - i0)
+            tm = np.arange(m) / SR
+            env_g = np.sin(np.pi * tm / (m / SR)) ** 1.1
+            gulp = _sweep(235.0 + 42.0 * k, 580.0 + 65.0 * k, m / SR)[:m] * env_g
+            splash = bandpass(rng.standard_normal(m), 900.0, 3400.0) * env_g * 0.22
+            add_mono_to_stereo(st, gulp * 0.78 + splash, i0, pan=-0.10 + 0.10 * k, gain=0.88)
+        # Refreshing stereo celesta sparkle
+        for k, note in enumerate(("A5", "C#6", "E6")):
+            add_mono_to_stereo(st, synth_celesta(note_to_hz(note), 0.28, 0.68, rng), int((0.40 + k * 0.048) * SR), -0.22 + 0.22 * k, 0.58)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.18, decay=0.58, damp=0.34)
+        return _master_sfx(padded, -14.4, 0.78, sheen_db=1.0, width=1.20, fade_out_sec=0.095), {"category": "item"}
 
     if sfx_id == "sfx_buff_up":
-        n = int(0.70 * SR)
-        st = np.zeros((n, 2))
-        for k, note in enumerate(("C5", "E5", "G5", "B5", "C6")):
-            i0 = int(k * 0.065 * SR)
-            add_mono_to_stereo(st, synth_celesta(note_to_hz(note), 0.35, 0.78, rng), i0, -0.25 + 0.12 * k, 0.80)
-        shimmer = _sweep(440.0, 1760.0, 0.55) * np.sin(np.pi * np.linspace(0, 1, int(0.55 * SR))) * 0.32
-        add_mono_to_stereo(st, shimmer, 0, 0.0, 0.75)
-        st = hall_reverb(st, wet=0.28, decay=0.76)
-        st[-int(0.08 * SR) :] *= np.linspace(1.0, 0.0, int(0.08 * SR))[:, None]
-        return master_audio(st, -14.0, 0.84), {"category": "skill"}
+        # Uplifting aura empowerment: swirling C-maj9 celesta/harp + rising shimmer + lush pad halo
+        n = int(0.88 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        for k, note in enumerate(("C5", "E5", "G5", "B5", "D6", "C6")):
+            i0 = int(k * 0.062 * SR)
+            pan = -0.36 + 0.144 * k
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_celesta(f, 0.42, 0.80, rng), i0, pan, 0.76)
+            add_mono_to_stereo(st, synth_harp(f * 0.5, 0.46, 0.60, rng), i0, -pan * 0.7, 0.52)
+        m_sh = int(0.56 * SR)
+        shimmer = _sweep(440.0, 1760.0, 0.56) * np.sin(np.pi * np.linspace(0, 1, m_sh)) * 0.30
+        _sfx_add_stereo(st, _sfx_stereo_sweep(shimmer, -0.32, 0.32), 0, 0.85)
+        add_mono_to_stereo(st, synth_strings_pad(note_to_hz("G4"), 0.55, 0.52, rng), int(0.12 * SR), 0.0, 0.48)
+        st = _sfx_early_reflections(st, "medium")
+        st = hall_reverb(st, wet=0.28, decay=0.72, damp=0.32)
+        return _master_sfx(st, -13.8, 0.80, sheen_db=1.4, width=1.24, fade_out_sec=0.14), {"category": "skill"}
 
     if sfx_id == "sfx_debuff_down":
-        n = int(0.70 * SR)
+        # Eerie weakening hex: descending detuned tritone sweeps + hollow dark sigh panning L <-> R
+        n = int(0.76 * SR)
         t = np.arange(n) / SR
-        drop1 = _sweep(620.0, 155.0, 0.70) * np.exp(-t * 3.5)
-        drop2 = _sweep(585.0, 142.0, 0.70) * np.exp(-t * 3.8)
-        sig = lowpass(drop1 + 0.8 * drop2, 1600.0) * np.clip(t / 0.01, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.25), -14.0, 0.84), {"category": "skill"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        drop1 = _sweep(622.25, 155.56, 0.76) * np.exp(-t * 3.4)
+        drop2 = _sweep(440.0, 110.0, 0.76) * np.exp(-t * 3.8)
+        drop3 = _sweep(587.33, 146.83, 0.76) * np.exp(-t * 3.6) * 0.65
+        add_mono_to_stereo(st, lowpass(drop1, 1650.0), 0, pan=-0.26, gain=0.78)
+        add_mono_to_stereo(st, lowpass(drop2 + drop3, 1450.0), 0, pan=0.26, gain=0.78)
+        sigh = _sfx_swept_bandpass(rng.standard_normal(n), np.geomspace(1400.0, 260.0, n), bw_ratio=0.55)
+        sigh *= np.sin(np.pi * t / 0.76) * 0.52
+        _sfx_add_stereo(st, _sfx_stereo_sweep(sigh, 0.35, -0.35), 0, 1.0)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.16 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.26, decay=0.68, damp=0.38)
+        return _master_sfx(padded, -14.0, 0.78, warmth_db=1.4, width=1.24, fade_out_sec=0.12), {"category": "skill"}
 
     # --- RUNE MAGIC & TRUE RUNES ---
     if sfx_id == "sfx_rune_cast":
-        n = int(0.78 * SR)
-        st = np.zeros((n, 2))
-        for k, note in enumerate(("A4", "E5", "A5", "C#6")):
-            add_mono_to_stereo(st, synth_celesta(note_to_hz(note), 0.5, 0.75, rng), int(k * 0.07 * SR), -0.3 + 0.2 * k, 0.75)
-        add_mono_to_stereo(st, synth_choir(note_to_hz("A4"), 0.55, 0.70, rng), int(0.05 * SR), 0.0, 0.72)
+        # Mystical rune sigil invocation: orbiting crystalline celesta + cathedral choir + swept arcane swirl
+        n = int(0.96 * SR)
         t = np.arange(n) / SR
-        whoosh = bandpass(rng.standard_normal(n), 1200.0, 6200.0) * np.sin(np.pi * t / 0.78) * 0.35
-        add_mono_to_stereo(st, whoosh, 0, 0.0, 0.65)
-        st = hall_reverb(st, wet=0.36, decay=0.82)
-        st[-int(0.10 * SR) :] *= np.linspace(1.0, 0.0, int(0.10 * SR))[:, None]
-        return master_audio(st, -14.0, 0.84), {"category": "magic"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        for k, note in enumerate(("A4", "E5", "A5", "C#6", "E6")):
+            i0 = int(k * 0.068 * SR)
+            pan = -0.40 + 0.20 * k
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_celesta(f, 0.52, 0.78, rng), i0, pan, 0.74)
+            add_mono_to_stereo(st, synth_harp(f * 0.5, 0.55, 0.55, rng), i0, -pan * 0.7, 0.48)
+        add_mono_to_stereo(st, synth_choir(note_to_hz("A4"), 0.58, 0.70, rng), int(0.05 * SR), -0.18, 0.62)
+        add_mono_to_stereo(st, synth_choir(note_to_hz("E5"), 0.56, 0.58, rng), int(0.08 * SR), 0.18, 0.52)
+        swirl = _sfx_swept_bandpass(rng.standard_normal(n), np.geomspace(900.0, 5400.0, n), bw_ratio=0.52)
+        swirl *= np.sin(np.pi * np.clip(t / 0.80, 0.0, 1.0)) * 0.42
+        _sfx_add_stereo(st, _sfx_stereo_sweep(swirl, -0.45, 0.45), 0, 1.0)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.34, decay=0.76, damp=0.30)
+        return _master_sfx(st, -13.8, 0.80, sheen_db=1.6, width=1.26, fade_out_sec=0.18), {"category": "magic"}
 
     if sfx_id == "sfx_magic_fire":
-        n = int(0.95 * SR)
-        t = np.arange(n) / SR
-        env = np.clip(t / 0.06, 0.0, 1.0) * np.exp(-np.maximum(t - 0.14, 0.0) * 3.8)
-        roar = bandpass(rng.standard_normal(n), 140.0, 1600.0) * env * 1.15
-        crackle_mask = (rng.random(n) > 0.996).astype(np.float64)
-        crackle = bandpass(signal.lfilter([1.0], [1.0, -0.7], crackle_mask), 2500.0, 8500.0) * env * 2.2
-        boom = _sweep(145.0, 45.0, 0.95) * np.exp(-t * 5.0) * 0.7
-        sig = np.tanh((roar + crackle + boom) * 1.2)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.24), -13.0, 0.84), {"category": "magic"}
-
-    if sfx_id == "sfx_magic_water":
-        n = int(0.95 * SR)
-        t = np.arange(n) / SR
-        env = np.sin(np.pi * np.clip(t / 0.92, 0.0, 1.0)) ** 0.8
-        wave = bandpass(rng.standard_normal(n), 320.0, 4200.0) * env * (0.7 + 0.3 * np.sin(TWO_PI * 5.5 * t))
-        # Liquid resonant bubbles
-        bubbles = np.zeros(n)
-        for k in range(8):
-            i0 = int(rng.uniform(0.05, 0.65) * SR)
-            m = min(int(0.09 * SR), n - i0)
-            f0 = rng.uniform(380.0, 920.0)
-            tb = np.arange(m) / SR
-            bubbles[i0 : i0 + m] += _sweep(f0, f0 * 1.9, m / SR)[:m] * np.sin(np.pi * tb / (m / SR)) * 0.45
-        sig = wave * 0.85 + bubbles * 0.65
-        return master_audio(_sfx_stereo(sig, 0.0, 0.28), -13.5, 0.84), {"category": "magic"}
-
-    if sfx_id == "sfx_magic_lightning":
-        n = int(0.92 * SR)
-        t = np.arange(n) / SR
-        crack = highpass(rng.standard_normal(n), 1800.0) * (np.exp(-t * 28.0) + 0.7 * np.exp(-np.maximum(t - 0.08, 0.0) * 32.0) * (t >= 0.08))
-        zap = np.sign(np.sin(TWO_PI * (900.0 + 600.0 * np.sin(TWO_PI * 42.0 * t)) * t)) * np.exp(-t * 14.0) * 0.45
-        zap = bandpass(zap, 800.0, 6500.0)
-        thunder = lowpass(rng.standard_normal(n), 240.0) * np.exp(-np.maximum(t - 0.06, 0.0) * 3.2) * 1.4
-        sig = np.tanh((crack * 1.2 + zap + thunder) * 1.25) * np.clip(t / 0.002, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.30), -12.5, 0.84), {"category": "magic"}
-
-    if sfx_id == "sfx_magic_earth":
+        # Blazing elemental fire: explosive ignition punch + stereo flame roar + layered crackling embers!
         n = int(1.05 * SR)
         t = np.arange(n) / SR
-        rumble = lowpass(rng.standard_normal(n), 190.0) * np.clip(t / 0.08, 0.0, 1.0) * np.exp(-np.maximum(t - 0.2, 0.0) * 2.8) * 1.6
-        # Tumbling stone impacts
-        rocks = np.zeros(n)
-        for k in range(6):
-            i0 = int((0.04 + k * 0.12 + rng.uniform(0, 0.04)) * SR)
-            m = min(int(0.18 * SR), n - i0)
-            tr = np.arange(m) / SR
-            hit = bandpass(rng.standard_normal(m), 180.0, 1400.0) * np.exp(-tr * 18.0) * (1.0 - 0.1 * k)
-            rocks[i0 : i0 + m] += hit
-        sig = np.tanh((rumble + rocks * 0.9) * 1.3)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.25), -12.8, 0.84), {"category": "magic"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        env = np.clip(t / 0.045, 0.0, 1.0) * np.exp(-np.maximum(t - 0.14, 0.0) * 3.4)
+        # Centered volcanic ignition thump
+        boom = _sweep(168.0, 42.0, 0.85) * np.exp(-np.arange(int(0.85 * SR)) / (0.18 * SR)) * 0.90
+        add_mono_to_stereo(st, boom, 0, pan=0.0, gain=0.95)
+        # Decorrelated stereo roaring flames with billowing swept-bandpass swirl
+        f_flame = 320.0 + 980.0 * np.exp(-t * 2.4) + 180.0 * np.sin(TWO_PI * 6.5 * t)
+        roar_l = _sfx_swept_bandpass(rng.standard_normal(n), f_flame, bw_ratio=0.65) * env
+        roar_r = _sfx_swept_bandpass(rng.standard_normal(n), f_flame * 1.09, bw_ratio=0.65) * env
+        low_l = bandpass(rng.standard_normal(n), 110.0, 580.0) * env * 0.90
+        low_r = bandpass(rng.standard_normal(n), 110.0, 580.0) * env * 0.90
+        st[:, 0] += np.tanh((roar_l * 1.15 + low_l) * 1.15)
+        st[:, 1] += np.tanh((roar_r * 1.15 + low_r) * 1.15)
+        # Multi-layer stereo crackling fire embers (coarse snap + fine sizzle)
+        embers_coarse = _sfx_crackle_bed(n, density=0.0042, decay_coef=0.66, f_lo=1800.0, f_hi=6800.0, rng=rng, stereo=True)
+        embers_fine = _sfx_crackle_bed(n, density=0.0085, decay_coef=0.45, f_lo=4200.0, f_hi=10800.0, rng=rng, stereo=True)
+        emb_env = (np.clip(t / 0.03, 0.0, 1.0) * np.exp(-np.maximum(t - 0.18, 0.0) * 2.6))[:, None]
+        _sfx_add_stereo(st, (embers_coarse * 0.85 + embers_fine * 0.65) * emb_env, 0, gain=0.88)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.16 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.22, decay=0.64, damp=0.36)
+        return _master_sfx(padded, -12.8, 0.80, warmth_db=2.0, sheen_db=1.6, width=1.28, fade_out_sec=0.14), {"category": "magic"}
+
+    if sfx_id == "sfx_magic_water":
+        # Crystalline water & ice magic: stereo surging wave + liquid bubbles + shimmering ice-crystal chimes!
+        n = int(1.06 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        env = np.sin(np.pi * np.clip(t / 0.98, 0.0, 1.0)) ** 0.82
+        # Swept liquid surging tidal wave in stereo
+        f_wave = 520.0 + 1850.0 * np.sin(np.pi * np.clip(t / 0.82, 0.0, 1.0)) + 260.0 * np.sin(TWO_PI * 5.2 * t)
+        wave_l = _sfx_swept_bandpass(rng.standard_normal(n), f_wave, bw_ratio=0.62) * env
+        wave_r = _sfx_swept_bandpass(rng.standard_normal(n), f_wave * 1.10, bw_ratio=0.62) * env
+        st[:, 0] += wave_l * 0.92
+        st[:, 1] += wave_r * 0.92
+        # Resonant stereo water droplets & bubbles
+        for k in range(12):
+            i0 = int(rng.uniform(0.04, 0.68) * SR)
+            m = min(int(0.085 * SR), n - i0)
+            f0 = rng.uniform(420.0, 1180.0)
+            tb = np.arange(m) / SR
+            bub = _sweep(f0, f0 * 2.05, m / SR)[:m] * np.sin(np.pi * tb / (m / SR)) * 0.46
+            add_mono_to_stereo(st, bub, i0, pan=rng.uniform(-0.62, 0.62), gain=0.72)
+        # Crystalline water/ice chime cascade
+        for k, note in enumerate(("E6", "B6", "F#6", "G#6", "B5", "E7")):
+            i0 = int((0.06 + k * 0.088) * SR)
+            m = min(int(0.45 * SR), n - i0)
+            if m > 64:
+                fc = note_to_hz(note)
+                ice = _sfx_modal_ring(
+                    m,
+                    [(fc, 0.55, 6.2), (fc * 1.504, 0.28, 9.5), (fc * 2.756, 0.16, 13.0)],
+                    rng,
+                    spread=0.55,
+                    doublet_detune_hz=2.4,
+                )
+                _sfx_add_stereo(st, ice, i0, gain=0.44)
+        st = _sfx_early_reflections(st, "hall")
+        padded = np.vstack([st, np.zeros((int(0.16 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.28, decay=0.72, damp=0.28)
+        return _master_sfx(padded, -13.6, 0.80, sheen_db=1.8, width=1.30, fade_out_sec=0.14), {"category": "magic"}
+
+    if sfx_id == "sfx_magic_lightning":
+        # Razor-sharp thunderbolt: double high-voltage snap + stereo electric crackle + rolling thunder!
+        n = int(1.02 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Double blinding high-voltage bolt strike (soft-saturated for punch without spiky crest loss)
+        bolt_env = np.exp(-t * 20.0) + 0.85 * np.exp(-np.maximum(t - 0.078, 0.0) * 22.0) * (t >= 0.078)
+        crack_l = np.tanh(highpass(rng.standard_normal(n), 1500.0) * bolt_env * 1.35) * 0.88
+        crack_r = np.tanh(highpass(rng.standard_normal(n), 1700.0) * bolt_env * 1.35) * 0.88
+        st[:, 0] += crack_l
+        st[:, 1] += crack_r
+        # Sharp buzzing stereo plasma arc + electric crackle discharges
+        zap_f = 920.0 + 780.0 * np.sin(TWO_PI * 48.0 * t) + 340.0 * np.sin(TWO_PI * 113.0 * t)
+        zap = bandpass(np.tanh(np.sin(np.cumsum(TWO_PI * zap_f / SR)) * 4.5), 750.0, 7400.0)
+        zap_env = np.exp(-t * 6.8) + 0.65 * np.exp(-np.maximum(t - 0.078, 0.0) * 9.5) * (t >= 0.078)
+        _sfx_add_stereo(st, _sfx_stereo_sweep(zap * zap_env, -0.42, 0.42), 0, 0.85)
+        arcs = _sfx_crackle_bed(n, density=0.0082, decay_coef=0.45, f_lo=2400.0, f_hi=10600.0, rng=rng, stereo=True)
+        arc_env = (np.exp(-t * 4.2) * (0.68 + 0.32 * np.sin(TWO_PI * 22.0 * t)))[:, None]
+        _sfx_add_stereo(st, np.tanh(arcs * 1.25) * arc_env, 0, gain=0.82)
+        # Rolling deep stereo thunderclap boom with sustained rumble body
+        th_env = np.clip((t - 0.025) / 0.03, 0.0, 1.0) * np.exp(-np.maximum(t - 0.10, 0.0) * 2.2) * (0.80 + 0.20 * np.sin(TWO_PI * 8.5 * t))
+        th_sub = _sweep(138.0, 36.0, 0.92) * np.exp(-np.arange(int(0.92 * SR)) / (0.34 * SR)) * 1.15
+        add_mono_to_stereo(st, np.tanh(th_sub * 1.25), int(0.02 * SR), pan=0.0, gain=1.08)
+        th_l = lowpass(rng.standard_normal(n), 320.0) * th_env * 1.85
+        th_r = lowpass(rng.standard_normal(n), 300.0) * th_env * 1.85
+        st[:, 0] += np.tanh(th_l) * 1.05
+        st[:, 1] += np.tanh(th_r) * 1.05
+        st = _sfx_early_reflections(st, "hall")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.28, decay=0.72, damp=0.34)
+        return _master_sfx(padded, -13.0, 0.76, warmth_db=2.0, sheen_db=1.8, width=1.22, fade_out_sec=0.14), {"category": "magic"}
+
+    if sfx_id == "sfx_magic_earth":
+        # Sub-bass tectonic rumble + seismic crust grind + stereo tumbling boulders!
+        n = int(1.12 * SR)
+        t = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Deep tectonic sub-bass seismic swell
+        sub_env = np.clip(t / 0.06, 0.0, 1.0) * np.exp(-np.maximum(t - 0.24, 0.0) * 2.5)
+        seismic = (
+            np.sin(TWO_PI * (44.0 + 14.0 * np.sin(TWO_PI * 4.5 * t)) * t) * 0.72
+            + lowpass(rng.standard_normal(n), 155.0) * 1.55
+        ) * sub_env
+        add_mono_to_stereo(st, np.tanh(seismic * 1.25), 0, pan=0.0, gain=1.08)
+        # Wide stereo crust fracture grind
+        gr_l = bandpass(rng.standard_normal(n), 120.0, 620.0) * sub_env * 0.78
+        gr_r = bandpass(rng.standard_normal(n), 130.0, 660.0) * sub_env * 0.78
+        st[:, 0] += gr_l
+        st[:, 1] += gr_r
+        # Heavy tumbling stone impacts crashing across stereo L/R
+        for k in range(8):
+            i0 = int((0.03 + k * 0.105 + rng.uniform(0.0, 0.03)) * SR)
+            m = min(int(0.20 * SR), n - i0)
+            if m > 64:
+                tr = np.arange(m) / SR
+                pan = rng.uniform(-0.62, 0.62)
+                att = 1.0 - 0.07 * k
+                hit = (
+                    _sweep(160.0, 48.0, m / SR)[:m] * np.exp(-tr * 14.0) * 0.55
+                    + bandpass(rng.standard_normal(m), 180.0, 1850.0) * np.exp(-tr * 18.0) * 0.90
+                ) * att
+                add_mono_to_stereo(st, hit, i0, pan=pan, gain=0.88)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.24, decay=0.66, damp=0.40)
+        return _master_sfx(padded, -12.6, 0.80, warmth_db=2.6, width=1.24, fade_out_sec=0.14), {"category": "magic"}
 
     if sfx_id == "sfx_magic_wind":
-        n = int(0.90 * SR)
+        # Sweeping emerald gale: resonant swept-bandpass vortex spiraling L <-> R + howling wind overtones
+        n = int(0.98 * SR)
         t = np.arange(n) / SR
-        env = np.sin(np.pi * np.clip(t / 0.88, 0.0, 1.0)) ** 0.9
-        gale = bandpass(rng.standard_normal(n), 450.0, 3200.0) * env * (0.7 + 0.35 * np.sin(TWO_PI * 7.0 * t))
-        whistle = _sweep(520.0, 1650.0, 0.45)
-        whistle2 = _sweep(1650.0, 480.0, 0.45)
-        wh = np.concatenate([whistle, whistle2])[:n] * env * 0.30
-        sig = gale * 0.9 + wh
-        return master_audio(_sfx_stereo(sig, 0.0, 0.26), -14.0, 0.84), {"category": "magic"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        env = np.sin(np.pi * np.clip(t / 0.94, 0.0, 1.0)) ** 0.88
+        # True sweeping resonant gale filter L & R with spiraling stereo pan
+        f_gale = 460.0 + 2150.0 * np.sin(np.pi * np.clip(t / 0.92, 0.0, 1.0)) ** 1.15 + 320.0 * np.sin(TWO_PI * 5.8 * t)
+        gale_l = _sfx_swept_bandpass(rng.standard_normal(n), f_gale, bw_ratio=0.48) * env
+        gale_r = _sfx_swept_bandpass(rng.standard_normal(n), f_gale * 1.12, bw_ratio=0.48) * env
+        orbit = np.sin(TWO_PI * 1.65 * t) * 0.62
+        ang = (orbit + 1.0) * math.pi * 0.25
+        st[:, 0] += (0.85 * gale_l * np.cos(ang) + 0.35 * gale_r) * 1.05
+        st[:, 1] += (0.85 * gale_r * np.sin(ang) + 0.35 * gale_l) * 1.05
+        # Airy howling wind whistle harmonics
+        w_f = 540.0 + 1180.0 * np.sin(np.pi * np.clip(t / 0.92, 0.0, 1.0)) ** 1.2
+        w_ph = np.cumsum(TWO_PI * w_f / SR)
+        whistle = (0.72 * np.sin(w_ph) + 0.24 * np.sin(1.5 * w_ph)) * env * 0.32
+        _sfx_add_stereo(st, _sfx_stereo_sweep(whistle, -0.52, 0.52), 0, 1.0)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.16 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.26, decay=0.68, damp=0.30)
+        return _master_sfx(padded, -13.8, 0.80, sheen_db=1.6, width=1.34, fade_out_sec=0.14), {"category": "magic"}
 
     if sfx_id == "sfx_magic_heal":
-        n = int(1.18 * SR)
-        st = np.zeros((n, 2))
-        for k, note in enumerate(("G4", "B4", "D5", "F#5", "G5", "B5", "D6", "G6")):
-            i0 = int(k * 0.065 * SR)
-            pan = -0.35 + 0.10 * k
-            add_mono_to_stereo(st, synth_harp(note_to_hz(note), 0.55, 0.78, rng), i0, pan, 0.70)
-            add_mono_to_stereo(st, synth_celesta(note_to_hz(note), 0.65, 0.68, rng), i0, -pan, 0.58)
-        add_mono_to_stereo(st, synth_strings_pad(note_to_hz("G4"), 0.85, 0.55, rng), int(0.1 * SR), 0.0, 0.65)
-        st = hall_reverb(st, wet=0.38, decay=0.82)
-        st[-int(0.15 * SR) :] *= np.linspace(1.0, 0.0, int(0.15 * SR))[:, None]
-        return master_audio(st, -14.0, 0.84), {"category": "magic"}
+        # Restorative angelic sanctuary: shimmering G-maj9 harp/celesta cascade + angelic choir & glass shimmer
+        n = int(1.30 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        for k, note in enumerate(("G4", "B4", "D5", "F#5", "G5", "A5", "B5", "D6", "G6")):
+            i0 = int(k * 0.058 * SR)
+            pan = -0.44 + 0.11 * k
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_harp(f, 0.60, 0.78, rng), i0, pan, 0.70)
+            add_mono_to_stereo(st, synth_celesta(f, 0.72, 0.70, rng), i0, -pan * 0.85, 0.58)
+        # Shimmering angelic choir + warm strings halo
+        for ch_n, p in [("G4", -0.28), ("D5", 0.0), ("B5", 0.28)]:
+            add_mono_to_stereo(st, synth_choir(note_to_hz(ch_n), 0.90, 0.58, rng), int(0.12 * SR), p, 0.52)
+        add_mono_to_stereo(st, synth_strings_pad(note_to_hz("G4"), 0.92, 0.56, rng), int(0.10 * SR), 0.0, 0.54)
+        # Delicate high angelic overtone shimmer
+        sh_n = int(0.85 * SR)
+        angel_ring = _sfx_modal_ring(
+            sh_n,
+            [(note_to_hz("G6"), 0.32, 3.8), (note_to_hz("B6"), 0.24, 4.4), (note_to_hz("D7"), 0.18, 5.2)],
+            rng,
+            spread=0.58,
+            doublet_detune_hz=1.9,
+        )
+        _sfx_add_stereo(st, angel_ring, int(0.24 * SR), gain=0.45)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.36, decay=0.80, damp=0.28)
+        return _master_sfx(st, -13.8, 0.80, sheen_db=1.8, width=1.28, fade_out_sec=0.20), {"category": "magic"}
 
     if sfx_id == "sfx_magic_light":
-        n = int(1.08 * SR)
-        st = np.zeros((n, 2))
-        for note, p in [("E5", -0.25), ("G#5", 0.0), ("B5", 0.25), ("E6", 0.0)]:
-            add_mono_to_stereo(st, synth_choir(note_to_hz(note), 0.75, 0.72, rng), int(0.06 * SR), p, 0.65)
-            add_mono_to_stereo(st, synth_celesta(note_to_hz(note), 0.80, 0.78, rng), int(0.02 * SR), -p, 0.62)
-        t = np.arange(n) / SR
-        beam = _sweep(880.0, 3520.0, 0.45) * np.exp(-np.arange(int(0.45 * SR)) / (0.18 * SR)) * 0.40
-        add_mono_to_stereo(st, beam, 0, 0.0, 0.75)
-        st = hall_reverb(st, wet=0.38, decay=0.82)
-        st[-int(0.14 * SR) :] *= np.linspace(1.0, 0.0, int(0.14 * SR))[:, None]
-        return master_audio(st, -13.5, 0.84), {"category": "magic"}
+        # Radiant celestial judgment: shimmering angelic choir + pearlescent bell harmonics + golden beam sweep
+        n = int(1.22 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        for note, p in [("E5", -0.34), ("G#5", -0.12), ("B5", 0.14), ("E6", 0.34)]:
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_choir(f, 0.82, 0.72, rng), int(0.06 * SR), p, 0.62)
+            add_mono_to_stereo(st, synth_celesta(f, 0.88, 0.78, rng), int(0.02 * SR), -p, 0.60)
+        # Radiant rising celestial beam + crystalline shimmer
+        m_b = int(0.52 * SR)
+        tb = np.arange(m_b) / SR
+        beam = (_sweep(659.25, 2637.0, 0.52) + 0.45 * _sweep(987.77, 3951.1, 0.52)) * np.exp(-tb * 4.8) * 0.42
+        _sfx_add_stereo(st, _sfx_stereo_sweep(beam, -0.38, 0.38), 0, 0.85)
+        halo = _sfx_modal_ring(
+            int(0.95 * SR),
+            [(note_to_hz("E6"), 0.44, 3.6), (note_to_hz("B6"), 0.34, 4.4), (note_to_hz("G#6"), 0.28, 4.8), (note_to_hz("E7"), 0.18, 6.0)],
+            rng,
+            spread=0.60,
+            doublet_detune_hz=2.2,
+        )
+        _sfx_add_stereo(st, halo, int(0.08 * SR), gain=0.52)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.36, decay=0.80, damp=0.26)
+        return _master_sfx(st, -13.4, 0.80, sheen_db=2.0, width=1.28, fade_out_sec=0.18), {"category": "magic"}
 
     if sfx_id == "sfx_magic_dark":
-        n = int(1.15 * SR)
-        st = np.zeros((n, 2))
+        # Resonant dark void sweep: gravity-well sub drop + spiraling void filter + eerie tritone choir
+        n = int(1.26 * SR)
         t = np.arange(n) / SR
-        sub = _sweep(130.0, 42.0, 1.15) * np.sin(np.pi * t / 1.15) * 0.9
-        add_mono_to_stereo(st, sub, 0, 0.0, 0.85)
-        for note, p in [("C3", -0.3), ("F#3", 0.3), ("Eb4", 0.0)]:
-            add_mono_to_stereo(st, synth_choir(note_to_hz(note), 0.85, 0.75, rng), int(0.05 * SR), p, 0.72)
-        void = bandpass(rng.standard_normal(n), 220.0, 1500.0) * np.sin(np.pi * t / 1.15) * 0.55
-        add_mono_to_stereo(st, void, 0, 0.0, 0.70)
-        st = hall_reverb(st, wet=0.40, decay=0.84)
-        st[-int(0.15 * SR) :] *= np.linspace(1.0, 0.0, int(0.15 * SR))[:, None]
-        return master_audio(st, -13.2, 0.84), {"category": "magic"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Deep gravity-well sub drop
+        sub = _sweep(145.0, 34.0, 1.22) * np.sin(np.pi * np.clip(t[: int(1.22 * SR)] / 1.22, 0.0, 1.0)) * 0.95
+        add_mono_to_stereo(st, sub, 0, pan=0.0, gain=0.92)
+        # Resonant dark swept-bandpass void vortex spiraling L <-> R
+        f_void = 1650.0 * np.exp(-t * 1.95) + 190.0 + 110.0 * np.sin(TWO_PI * 4.2 * t)
+        v_env = np.sin(np.pi * np.clip(t / 1.18, 0.0, 1.0)) ** 0.85
+        void_l = _sfx_swept_bandpass(rng.standard_normal(n), f_void, bw_ratio=0.45) * v_env
+        void_r = _sfx_swept_bandpass(rng.standard_normal(n), f_void * 0.92, bw_ratio=0.45) * v_env
+        orb = np.sin(TWO_PI * 1.25 * t) * 0.60
+        ang = (orb + 1.0) * math.pi * 0.25
+        st[:, 0] += (void_l * np.cos(ang) * 0.95 + void_r * 0.30) * 0.78
+        st[:, 1] += (void_r * np.sin(ang) * 0.95 + void_l * 0.30) * 0.78
+        # Ominous tritone abyssal choir + dark glassy overtone
+        for note, p in [("C3", -0.36), ("F#3", 0.36), ("Eb4", 0.0)]:
+            add_mono_to_stereo(st, synth_choir(note_to_hz(note), 0.92, 0.74, rng), int(0.05 * SR), p, 0.68)
+        abyss = _sfx_modal_ring(
+            n,
+            [(311.13, 0.34, 3.2), (466.16, 0.24, 3.8), (880.0, 0.14, 5.2)],
+            rng,
+            pitch_bend_cents=-45.0,
+            bend_tau=0.35,
+            spread=0.52,
+            doublet_detune_hz=2.8,
+        )
+        _sfx_add_stereo(st, abyss, int(0.08 * SR), gain=0.45)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.38, decay=0.82, damp=0.36)
+        return _master_sfx(st, -13.0, 0.80, warmth_db=2.2, width=1.28, fade_out_sec=0.20), {"category": "magic"}
 
     if sfx_id == "sfx_true_rune_ember":
-        n = int(1.95 * SR)
-        st = np.zeros((n, 2))
+        # Mythic True Rune of the Ember: volcanic charge -> cataclysmic firestorm + crackling embers + bronze bells & brass!
+        n = int(2.05 * SR)
         t = np.arange(n) / SR
-        # Volcanic rise -> mythic detonation -> sacred ember bells
-        rise = _sweep(95.0, 440.0, 0.55) * np.linspace(0.1, 1.0, int(0.55 * SR)) * 0.65
-        add_mono_to_stereo(st, rise, 0, 0.0, 0.80)
-        t_det = np.maximum(t - 0.45, 0.0)
-        eruption = (
-            lowpass(rng.standard_normal(n), 320.0) * 1.4
-            + bandpass(rng.standard_normal(n), 350.0, 2800.0) * 1.1
-        ) * np.exp(-t_det * 2.2) * (t >= 0.45)
-        add_mono_to_stereo(st, np.tanh(eruption), 0, 0.0, 0.90)
-        for note, p in [("D3", -0.3), ("A3", 0.0), ("F4", 0.3), ("D5", 0.0)]:
-            add_mono_to_stereo(st, synth_bell(note_to_hz(note), 1.2, 0.78, rng), int(0.46 * SR), p, 0.65)
-            add_mono_to_stereo(st, synth_brass_horn(note_to_hz(note), 1.1, 0.72, rng), int(0.48 * SR), -p, 0.55)
-        st = hall_reverb(st, wet=0.40, decay=0.85)
-        st[-int(0.22 * SR) :] *= np.linspace(1.0, 0.0, int(0.22 * SR))[:, None]
-        return master_audio(st, -12.5, 0.84), {"category": "true_rune"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Volcanic rising harmonic tension
+        m_r = int(0.52 * SR)
+        rise = _sweep(88.0, 440.0, 0.52) * np.linspace(0.12, 1.0, m_r) * 0.62
+        rise_air = _sfx_swept_bandpass(rng.standard_normal(m_r), np.geomspace(220.0, 2600.0, m_r), bw_ratio=0.55) * np.linspace(0.1, 1.0, m_r) * 0.58
+        _sfx_add_stereo(st, _sfx_stereo_sweep(rise + rise_air, -0.35, 0.35), 0, 0.88)
+        # Cataclysmic magma detonation + stereo inferno roar
+        t_det = np.maximum(t - 0.44, 0.0)
+        det_env = np.clip((t - 0.44) / 0.02, 0.0, 1.0) * np.exp(-t_det * 2.1) * (t >= 0.44)
+        sub_boom = _sweep(155.0, 34.0, 1.35) * np.exp(-np.arange(int(1.35 * SR)) / (0.36 * SR)) * 1.15
+        add_mono_to_stereo(st, np.tanh(sub_boom * 1.25), int(0.44 * SR), pan=0.0, gain=0.95)
+        roar_l = (lowpass(rng.standard_normal(n), 320.0) * 1.25 + bandpass(rng.standard_normal(n), 340.0, 3200.0) * 1.05) * det_env
+        roar_r = (lowpass(rng.standard_normal(n), 320.0) * 1.25 + bandpass(rng.standard_normal(n), 360.0, 3400.0) * 1.05) * det_env
+        st[:, 0] += np.tanh(roar_l * 1.15) * 0.82
+        st[:, 1] += np.tanh(roar_r * 1.15) * 0.82
+        # Blazing stereo crackling fire embers cascading through the aftermath
+        embers = _sfx_crackle_bed(n, density=0.0068, decay_coef=0.58, f_lo=2200.0, f_hi=9800.0, rng=rng, stereo=True)
+        _sfx_add_stereo(st, embers * det_env[:, None], 0, gain=0.90)
+        # Sacred dark bronze bells + heroic low brass & French horns
+        for note, p in [("D3", -0.35), ("A3", 0.0), ("F4", 0.35), ("D5", 0.0)]:
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_bell(f, 1.25, 0.78, rng), int(0.46 * SR), p, 0.62)
+            add_mono_to_stereo(st, synth_brass_horn(f, 1.15, 0.72, rng), int(0.48 * SR), -p, 0.54)
+        add_mono_to_stereo(st, synth_low_brass(note_to_hz("D2"), 1.20, 0.76, rng), int(0.46 * SR), 0.0, 0.62)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.38, decay=0.84, damp=0.32)
+        return _master_sfx(st, -12.4, 0.80, warmth_db=2.0, sheen_db=1.6, width=1.28, fade_out_sec=0.26), {"category": "true_rune"}
 
     if sfx_id == "sfx_true_rune_crown":
-        n = int(2.05 * SR)
-        st = np.zeros((n, 2))
-        # Sovereign harmonic shockwave + cathedral organ & golden choir + chime cascade
+        # Mythic True Rune of the Sovereign Crown: sovereign bell cascade + cathedral organ & angelic golden choir + majesty boom
+        n = int(2.15 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
         for k, note in enumerate(("D4", "A4", "D5", "F#5", "A5", "D6")):
-            add_mono_to_stereo(st, synth_bell(note_to_hz(note), 1.4, 0.78, rng), int((0.05 + k * 0.055) * SR), -0.35 + 0.14 * k, 0.62)
-        for note, p in [("D3", -0.25), ("A3", 0.25), ("D4", 0.0), ("F#4", -0.2), ("A4", 0.2)]:
-            add_mono_to_stereo(st, synth_organ(note_to_hz(note), 1.35, 0.75, rng), int(0.22 * SR), p, 0.58)
-            add_mono_to_stereo(st, synth_choir(note_to_hz(note), 1.35, 0.78, rng), int(0.25 * SR), -p, 0.62)
-        boom = _sweep(140.0, 38.0, 0.85) * np.exp(-np.arange(int(0.85 * SR)) / (0.28 * SR))
-        add_mono_to_stereo(st, boom, int(0.22 * SR), 0.0, 0.85)
-        st = hall_reverb(st, wet=0.42, decay=0.86)
-        st[-int(0.24 * SR) :] *= np.linspace(1.0, 0.0, int(0.24 * SR))[:, None]
-        return master_audio(st, -12.5, 0.84), {"category": "true_rune"}
+            f = note_to_hz(note)
+            pan = -0.42 + 0.168 * k
+            add_mono_to_stereo(st, synth_bell(f, 1.45, 0.78, rng), int((0.04 + k * 0.052) * SR), pan, 0.60)
+            add_mono_to_stereo(st, synth_celesta(f * 2.0, 1.20, 0.64, rng), int((0.05 + k * 0.052) * SR), -pan * 0.8, 0.44)
+        # Sovereign cathedral pipe organ + radiant angelic golden choir
+        for note, p in [("D3", -0.32), ("A3", 0.32), ("D4", 0.0), ("F#4", -0.22), ("A4", 0.22), ("E5", 0.0)]:
+            f = note_to_hz(note)
+            add_mono_to_stereo(st, synth_organ(f, 1.40, 0.74, rng), int(0.22 * SR), p, 0.54)
+            add_mono_to_stereo(st, synth_choir(f, 1.42, 0.78, rng), int(0.24 * SR), -p, 0.60)
+        # Shimmering angelic crown harmonic halo
+        crown_halo = _sfx_modal_ring(
+            int(1.65 * SR),
+            [(note_to_hz("D6"), 0.42, 2.4), (note_to_hz("F#6"), 0.34, 2.8), (note_to_hz("A6"), 0.30, 3.2), (note_to_hz("D7"), 0.20, 4.0)],
+            rng,
+            spread=0.62,
+            doublet_detune_hz=2.0,
+        )
+        _sfx_add_stereo(st, crown_halo, int(0.26 * SR), gain=0.46)
+        # Deep regal shockwave boom
+        boom = _sweep(145.0, 36.0, 0.90) * np.exp(-np.arange(int(0.90 * SR)) / (0.28 * SR))
+        add_mono_to_stereo(st, boom, int(0.22 * SR), 0.0, 0.88)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.40, decay=0.84, damp=0.28)
+        return _master_sfx(st, -12.4, 0.80, warmth_db=1.6, sheen_db=1.8, width=1.30, fade_out_sec=0.28), {"category": "true_rune"}
 
     # --- DUELS, WAR BATTLES & MINIGAMES ---
     if sfx_id == "sfx_duel_clash":
-        n = int(0.70 * SR)
+        # High-stakes blade lock: thunderous impact + stereo steel-clash harmonics + sizzling sparks
+        n = int(0.76 * SR)
         t = np.arange(n) / SR
-        metal = np.zeros(n)
-        for k, f in enumerate((940.0, 1510.0, 2380.0, 3590.0, 5120.0)):
-            metal += (1.0 / (k + 1.0)) * np.sin(TWO_PI * f * t) * np.exp(-t * (4.5 + 2.0 * k))
-        sparks = highpass(rng.standard_normal(n), 3200.0) * np.exp(-t * 14.0) * (0.6 + 0.4 * np.sin(TWO_PI * 38.0 * t))
-        impact = _sweep(220.0, 55.0, 0.28) * np.exp(-np.arange(int(0.28 * SR)) / (0.06 * SR))
-        sig = np.tanh((metal * 1.2 + sparks * 0.8) * 1.2)
-        sig[: len(impact)] += impact * 0.7
-        sig *= np.clip(t / 0.0015, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.24), -12.8, 0.84), {"category": "duel"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        modes = [
+            (925.0, 1.00, 4.4),
+            (1495.0, 0.74, 5.8),
+            (2360.0, 0.56, 7.6),
+            (3560.0, 0.38, 10.0),
+            (5080.0, 0.24, 13.0),
+            (6540.0, 0.14, 17.0),
+        ]
+        metal = _sfx_modal_ring(n, modes, rng, pitch_bend_cents=32.0, bend_tau=0.015, spread=0.52, doublet_detune_hz=3.4)
+        _sfx_add_stereo(st, metal, 0, gain=0.95)
+        # Sizzling metallic spark shower panning across stereo
+        sparks = _sfx_crackle_bed(n, density=0.0080, decay_coef=0.45, f_lo=3200.0, f_hi=11200.0, rng=rng, stereo=True)
+        sp_env = (np.exp(-t * 8.5) * (0.65 + 0.35 * np.sin(TWO_PI * 34.0 * t)))[:, None]
+        _sfx_add_stereo(st, sparks * sp_env, 0, gain=0.85)
+        impact = _sweep(230.0, 50.0, 0.30) * np.exp(-np.arange(int(0.30 * SR)) / (0.062 * SR))
+        add_mono_to_stereo(st, np.tanh(impact * 1.3), 0, pan=0.0, gain=0.82)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.24, decay=0.66, damp=0.30)
+        return _master_sfx(padded, -12.6, 0.80, sheen_db=1.8, width=1.30, fade_out_sec=0.12), {"category": "duel"}
 
     if sfx_id == "sfx_duel_parry":
-        n = int(0.45 * SR)
+        # Razor-sharp perfect parry: upward deflection glint + high-carbon steel shimmer + guard lock
+        n = int(0.50 * SR)
         t = np.arange(n) / SR
-        glint = (
-            np.sin(TWO_PI * 1980.0 * t)
-            + 0.75 * np.sin(TWO_PI * 3140.0 * t)
-            + 0.55 * np.sin(TWO_PI * 4820.0 * t)
-        ) * np.exp(-t * 10.5)
-        flick = _sweep(1800.0, 4200.0, 0.14) * np.exp(-np.arange(int(0.14 * SR)) / (0.04 * SR)) * 0.5
-        sig = glint.copy()
-        sig[: len(flick)] += flick
-        sig *= np.clip(t / 0.0015, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.20), -13.5, 0.84), {"category": "duel"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        glint = _sfx_modal_ring(
+            n,
+            [(1960.0, 0.95, 9.2), (3120.0, 0.72, 11.2), (4780.0, 0.50, 14.0), (6320.0, 0.28, 18.0)],
+            rng,
+            pitch_bend_cents=38.0,
+            bend_tau=0.011,
+            spread=0.48,
+            doublet_detune_hz=2.8,
+        )
+        _sfx_add_stereo(st, glint, 0, gain=0.92)
+        m_f = int(0.16 * SR)
+        flick = _sweep(1750.0, 4650.0, 0.16) * np.exp(-np.arange(m_f) / (0.042 * SR)) * 0.55
+        _sfx_add_stereo(st, _sfx_stereo_sweep(flick, -0.40, 0.42), 0, 1.0)
+        lock = bandpass(rng.standard_normal(n), 2400.0, 9400.0) * np.exp(-t * 72.0) * 0.65
+        add_mono_to_stereo(st, lock, 0, pan=0.0, gain=0.88)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.16 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.20, decay=0.60, damp=0.28)
+        return _master_sfx(padded, -13.4, 0.80, sheen_db=2.0, width=1.28, fade_out_sec=0.095), {"category": "duel"}
 
     if sfx_id == "sfx_duel_wild":
-        n = int(0.68 * SR)
+        # Desperate all-out Wild Attack: gathering pressure surge + devastating sub-slam + blazing twin-steel screech
+        n = int(0.74 * SR)
         t = np.arange(n) / SR
-        surge = bandpass(rng.standard_normal(n), 450.0, 4200.0) * np.exp(-((t - 0.16) / 0.11) ** 2) * 1.1
-        boom = _sweep(260.0, 46.0, 0.68) * np.exp(-np.maximum(t - 0.16, 0.0) * 6.5) * (t >= 0.14)
-        steel = (np.sin(TWO_PI * 2240.0 * t) + 0.6 * np.sin(TWO_PI * 3680.0 * t)) * np.exp(-np.maximum(t - 0.16, 0.0) * 11.0) * (t >= 0.16) * 0.65
-        sig = np.tanh((surge + boom * 1.2 + steel) * 1.25) * np.clip(t / 0.004, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.24), -12.5, 0.84), {"category": "duel"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        surge = _sfx_swept_bandpass(rng.standard_normal(n), np.geomspace(420.0, 4600.0, n), bw_ratio=0.55)
+        surge *= np.exp(-((t - 0.15) / 0.095) ** 2) * 1.15
+        _sfx_add_stereo(st, _sfx_stereo_sweep(surge, -0.52, 0.52), 0, 1.0)
+        i_hit = int(0.15 * SR)
+        mh = n - i_hit
+        th = np.arange(mh) / SR
+        boom = _sweep(265.0, 42.0, mh / SR)[:mh] * np.exp(-th * 6.2) * 1.25
+        add_mono_to_stereo(st, np.tanh(boom * 1.3), i_hit, pan=0.0, gain=1.0)
+        crunch_l = bandpass(rng.standard_normal(mh), 360.0, 4800.0) * np.exp(-th * 12.5) * 0.85
+        crunch_r = bandpass(rng.standard_normal(mh), 400.0, 5000.0) * np.exp(-th * 12.5) * 0.85
+        st[i_hit:, 0] += crunch_l
+        st[i_hit:, 1] += crunch_r
+        steel = _sfx_modal_ring(
+            mh,
+            [(2220.0, 0.72, 9.5), (3640.0, 0.50, 12.0), (5240.0, 0.30, 16.0)],
+            rng,
+            pitch_bend_cents=-24.0,
+            bend_tau=0.025,
+            spread=0.50,
+            doublet_detune_hz=3.2,
+        )
+        _sfx_add_stereo(st, steel, i_hit, gain=0.72)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.16 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.24, decay=0.66, damp=0.32)
+        return _master_sfx(padded, -12.4, 0.80, warmth_db=1.8, sheen_db=1.6, width=1.28, fade_out_sec=0.11), {"category": "duel"}
 
     if sfx_id == "sfx_war_horn":
-        n = int(1.85 * SR)
-        st = np.zeros((n, 2))
-        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("Bb2"), 0.50, 0.85, rng), 0, -0.1, 0.90)
-        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("F3"), 1.05, 0.92, rng), int(0.45 * SR), 0.1, 0.95)
-        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("Bb3"), 1.05, 0.72, rng), int(0.48 * SR), 0.0, 0.65)
-        st = hall_reverb(st, wet=0.38, decay=0.84)
-        st[-int(0.22 * SR) :] *= np.linspace(1.0, 0.0, int(0.22 * SR))[:, None]
-        return master_audio(st, -13.0, 0.84), {"category": "war"}
+        # Stirring resonant brass war horn: deep monumental fifth (Bb2 -> F3 + Bb3) with low-brass weight & valley echo
+        n = int(1.98 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Subtle brass breath-rasp onset
+        m_br = int(0.18 * SR)
+        t_br = np.arange(m_br) / SR
+        rasp = bandpass(rng.standard_normal(m_br), 240.0, 1150.0) * np.exp(-((t_br - 0.05) / 0.035) ** 2) * 0.25
+        add_mono_to_stereo(st, rasp, 0, pan=-0.10, gain=0.80)
+        # Layered orchestral French horn + contrabass low brass
+        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("Bb2"), 0.52, 0.88, rng), 0, -0.18, 0.88)
+        add_mono_to_stereo(st, synth_low_brass(note_to_hz("Bb1"), 0.54, 0.72, rng), 0, 0.14, 0.62)
+        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("F3"), 1.12, 0.94, rng), int(0.45 * SR), 0.16, 0.92)
+        add_mono_to_stereo(st, synth_low_brass(note_to_hz("F2"), 1.10, 0.78, rng), int(0.46 * SR), -0.16, 0.66)
+        add_mono_to_stereo(st, synth_brass_horn(note_to_hz("Bb3"), 1.10, 0.72, rng), int(0.48 * SR), -0.26, 0.58)
+        st = _sfx_early_reflections(st, "hall")
+        st = hall_reverb(st, wet=0.38, decay=0.84, damp=0.34)
+        return _master_sfx(st, -12.8, 0.80, warmth_db=2.2, width=1.24, fade_out_sec=0.26), {"category": "war"}
 
     if sfx_id == "sfx_cavalry_charge":
-        n = int(1.55 * SR)
-        st = np.zeros((n, 2))
-        # Thundering galloping hoof triplets across stereo field
-        for g in range(14):
-            base_t = 0.04 + g * 0.10
-            pan = -0.5 + (g / 13.0) * 1.0
-            for sub, v in [(0.0, 0.85), (0.032, 0.65), (0.064, 0.72)]:
-                i0 = int((base_t + sub) * SR)
-                m = min(int(0.055 * SR), n - i0)
-                if m > 10:
+        # Thundering war-horse charge: multi-horse galloping hoof triplets across stereo + turf & harness + bugle!
+        n = int(1.65 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        for horse, h_off, p_bias in [(0, 0.0, -0.14), (1, 0.048, 0.16)]:
+            for g in range(14):
+                base_t = 0.03 + h_off + g * 0.102
+                pan = np.clip(-0.62 + (g / 13.0) * 1.24 + p_bias, -0.82, 0.82)
+                for sub, v in [(0.0, 0.88), (0.031, 0.66), (0.063, 0.74)]:
+                    i0 = int((base_t + sub + rng.uniform(-0.004, 0.004)) * SR)
+                    if i0 < 0 or i0 >= n - 40:
+                        continue
+                    m = min(int(0.062 * SR), n - i0)
                     th = np.arange(m) / SR
-                    hoof = (np.sin(TWO_PI * (140.0 + rng.uniform(-25, 25)) * th) + 0.6 * bandpass(rng.standard_normal(m), 300.0, 1800.0)) * np.exp(-th * 45.0)
-                    add_mono_to_stereo(st, hoof * v, i0, pan, 0.80)
-        # Distant bugle call layered over gallop
-        add_mono_to_stereo(st, synth_trumpet(note_to_hz("F4"), 0.35, 0.65, rng), int(0.25 * SR), -0.2, 0.52)
-        add_mono_to_stereo(st, synth_trumpet(note_to_hz("Bb4"), 0.75, 0.72, rng), int(0.58 * SR), 0.15, 0.56)
-        st = hall_reverb(st, wet=0.25, decay=0.72)
-        st[-int(0.14 * SR) :] *= np.linspace(1.0, 0.0, int(0.14 * SR))[:, None]
-        return master_audio(st, -13.5, 0.84), {"category": "war"}
+                    f_hoof = 132.0 + rng.uniform(-22.0, 26.0)
+                    thud = np.sin(TWO_PI * (f_hoof * (1.0 + 0.35 * np.exp(-th / 0.012))) * th) * np.exp(-th * 38.0)
+                    clack = bandpass(rng.standard_normal(m), 380.0, 2400.0) * np.exp(-th * 52.0) * 0.68
+                    jingle = bandpass(rng.standard_normal(m), 4200.0, 8800.0) * np.exp(-th * 78.0) * 0.18
+                    add_mono_to_stereo(st, (thud + clack + jingle) * v, i0, pan, 0.58 if horse == 1 else 0.76)
+        # Heroic distant cavalry bugle call over the gallop
+        add_mono_to_stereo(st, synth_trumpet(note_to_hz("F4"), 0.36, 0.68, rng), int(0.24 * SR), -0.24, 0.52)
+        add_mono_to_stereo(st, synth_trumpet(note_to_hz("Bb4"), 0.78, 0.74, rng), int(0.56 * SR), 0.20, 0.56)
+        st = _sfx_early_reflections(st, "medium")
+        st = hall_reverb(st, wet=0.24, decay=0.70, damp=0.36)
+        return _master_sfx(st, -13.2, 0.80, warmth_db=1.8, width=1.26, fade_out_sec=0.18), {"category": "war"}
 
     if sfx_id == "sfx_arrow_volley":
-        n = int(1.35 * SR)
-        st = np.zeros((n, 2))
-        for k in range(26):
-            i0 = int(rng.uniform(0.0, 0.88) * SR)
+        # Sky-darkening archer barrage: 30 whistling arrows flying overhead + staggered earth/shield thwacks
+        n = int(1.42 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
+        for k in range(30):
+            i0 = int(rng.uniform(0.0, 0.86) * SR)
             m = min(int(0.24 * SR), n - i0)
-            t = np.arange(m) / SR
-            pan = rng.uniform(-0.75, 0.75)
-            f0 = rng.uniform(1900.0, 3600.0)
-            wh = _sweep(f0, f0 * 0.42, m / SR)[:m] * np.sin(np.pi * t / (m / SR)) * 0.25
-            air = bandpass(rng.standard_normal(m), 1800.0, 7200.0) * np.sin(np.pi * t / (m / SR)) * 0.45
-            add_mono_to_stereo(st, wh + air, i0, pan, 0.55)
-            # Distant impact thud
-            i1 = min(n - 500, i0 + int(0.18 * SR))
-            m2 = min(int(0.06 * SR), n - i1)
-            if m2 > 20:
+            tm = np.arange(m) / SR
+            pan0 = rng.uniform(-0.78, 0.65)
+            pan1 = np.clip(pan0 + rng.uniform(0.10, 0.35), -0.85, 0.85)
+            f0 = rng.uniform(2100.0, 3900.0)
+            env_a = np.sin(np.pi * tm / (m / SR)) ** 1.15
+            wh = _sweep(f0, f0 * 0.40, m / SR)[:m] * env_a * 0.24
+            air = bandpass(rng.standard_normal(m), 1800.0, 7600.0) * env_a * 0.48
+            _sfx_add_stereo(st, _sfx_stereo_sweep(wh + air, pan0, pan1), i0, 0.52)
+            # Staggered distant impact thwack
+            i1 = min(n - 600, i0 + int(0.185 * SR))
+            m2 = min(int(0.068 * SR), n - i1)
+            if m2 > 32:
                 th = np.arange(m2) / SR
-                thud = lowpass(rng.standard_normal(m2), 900.0) * np.exp(-th * 45.0) * 0.45
-                add_mono_to_stereo(st, thud, i1, pan, 0.55)
-        st = hall_reverb(st, wet=0.22, decay=0.68)
-        st[-int(0.12 * SR) :] *= np.linspace(1.0, 0.0, int(0.12 * SR))[:, None]
-        return master_audio(st, -14.0, 0.84), {"category": "war"}
+                thud = (
+                    np.sin(TWO_PI * rng.uniform(240.0, 380.0) * th) * 0.35
+                    + lowpass(rng.standard_normal(m2), 1150.0) * 0.65
+                ) * np.exp(-th * 44.0)
+                add_mono_to_stereo(st, thud, i1, pan1, 0.52)
+        st = _sfx_early_reflections(st, "medium")
+        st = hall_reverb(st, wet=0.22, decay=0.66, damp=0.35)
+        return _master_sfx(st, -13.8, 0.80, sheen_db=1.2, width=1.28, fade_out_sec=0.16), {"category": "war"}
 
     if sfx_id == "sfx_unit_march":
-        n = int(1.20 * SR)
-        st = np.zeros((n, 2))
+        # Disciplined infantry formation: 4 synchronized platoon boot stomps + chainmail/plate armor clink
+        n = int(1.26 * SR)
+        st = np.zeros((n, 2), dtype=np.float64)
         for step in range(4):
-            base = step * 0.27
-            for soldier in range(5):
-                i0 = int((base + rng.uniform(0.0, 0.028)) * SR)
-                m = min(int(0.11 * SR), n - i0)
-                t = np.arange(m) / SR
-                boot = (np.sin(TWO_PI * 105.0 * t) + 0.55 * bandpass(rng.standard_normal(m), 250.0, 1400.0)) * np.exp(-t * 32.0)
-                armor = bandpass(rng.standard_normal(m), 2800.0, 6800.0) * np.exp(-t * 44.0) * 0.22
-                add_mono_to_stereo(st, boot + armor, i0, rng.uniform(-0.4, 0.4), 0.65)
-        st = hall_reverb(st, wet=0.18, decay=0.62)
-        st[-int(0.08 * SR) :] *= np.linspace(1.0, 0.0, int(0.08 * SR))[:, None]
-        return master_audio(st, -14.0, 0.84), {"category": "war"}
+            base = 0.02 + step * 0.275
+            for soldier in range(6):
+                i0 = int((base + rng.uniform(0.0, 0.026)) * SR)
+                m = min(int(0.12 * SR), n - i0)
+                if m > 32:
+                    tm = np.arange(m) / SR
+                    pan = rng.uniform(-0.55, 0.55)
+                    f_b = 98.0 + rng.uniform(-12.0, 14.0)
+                    boot = (
+                        np.sin(TWO_PI * (f_b * (1.0 + 0.3 * np.exp(-tm / 0.012))) * tm) * 0.85
+                        + 0.58 * bandpass(rng.standard_normal(m), 240.0, 1550.0)
+                    ) * np.exp(-tm * 32.0)
+                    # Subtle chainmail/armor plate rattle
+                    f_m = rng.uniform(2900.0, 4600.0)
+                    armor = (
+                        bandpass(rng.standard_normal(m), 2800.0, 7400.0) * 0.24
+                        + np.sin(TWO_PI * f_m * tm) * 0.12
+                    ) * np.exp(-tm * 46.0)
+                    add_mono_to_stereo(st, boot + armor, i0, pan, 0.62)
+        st = _sfx_early_reflections(st, "medium")
+        st = hall_reverb(st, wet=0.18, decay=0.60, damp=0.38)
+        return _master_sfx(st, -13.8, 0.80, warmth_db=2.0, width=1.24, fade_out_sec=0.12), {"category": "war"}
 
     if sfx_id == "sfx_anvil_hammer":
-        n = int(0.80 * SR)
+        # Authentic ringing blacksmith iron anvil: hammer strike transient + 7-mode stereo iron ring + cast base thump
+        n = int(0.96 * SR)
         t = np.arange(n) / SR
-        # Pure iconic blacksmith iron anvil chime
-        partials = [(1180.0, 1.0, 4.2), (1765.0, 0.72, 5.5), (2690.0, 0.55, 7.2), (3840.0, 0.38, 9.5), (5210.0, 0.22, 13.0)]
-        ring = np.zeros(n)
-        for f, a, d in partials:
-            ring += a * np.sin(TWO_PI * f * t) * np.exp(-t * d)
-        strike = bandpass(rng.standard_normal(n), 1400.0, 9000.0) * np.exp(-t * 65.0) * 0.85
-        sig = np.tanh((ring + strike) * 1.15) * np.clip(t / 0.001, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.26), -13.0, 0.84), {"category": "minigame"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        modes = [
+            (1165.0, 1.00, 3.6),
+            (1748.0, 0.74, 4.8),
+            (2675.0, 0.56, 6.4),
+            (3815.0, 0.40, 8.6),
+            (5180.0, 0.25, 11.8),
+            (6450.0, 0.15, 15.5),
+            (7920.0, 0.08, 20.0),
+        ]
+        ring = _sfx_modal_ring(n, modes, rng, pitch_bend_cents=16.0, bend_tau=0.009, spread=0.44, doublet_detune_hz=2.4)
+        _sfx_add_stereo(st, ring, 0, gain=0.95)
+        # Sharp forged-hammer impact transient + heavy cast-iron block thump
+        strike_l = bandpass(rng.standard_normal(n), 1500.0, 9600.0) * np.exp(-t * 68.0) * 0.78
+        strike_r = bandpass(rng.standard_normal(n), 1700.0, 9800.0) * np.exp(-t * 68.0) * 0.78
+        st[:, 0] += strike_l
+        st[:, 1] += strike_r
+        base_thump = _sweep(210.0, 92.0, 0.14) * np.exp(-np.arange(int(0.14 * SR)) / (0.032 * SR)) * 0.58
+        add_mono_to_stereo(st, base_thump, 0, pan=0.0, gain=0.90)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.25, decay=0.68, damp=0.30)
+        return _master_sfx(padded, -13.0, 0.80, sheen_db=1.6, width=1.26, fade_out_sec=0.14), {"category": "minigame"}
 
     if sfx_id == "sfx_dice_roll":
-        n = int(0.85 * SR)
-        st = np.zeros((n, 2))
-        # Ceramic bowl clatter + bouncing ivory dice decelerating clicks
-        hits = [0.02, 0.06, 0.11, 0.15, 0.21, 0.28, 0.36, 0.46, 0.58, 0.69]
+        # Authentic tavern Chinchirorin ceramic bowl swirl + decelerating ivory dice bounces (clean zero tail!)
+        n = int(0.92 * SR)
+        t_all = np.arange(n) / SR
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Subtle ceramic bowl rim swirl under first half
+        swirl = _sfx_swept_bandpass(rng.standard_normal(n), 1800.0 + 900.0 * np.sin(TWO_PI * 6.0 * t_all), bw_ratio=0.45)
+        swirl *= np.exp(-((t_all - 0.16) / 0.13) ** 2) * 0.24
+        _sfx_add_stereo(st, _sfx_stereo_sweep(swirl, -0.35, 0.35), 0, 1.0)
+        hits = [0.015, 0.052, 0.095, 0.138, 0.190, 0.252, 0.325, 0.415, 0.525, 0.640, 0.740]
         for k, off in enumerate(hits):
             i0 = int(off * SR)
-            m = min(int(0.06 * SR), n - i0)
-            t = np.arange(m) / SR
-            f0 = rng.uniform(1650.0, 3200.0)
-            click = (
-                np.sin(TWO_PI * f0 * t)
-                + 0.6 * np.sin(TWO_PI * f0 * 1.68 * t)
-                + 0.4 * bandpass(rng.standard_normal(m), 1500.0, 6500.0)
-            ) * np.exp(-t * 72.0) * (1.0 - 0.06 * k)
-            add_mono_to_stereo(st, click, i0, rng.uniform(-0.35, 0.35), 0.90)
-        st = hall_reverb(st, wet=0.14, decay=0.52)
-        return master_audio(st, -14.5, 0.84), {"category": "minigame"}
+            m = min(int(0.058 * SR), n - i0)
+            if m > 32:
+                tm = np.arange(m) / SR
+                f0 = rng.uniform(1750.0, 3450.0)
+                att = max(0.30, 1.0 - 0.062 * k)
+                click = (
+                    np.sin(TWO_PI * f0 * tm)
+                    + 0.62 * np.sin(TWO_PI * f0 * 1.67 * tm)
+                    + 0.32 * np.sin(TWO_PI * f0 * 2.52 * tm)
+                    + 0.42 * bandpass(rng.standard_normal(m), 1800.0, 7200.0)
+                ) * np.exp(-tm * 76.0) * att
+                add_mono_to_stereo(st, click, i0, pan=rng.uniform(-0.42, 0.42), gain=0.92)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.14, decay=0.50, damp=0.34)
+        return _master_sfx(padded, -14.6, 0.78, sheen_db=1.2, width=1.24, fade_out_sec=0.09), {"category": "minigame"}
 
     if sfx_id == "sfx_cooking_sizzle":
-        n = int(1.10 * SR)
+        # Authentic hot cast-iron skillet sizzle: stereo sear hit + crisp high oil hiss + popping oil droplets!
+        n = int(1.18 * SR)
         t = np.arange(n) / SR
-        env = np.clip(t / 0.04, 0.0, 1.0) * np.exp(-np.maximum(t - 0.35, 0.0) * 2.2)
-        hiss = highpass(rng.standard_normal(n), 3400.0) * env * 0.78
-        pops_mask = (rng.random(n) > 0.994).astype(np.float64)
-        pops = bandpass(signal.lfilter([1.0], [1.0, -0.55], pops_mask), 2200.0, 9500.0) * env * 2.0
-        sig = (hiss + pops) * (0.85 + 0.15 * np.sin(TWO_PI * 11.0 * t))
-        return master_audio(_sfx_stereo(sig, 0.0, 0.08), -14.5, 0.84), {"category": "minigame"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        # Initial ingredients hitting hot skillet sear burst
+        sear_env = np.clip(t / 0.018, 0.0, 1.0) * np.exp(-t * 8.5)
+        sear_l = bandpass(rng.standard_normal(n), 1400.0, 8800.0) * sear_env * 0.72
+        sear_r = bandpass(rng.standard_normal(n), 1600.0, 9200.0) * sear_env * 0.72
+        st[:, 0] += sear_l
+        st[:, 1] += sear_r
+        # Continuous crisp decorrelated stereo oil sizzle hiss
+        env = np.clip(t / 0.035, 0.0, 1.0) * np.exp(-np.maximum(t - 0.38, 0.0) * 2.1)
+        mod = 0.86 + 0.14 * np.sin(TWO_PI * 10.5 * t)
+        hiss_l = highpass(rng.standard_normal(n), 3100.0) * env * mod * 0.72
+        hiss_r = highpass(rng.standard_normal(n), 3300.0) * env * mod * 0.72
+        st[:, 0] += 0.84 * hiss_l + 0.16 * hiss_r
+        st[:, 1] += 0.84 * hiss_r + 0.16 * hiss_l
+        # Rich popping hot oil droplets dancing across stereo
+        pops_hi = _sfx_crackle_bed(n, density=0.0085, decay_coef=0.46, f_lo=2600.0, f_hi=10800.0, rng=rng, stereo=True)
+        pops_mid = _sfx_crackle_bed(n, density=0.0032, decay_coef=0.62, f_lo=1200.0, f_hi=4200.0, rng=rng, stereo=True)
+        _sfx_add_stereo(st, (pops_hi * 0.88 + pops_mid * 0.45) * env[:, None], 0, gain=0.92)
+        st = _sfx_early_reflections(st, "tight")
+        padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.09, decay=0.44, damp=0.38)
+        return _master_sfx(padded, -14.2, 0.78, sheen_db=1.8, width=1.32, fade_out_sec=0.14), {"category": "minigame"}
 
     if sfx_id == "sfx_judge_bell":
-        n = int(1.38 * SR)
+        # Authentic bright resonant brass kitchen judge bell ("DING!") with acoustic doublet shimmer!
+        n = int(1.48 * SR)
         t = np.arange(n) / SR
-        # Bright resonant brass service/judge bell ("DING!")
-        partials = [(1568.0, 1.0, 2.6), (3136.0, 0.48, 3.8), (4290.0, 0.35, 5.2), (6180.0, 0.20, 7.5)]
-        sig = np.zeros(n)
-        for f, a, d in partials:
-            sig += a * np.sin(TWO_PI * f * t) * np.exp(-t * d)
-        ping = bandpass(rng.standard_normal(n), 3500.0, 9000.0) * np.exp(-t * 95.0) * 0.5
-        sig = (sig + ping) * np.clip(t / 0.001, 0.0, 1.0)
-        return master_audio(_sfx_stereo(sig, 0.0, 0.24), -13.5, 0.84), {"category": "minigame"}
+        st = np.zeros((n, 2), dtype=np.float64)
+        modes = [
+            (1567.98, 1.00, 2.35),
+            (3135.96, 0.52, 3.45),
+            (4278.00, 0.38, 4.90),
+            (5895.00, 0.24, 6.80),
+            (7420.00, 0.14, 9.50),
+        ]
+        bell = _sfx_modal_ring(n, modes, rng, pitch_bend_cents=10.0, bend_tau=0.006, spread=0.42, doublet_detune_hz=2.6)
+        _sfx_add_stereo(st, bell, 0, gain=0.98)
+        # Crisp metal plunger strike ping
+        ping = bandpass(rng.standard_normal(n), 3200.0, 9800.0) * np.exp(-t * 105.0) * 0.58
+        click = np.sin(TWO_PI * 5120.0 * t) * np.exp(-t * 90.0) * 0.35
+        add_mono_to_stereo(st, ping + click, 0, pan=0.0, gain=0.92)
+        st = _sfx_early_reflections(st, "medium")
+        padded = np.vstack([st, np.zeros((int(0.18 * SR), 2))])
+        padded = hall_reverb(padded, wet=0.22, decay=0.68, damp=0.28)
+        return _master_sfx(padded, -13.4, 0.80, sheen_db=1.6, width=1.24, fade_out_sec=0.18), {"category": "minigame"}
 
     raise ValueError(f"Unknown SFX id: {sfx_id}")
 
@@ -5522,16 +6517,38 @@ def cmd_generate_bgm(workers: int, track_filter: list[str] | None = None) -> int
     return 0
 
 
+def cmd_generate_sfx(workers: int, sfx_filter: list[str] | None = None) -> int:
+    t_start = time.time()
+    SFX_DIR.mkdir(parents=True, exist_ok=True)
+    targets = [sid for sid in SFX_IDS if not sfx_filter or sid in sfx_filter]
+    print(f"Rendering {len(targets)} SFX tracks using {workers} worker processes...")
+    with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as ex:
+        futs = [ex.submit(_render_sfx_job, sid) for sid in targets]
+        done = 0
+        total = len(futs)
+        for fut in concurrent.futures.as_completed(futs):
+            res = fut.result()
+            done += 1
+            e = res["entry"]
+            if done % 15 == 0 or done == total or total <= 10:
+                print(f"  [{done:2d}/{total}] {res['id']:26s} dur={e['duration']:6.2f}s  rms={e['rms_dbfs']:6.2f} dBFS  peak={e['peak']:.3f}  ({res['dt']}s)")
+    elapsed = round(time.time() - t_start, 2)
+    print(f"Generated {len(targets)} SFX OGG tracks in {elapsed}s.")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="The Ashen Banner — 32-bit JRPG Audio Pipeline")
     ap.add_argument("--generate", action="store_true", help=f"Synthesize all {len(BGM_IDS)} BGM + {len(SFX_IDS)} SFX and write manifest")
     ap.add_argument("--generate-bgm", action="store_true", help="Synthesize BGM OGG tracks only (preserves SFX & manifest)")
+    ap.add_argument("--generate-sfx", action="store_true", help="Synthesize SFX OGG tracks only (preserves BGM & manifest)")
     ap.add_argument("--tracks", type=str, default="", help="Optional comma-separated BGM track IDs for --generate-bgm")
+    ap.add_argument("--sfx", type=str, default="", help="Optional comma-separated SFX IDs for --generate-sfx")
     ap.add_argument("--verify", action="store_true", help="Verify all audio assets and manifest")
     ap.add_argument("--workers", type=int, default=min(20, os.cpu_count() or 4), help="Parallel worker processes")
     args = ap.parse_args()
 
-    if not args.generate and not args.generate_bgm and not args.verify:
+    if not args.generate and not args.generate_bgm and not args.generate_sfx and not args.verify:
         ap.print_help()
         return 2
 
@@ -5540,11 +6557,17 @@ def main() -> int:
         rc = cmd_generate(args.workers)
         if rc != 0:
             return rc
-    elif args.generate_bgm:
-        tfilter = [t.strip() for t in args.tracks.split(",") if t.strip()] if args.tracks else None
-        rc = cmd_generate_bgm(args.workers, track_filter=tfilter)
-        if rc != 0:
-            return rc
+    else:
+        if args.generate_bgm:
+            tfilter = [t.strip() for t in args.tracks.split(",") if t.strip()] if args.tracks else None
+            rc = cmd_generate_bgm(args.workers, track_filter=tfilter)
+            if rc != 0:
+                return rc
+        if args.generate_sfx:
+            sfilter = [s.strip() for s in args.sfx.split(",") if s.strip()] if args.sfx else None
+            rc = cmd_generate_sfx(args.workers, sfx_filter=sfilter)
+            if rc != 0:
+                return rc
     if args.verify:
         rc = cmd_verify(args.workers)
     return rc

@@ -4456,9 +4456,11 @@ func _load_ng_plus_meta() -> Dictionary:
 	var raw_txt: String = FileAccess.get_file_as_string(NG_PLUS_META_PATH)
 	if raw_txt.is_empty():
 		return {}
-	var parsed: Variant = JSON.parse_string(raw_txt)
-	if typeof(parsed) == TYPE_DICTIONARY:
-		return parsed as Dictionary
+	var parser: JSON = JSON.new()
+	if parser.parse(raw_txt) == OK:
+		var parsed: Variant = parser.data
+		if typeof(parsed) == TYPE_DICTIONARY:
+			return parsed as Dictionary
 	return {}
 
 

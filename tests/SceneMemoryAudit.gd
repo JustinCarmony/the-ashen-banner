@@ -269,6 +269,19 @@ func _exercise_fishing(inst: Node) -> void:
 	fg.close_fishing()
 
 
+func _exercise_card_game(inst: Node) -> void:
+	var cg: TabletopCardGame = inst as TabletopCardGame
+	if cg == null:
+		return
+	cg.open_game()
+	var start_res: Dictionary = cg.start_match("rival_01_tomas")
+	_assert(bool(start_res.get("ok", false)), "TabletopCardGame started match vs rival_01_tomas cleanly")
+	var move_res: Dictionary = cg.play_player_move(0, 1, 1, true)
+	_assert(bool(move_res.get("ok", false)), "TabletopCardGame played player+AI move cleanly")
+	cg._process(0.05)
+	cg.close_game()
+
+
 func _run_audit() -> void:
 	print("========================================================================")
 	print("  THE ASHEN BANNER — SCENE LIFECYCLE & ORPHAN NODE LEAK AUDIT (L2d)")
@@ -328,6 +341,9 @@ func _run_audit() -> void:
 
 	# 11. FishingMiniGame
 	await _audit_script_overlay("FishingMiniGame", func() -> Node: return FishingMiniGame.new(), _exercise_fishing)
+
+	# 12. TabletopCardGame (14th scene target)
+	await _audit_script_overlay("TabletopCardGame", func() -> Node: return TabletopCardGame.new(), _exercise_card_game)
 
 	await _flush_frames(3)
 	var global_end_orphans: int = _orphan_count()

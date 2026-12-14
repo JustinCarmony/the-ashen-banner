@@ -2878,7 +2878,10 @@ func _load_companion_bond_scenes() -> Array[Dictionary]:
 		var raw_txt: String = FileAccess.get_file_as_string(bond_path)
 		if raw_txt.is_empty():
 			continue
-		var parsed: Variant = JSON.parse_string(raw_txt)
+		var parser: JSON = JSON.new()
+		if parser.parse(raw_txt) != OK:
+			continue
+		var parsed: Variant = parser.data
 		var raw_list: Array = []
 		if typeof(parsed) == TYPE_ARRAY:
 			raw_list = parsed as Array
@@ -3386,20 +3389,22 @@ func _get_audio_manifest_tracks() -> Array[Dictionary]:
 	if FileAccess.file_exists(manifest_path):
 		var raw_txt: String = FileAccess.get_file_as_string(manifest_path)
 		if not raw_txt.is_empty():
-			var parsed: Variant = JSON.parse_string(raw_txt)
-			if typeof(parsed) == TYPE_DICTIONARY:
-				var mdict: Dictionary = parsed
-				var bgm_v: Variant = mdict.get("bgm", {})
-				if typeof(bgm_v) == TYPE_DICTIONARY:
-					var bgm_dict: Dictionary = bgm_v
-					for tid_v in bgm_dict.keys():
-						var tid: String = str(tid_v)
-						var info_v: Variant = bgm_dict[tid]
-						if typeof(info_v) == TYPE_DICTIONARY:
-							var info: Dictionary = (info_v as Dictionary).duplicate(true)
-							info["id"] = str(info.get("id", tid))
-							_audio_manifest_tracks.append(info)
-							seen[info["id"]] = true
+			var parser: JSON = JSON.new()
+			if parser.parse(raw_txt) == OK:
+				var parsed: Variant = parser.data
+				if typeof(parsed) == TYPE_DICTIONARY:
+					var mdict: Dictionary = parsed as Dictionary
+					var bgm_v: Variant = mdict.get("bgm", {})
+					if typeof(bgm_v) == TYPE_DICTIONARY:
+						var bgm_dict: Dictionary = bgm_v as Dictionary
+						for tid_v in bgm_dict.keys():
+							var tid: String = str(tid_v)
+							var info_v: Variant = bgm_dict[tid]
+							if typeof(info_v) == TYPE_DICTIONARY:
+								var info: Dictionary = (info_v as Dictionary).duplicate(true)
+								info["id"] = str(info.get("id", tid))
+								_audio_manifest_tracks.append(info)
+								seen[info["id"]] = true
 
 	# Fallback discovery from res://assets/audio/bgm/ for any tracks outside manifest
 	var dir: DirAccess = DirAccess.open("res://assets/audio/bgm")

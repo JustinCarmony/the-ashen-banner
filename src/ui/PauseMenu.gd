@@ -1733,7 +1733,10 @@ func _get_all_bond_ids(force_reload: bool = false) -> Array[String]:
 		var raw_txt: String = FileAccess.get_file_as_string(bond_path)
 		if raw_txt.is_empty():
 			continue
-		var parsed: Variant = JSON.parse_string(raw_txt)
+		var parser: JSON = JSON.new()
+		if parser.parse(raw_txt) != OK:
+			continue
+		var parsed: Variant = parser.data
 		var raw_list: Array = []
 		if typeof(parsed) == TYPE_ARRAY:
 			raw_list = parsed as Array
@@ -1915,16 +1918,20 @@ func get_campaign_mastery_summary() -> Dictionary:
 	var workshop_done: int = mini(workshop_tot, CastleFacilityUI.count_crafted_recipes())
 	var dispatches_tot: int = maxi(12, DataRegistry.caravan_missions.size())
 	var dispatches_done: int = mini(dispatches_tot, CastleFacilityUI.count_cleared_dispatches())
+	var card_rivals_tot: int = TabletopCardGame.get_total_rival_count()
+	var card_rivals_done: int = mini(card_rivals_tot, TabletopCardGame.get_beaten_rival_count())
 
 	var total_pts: int = (
 		stars_done + sq_done + puzzles_done + plaques_done + cooking_done
 		+ bonds_done + bestiary_done + letters_done + fish_done + arena_done
 		+ theater_done + books_done + bounties_done + workshop_done + dispatches_done
+		+ card_rivals_done
 	)
 	var max_pts: int = (
 		stars_tot + sq_tot + puzzles_tot + plaques_tot + cooking_tot
 		+ bonds_tot + bestiary_tot + letters_tot + fish_tot + arena_tot
 		+ theater_tot + books_tot + bounties_tot + workshop_tot + dispatches_tot
+		+ card_rivals_tot
 	)
 	var pct: float = (float(total_pts) / float(maxi(1, max_pts))) * 100.0
 
@@ -1944,6 +1951,7 @@ func get_campaign_mastery_summary() -> Dictionary:
 	if bounties_done >= bounties_tot: pillars_done += 1
 	if workshop_done >= workshop_tot: pillars_done += 1
 	if dispatches_done >= dispatches_tot: pillars_done += 1
+	if card_rivals_done >= card_rivals_tot: pillars_done += 1
 
 	return {
 		"stars_done": stars_done, "stars_tot": stars_tot,
@@ -1961,11 +1969,12 @@ func get_campaign_mastery_summary() -> Dictionary:
 		"bounties_done": bounties_done, "bounties_tot": bounties_tot,
 		"workshop_done": workshop_done, "workshop_tot": workshop_tot,
 		"dispatches_done": dispatches_done, "dispatches_tot": dispatches_tot,
+		"card_rivals_done": card_rivals_done, "card_rivals_tot": card_rivals_tot,
 		"total_pts": total_pts,
 		"max_pts": max_pts,
 		"percent": pct,
 		"pillars_done": pillars_done,
-		"pillars_tot": 15,
+		"pillars_tot": 16,
 	}
 
 
@@ -2001,6 +2010,8 @@ func _build_campaign_mastery_card() -> PanelContainer:
 	var workshop_tot: int = int(summary["workshop_tot"])
 	var dispatches_done: int = int(summary["dispatches_done"])
 	var dispatches_tot: int = int(summary["dispatches_tot"])
+	var card_rivals_done: int = int(summary["card_rivals_done"])
+	var card_rivals_tot: int = int(summary["card_rivals_tot"])
 	var pillars_done: int = int(summary["pillars_done"])
 	var pillars_tot: int = int(summary["pillars_tot"])
 	var pct: float = float(summary["percent"])
@@ -2014,7 +2025,7 @@ func _build_campaign_mastery_card() -> PanelContainer:
 
 	var head_hb: HBoxContainer = HBoxContainer.new()
 	head_hb.add_theme_constant_override("separation", 10)
-	var h_lbl: Label = UITheme.make_label("★ CAMPAIGN MASTERY & 100% TRACKER (15 PILLARS)", 17, UITheme.TEXT_GOLD)
+	var h_lbl: Label = UITheme.make_label("★ CAMPAIGN MASTERY & 100% TRACKER (16 PILLARS)", 17, UITheme.TEXT_GOLD)
 	h_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_hb.add_child(h_lbl)
 	head_hb.add_child(UITheme.make_label("Overall Mastery: %.1f%%" % pct, 15, UITheme.HP_GREEN if pct >= 99.9 else UITheme.TEXT_GOLD))
@@ -2050,6 +2061,7 @@ func _build_campaign_mastery_card() -> PanelContainer:
 		{"label": "Bounty Board Cleared: %d / %d" % [bounties_done, bounties_tot], "complete": bounties_done >= bounties_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Workshop Recipes Crafted: %d / %d" % [workshop_done, workshop_tot], "complete": workshop_done >= workshop_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Fortress Dispatches Cleared: %d / %d" % [dispatches_done, dispatches_tot], "complete": dispatches_done >= dispatches_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Banner & Crown Rivals: %d / %d" % [card_rivals_done, card_rivals_tot], "complete": card_rivals_done >= card_rivals_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Mastery Pillars Cleared: %d / %d" % [pillars_done, pillars_tot], "complete": pillars_done >= pillars_tot, "color": UITheme.TEXT_GOLD},
 		{"label": "Difficulty: %s" % diff_txt, "complete": false, "color": diff_col},
 	]

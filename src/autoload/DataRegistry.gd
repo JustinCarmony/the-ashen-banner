@@ -162,12 +162,14 @@ func load_all() -> void:
 func _read_json(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var txt := FileAccess.get_file_as_string(path)
+	var txt: String = FileAccess.get_file_as_string(path)
 	if txt.is_empty():
 		return {}
-	var parsed = JSON.parse_string(txt)
-	if typeof(parsed) == TYPE_DICTIONARY:
-		return parsed
+	var parser: JSON = JSON.new()
+	if parser.parse(txt) == OK:
+		var parsed: Variant = parser.data
+		if typeof(parsed) == TYPE_DICTIONARY:
+			return parsed as Dictionary
 	push_warning("DataRegistry: Expected Dictionary in %s" % path)
 	return {}
 

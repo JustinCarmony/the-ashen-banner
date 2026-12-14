@@ -1130,6 +1130,10 @@ func compute_campaign_chronicle() -> Dictionary:
 	var medals_tot: int = maxi(24, CastleFacilityUI.get_achievements_total())
 	var medals_done: int = mini(medals_tot, CastleFacilityUI.count_unlocked_achievements())
 
+	# Banner & Crown Card Rivals (X / 6)
+	var card_rivals_tot: int = TabletopCardGame.get_total_rival_count()
+	var card_rivals_done: int = mini(card_rivals_tot, TabletopCardGame.get_beaten_rival_count())
+
 	return {
 		"ending_id": _ending_id,
 		"ending_title": _format_ending_title(_ending_id),
@@ -1165,6 +1169,8 @@ func compute_campaign_chronicle() -> Dictionary:
 		"dispatches_total": dispatches_tot,
 		"medals_earned": medals_done,
 		"medals_total": medals_tot,
+		"card_rivals_beaten": card_rivals_done,
+		"card_rivals_total": card_rivals_tot,
 		"castle_tier": GameState.castle_tier,
 		"playtime_seconds": GameState.playtime_seconds,
 		"playtime_formatted": _format_playtime(GameState.playtime_seconds),
@@ -1202,6 +1208,7 @@ func show_campaign_chronicle() -> void:
 			["Dungeon Puzzles", "%d / %d" % [int(ledger["puzzles_solved"]), int(ledger["puzzles_total"])], int(ledger["puzzles_solved"]) >= int(ledger["puzzles_total"])],
 			["Monument Plaques", "%d / %d" % [int(ledger["plaques_read"]), int(ledger["plaques_total"])], int(ledger["plaques_read"]) >= int(ledger["plaques_total"])],
 			["Old Books Collected", "%d / %d" % [int(ledger["old_books_collected"]), int(ledger["old_books_total"])], int(ledger["old_books_collected"]) >= int(ledger["old_books_total"])],
+			["Banner & Crown Rivals", "%d / %d" % [int(ledger["card_rivals_beaten"]), int(ledger["card_rivals_total"])], int(ledger["card_rivals_beaten"]) >= int(ledger["card_rivals_total"])],
 			["Hall of Embers Medals", "%d / %d" % [int(ledger["medals_earned"]), int(ledger["medals_total"])], int(ledger["medals_earned"]) >= int(ledger["medals_total"])],
 		]
 		for i in range(left_entries.size()):
@@ -1273,9 +1280,11 @@ static func load_ng_plus_meta() -> Dictionary:
 	var raw_txt: String = FileAccess.get_file_as_string(NG_PLUS_META_PATH)
 	if raw_txt.is_empty():
 		return {}
-	var parsed: Variant = JSON.parse_string(raw_txt)
-	if typeof(parsed) == TYPE_DICTIONARY:
-		return parsed as Dictionary
+	var parser: JSON = JSON.new()
+	if parser.parse(raw_txt) == OK:
+		var parsed: Variant = parser.data
+		if typeof(parsed) == TYPE_DICTIONARY:
+			return parsed as Dictionary
 	return {}
 
 

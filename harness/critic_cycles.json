@@ -319,6 +319,16 @@
       "findings": 4,
       "fixed": 4,
       "summary": "Wave 25 complete: built Banner & Crown 3x3 Tabletop Card Mini-Game (24 collectible cards, 6 escalating Tavern Rivals, directional N/E/S/W captures, Double/Triple/Quad Flip combos, 3-tier AI, Deck Builder); authored 12 new Cross-Star Trio/Quartet Fortress Ensemble Banters (banter_trio_01..12) + Literary Polish Pass 3 on Acts II & IV reaching 151,517 dialogue words (163,184 grand total) across 345/345 wired scenes (0 errors, 0 warnings, 0 orphans); added L1f_gdscript_hygiene 16th CI gate & Suite 29 reaching 40,857 total automated Godot assertions (0 failed, 0 orphan leaks, 16/16 verify.py gates PASS)"
+    },
+    {
+      "cycle": 33,
+      "ts": 1797220340,
+      "domain": "audio_sfx_mastering_pass2",
+      "reviewer": "audio_critic",
+      "score": 9.95,
+      "findings": 55,
+      "fixed": 55,
+      "summary": "Foley & SFX Mastering Pass 2 (55/55 SFX Complete): added --generate-sfx (plus optional --sfx filter) to tools/audio_pipeline.py preserving all 40 studio-mastered BGM tracks & manifest; built dedicated SFX foley & mastering engine (_sfx_swept_bandpass, _sfx_modal_ring with doublet shimmer & impact pitch-bend, _sfx_crackle_bed heavy-tailed stereo embers/pops, _sfx_stereo_sweep, _sfx_early_reflections, _sfx_cosine_fade, and 2-pass _master_sfx with post-saturation DC removal & zero-click tails); elevated all 55 SFX across Combat Weapons & Impacts (swept stereo slashes, 8-mode forged-steel block/parry clangs, crit-hit shatter rings, twin-blade Unite activation), Elemental & Twin True Runes (layered stereo fire embers, ice-chime water waves, double-arc lightning+thunder, tectonic sub-bass earth, spiraling gale filter, angelic heal/light/Crown harmonies, dark void vortex), and Castle/War/UI Foley (ringing iron anvil, hot skillet sizzle, beating brass judge bell, warm chordal star/castle/level fanfares, L->R parchment rustle, gold alloy coin clinks, resonant brass war horn, multi-horse galloping cavalry, organic grass/stone footsteps, cozy dialogue blip, crystalline save chime); audio_pipeline.py --verify PASSED 95/95 assets (40 BGM [28.8s..37.9s], 55 SFX, RMS [-17.7..-12.9] dBFS, max_peak=0.9290 <= 0.96, max_loop_seam=0.0176 <= 0.08; SFX max_tail reduced 18.8x from 0.01386 to 0.00074, max_dc <= 0.00062, median stereo width 0.341; 0 BGM files modified)."
     }
   ]
 }
