@@ -15,6 +15,8 @@ var is_raid_battle: bool = false
 var raid_squads: Array = []
 var current_raid_squad: int = 0
 var fled: bool = false
+var active_formation_auras: Array = []
+var _formation_unite_bonus_pct: float = 0.0
 var rng := RandomNumberGenerator.new()
 
 
@@ -29,6 +31,8 @@ func start_battle(party_ids: Array, enemy_ids: Array, boss: bool = false) -> voi
 	allies.clear()
 	enemies.clear()
 	battle_log.clear()
+	active_formation_auras = []
+	_formation_unite_bonus_pct = 0.0
 	turn_number = 0
 	is_boss_battle = boss
 	is_raid_battle = false
@@ -37,6 +41,7 @@ func start_battle(party_ids: Array, enemy_ids: Array, boss: bool = false) -> voi
 		var sid: String = str(party_ids[idx])
 		if sid != "":
 			allies.append(_build_ally_combatant(sid, idx))
+	_apply_formation_auras(party_ids)
 	for idx in range(min(6, enemy_ids.size())):
 		enemies.append(_build_enemy_combatant(str(enemy_ids[idx]), idx))
 
@@ -58,6 +63,8 @@ func start_raid_battle(squads: Array, boss_enemy_ids: Array) -> void:
 
 func _load_raid_squad(squad_idx: int) -> void:
 	allies.clear()
+	active_formation_auras = []
+	_formation_unite_bonus_pct = 0.0
 	if squad_idx < 0 or squad_idx >= raid_squads.size():
 		return
 	var sq_v: Variant = raid_squads[squad_idx]
@@ -68,6 +75,69 @@ func _load_raid_squad(squad_idx: int) -> void:
 		var sid: String = str(sq[idx])
 		if sid != "":
 			allies.append(_build_ally_combatant(sid, idx))
+	_apply_formation_auras(sq)
+
+
+func _apply_formation_auras(formation: Array) -> void:
+	active_formation_auras = GameState.compute_formation_auras(formation)
+	_formation_unite_bonus_pct = 0.0
+	if active_formation_auras.is_empty():
+		return
+
+	var front_def_pct: float = 0.0
+	var back_mag_pct: float = 0.0
+	var back_acc_bonus: float = 0.0
+	var unite_pct: float = 0.0
+	var crit_bonus: float = 0.0
+	var all_spd_pct: float = 0.0
+	var regen_pct: float = 0.0
+	var aura_labels: Array[String] = []
+
+	for aura_v in active_formation_auras:
+		if typeof(aura_v) != TYPE_DICTIONARY:
+			continue
+		var aura: Dictionary = aura_v as Dictionary
+		aura_labels.append("%s %s" % [str(aura.get("icon", "✦")), str(aura.get("name", ""))])
+		var b_v: Variant = aura.get("bonuses", {})
+		if typeof(b_v) != TYPE_DICTIONARY:
+			continue
+		var b: Dictionary = b_v as Dictionary
+		front_def_pct += float(b.get("front_def_pct", 0.0))
+		back_mag_pct += float(b.get("back_mag_pct", 0.0))
+		back_acc_bonus += float(b.get("back_acc_bonus", 0.0))
+		unite_pct += float(b.get("unite_pct", 0.0))
+		crit_bonus += float(b.get("crit_bonus", 0.0))
+		all_spd_pct += float(b.get("all_spd_pct", 0.0))
+		regen_pct += float(b.get("regen_pct", 0.0))
+
+	_formation_unite_bonus_pct = unite_pct
+
+	for a in allies:
+		var row_name: String = str(a.get("row", "front"))
+		var p_v: Variant = a.get("passives", {})
+		var p: Dictionary = p_v as Dictionary if typeof(p_v) == TYPE_DICTIONARY else {}
+		if row_name == "front" and front_def_pct > 0.0:
+			var cur_def: int = int(a.get("def", 1))
+			a["def"] = maxi(cur_def + 1, int(round(float(cur_def) * (1.0 + front_def_pct))))
+		if row_name == "back":
+			if back_mag_pct > 0.0:
+				var cur_mag: int = int(a.get("mag", 1))
+				a["mag"] = maxi(cur_mag + 1, int(round(float(cur_mag) * (1.0 + back_mag_pct))))
+			if back_acc_bonus > 0.0:
+				p["accuracy_bonus"] = float(p.get("accuracy_bonus", 0.0)) + back_acc_bonus
+		if all_spd_pct > 0.0:
+			var cur_spd: int = int(a.get("spd", 1))
+			a["spd"] = maxi(cur_spd + 1, int(round(float(cur_spd) * (1.0 + all_spd_pct))))
+		if crit_bonus > 0.0:
+			p["crit_rate_bonus"] = float(p.get("crit_rate_bonus", 0.0)) + crit_bonus
+		if regen_pct > 0.0:
+			p["hp_regen_pct"] = float(p.get("hp_regen_pct", 0.0)) + regen_pct
+		if unite_pct > 0.0:
+			p["unite_power_pct"] = float(p.get("unite_power_pct", 0.0)) + unite_pct
+		a["passives"] = p
+
+	if not aura_labels.is_empty():
+		battle_log.append("Formation Synergy Active: %s" % ", ".join(aura_labels))
 
 
 func _raid_squad_has_members(squad_idx: int) -> bool:
@@ -779,7 +849,7 @@ func _perform_unite_attack(unite: Dictionary, target_uid: String) -> Array[Dicti
 		return evs
 
 	var uname := str(unite.get("name", "Unite Attack"))
-	var bond_mult: float = 1.0
+	var bond_mult: float = 1.0 + _formation_unite_bonus_pct
 	for p_hero in participants:
 		bond_mult += GameState.get_bond_bonus(str(p_hero["id"]))
 	var mult := float(unite.get("damage_multiplier", unite.get("multiplier", 1.8))) * bond_mult

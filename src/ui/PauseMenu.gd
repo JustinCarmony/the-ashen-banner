@@ -51,6 +51,8 @@ var _formation_range_filter: String = "ALL"
 var _equip_star_id: String = ""
 var _equip_slot_open: String = ""
 var _equip_show_all_stars: bool = false
+var _equip_feedback_text: String = ""
+var _equip_feedback_color: Color = UITheme.HP_GREEN
 var _compendium_mode: String = "unites"   # unites | party_runes | all_runes
 var _sq_status_filter: String = "all"     # all | in_progress | available | completed
 var _sq_region_filter: String = "ALL"     # ALL | region name
@@ -209,6 +211,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _switch_tab(tab_key: String, focus_nav: bool = false) -> void:
+	if tab_key != "equipment":
+		_equip_feedback_text = ""
 	_set_active_nav(tab_key)
 	if _scroll != null:
 		_scroll.scroll_vertical = 0
@@ -294,6 +298,7 @@ func open_menu() -> void:
 	_apply_window_theme()
 	visible = true
 	_equip_slot_open = ""
+	_equip_feedback_text = ""
 	_refresh_nav_summary()
 	_switch_tab("party", true)
 
@@ -395,6 +400,70 @@ func _show_party() -> void:
 		13, UITheme.TEXT_MUTED
 	))
 
+	# Active Formation Synergy Auras Banner
+	var active_auras: Array = GameState.get_active_formation_auras()
+	var active_aura_ids: Dictionary = {}
+	for aura_v in active_auras:
+		if typeof(aura_v) == TYPE_DICTIONARY:
+			var a_dict: Dictionary = aura_v as Dictionary
+			active_aura_ids[str(a_dict.get("id", ""))] = true
+	var all_aura_defs: Array = GameState.get_all_formation_aura_defs()
+
+	var aura_banner := PanelContainer.new()
+	var banner_border: Color = Color(1.0, 0.88, 0.42, 1.0) if not active_auras.is_empty() else Color(0.45, 0.40, 0.54, 0.85)
+	UITheme.style_panel(aura_banner, banner_border)
+	var aura_vb := VBoxContainer.new()
+	aura_vb.add_theme_constant_override("separation", 6)
+	aura_banner.add_child(aura_vb)
+
+	var aura_hdr_txt: String = "✦ FORMATION SYNERGY AURAS  •  %d / %d Active" % [active_auras.size(), all_aura_defs.size()]
+	aura_vb.add_child(UITheme.make_label(
+		aura_hdr_txt,
+		15, UITheme.TEXT_GOLD if not active_auras.is_empty() else UITheme.TEXT_MUTED
+	))
+
+	var aura_grid := GridContainer.new()
+	aura_grid.columns = 2
+	aura_grid.add_theme_constant_override("h_separation", 8)
+	aura_grid.add_theme_constant_override("v_separation", 6)
+	aura_vb.add_child(aura_grid)
+
+	for def_v in all_aura_defs:
+		if typeof(def_v) != TYPE_DICTIONARY:
+			continue
+		var adef: Dictionary = def_v as Dictionary
+		var aid: String = str(adef.get("id", ""))
+		var is_active: bool = active_aura_ids.has(aid)
+		var a_card := PanelContainer.new()
+		a_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_border: Color = Color(1.0, 0.88, 0.42, 1.0) if is_active else Color(0.36, 0.34, 0.44, 0.72)
+		UITheme.style_panel(a_card, card_border)
+		var ac_vb := VBoxContainer.new()
+		ac_vb.add_theme_constant_override("separation", 2)
+		a_card.add_child(ac_vb)
+
+		var badge_str: String = "  [ACTIVE]" if is_active else ""
+		var title_lbl: Label = UITheme.make_label(
+			"%s %s%s" % [str(adef.get("icon", "✦")), str(adef.get("name", aid)), badge_str],
+			14, Color(1.0, 0.92, 0.48, 1.0) if is_active else UITheme.TEXT_MUTED
+		)
+		ac_vb.add_child(title_lbl)
+
+		if is_active:
+			var desc_lbl: Label = UITheme.make_label(str(adef.get("description", "")), 13, UITheme.HP_GREEN)
+			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ac_vb.add_child(desc_lbl)
+		else:
+			var hint_lbl: Label = UITheme.make_label(
+				"%s  •  Unlock: %s" % [str(adef.get("description", "")), str(adef.get("requirement", ""))],
+				12, Color(0.64, 0.62, 0.72, 0.90)
+			)
+			hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ac_vb.add_child(hint_lbl)
+		aura_grid.add_child(a_card)
+
+	_content.add_child(aura_banner)
+
 	var row_headers: Array[Array] = [
 		["FRONT ROW (Vanguard — Slots 1 to 3)", 0, 3],
 		["BACK ROW (Support & Ranged — Slots 4 to 6)", 3, 6],
@@ -430,10 +499,12 @@ func _show_party() -> void:
 				info_vb.add_theme_constant_override("separation", 2)
 				hb.add_child(info_vb)
 
-				var head_txt: String = "[%s] %s  Lv.%d  •  %s Lv.%d [%s]" % [
+				var role_lbl: String = str(sdef.get("role", "")).capitalize()
+				var head_txt: String = "[%s] %s  Lv.%d  •  %s  •  %s Lv.%d [%s]" % [
 					row_lbl,
 					str(sdef.get("name", sid)),
 					int(st.get("level", 1)),
+					role_lbl if role_lbl != "" else "Hero",
 					str(sdef.get("weapon_name", "Weapon")),
 					int(st.get("weapon_level", 1)),
 					rng_str,
@@ -647,10 +718,18 @@ func _item_matches_equip_slot(item_def: Dictionary, eq_slot: String) -> bool:
 	return islot == eq_slot
 
 
+func _get_item_stat_value(stats_dict: Dictionary, stat_key: String) -> int:
+	if stat_key == "str":
+		return int(stats_dict.get("str", stats_dict.get("atk", 0)))
+	if stat_key == "lck":
+		return int(stats_dict.get("lck", stats_dict.get("luck", 0)))
+	return int(stats_dict.get(stat_key, 0))
+
+
 func _format_stat_bonuses(stats_dict: Dictionary) -> String:
 	var parts: Array[String] = []
 	for k in STAT_KEYS:
-		var v: int = int(stats_dict.get(k, 0))
+		var v: int = _get_item_stat_value(stats_dict, k)
 		if v != 0:
 			var sign_s: String = "+" if v > 0 else ""
 			parts.append("%s %s%d" % [str(STAT_LABELS.get(k, k.to_upper())), sign_s, v])
@@ -662,7 +741,7 @@ func _compute_equip_diff(cur_item_id: String, cand_item_id: String) -> Dictionar
 	var cand_stats: Dictionary = DataRegistry.items.get(cand_item_id, {}).get("stats", {}) if cand_item_id != "" else {}
 	var diffs: Dictionary = {}
 	for k in STAT_KEYS:
-		var d: int = int(cand_stats.get(k, 0)) - int(cur_stats.get(k, 0))
+		var d: int = _get_item_stat_value(cand_stats, k) - _get_item_stat_value(cur_stats, k)
 		if d != 0:
 			diffs[k] = d
 	return diffs
@@ -699,6 +778,7 @@ func _show_equipment() -> void:
 		AudioManager.play_sfx("sfx_cursor")
 		_equip_show_all_stars = not _equip_show_all_stars
 		_equip_slot_open = ""
+		_equip_feedback_text = ""
 		_show_equipment()
 	)
 	sel_bar.add_child(toggle_all)
@@ -723,6 +803,7 @@ func _show_equipment() -> void:
 			AudioManager.play_sfx("sfx_cursor")
 			_equip_star_id = s_id
 			_equip_slot_open = ""
+			_equip_feedback_text = ""
 			_show_equipment()
 		)
 		char_grid.add_child(cb)
@@ -772,7 +853,61 @@ func _show_equipment() -> void:
 		],
 		14, UITheme.TEXT_CREAM
 	))
+
+	# One-Click Quick-Equip QoL Buttons (Optimize Gear & Unequip All)
+	var qol_vb := VBoxContainer.new()
+	qol_vb.add_theme_constant_override("separation", 6)
+	qol_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero_hb.add_child(qol_vb)
+
+	var opt_b := Button.new()
+	opt_b.text = "★ Optimize Gear"
+	UITheme.style_button(opt_b, Color(1.0, 0.88, 0.42, 1.0))
+	opt_b.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+	opt_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_confirm")
+		var res: Dictionary = GameState.optimize_equipment_for_star(_equip_star_id)
+		var changed_n: int = int(res.get("changed", 0))
+		_equip_feedback_text = "★ %s" % str(res.get("summary", ""))
+		_equip_feedback_color = UITheme.HP_GREEN if changed_n > 0 else UITheme.TEXT_GOLD
+		_equip_slot_open = ""
+		_show_equipment()
+	)
+	qol_vb.add_child(opt_b)
+
+	var has_any_equipped: bool = false
+	for eq_slot_pair in EQUIP_SLOTS:
+		if str(eq.get(str(eq_slot_pair[0]), "")) != "":
+			has_any_equipped = true
+			break
+
+	var unall_b := Button.new()
+	unall_b.text = "Unequip All"
+	UITheme.style_button(unall_b, UITheme.BORDER_CRIMSON)
+	unall_b.disabled = not has_any_equipped
+	unall_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_confirm")
+		var removed_n: int = GameState.unequip_all_for_star(_equip_star_id)
+		if removed_n > 0:
+			_equip_feedback_text = "Returned %d equipped item%s to Convoy Inventory." % [removed_n, "" if removed_n == 1 else "s"]
+			_equip_feedback_color = Color(0.80, 0.88, 1.0, 1.0)
+		else:
+			_equip_feedback_text = "No equipped items to remove."
+			_equip_feedback_color = UITheme.TEXT_MUTED
+		_equip_slot_open = ""
+		_show_equipment()
+	)
+	qol_vb.add_child(unall_b)
+
 	_content.add_child(hero_card)
+
+	if _equip_feedback_text != "":
+		var toast_panel := PanelContainer.new()
+		UITheme.style_panel(toast_panel, _equip_feedback_color)
+		var toast_lbl: Label = UITheme.make_label(_equip_feedback_text, 13, _equip_feedback_color)
+		toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		toast_panel.add_child(toast_lbl)
+		_content.add_child(toast_panel)
 
 	# 4 Equipment Slots
 	for pair in EQUIP_SLOTS:
@@ -890,30 +1025,11 @@ func _show_equipment() -> void:
 
 
 func _equip_item_to_slot(star_id: String, slot_key: String, new_item_id: String) -> void:
-	GameState._ensure_roster_entry(star_id)
-	if not GameState.remove_item(new_item_id, 1):
-		return
-	var st: Dictionary = GameState.roster_state[star_id]
-	var eq: Dictionary = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
-	var old_item_id: String = str(eq.get(slot_key, ""))
-	if old_item_id != "":
-		GameState.add_item(old_item_id, 1)
-	eq[slot_key] = new_item_id
-	st["equipment"] = eq
-	GameState.recalculate_character_stats(star_id, false)
+	GameState.equip_item(star_id, slot_key, new_item_id)
 
 
 func _unequip_slot(star_id: String, slot_key: String) -> void:
-	GameState._ensure_roster_entry(star_id)
-	var st: Dictionary = GameState.roster_state[star_id]
-	var eq: Dictionary = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
-	var old_item_id: String = str(eq.get(slot_key, ""))
-	if old_item_id == "":
-		return
-	eq[slot_key] = ""
-	st["equipment"] = eq
-	GameState.add_item(old_item_id, 1)
-	GameState.recalculate_character_stats(star_id, false)
+	GameState.unequip_item(star_id, slot_key)
 
 
 # ==============================================================================

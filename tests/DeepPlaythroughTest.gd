@@ -10,7 +10,8 @@ extends RefCounted
 ## all 48 Suggestion Box Letters, all 16 Fishing Species & Angler's Log Save/Load,
 ## Boss Phase-2 Enrage, Turn-3/4 Telegraphed Ultimates, Status Badges, Army Pincer Flanking & AI Discipline,
 ## all 12 World Codex Scrolls, all 10 Trade Routes, all 3 Difficulty Modes, 12-Slot + Autosave Resilience & Fuzzing,
-## all 72 Earth Star Bonds (108/108 Bijective), 4 Forge Hammers, 5 Weapon Tempers, Orchard Harvest, 5 UI Themes & Engine Fuzz.
+## all 72 Earth Star Bonds (108/108 Bijective), 4 Forge Hammers, 5 Weapon Tempers, Orchard Harvest, 5 UI Themes,
+## 4 Fortress Alabaster Theater Plays (128 lines), 108-Star Epilogue Roll Call, Campaign Chronicle & NG+ Clear Data Round-Trip.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -87,6 +88,7 @@ func run_all() -> Dictionary:
 	test_18_suggestion_box_48_and_fishing_16()
 	test_19_boss_telegraphs_badges_and_army_flank()
 	test_20_earth72_bonds_forge_harvest_themes()
+	test_21_fortress_theater_and_epilogue_roll_call()
 
 	return {
 		"passed": passed,
@@ -3437,3 +3439,387 @@ func test_20_earth72_bonds_forge_harvest_themes() -> void:
 	_assert(SaveManager.delete_save(10), "Cleaned up directory-recovery test save slot 10", sname)
 
 	print("  -> Verified 72 Earth Bonds (%d lines stepped, 108/108 bijective), 4 Forge Hammers, 5 Weapon Tempers + Save/Load, Orchard Harvest Tiers 1-4, 5 UI Themes & Core Engine Fuzz." % total_earth_lines_stepped)
+
+
+# ==============================================================================
+# SUITE 21: 4 FORTRESS ALABASTER THEATER PLAYS (128 LINES), 108-STAR EPILOGUE
+#           ROLL CALL, CAMPAIGN CHRONICLE LEDGER & NG+ CLEAR-DATA ROUND-TRIP
+# ==============================================================================
+func test_21_fortress_theater_and_epilogue_roll_call() -> void:
+	var sname: String = "21_FortressTheater_And_EpilogueRollCall"
+	print("\n[Suite 21] Fortress Theater Plays (4 Plays / 128 Lines), 108-Star Epilogue Roll Call & NG+ Persistence...")
+
+	# --------------------------------------------------------------------------
+	# 1. All 4 Fortress Alabaster Theater Plays (DataRegistry.theater_plays)
+	# --------------------------------------------------------------------------
+	var plays: Array = DataRegistry.theater_plays
+	_assert(plays.size() == 4, "DataRegistry.theater_plays has exactly 4 plays (got %d)" % plays.size(), sname)
+
+	var expected_play_ids: Array[String] = [
+		"play_silverweir_lovers",
+		"play_red_lantern_chronicle",
+		"play_iron_cook_farce",
+		"play_first_covenant_tragedy",
+	]
+	var plays_by_id: Dictionary = {}
+	for p_v in plays:
+		if typeof(p_v) == TYPE_DICTIONARY:
+			var p: Dictionary = p_v as Dictionary
+			var pid: String = str(p.get("id", ""))
+			if pid != "":
+				plays_by_id[pid] = p
+
+	var expected_variants: Array[String] = ["heroic", "deadpan", "boisterous", "gentle"]
+	var total_theater_lines: int = 0
+
+	for exp_pid in expected_play_ids:
+		_assert(plays_by_id.has(exp_pid), "Theater play '%s' present in DataRegistry.theater_plays" % exp_pid, sname)
+		if not plays_by_id.has(exp_pid):
+			continue
+		var play: Dictionary = plays_by_id[exp_pid] as Dictionary
+		var title_s: String = str(play.get("title", "")).strip_edges()
+		var genre_s: String = str(play.get("genre", "")).strip_edges()
+		var summary_s: String = str(play.get("summary", "")).strip_edges()
+		var ticket_potch: int = int(play.get("ticket_base_potch", 0))
+		_assert(title_s.length() >= 4, "Theater play '%s' has valid title" % exp_pid, sname)
+		_assert(genre_s.length() >= 4, "Theater play '%s' has valid genre" % exp_pid, sname)
+		_assert(summary_s.length() >= 20, "Theater play '%s' has substantive summary" % exp_pid, sname)
+		_assert(ticket_potch > 0, "Theater play '%s' has positive ticket_base_potch (%d)" % [exp_pid, ticket_potch], sname)
+
+		var roles_v: Variant = play.get("roles", [])
+		var roles: Array = roles_v as Array if typeof(roles_v) == TYPE_ARRAY else []
+		_assert(roles.size() == 4, "Theater play '%s' defines exactly 4 roles (got %d)" % [exp_pid, roles.size()], sname)
+		var valid_role_ids: Dictionary = {}
+		for r_v in roles:
+			if typeof(r_v) != TYPE_DICTIONARY:
+				continue
+			var r: Dictionary = r_v as Dictionary
+			var rid: String = str(r.get("role_id", "")).strip_edges()
+			var rname: String = str(r.get("role_name", "")).strip_edges()
+			var ideal_v: Variant = r.get("ideal_roles", [])
+			var ideal_arr: Array = ideal_v as Array if typeof(ideal_v) == TYPE_ARRAY else []
+			_assert(rid != "" and rname != "", "Theater play '%s' role '%s' has non-empty id & name" % [exp_pid, rid], sname)
+			_assert(ideal_arr.size() >= 1, "Theater play '%s' role '%s' defines ideal_roles" % [exp_pid, rid], sname)
+			if rid != "":
+				valid_role_ids[rid] = true
+
+		var beats_v: Variant = play.get("script_beats", [])
+		var beats: Array = beats_v as Array if typeof(beats_v) == TYPE_ARRAY else []
+		_assert(beats.size() == 8, "Theater play '%s' defines exactly 8 script beats (got %d)" % [exp_pid, beats.size()], sname)
+
+		for bi in range(beats.size()):
+			var b_v: Variant = beats[bi]
+			if typeof(b_v) != TYPE_DICTIONARY:
+				_assert(false, "Theater play '%s' beat #%d must be a Dictionary" % [exp_pid, bi], sname)
+				continue
+			var beat: Dictionary = b_v as Dictionary
+			var b_role: String = str(beat.get("role_id", ""))
+			_assert(valid_role_ids.has(b_role), "Theater play '%s' beat #%d role_id '%s' matches a declared role" % [exp_pid, bi, b_role], sname)
+
+			var vars_v: Variant = beat.get("variants", {})
+			var vars_d: Dictionary = vars_v as Dictionary if typeof(vars_v) == TYPE_DICTIONARY else {}
+			for vkey in expected_variants:
+				var line: String = str(vars_d.get(vkey, "")).strip_edges()
+				total_theater_lines += 1
+				_assert(line.length() >= 20, "Theater '%s' beat #%d [%s] has non-empty line" % [exp_pid, bi, vkey], sname)
+				_assert(line.contains("{ACTOR}"), "Theater '%s' beat #%d [%s] contains {ACTOR} placeholder" % [exp_pid, bi, vkey], sname)
+				_assert(not line.contains("*"), "Theater '%s' beat #%d [%s] contains zero raw Markdown '*'" % [exp_pid, bi, vkey], sname)
+				var open_i: int = line.count("[i]")
+				var close_i: int = line.count("[/i]")
+				_assert(open_i == close_i and open_i >= 1, "Theater '%s' beat #%d [%s] has balanced [i]...[/i] BBCode (%d/%d)" % [exp_pid, bi, vkey, open_i, close_i], sname)
+				var rendered: String = line.replace("{ACTOR}", "Kaelen Vance")
+				_assert(not rendered.contains("{ACTOR}"), "Theater '%s' beat #%d [%s] substitutes {ACTOR} cleanly" % [exp_pid, bi, vkey], sname)
+
+	_assert(total_theater_lines == 128, "All 4 Theater plays yield exactly 128 variant lines (got %d)" % total_theater_lines, sname)
+
+	# --------------------------------------------------------------------------
+	# 2. All 108 Stars Epilogue Roll Call Completeness & EpilogueScene.tscn
+	# --------------------------------------------------------------------------
+	var epilogue_script: Script = load("res://src/ui/EpilogueScene.gd") as Script
+	_assert(epilogue_script != null, "Loaded EpilogueScene.gd script cleanly", sname)
+	var epilogue_packed: PackedScene = load("res://src/ui/EpilogueScene.tscn") as PackedScene
+	_assert(epilogue_packed != null, "Loaded EpilogueScene.tscn PackedScene cleanly", sname)
+
+	_assert(DataRegistry.stars_ordered.size() == 108, "stars_108.json has all 108 Stars ordered (got %d)" % DataRegistry.stars_ordered.size(), sname)
+
+	var seen_star_nums: Dictionary = {}
+	for s_v in DataRegistry.stars_ordered:
+		var s: Dictionary = s_v as Dictionary
+		var sid: String = str(s.get("id", ""))
+		var snum: int = int(s.get("star_number", 0))
+		var sname_txt: String = str(s.get("name", "")).strip_edges()
+		var sconst: String = str(s.get("constellation", "")).strip_edges()
+		var ep_txt: String = str(s.get("epilogue", "")).strip_edges()
+		seen_star_nums[snum] = true
+		_assert(sid != "" and sname_txt != "" and sconst != "", "Star #%d '%s' has non-empty id, name & constellation" % [snum, sid], sname)
+		_assert(ep_txt.length() >= 20, "Star #%d '%s' has post-war epilogue >= 20 chars (len=%d)" % [snum, sid, ep_txt.length()], sname)
+		_assert(not ep_txt.contains("*"), "Star #%d '%s' epilogue has zero raw Markdown '*'" % [snum, sid], sname)
+		var portrait_path: String = str(epilogue_script.call("resolve_star_portrait_path", sid))
+		_assert(portrait_path != "" and (ResourceLoader.exists(portrait_path) or FileAccess.file_exists(portrait_path)), "Star #%d '%s' has valid portrait on disk (%s)" % [snum, sid, portrait_path], sname)
+
+	_assert(seen_star_nums.size() == 108, "All 108 unique star_number ranks (1..108) accounted for", sname)
+
+	# Instantiate EpilogueScene.tscn across all 3 endings & verify double-spread roll + Campaign Chronicle ledger
+	var main_loop: MainLoop = Engine.get_main_loop()
+	var tree_root: Window = (main_loop as SceneTree).root if main_loop is SceneTree else null
+	_assert(tree_root != null, "SceneTree root available for EpilogueScene.tscn instantiation", sname)
+
+	var ending_cases: Array = [
+		{
+			"ending_id": "ending_true_108",
+			"expected_scene": "dlg_ending_true_108",
+			"expected_title": "Under the Willow Tree",
+			"difficulty": "tactician",
+			"expected_diff_label": "Tactician",
+			"recruit_count": 108,
+			"bond_count": 108,
+			"sq_count": 24,
+			"puzzle_count": 11,
+			"plaque_count": 14,
+			"letter_count": 48,
+			"fish_count": 16,
+			"theater_count": 4,
+			"arena_count": 4,
+			"cooking_wins": 6,
+			"playtime": 51725.0,
+			"expected_playtime": "14h 22m 05s",
+			"expected_spreads": 54,
+		},
+		{
+			"ending_id": "ending_normal",
+			"expected_scene": "dlg_ending_normal",
+			"expected_title": "Ashes & Crowns",
+			"difficulty": "classic",
+			"expected_diff_label": "Classic",
+			"recruit_count": 75,
+			"bond_count": 18,
+			"sq_count": 12,
+			"puzzle_count": 6,
+			"plaque_count": 7,
+			"letter_count": 20,
+			"fish_count": 9,
+			"theater_count": 2,
+			"arena_count": 2,
+			"cooking_wins": 3,
+			"playtime": 7325.0,
+			"expected_playtime": "2h 02m 05s",
+			"expected_spreads": 38,
+		},
+		{
+			"ending_id": "ending_bad",
+			"expected_scene": "dlg_ending_bad",
+			"expected_title": "The Empty Throne",
+			"difficulty": "story",
+			"expected_diff_label": "Story",
+			"recruit_count": 30,
+			"bond_count": 3,
+			"sq_count": 4,
+			"puzzle_count": 2,
+			"plaque_count": 3,
+			"letter_count": 5,
+			"fish_count": 2,
+			"theater_count": 1,
+			"arena_count": 1,
+			"cooking_wins": 1,
+			"playtime": 1840.0,
+			"expected_playtime": "0h 30m 40s",
+			"expected_spreads": 15,
+		},
+	]
+
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+
+	for ec_v in ending_cases:
+		var ec: Dictionary = ec_v as Dictionary
+		var eid: String = str(ec["ending_id"])
+		GameState.new_game()
+		GameState.difficulty = str(ec["difficulty"])
+		GameState.playtime_seconds = float(ec["playtime"])
+		GameState.cooking_wins = int(ec["cooking_wins"])
+		GameState.set_flag("flag_fortress_claimed", true)
+
+		# Recruit target star count in star_number order
+		var rec_target: int = int(ec["recruit_count"])
+		var rec_idx: int = 0
+		for s_v in DataRegistry.stars_ordered:
+			if rec_idx >= rec_target:
+				break
+			var sid: String = str((s_v as Dictionary).get("id", ""))
+			GameState.recruit_star(sid, false)
+			rec_idx += 1
+		# Ensure exact recruited count if new_game pre-recruited kaelen/liora
+		var actual_recruited: int = GameState.get_star_count()
+
+		# Set bonds
+		var bond_target: int = int(ec["bond_count"])
+		for bi in range(bond_target):
+			var b_sid: String = str((DataRegistry.stars_ordered[bi] as Dictionary).get("id", ""))
+			if b_sid == "kaelen":
+				GameState.set_flag("flag_bond_kaelen_willow_max", true)
+			else:
+				GameState.set_flag("flag_bond_" + b_sid + "_max", true)
+
+		# Set side quests
+		var sq_target: int = int(ec["sq_count"])
+		for qi in range(mini(sq_target, DataRegistry.side_quests.size())):
+			var qid: String = str((DataRegistry.side_quests[qi] as Dictionary).get("id", ""))
+			GameState.set_flag(SideQuestEngine.DONE_FLAG_PREFIX + qid, true)
+
+		# Set dungeon puzzles
+		for pi in range(int(ec["puzzle_count"])):
+			GameState.set_flag("flag_puzzle_test_%d_solved" % pi, true)
+
+		# Set monument plaques
+		for pli in range(int(ec["plaque_count"])):
+			GameState.set_flag("read_plaque_test_%d" % pli, true)
+
+		# Set suggestion box letters
+		var let_target: int = int(ec["letter_count"])
+		for li in range(mini(let_target, DataRegistry.suggestion_box.size())):
+			var lid: String = str((DataRegistry.suggestion_box[li] as Dictionary).get("id", ""))
+			GameState.set_flag("flag_letter_read_" + lid, true)
+
+		# Set angler's log fish
+		for fi in range(int(ec["fish_count"])):
+			GameState.set_flag("fish_caught_species_%d" % fi, true)
+
+		# Set theater plays
+		var th_target: int = int(ec["theater_count"])
+		for ti in range(mini(th_target, expected_play_ids.size())):
+			GameState.set_flag("flag_theater_cleared_" + expected_play_ids[ti], true)
+
+		# Set arena boss trials
+		for ai in range(1, int(ec["arena_count"]) + 1):
+			GameState.set_flag("flag_arena_trial_%d" % ai, true)
+
+		SceneRouter.pending_context = {"ending_id": eid}
+		var ep_inst: Control = epilogue_packed.instantiate() as Control
+		_assert(ep_inst != null, "Instantiated EpilogueScene.tscn cleanly for '%s'" % eid, sname)
+		if ep_inst == null:
+			continue
+		if tree_root != null:
+			tree_root.add_child(ep_inst)
+
+		_assert(str(ep_inst.get("_ending_id")) == eid, "EpilogueScene resolved ending_id '%s'" % eid, sname)
+		_assert(str(ep_inst.get("_ending_scene_id")) == str(ec["expected_scene"]), "EpilogueScene resolved dialogue scene '%s'" % str(ec["expected_scene"]), sname)
+		_assert(DataRegistry.dialogues.has(str(ec["expected_scene"])), "Ending dialogue '%s' exists in DataRegistry.dialogues" % str(ec["expected_scene"]), sname)
+
+		# Complete ending dialogue -> enter intro stage -> start double-spread roll call
+		ep_inst.call("_on_ending_dialogue_completed", str(ec["expected_scene"]), {})
+		_assert(str(ep_inst.get("_stage")) == "intro", "EpilogueScene entered intro stage after '%s' dialogue" % eid, sname)
+
+		ep_inst.call("begin_roll_call")
+		_assert(str(ep_inst.get("_stage")) == "roll", "EpilogueScene entered roll call stage for '%s'" % eid, sname)
+		var spread_cnt: int = int(ep_inst.call("get_spread_count"))
+		var expected_spreads: int = int(ceili(float(actual_recruited) / 2.0))
+		_assert(spread_cnt == expected_spreads and spread_cnt == int(ec["expected_spreads"]), "EpilogueScene spread count for '%s' is %d (expected %d)" % [eid, spread_cnt, int(ec["expected_spreads"])], sname)
+
+		var first_spread: Array = ep_inst.call("get_current_spread_stars") as Array
+		_assert(first_spread.size() == 2, "First double-spread for '%s' displays 2 Stars side-by-side" % eid, sname)
+
+		# Verify gleaming gold BONDED FOREVER seal visibility on Star #1 (Kaelen is bonded in all 3 cases)
+		var left_refs: Dictionary = ep_inst.get("_left_card_refs") as Dictionary
+		var left_bond_seal: PanelContainer = left_refs.get("bond_seal") as PanelContainer
+		_assert(left_bond_seal != null and left_bond_seal.visible, "Bonded Star #1 displays '★ BONDED FOREVER' seal in '%s'" % eid, sname)
+
+		# Exercise Next Spread, Prev Spread, and Auto-Scroll timer progression
+		ep_inst.call("next_spread")
+		_assert(int(ep_inst.get("_spread_idx")) == 1, "next_spread() advances to spread index 1 in '%s'" % eid, sname)
+		ep_inst.call("prev_spread")
+		_assert(int(ep_inst.get("_spread_idx")) == 0, "prev_spread() returns to spread index 0 in '%s'" % eid, sname)
+		ep_inst.call("set_auto_scroll", true)
+		ep_inst.call("_process", 6.0)
+		_assert(int(ep_inst.get("_spread_idx")) == 1, "Auto-Scroll advances spread automatically after interval in '%s'" % eid, sname)
+		ep_inst.call("set_auto_scroll", false)
+
+		# Verify odd-count final spread closing leaf (ending_normal has 75 stars -> spread 37 has 1 star + closing leaf)
+		if actual_recruited % 2 == 1:
+			ep_inst.set("_spread_idx", spread_cnt - 1)
+			ep_inst.call("_render_spread", false)
+			var last_spread: Array = ep_inst.call("get_current_spread_stars") as Array
+			_assert(last_spread.size() == 1, "Odd star count (%d) final spread handles single-star + closing leaf cleanly" % actual_recruited, sname)
+
+		# Skip to Final Campaign Chronicle & verify full 2-column ledger
+		ep_inst.call("show_campaign_chronicle")
+		_assert(str(ep_inst.get("_stage")) == "chronicle", "show_campaign_chronicle() transitions to chronicle stage for '%s'" % eid, sname)
+		var ledger: Dictionary = ep_inst.call("compute_campaign_chronicle") as Dictionary
+		_assert(str(ledger.get("ending_title", "")) == str(ec["expected_title"]), "Chronicle ending_title matches '%s'" % str(ec["expected_title"]), sname)
+		_assert(str(ledger.get("difficulty_label", "")) == str(ec["expected_diff_label"]), "Chronicle difficulty_label matches '%s'" % str(ec["expected_diff_label"]), sname)
+		_assert(int(ledger.get("stars_recruited", -1)) == actual_recruited and int(ledger.get("stars_total", -1)) == 108, "Chronicle Stars of Destiny = %d / 108" % actual_recruited, sname)
+		_assert(int(ledger.get("bonds_forged", -1)) == int(ec["bond_count"]) and int(ledger.get("bonds_total", -1)) == 108, "Chronicle Companion Bonds = %d / 108" % int(ec["bond_count"]), sname)
+		_assert(int(ledger.get("side_quests_done", -1)) == int(ec["sq_count"]) and int(ledger.get("side_quests_total", -1)) == 24, "Chronicle Side Quests = %d / 24" % int(ec["sq_count"]), sname)
+		_assert(int(ledger.get("puzzles_solved", -1)) == int(ec["puzzle_count"]) and int(ledger.get("puzzles_total", -1)) == 11, "Chronicle Dungeon Puzzles = %d / 11" % int(ec["puzzle_count"]), sname)
+		_assert(int(ledger.get("plaques_read", -1)) == int(ec["plaque_count"]) and int(ledger.get("plaques_total", -1)) == 14, "Chronicle Monument Plaques = %d / 14" % int(ec["plaque_count"]), sname)
+		_assert(int(ledger.get("letters_read", -1)) == int(ec["letter_count"]) and int(ledger.get("letters_total", -1)) == 48, "Chronicle Suggestion Box Letters = %d / 48" % int(ec["letter_count"]), sname)
+		_assert(int(ledger.get("fish_caught", -1)) == int(ec["fish_count"]) and int(ledger.get("fish_total", -1)) == 16, "Chronicle Angler's Log = %d / 16" % int(ec["fish_count"]), sname)
+		_assert(int(ledger.get("theater_plays_done", -1)) == int(ec["theater_count"]) and int(ledger.get("theater_plays_total", -1)) == 4, "Chronicle Fortress Theater Plays = %d / 4" % int(ec["theater_count"]), sname)
+		_assert(int(ledger.get("arena_trials_done", -1)) == int(ec["arena_count"]) and int(ledger.get("arena_trials_total", -1)) == 4, "Chronicle Arena Boss Trials = %d / 4" % int(ec["arena_count"]), sname)
+		_assert(int(ledger.get("cooking_rivals_done", -1)) == int(ec["cooking_wins"]) and int(ledger.get("cooking_rivals_total", -1)) == 6, "Chronicle Cooking Rivals = %d / 6" % int(ec["cooking_wins"]), sname)
+		_assert(str(ledger.get("playtime_formatted", "")) == str(ec["expected_playtime"]), "Chronicle Total Playtime formatted as '%s'" % str(ec["expected_playtime"]), sname)
+
+		if tree_root != null and ep_inst.get_parent() == tree_root:
+			tree_root.remove_child(ep_inst)
+		ep_inst.free()
+
+	SceneRouter.pending_context = prev_pending_ctx
+
+	# --------------------------------------------------------------------------
+	# 3. NG+ Clear-Data Persistence Round-Trip (user://ng_plus_meta.json)
+	# --------------------------------------------------------------------------
+	var ng_path: String = "user://ng_plus_meta.json"
+	var ng_abs: String = ProjectSettings.globalize_path(ng_path)
+	var had_prev_ng: bool = FileAccess.file_exists(ng_path)
+	var prev_ng_txt: String = FileAccess.get_file_as_string(ng_path) if had_prev_ng else ""
+	if had_prev_ng:
+		DirAccess.remove_absolute(ng_abs)
+
+	var empty_meta: Dictionary = epilogue_script.call("load_ng_plus_meta") as Dictionary
+	_assert(empty_meta.is_empty(), "load_ng_plus_meta() returns empty Dictionary when user://ng_plus_meta.json absent", sname)
+
+	# Clear #1: ending_normal with 65 stars & defeated boss
+	GameState.new_game()
+	for i in range(65):
+		GameState.recruit_star(str((DataRegistry.stars_ordered[i] as Dictionary).get("id", "")), false)
+	GameState.defeated_bosses["boss_covenant_shade"] = true
+	GameState.set_flag("defeated_enemy_border_wolf", true)
+
+	var ok_save_1: bool = bool(epilogue_script.call("save_ng_plus_clear_data", "ending_normal"))
+	_assert(ok_save_1, "save_ng_plus_clear_data('ending_normal') succeeds cleanly", sname)
+	_assert(FileAccess.file_exists(ng_path), "user://ng_plus_meta.json created on disk", sname)
+	_assert(GameState.has_flag("ng_plus_unlocked"), "GameState sets flag 'ng_plus_unlocked' after saving clear data", sname)
+
+	var meta_1: Dictionary = epilogue_script.call("load_ng_plus_meta") as Dictionary
+	_assert(bool(meta_1.get("ng_plus_unlocked", false)), "NG+ Clear #1 persists ng_plus_unlocked == true", sname)
+	_assert(int(meta_1.get("veteran_potch_bonus", 0)) == 5000, "NG+ Clear #1 persists veteran_potch_bonus == 5000", sname)
+	_assert(int(meta_1.get("clear_count", 0)) == 1, "NG+ Clear #1 persists clear_count == 1", sname)
+	_assert(str(meta_1.get("last_ending", "")) == "ending_normal", "NG+ Clear #1 persists last_ending == 'ending_normal'", sname)
+	_assert(int(meta_1.get("max_stars_collected", 0)) == 65, "NG+ Clear #1 persists max_stars_collected == 65", sname)
+	_assert(bool(meta_1.get("codex_unlocked", false)) and bool(meta_1.get("cg_gallery_unlocked", false)) and bool(meta_1.get("music_hall_unlocked", false)), "NG+ Clear #1 unlocks Codex, CG Gallery & Music Hall", sname)
+	var u_end_1: Array = meta_1.get("unlocked_endings", []) as Array
+	_assert(u_end_1.has("ending_normal"), "NG+ Clear #1 unlocked_endings contains 'ending_normal'", sname)
+	var best_1: Array = meta_1.get("bestiary_defeated", []) as Array
+	_assert(best_1.has("boss_covenant_shade") and best_1.has("border_wolf"), "NG+ Clear #1 persists bestiary_defeated entries", sname)
+
+	# Clear #2: ending_true_108 with all 108 stars -> verifies cumulative merge
+	for s_v in DataRegistry.stars_ordered:
+		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+	var ok_save_2: bool = bool(epilogue_script.call("save_ng_plus_clear_data", "ending_true_108"))
+	_assert(ok_save_2, "save_ng_plus_clear_data('ending_true_108') merges second clear cleanly", sname)
+	var meta_2: Dictionary = epilogue_script.call("load_ng_plus_meta") as Dictionary
+	_assert(int(meta_2.get("clear_count", 0)) == 2, "NG+ Clear #2 increments clear_count to 2", sname)
+	_assert(str(meta_2.get("last_ending", "")) == "ending_true_108", "NG+ Clear #2 updates last_ending to 'ending_true_108'", sname)
+	_assert(int(meta_2.get("max_stars_collected", 0)) == 108, "NG+ Clear #2 raises max_stars_collected to 108", sname)
+	var u_end_2: Array = meta_2.get("unlocked_endings", []) as Array
+	_assert(u_end_2.has("ending_normal") and u_end_2.has("ending_true_108"), "NG+ Clear #2 preserves cumulative unlocked_endings across clears", sname)
+
+	# Restore original user://ng_plus_meta.json state cleanly
+	if had_prev_ng:
+		var rf: FileAccess = FileAccess.open(ng_path, FileAccess.WRITE)
+		if rf != null:
+			rf.store_string(prev_ng_txt)
+			rf.close()
+	else:
+		if FileAccess.file_exists(ng_path):
+			DirAccess.remove_absolute(ng_abs)
+
+	print("  -> Verified 4 Theater Plays (%d lines), all 108 Star Epilogues & Portraits, EpilogueScene.tscn across 3 Endings + Campaign Chronicle Ledger, and NG+ Clear-Data Round-Trip." % total_theater_lines)

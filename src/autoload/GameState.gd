@@ -169,13 +169,13 @@ func get_character_stats(star_id: String) -> Dictionary:
 			var it: Dictionary = DataRegistry.items[item_id]
 			var bonuses: Dictionary = it.get("stats", {})
 			max_hp += int(bonuses.get("hp", 0))
-			str_v += int(bonuses.get("str", 0))
+			str_v += int(bonuses.get("str", bonuses.get("atk", 0)))
 			def_v += int(bonuses.get("def", 0))
 			mag_v += int(bonuses.get("mag", 0))
 			mdef_v += int(bonuses.get("mdef", 0))
 			spd_v += int(bonuses.get("spd", 0))
 			skl_v += int(bonuses.get("skl", 0))
-			lck_v += int(bonuses.get("lck", 0))
+			lck_v += int(bonuses.get("lck", bonuses.get("luck", 0)))
 
 	# Torin's Elemental Weapon Tempering bonuses
 	var temper_id: String = str(st.get("temper", flags.get("temper_" + star_id, "")))
@@ -278,6 +278,276 @@ func get_active_party_ids() -> Array[String]:
 		if sid != "":
 			out.append(sid)
 	return out
+
+
+static func get_all_formation_aura_defs() -> Array:
+	return [
+		{
+			"id": "iron_phalanx",
+			"name": "Iron Phalanx",
+			"icon": "🛡",
+			"description": "+10% Front-Row DEF",
+			"requirement": "3 Front-Row Vanguard / Lancer / Artisan",
+			"bonuses": {"front_def_pct": 0.10},
+		},
+		{
+			"id": "silver_volley",
+			"name": "Silver Volley",
+			"icon": "🏹",
+			"description": "+10% Back-Row MAG & +5% Accuracy",
+			"requirement": "3 Back-Row Archer / Mage / Healer / Strategist",
+			"bonuses": {"back_mag_pct": 0.10, "back_acc_bonus": 0.05},
+		},
+		{
+			"id": "twin_seal_resonance",
+			"name": "Twin-Seal Resonance",
+			"icon": "✦",
+			"description": "+8% Unite Power & +5% Crit",
+			"requirement": "Kaelen + (Liora or Mireille) in Party",
+			"bonuses": {"unite_pct": 0.08, "crit_bonus": 0.05},
+		},
+		{
+			"id": "balanced_banner",
+			"name": "Balanced Banner",
+			"icon": "⚑",
+			"description": "+6% Party SPD & +4% Turn Regen",
+			"requirement": "2+ Front, 2+ Back & 1+ Healer/Support/Strategist",
+			"bonuses": {"all_spd_pct": 0.06, "regen_pct": 0.04},
+		},
+	]
+
+
+static func compute_formation_auras(formation: Array) -> Array:
+	var front_count: int = 0
+	var back_count: int = 0
+	var front_phalanx_count: int = 0
+	var back_volley_count: int = 0
+	var has_kaelen: bool = false
+	var has_liora: bool = false
+	var has_mireille: bool = false
+	var has_support_role: bool = false
+
+	var limit: int = mini(MAX_PARTY_SIZE, formation.size())
+	for idx in range(limit):
+		var sid: String = str(formation[idx])
+		if sid == "":
+			continue
+		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+		var role: String = str(sdef.get("role", "")).to_lower()
+
+		if sid == "kaelen":
+			has_kaelen = true
+		elif sid == "liora":
+			has_liora = true
+		elif sid == "mireille":
+			has_mireille = true
+
+		if role in ["healer", "support", "strategist"]:
+			has_support_role = true
+
+		if idx < 3:
+			front_count += 1
+			if role in ["vanguard", "lancer", "artisan"]:
+				front_phalanx_count += 1
+		else:
+			back_count += 1
+			if role in ["archer", "mage", "healer", "strategist"]:
+				back_volley_count += 1
+
+	var active: Array = []
+	var all_defs: Array = get_all_formation_aura_defs()
+	for def_v in all_defs:
+		if typeof(def_v) != TYPE_DICTIONARY:
+			continue
+		var aura: Dictionary = (def_v as Dictionary).duplicate(true)
+		var aid: String = str(aura.get("id", ""))
+		var unlocked: bool = false
+		if aid == "iron_phalanx":
+			unlocked = (front_phalanx_count == 3)
+		elif aid == "silver_volley":
+			unlocked = (back_volley_count == 3)
+		elif aid == "twin_seal_resonance":
+			unlocked = has_kaelen and (has_liora or has_mireille)
+		elif aid == "balanced_banner":
+			unlocked = (front_count >= 2 and back_count >= 2 and has_support_role)
+		if unlocked:
+			active.append(aura)
+	return active
+
+
+func get_active_formation_auras() -> Array:
+	return compute_formation_auras(party_formation)
+
+
+static func _item_matches_equip_slot(item_def: Dictionary, eq_slot: String) -> bool:
+	if str(item_def.get("category", "")) != "armor":
+		return false
+	var islot: String = str(item_def.get("slot", ""))
+	if eq_slot == "armor":
+		return islot == "body" or islot == "armor"
+	return islot == eq_slot
+
+
+static func _score_equipment_item(item_id: String, role: String) -> float:
+	if item_id == "" or not DataRegistry.items.has(item_id):
+		return -1.0
+	var it_v: Variant = DataRegistry.items.get(item_id, {})
+	if typeof(it_v) != TYPE_DICTIONARY:
+		return -1.0
+	var it: Dictionary = it_v as Dictionary
+	var stats_v: Variant = it.get("stats", {})
+	var stats: Dictionary = stats_v as Dictionary if typeof(stats_v) == TYPE_DICTIONARY else {}
+
+	var hp_v: float = float(int(stats.get("hp", 0)))
+	var str_v: float = float(int(stats.get("str", stats.get("atk", 0))))
+	var def_v: float = float(int(stats.get("def", 0)))
+	var mag_v: float = float(int(stats.get("mag", 0)))
+	var mdef_v: float = float(int(stats.get("mdef", 0)))
+	var spd_v: float = float(int(stats.get("spd", 0)))
+	var skl_v: float = float(int(stats.get("skl", 0)))
+	var lck_v: float = float(int(stats.get("lck", stats.get("luck", 0))))
+
+	var resist_bonus: float = 0.0
+	var resist_v: Variant = stats.get("resist", {})
+	if typeof(resist_v) == TYPE_DICTIONARY:
+		var resist_d: Dictionary = resist_v as Dictionary
+		for rv in resist_d.values():
+			resist_bonus += float(rv) * 4.0
+
+	var r: String = role.to_lower()
+	if r in ["vanguard", "lancer", "artisan"]:
+		return str_v * 2.6 + def_v * 2.2 + hp_v * 0.35 + mdef_v * 1.0 + spd_v * 0.9 + skl_v * 0.8 + lck_v * 0.5 + mag_v * 0.4 + resist_bonus
+	if r in ["mage", "healer", "support", "strategist"]:
+		return mag_v * 2.8 + mdef_v * 2.2 + spd_v * 1.1 + def_v * 1.0 + hp_v * 0.25 + lck_v * 0.6 + skl_v * 0.5 + str_v * 0.2 + resist_bonus
+	if r in ["striker", "archer", "specialist"]:
+		return spd_v * 2.4 + str_v * 2.2 + skl_v * 1.8 + lck_v * 1.4 + def_v * 1.2 + mdef_v * 0.8 + hp_v * 0.25 + mag_v * 0.5 + resist_bonus
+	return str_v * 1.6 + def_v * 1.6 + mag_v * 1.4 + mdef_v * 1.3 + spd_v * 1.4 + skl_v * 1.2 + lck_v * 0.9 + hp_v * 0.25 + resist_bonus
+
+
+func equip_item(star_id: String, slot_key: String, new_item_id: String) -> bool:
+	if star_id == "" or new_item_id == "" or not DataRegistry.stars.has(star_id):
+		return false
+	if not (slot_key in ["helm", "armor", "shield", "accessory"]):
+		return false
+	if not DataRegistry.items.has(new_item_id):
+		return false
+	var it_v: Variant = DataRegistry.items.get(new_item_id, {})
+	if typeof(it_v) != TYPE_DICTIONARY or not _item_matches_equip_slot(it_v as Dictionary, slot_key):
+		return false
+	_ensure_roster_entry(star_id)
+	if not remove_item(new_item_id, 1):
+		return false
+	var st: Dictionary = roster_state[star_id]
+	var eq_v: Variant = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
+	var eq: Dictionary = eq_v as Dictionary if typeof(eq_v) == TYPE_DICTIONARY else {"helm": "", "armor": "", "shield": "", "accessory": ""}
+	var old_item_id: String = str(eq.get(slot_key, ""))
+	if old_item_id != "":
+		add_item(old_item_id, 1)
+	eq[slot_key] = new_item_id
+	st["equipment"] = eq
+	recalculate_character_stats(star_id, false)
+	return true
+
+
+func unequip_item(star_id: String, slot_key: String) -> String:
+	if star_id == "" or not DataRegistry.stars.has(star_id):
+		return ""
+	_ensure_roster_entry(star_id)
+	var st: Dictionary = roster_state[star_id]
+	var eq_v: Variant = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
+	var eq: Dictionary = eq_v as Dictionary if typeof(eq_v) == TYPE_DICTIONARY else {"helm": "", "armor": "", "shield": "", "accessory": ""}
+	var old_item_id: String = str(eq.get(slot_key, ""))
+	if old_item_id == "":
+		return ""
+	eq[slot_key] = ""
+	st["equipment"] = eq
+	add_item(old_item_id, 1)
+	recalculate_character_stats(star_id, false)
+	return old_item_id
+
+
+func optimize_equipment_for_star(star_id: String) -> Dictionary:
+	if star_id == "" or not DataRegistry.stars.has(star_id):
+		return {"changed": 0, "summary": "Unknown Star."}
+	_ensure_roster_entry(star_id)
+	var sdef_v: Variant = DataRegistry.stars.get(star_id, {})
+	var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+	var role: String = str(sdef.get("role", ""))
+	var st: Dictionary = roster_state[star_id]
+	var eq_v: Variant = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
+	var eq: Dictionary = eq_v as Dictionary if typeof(eq_v) == TYPE_DICTIONARY else {"helm": "", "armor": "", "shield": "", "accessory": ""}
+
+	var slots: Array[String] = ["helm", "armor", "shield", "accessory"]
+	var changed_count: int = 0
+	var changes: Array[String] = []
+
+	for slot_key in slots:
+		var cur_iid: String = str(eq.get(slot_key, ""))
+		var cur_score: float = _score_equipment_item(cur_iid, role)
+		var best_iid: String = ""
+		var best_score: float = cur_score
+
+		var inv_keys: Array = inventory.keys()
+		inv_keys.sort()
+		for inv_k_v in inv_keys:
+			var cand_iid: String = str(inv_k_v)
+			if int(inventory.get(cand_iid, 0)) <= 0:
+				continue
+			if cand_iid == cur_iid:
+				continue
+			var it_v: Variant = DataRegistry.items.get(cand_iid, {})
+			if typeof(it_v) != TYPE_DICTIONARY:
+				continue
+			if not _item_matches_equip_slot(it_v as Dictionary, slot_key):
+				continue
+			var cand_score: float = _score_equipment_item(cand_iid, role)
+			if cand_score > best_score:
+				best_score = cand_score
+				best_iid = cand_iid
+
+		if best_iid != "":
+			if remove_item(best_iid, 1):
+				if cur_iid != "":
+					add_item(cur_iid, 1)
+				eq[slot_key] = best_iid
+				changed_count += 1
+				var best_def_v: Variant = DataRegistry.items.get(best_iid, {})
+				var best_def: Dictionary = best_def_v as Dictionary if typeof(best_def_v) == TYPE_DICTIONARY else {}
+				changes.append("%s → %s" % [slot_key.capitalize(), str(best_def.get("name", best_iid))])
+
+	if changed_count > 0:
+		st["equipment"] = eq
+		recalculate_character_stats(star_id, false)
+		return {
+			"changed": changed_count,
+			"summary": "Equipped %d upgrade%s: %s" % [changed_count, "" if changed_count == 1 else "s", ", ".join(changes)],
+		}
+	return {"changed": 0, "summary": "Already wearing optimal gear from Convoy."}
+
+
+func unequip_all_for_star(star_id: String) -> int:
+	if star_id == "" or not DataRegistry.stars.has(star_id):
+		return 0
+	_ensure_roster_entry(star_id)
+	var st: Dictionary = roster_state[star_id]
+	var eq_v: Variant = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
+	var eq: Dictionary = eq_v as Dictionary if typeof(eq_v) == TYPE_DICTIONARY else {"helm": "", "armor": "", "shield": "", "accessory": ""}
+
+	var removed_count: int = 0
+	var eq_keys: Array = eq.keys()
+	for slot_k_v in eq_keys:
+		var slot_key: String = str(slot_k_v)
+		var old_iid: String = str(eq.get(slot_key, ""))
+		if old_iid != "":
+			eq[slot_key] = ""
+			add_item(old_iid, 1)
+			removed_count += 1
+
+	if removed_count > 0:
+		st["equipment"] = eq
+		recalculate_character_stats(star_id, false)
+	return removed_count
 
 
 func add_item(item_id: String, qty: int = 1) -> void:

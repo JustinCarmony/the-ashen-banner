@@ -128,8 +128,10 @@ var width: int = 24
 var height: int = 18
 var collision_grid: Array = []   # [y][x] bool (true = blocked)
 var ground_grid: Array = []      # [y][x] int tile index
+var prop_grid: Array = []        # [y][x] int prop tile index (-1 if none)
 
 var _tile_layer: Node2D
+var _depth_overlay: MapDepthOverlay = null
 var _fortress_decor_layer: Node2D
 var _entity_layer: Node2D
 var _ambient_glow_layer: AmbientGlowLayer = null
@@ -731,6 +733,437 @@ class AmbientGlowLayer extends Node2D:
 				draw_circle(mpos, 2.2 + 0.8 * pulse, Color(1.0, 0.97, 0.72, 0.75 + 0.22 * pulse))
 
 
+class MapDepthOverlay extends Node2D:
+	## Fast precomputed 32-bit HD-2D architectural depth, shoreline, drop-shadow,
+	## bridge railing, carpet gold trim, path/plaza bevel, and grounded character shadow layer.
+	const TALL_GROUND_TILES: Array[int] = [8, 9, 10, 11, 12, 13, 14]
+	const TALL_PROP_TILES: Array[int] = [12, 13]
+	const SHADOW_RECEIVER_TILES: Array[int] = [0, 1, 2, 3, 5, 6, 7, 15]
+	const ROOF_OVERHANG_TARGETS: Array[int] = [8, 9, 11, 13]
+
+	var owner_map: Node = null
+	var anim_t: float = 0.0
+	var animate: bool = true
+
+	var static_rects: Array[Rect2] = []
+	var static_colors: Array[Color] = []
+	var foam_rects: Array[Rect2] = []
+	var foam_phases: Array[float] = []
+	var foam_colors: Array[Color] = []
+
+	func _process(delta: float) -> void:
+		if not animate:
+			return
+		anim_t += delta
+		queue_redraw()
+
+	func get_rect_count() -> int:
+		return static_rects.size()
+
+	func get_foam_count() -> int:
+		return foam_rects.size()
+
+	func get_character_shadow_count() -> int:
+		return _collect_character_shadow_positions().size()
+
+	func _add_rect(r: Rect2, c: Color) -> void:
+		static_rects.append(r)
+		static_colors.append(c)
+
+	func _add_foam(r: Rect2, c: Color, phase: float) -> void:
+		foam_rects.append(r)
+		foam_colors.append(c)
+		foam_phases.append(phase)
+
+	func _grid_val(grid: Array, mw: int, mh: int, x: int, y: int, fallback: int) -> int:
+		if x < 0 or x >= mw or y < 0 or y >= mh:
+			return fallback
+		if y >= grid.size():
+			return fallback
+		var row_v: Variant = grid[y]
+		if typeof(row_v) != TYPE_ARRAY:
+			return fallback
+		var row: Array = row_v as Array
+		if x >= row.size():
+			return fallback
+		return int(row[x])
+
+	func _is_tall_caster(g_grid: Array, p_grid: Array, mw: int, mh: int, x: int, y: int) -> bool:
+		if x < 0 or x >= mw or y < 0 or y >= mh:
+			return false
+		var gi: int = _grid_val(g_grid, mw, mh, x, y, -1)
+		if gi in TALL_GROUND_TILES:
+			return true
+		var pi: int = _grid_val(p_grid, mw, mh, x, y, -1)
+		return pi in TALL_PROP_TILES
+
+	func _is_shadow_receiver(g_grid: Array, p_grid: Array, mw: int, mh: int, x: int, y: int) -> bool:
+		if x < 0 or x >= mw or y < 0 or y >= mh:
+			return false
+		var gi: int = _grid_val(g_grid, mw, mh, x, y, -1)
+		if not (gi in SHADOW_RECEIVER_TILES):
+			return false
+		var pi: int = _grid_val(p_grid, mw, mh, x, y, -1)
+		return not (pi in TALL_PROP_TILES)
+
+	func rebuild(mw: int, mh: int, g_grid: Array, p_grid: Array, biome: String) -> void:
+		static_rects.clear()
+		static_colors.clear()
+		foam_rects.clear()
+		foam_phases.clear()
+		foam_colors.clear()
+
+		if mw <= 0 or mh <= 0:
+			queue_redraw()
+			return
+
+		var s: float = float(TILE_SIZE)
+		var is_lava: bool = (biome == "mountain")
+
+		# Palette constants matching HD-2D spec
+		var bank_south_col: Color = Color(0.08, 0.03, 0.04, 0.64) if is_lava else Color(0.06, 0.08, 0.14, 0.55)
+		var bank_lip_edge: Color = Color(0.04, 0.02, 0.02, 0.42) if is_lava else Color(0.03, 0.04, 0.09, 0.36)
+		var bank_side_w: Color = Color(0.08, 0.03, 0.04, 0.52) if is_lava else Color(0.06, 0.08, 0.14, 0.44)
+		var bank_side_e: Color = Color(0.08, 0.03, 0.04, 0.42) if is_lava else Color(0.06, 0.08, 0.14, 0.36)
+		var bank_bottom_col: Color = Color(0.08, 0.03, 0.04, 0.44) if is_lava else Color(0.06, 0.08, 0.14, 0.38)
+		var bank_depth_fade: Color = Color(0.18, 0.05, 0.03, 0.22) if is_lava else Color(0.04, 0.08, 0.16, 0.18)
+		var foam_main_col: Color = Color(1.0, 0.64, 0.22, 0.46) if is_lava else Color(0.84, 0.95, 1.0, 0.38)
+		var foam_side_col: Color = Color(1.0, 0.58, 0.18, 0.40) if is_lava else Color(0.84, 0.95, 1.0, 0.34)
+		var bridge_water_sh: Color = Color(0.04, 0.05, 0.11, 0.44)
+		var bridge_water_side: Color = Color(0.04, 0.05, 0.11, 0.28)
+
+		var amb_shadow_s: Color = Color(0.04, 0.03, 0.09, 0.28)
+		var core_shadow_s: Color = Color(0.04, 0.03, 0.09, 0.22)
+		var contact_shadow_s: Color = Color(0.02, 0.02, 0.06, 0.20)
+		var amb_shadow_w: Color = Color(0.04, 0.03, 0.09, 0.24)
+		var core_shadow_w: Color = Color(0.04, 0.03, 0.09, 0.18)
+		var corner_shadow_out: Color = Color(0.04, 0.03, 0.09, 0.16)
+		var corner_shadow_in: Color = Color(0.04, 0.03, 0.09, 0.14)
+
+		var roof_ridge_col: Color = Color(1.0, 0.96, 0.86, 0.24)
+		var roof_crest_col: Color = Color(1.0, 0.98, 0.90, 0.20)
+		var roof_gable_l: Color = Color(1.0, 0.96, 0.86, 0.16)
+		var roof_gable_r: Color = Color(0.04, 0.03, 0.09, 0.24)
+		var roof_eave_lip: Color = Color(0.05, 0.04, 0.10, 0.44)
+		var roof_eave_shadow: Color = Color(0.04, 0.03, 0.09, 0.50)
+		var roof_eave_soft: Color = Color(0.04, 0.03, 0.09, 0.20)
+		var wall_top_bevel: Color = Color(1.0, 0.97, 0.90, 0.18)
+
+		var rail_timber: Color = Color(0.20, 0.12, 0.06, 0.95)
+		var rail_highlight: Color = Color(0.68, 0.49, 0.26, 0.90)
+		var rail_post_cap: Color = Color(0.82, 0.64, 0.36, 0.95)
+
+		var carpet_hem: Color = Color(0.24, 0.06, 0.08, 0.56)
+		var carpet_gold: Color = Color(0.86, 0.70, 0.28, 0.72)
+		var carpet_thread: Color = Color(0.92, 0.78, 0.38, 0.38)
+		var carpet_corner: Color = Color(0.98, 0.86, 0.44, 0.88)
+
+		var path_bevel_n: Color = Color(0.06, 0.05, 0.08, 0.24)
+		var path_bevel_s: Color = Color(0.08, 0.07, 0.10, 0.20)
+		var path_bevel_w: Color = Color(0.06, 0.05, 0.08, 0.22)
+		var path_bevel_e: Color = Color(0.06, 0.05, 0.08, 0.18)
+		var path_seam_out: Color = Color(0.05, 0.06, 0.05, 0.14)
+		var plaza_lip_hi: Color = Color(1.0, 0.96, 0.86, 0.14)
+		var curb_dark: Color = Color(0.08, 0.07, 0.10, 0.18)
+
+		# Pass 1: Path & Plaza recessed border bevels (lowest ground seam softening)
+		for y in range(mh):
+			var py: float = float(y) * s
+			for x in range(mw):
+				var gi: int = _grid_val(g_grid, mw, mh, x, y, 0)
+				if gi != 2 and gi != 3:
+					continue
+				var pi: int = _grid_val(p_grid, mw, mh, x, y, -1)
+				if pi in TALL_PROP_TILES:
+					continue
+				var px: float = float(x) * s
+				var gn: int = _grid_val(g_grid, mw, mh, x, y - 1, -1)
+				var gs: int = _grid_val(g_grid, mw, mh, x, y + 1, -1)
+				var gw: int = _grid_val(g_grid, mw, mh, x - 1, y, -1)
+				var ge: int = _grid_val(g_grid, mw, mh, x + 1, y, -1)
+
+				if gn == 0 or gn == 1:
+					_add_rect(Rect2(px, py, s, 4.0), path_bevel_n)
+					_add_rect(Rect2(px, py - 2.0, s, 2.0), path_seam_out)
+				elif gi == 3 and gn == 2:
+					_add_rect(Rect2(px, py, s, 2.0), curb_dark)
+					_add_rect(Rect2(px, py + 2.0, s, 1.0), plaza_lip_hi)
+
+				if gs == 0 or gs == 1:
+					_add_rect(Rect2(px, py + s - 4.0, s, 4.0), path_bevel_s)
+					if gi == 3:
+						_add_rect(Rect2(px, py + s - 5.0, s, 2.0), plaza_lip_hi)
+					_add_rect(Rect2(px, py + s, s, 2.0), path_seam_out)
+				elif gi == 3 and gs == 2:
+					_add_rect(Rect2(px, py + s - 2.0, s, 2.0), curb_dark)
+
+				if gw == 0 or gw == 1:
+					_add_rect(Rect2(px, py, 4.0, s), path_bevel_w)
+					_add_rect(Rect2(px - 2.0, py, 2.0, s), path_seam_out)
+				elif gi == 3 and gw == 2:
+					_add_rect(Rect2(px, py, 2.0, s), curb_dark)
+
+				if ge == 0 or ge == 1:
+					_add_rect(Rect2(px + s - 4.0, py, 4.0, s), path_bevel_e)
+					_add_rect(Rect2(px + s, py, 2.0, s), path_seam_out)
+				elif gi == 3 and ge == 2:
+					_add_rect(Rect2(px + s - 2.0, py, 2.0, s), curb_dark)
+
+		# Pass 2: Water Shorelines, Bank Depth & Bridge Overhang Shadows onto Water
+		for y in range(mh):
+			var py: float = float(y) * s
+			for x in range(mw):
+				var gi: int = _grid_val(g_grid, mw, mh, x, y, 0)
+				if gi != 4:
+					continue
+				var px: float = float(x) * s
+				var phase: float = float((x * 7 + y * 13) % 23) * 0.28
+				var gn: int = _grid_val(g_grid, mw, mh, x, y - 1, 4)
+				var gs: int = _grid_val(g_grid, mw, mh, x, y + 1, 4)
+				var gw: int = _grid_val(g_grid, mw, mh, x - 1, y, 4)
+				var ge: int = _grid_val(g_grid, mw, mh, x + 1, y, 4)
+
+				# North land -> 6px recessed dark bank lip + 3px shimmering foam + soft depth
+				if gn != 4 and gn != 5:
+					_add_rect(Rect2(px, py, s, 6.0), bank_south_col)
+					_add_rect(Rect2(px, py, s, 2.0), bank_lip_edge)
+					_add_rect(Rect2(px, py + 9.0, s, 4.0), bank_depth_fade)
+					_add_foam(Rect2(px, py + 6.0, s, 3.0), foam_main_col, phase)
+				elif gn == 5:
+					# Bridge overhanging water to its South
+					_add_rect(Rect2(px, py, s, 7.0), bridge_water_sh)
+
+				# South land -> 3px shoreline rim + 3px shimmering foam
+				if gs != 4 and gs != 5:
+					_add_rect(Rect2(px, py + s - 3.0, s, 3.0), bank_bottom_col)
+					_add_foam(Rect2(px, py + s - 6.0, s, 3.0), foam_side_col, phase + 1.1)
+
+				# West land -> 4px recessed side bank + 3px shimmering foam
+				if gw != 4 and gw != 5:
+					_add_rect(Rect2(px, py, 4.0, s), bank_side_w)
+					_add_foam(Rect2(px + 4.0, py, 3.0, s), foam_side_col, phase + 0.5)
+				elif gw == 5:
+					_add_rect(Rect2(px, py, 5.0, s), bridge_water_side)
+
+				# East land -> 3px side bank rim + 3px shimmering foam
+				if ge != 4 and ge != 5:
+					_add_rect(Rect2(px + s - 3.0, py, 3.0, s), bank_side_e)
+					_add_foam(Rect2(px + s - 6.0, py, 3.0, s), foam_side_col, phase + 1.8)
+
+		# Pass 3: Crimson Carpet Antique-Gold Woven Border
+		for y in range(mh):
+			var py: float = float(y) * s
+			for x in range(mw):
+				if _grid_val(g_grid, mw, mh, x, y, 0) != 7:
+					continue
+				var px: float = float(x) * s
+				var edge_n: bool = _grid_val(g_grid, mw, mh, x, y - 1, 7) != 7
+				var edge_s: bool = _grid_val(g_grid, mw, mh, x, y + 1, 7) != 7
+				var edge_w: bool = _grid_val(g_grid, mw, mh, x - 1, y, 7) != 7
+				var edge_e: bool = _grid_val(g_grid, mw, mh, x + 1, y, 7) != 7
+
+				if edge_n:
+					_add_rect(Rect2(px, py, s, 1.0), carpet_hem)
+					_add_rect(Rect2(px, py + 1.0, s, 3.0), carpet_gold)
+					_add_rect(Rect2(px, py + 5.0, s, 1.0), carpet_thread)
+				if edge_s:
+					_add_rect(Rect2(px, py + s - 1.0, s, 1.0), carpet_hem)
+					_add_rect(Rect2(px, py + s - 4.0, s, 3.0), carpet_gold)
+					_add_rect(Rect2(px, py + s - 6.0, s, 1.0), carpet_thread)
+				if edge_w:
+					_add_rect(Rect2(px, py, 1.0, s), carpet_hem)
+					_add_rect(Rect2(px + 1.0, py, 3.0, s), carpet_gold)
+					_add_rect(Rect2(px + 5.0, py, 1.0, s), carpet_thread)
+				if edge_e:
+					_add_rect(Rect2(px + s - 1.0, py, 1.0, s), carpet_hem)
+					_add_rect(Rect2(px + s - 4.0, py, 3.0, s), carpet_gold)
+					_add_rect(Rect2(px + s - 6.0, py, 1.0, s), carpet_thread)
+
+				# Ornate corner gold medallions where two carpet edges meet
+				if edge_n and edge_w:
+					_add_rect(Rect2(px + 1.0, py + 1.0, 4.0, 4.0), carpet_corner)
+				if edge_n and edge_e:
+					_add_rect(Rect2(px + s - 5.0, py + 1.0, 4.0, 4.0), carpet_corner)
+				if edge_s and edge_w:
+					_add_rect(Rect2(px + 1.0, py + s - 5.0, 4.0, 4.0), carpet_corner)
+				if edge_s and edge_e:
+					_add_rect(Rect2(px + s - 5.0, py + s - 5.0, 4.0, 4.0), carpet_corner)
+
+		# Pass 4: Architectural Drop Shadows on Walkable Ground (14px ambient + 6px core)
+		for y in range(mh):
+			var py: float = float(y) * s
+			for x in range(mw):
+				if not _is_shadow_receiver(g_grid, p_grid, mw, mh, x, y):
+					continue
+				var px: float = float(x) * s
+				var tall_n: bool = _is_tall_caster(g_grid, p_grid, mw, mh, x, y - 1)
+				var tall_w: bool = _is_tall_caster(g_grid, p_grid, mw, mh, x - 1, y)
+
+				if tall_n:
+					_add_rect(Rect2(px, py, s, 14.0), amb_shadow_s)
+					_add_rect(Rect2(px, py, s, 6.0), core_shadow_s)
+					_add_rect(Rect2(px, py, s, 2.0), contact_shadow_s)
+
+				if tall_w:
+					# Avoid harshly double-darkening the inside NW corner when both N and W cast
+					var y_amb: float = 14.0 if tall_n else 0.0
+					var y_core: float = 6.0 if tall_n else 0.0
+					if s - y_amb > 0.0:
+						_add_rect(Rect2(px, py + y_amb, 14.0, s - y_amb), amb_shadow_w)
+					if s - y_core > 0.0:
+						_add_rect(Rect2(px, py + y_core, 6.0, s - y_core), core_shadow_w)
+
+				if not tall_n and not tall_w and _is_tall_caster(g_grid, p_grid, mw, mh, x - 1, y - 1):
+					_add_rect(Rect2(px, py, 10.0, 10.0), corner_shadow_out)
+					_add_rect(Rect2(px, py, 5.0, 5.0), corner_shadow_in)
+
+		# Pass 5: Roof Sunlit Ridge Bevels, Gable Trim, Roof-Eave Shadows & Exposed Wall Top Bevels
+		for y in range(mh):
+			var py: float = float(y) * s
+			for x in range(mw):
+				var gi: int = _grid_val(g_grid, mw, mh, x, y, 0)
+				var px: float = float(x) * s
+				if gi == 10:
+					var gn: int = _grid_val(g_grid, mw, mh, x, y - 1, -1)
+					var gs: int = _grid_val(g_grid, mw, mh, x, y + 1, -1)
+					var gw: int = _grid_val(g_grid, mw, mh, x - 1, y, -1)
+					var ge: int = _grid_val(g_grid, mw, mh, x + 1, y, -1)
+
+					if gn != 10:
+						_add_rect(Rect2(px, py, s, 3.0), roof_ridge_col)
+						_add_rect(Rect2(px, py, s, 1.0), roof_crest_col)
+					if gw != 10:
+						_add_rect(Rect2(px, py, 2.0, s), roof_gable_l)
+					if ge != 10:
+						_add_rect(Rect2(px + s - 3.0, py, 3.0, s), roof_gable_r)
+					if gs in ROOF_OVERHANG_TARGETS:
+						_add_rect(Rect2(px, py + s - 2.0, s, 2.0), roof_eave_lip)
+						_add_rect(Rect2(px, py + s, s, 4.0), roof_eave_shadow)
+						_add_rect(Rect2(px, py + s + 4.0, s, 3.0), roof_eave_soft)
+				elif gi == 8 or gi == 14:
+					var gn_wall: int = _grid_val(g_grid, mw, mh, x, y - 1, gi)
+					if not (gn_wall in TALL_GROUND_TILES):
+						_add_rect(Rect2(px, py, s, 2.0), wall_top_bevel)
+
+		# Pass 6: Bridge Timber Guardrails along 5=bridge edges bordering 4=water
+		for y in range(mh):
+			var py: float = float(y) * s
+			for x in range(mw):
+				if _grid_val(g_grid, mw, mh, x, y, 0) != 5:
+					continue
+				var px: float = float(x) * s
+				if _grid_val(g_grid, mw, mh, x - 1, y, 5) == 4:
+					_add_rect(Rect2(px, py, 4.0, s), rail_timber)
+					_add_rect(Rect2(px + 1.0, py, 2.0, s), rail_highlight)
+					_add_rect(Rect2(px, py + 6.0, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + 1.0, py + 7.0, 3.0, 3.0), rail_post_cap)
+					_add_rect(Rect2(px, py + s - 11.0, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + 1.0, py + s - 10.0, 3.0, 3.0), rail_post_cap)
+				if _grid_val(g_grid, mw, mh, x + 1, y, 5) == 4:
+					_add_rect(Rect2(px + s - 4.0, py, 4.0, s), rail_timber)
+					_add_rect(Rect2(px + s - 3.0, py, 2.0, s), rail_highlight)
+					_add_rect(Rect2(px + s - 5.0, py + 6.0, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + s - 4.0, py + 7.0, 3.0, 3.0), rail_post_cap)
+					_add_rect(Rect2(px + s - 5.0, py + s - 11.0, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + s - 4.0, py + s - 10.0, 3.0, 3.0), rail_post_cap)
+				if _grid_val(g_grid, mw, mh, x, y - 1, 5) == 4:
+					_add_rect(Rect2(px, py, s, 4.0), rail_timber)
+					_add_rect(Rect2(px, py + 1.0, s, 2.0), rail_highlight)
+					_add_rect(Rect2(px + 6.0, py, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + 7.0, py + 1.0, 3.0, 3.0), rail_post_cap)
+					_add_rect(Rect2(px + s - 11.0, py, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + s - 10.0, py + 1.0, 3.0, 3.0), rail_post_cap)
+				if _grid_val(g_grid, mw, mh, x, y + 1, 5) == 4:
+					_add_rect(Rect2(px, py + s - 4.0, s, 4.0), rail_timber)
+					_add_rect(Rect2(px, py + s - 3.0, s, 2.0), rail_highlight)
+					_add_rect(Rect2(px + 6.0, py + s - 5.0, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + 7.0, py + s - 4.0, 3.0, 3.0), rail_post_cap)
+					_add_rect(Rect2(px + s - 11.0, py + s - 5.0, 5.0, 5.0), rail_timber)
+					_add_rect(Rect2(px + s - 10.0, py + s - 4.0, 3.0, 3.0), rail_post_cap)
+
+		queue_redraw()
+
+	func _collect_character_shadow_positions() -> Array[Vector2]:
+		var out: Array[Vector2] = []
+		if owner_map == null:
+			return out
+
+		# 1. Kaelen / active party leader
+		var pnode_v: Variant = owner_map.get("_player_node")
+		if pnode_v is Node2D and is_instance_valid(pnode_v):
+			var pnode: Node2D = pnode_v as Node2D
+			out.append(pnode.position + Vector2(0.0, 20.0))
+
+		# 2. All 3 active party followers
+		var fols_v: Variant = owner_map.get("_followers")
+		if typeof(fols_v) == TYPE_ARRAY:
+			var fols: Array = fols_v as Array
+			for f_v in fols:
+				if typeof(f_v) != TYPE_DICTIONARY:
+					continue
+				var fd: Dictionary = f_v as Dictionary
+				var fnode_v: Variant = fd.get("node", null)
+				if fnode_v is Node2D and is_instance_valid(fnode_v):
+					var fnode: Node2D = fnode_v as Node2D
+					out.append(fnode.position + Vector2(0.0, 19.0))
+
+		# 3. Every NPC, Fortress Star & Recruitable Star that has a rendered character sprite
+		var npcs_v: Variant = owner_map.get("_npcs")
+		if typeof(npcs_v) == TYPE_ARRAY:
+			var npcs_arr: Array = npcs_v as Array
+			for npc_v in npcs_arr:
+				if typeof(npc_v) != TYPE_DICTIONARY:
+					continue
+				var npc: Dictionary = npc_v as Dictionary
+				var nnode_v: Variant = npc.get("node", null)
+				if nnode_v is Node2D and is_instance_valid(nnode_v):
+					var nnode: Node2D = nnode_v as Node2D
+					if bool(nnode.get_meta("has_char_sprite", false)):
+						out.append(nnode.position + Vector2(0.0, 20.0))
+
+		# 4. Every Facility NPC with a character sprite
+		var facs_v: Variant = owner_map.get("_facilities")
+		if typeof(facs_v) == TYPE_ARRAY:
+			var facs_arr: Array = facs_v as Array
+			for fac_v in facs_arr:
+				if typeof(fac_v) != TYPE_DICTIONARY:
+					continue
+				var fac: Dictionary = fac_v as Dictionary
+				var fac_node_v: Variant = fac.get("node", null)
+				if fac_node_v is Node2D and is_instance_valid(fac_node_v):
+					var fac_node: Node2D = fac_node_v as Node2D
+					if bool(fac_node.get_meta("has_char_sprite", false)):
+						out.append(fac_node.position + Vector2(0.0, 20.0))
+
+		return out
+
+	func _draw() -> void:
+		# 1. Precomputed architectural depth, shorelines, drop shadows, eaves, rails & trim
+		var count: int = mini(static_rects.size(), static_colors.size())
+		for i in range(count):
+			draw_rect(static_rects[i], static_colors[i], true)
+
+		# 2. Animated shimmering shoreline foam / magma crust
+		var fcount: int = mini(foam_rects.size(), foam_colors.size())
+		for i in range(fcount):
+			var phase: float = foam_phases[i] if i < foam_phases.size() else 0.0
+			var pulse: float = 0.78 + 0.22 * sin(anim_t * 2.4 + phase)
+			var fc: Color = foam_colors[i]
+			fc.a *= pulse
+			draw_rect(foam_rects[i], fc, true)
+
+		# 3. Grounded elliptical character shadows under Kaelen, followers, NPCs & Stars
+		var shadow_positions: Array[Vector2] = _collect_character_shadow_positions()
+		if not shadow_positions.is_empty():
+			var outer_col: Color = Color(0.03, 0.02, 0.07, 0.16)
+			var core_col: Color = Color(0.03, 0.02, 0.07, 0.34)
+			for spos in shadow_positions:
+				draw_set_transform(spos, 0.0, Vector2(1.0, 0.40))
+				draw_circle(Vector2.ZERO, 16.5, outer_col)
+				draw_circle(Vector2.ZERO, 12.5, core_col)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _ready() -> void:
 	var ctx: Dictionary = SceneRouter.pending_context
 	map_id = str(ctx.get("map_id", GameState.current_map))
@@ -738,15 +1171,21 @@ func _ready() -> void:
 
 	_tile_layer = Node2D.new()
 	add_child(_tile_layer)
+	_depth_overlay = MapDepthOverlay.new()
+	_depth_overlay.owner_map = self
+	_depth_overlay.z_index = 2
+	_depth_overlay.animate = DisplayServer.get_name() != "headless"
+	add_child(_depth_overlay)
 	_fortress_decor_layer = Node2D.new()
 	_fortress_decor_layer.z_index = 2
 	add_child(_fortress_decor_layer)
 	_entity_layer = Node2D.new()
 	_entity_layer.y_sort_enabled = true
+	_entity_layer.z_index = 5
 	add_child(_entity_layer)
 	_ambient_glow_layer = AmbientGlowLayer.new()
 	_ambient_glow_layer.owner_map = self
-	_ambient_glow_layer.z_index = 3
+	_ambient_glow_layer.z_index = 6
 	_ambient_glow_layer.animate = DisplayServer.get_name() != "headless"
 	add_child(_ambient_glow_layer)
 
@@ -818,6 +1257,8 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	_spawn_player(spawn_id)
 	_rebuild_party_train()
 	_spawn_entities()
+	if _depth_overlay != null and is_instance_valid(_depth_overlay):
+		_depth_overlay.queue_redraw()
 	_rebuild_ambient_glow_layer()
 	_spawn_biome_particles()
 	_build_biome_atmosphere()
@@ -1014,6 +1455,8 @@ func _on_story_flag_changed(flag_name: String, _value: Variant) -> void:
 
 func _on_party_changed() -> void:
 	_rebuild_party_train()
+	if _depth_overlay != null and is_instance_valid(_depth_overlay):
+		_depth_overlay.queue_redraw()
 	_refresh_hud()
 
 
@@ -1076,6 +1519,8 @@ func _on_star_recruited(star_id: String, _total: int) -> void:
 			_npcs.remove_at(i)
 	if _ambient_glow_layer != null and is_instance_valid(_ambient_glow_layer):
 		_ambient_glow_layer.queue_redraw()
+	if _depth_overlay != null and is_instance_valid(_depth_overlay):
+		_depth_overlay.queue_redraw()
 	_refresh_hud()
 
 
@@ -1182,12 +1627,14 @@ func _build_map_visuals() -> void:
 
 	collision_grid.clear()
 	ground_grid.clear()
+	prop_grid.clear()
 	var ground_rows: Array = blueprint.get("ground", [])
 	var prop_rows: Array = blueprint.get("props", [])
 
 	for y in range(height):
 		var col_row: Array = []
 		var g_row: Array = []
+		var p_row: Array = []
 		for x in range(width):
 			var g_idx: int = 0
 			if y < ground_rows.size():
@@ -1202,12 +1649,17 @@ func _build_map_visuals() -> void:
 			var blocked: bool = (g_idx in SOLID_TILES) or (p_idx in SOLID_TILES)
 			col_row.append(blocked)
 			g_row.append(g_idx)
+			p_row.append(p_idx)
 			if ts_tex != null:
 				_place_tile_sprite(_tile_layer, ts_tex, g_idx, x, y, 0)
 				if p_idx >= 0:
 					_place_tile_sprite(_tile_layer, ts_tex, p_idx, x, y, 1)
 		collision_grid.append(col_row)
 		ground_grid.append(g_row)
+		prop_grid.append(p_row)
+
+	if _depth_overlay != null and is_instance_valid(_depth_overlay):
+		_depth_overlay.rebuild(width, height, ground_grid, prop_grid, _current_biome)
 
 	if map_id in FORTRESS_WINGS:
 		_rebuild_fortress_tier_decorations()
@@ -2099,6 +2551,7 @@ func _create_marker_node(tx: int, ty: int, label_text: String, col: Color, sprit
 		var sp := Sprite2D.new()
 		if _setup_character_sprite(sp, sprite_id, 1.15, 1.45):
 			n.add_child(sp)
+			n.set_meta("has_char_sprite", true)
 		else:
 			sp.queue_free()
 	var lbl := UITheme.make_label(label_text, 12, col)

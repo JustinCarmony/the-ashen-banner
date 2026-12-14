@@ -95,6 +95,342 @@ def _draw_panel(
         draw.rounded_rectangle([x0 + 4, y0 + 4, x1 - 4, y1 - 4], radius=max(2, radius - 2), outline=inner_outline, width=1)
 
 
+TALL_GROUND_TILES = frozenset({8, 9, 10, 11, 12, 13, 14})
+TALL_PROP_TILES = frozenset({12, 13})
+SHADOW_RECEIVER_TILES = frozenset({0, 1, 2, 3, 5, 6, 7, 15})
+ROOF_OVERHANG_TARGETS = frozenset({8, 9, 11, 13})
+
+
+def _rgba(r: float, g: float, b: float, a: float) -> tuple[int, int, int, int]:
+    return (
+        max(0, min(255, int(round(r * 255)))),
+        max(0, min(255, int(round(g * 255)))),
+        max(0, min(255, int(round(b * 255)))),
+        max(0, min(255, int(round(a * 255)))),
+    )
+
+
+def _apply_map_depth_overlay(
+    canvas: Image.Image,
+    ground: list[list[int]],
+    props: list[list[int]],
+    w: int,
+    h: int,
+    tile_px: int,
+    biome: str,
+) -> None:
+    """Mirror MapScene.MapDepthOverlay 1:1 for HD-2D architectural depth, shorelines,
+    drop shadows, roof eaves/ridges, bridge timber railings, carpet gold trim, and path/plaza bevels."""
+    cw, ch = canvas.size
+    sc = tile_px / 48.0
+
+    def sz(v: float) -> int:
+        return max(1, int(round(v * sc)))
+
+    def g_at(x: int, y: int, fallback: int) -> int:
+        if x < 0 or x >= w or y < 0 or y >= h:
+            return fallback
+        if y >= len(ground) or x >= len(ground[y]):
+            return fallback
+        return int(ground[y][x])
+
+    def p_at(x: int, y: int, fallback: int = -1) -> int:
+        if x < 0 or x >= w or y < 0 or y >= h:
+            return fallback
+        if y >= len(props) or x >= len(props[y]):
+            return fallback
+        return int(props[y][x])
+
+    def is_tall_caster(x: int, y: int) -> bool:
+        if x < 0 or x >= w or y < 0 or y >= h:
+            return False
+        return (g_at(x, y, -1) in TALL_GROUND_TILES) or (p_at(x, y, -1) in TALL_PROP_TILES)
+
+    def is_shadow_receiver(x: int, y: int) -> bool:
+        if x < 0 or x >= w or y < 0 or y >= h:
+            return False
+        return (g_at(x, y, -1) in SHADOW_RECEIVER_TILES) and (p_at(x, y, -1) not in TALL_PROP_TILES)
+
+    def fill_rect(draw: ImageDraw.ImageDraw, x: int, y: int, rw: int, rh: int, col: tuple[int, int, int, int]) -> None:
+        if rw <= 0 or rh <= 0:
+            return
+        draw.rectangle([x, y, x + rw - 1, y + rh - 1], fill=col)
+
+    is_lava = biome == "mountain"
+    s = tile_px
+
+    # Exact palette matching MapScene.MapDepthOverlay
+    bank_south_col = _rgba(0.08, 0.03, 0.04, 0.64) if is_lava else _rgba(0.06, 0.08, 0.14, 0.55)
+    bank_lip_edge = _rgba(0.04, 0.02, 0.02, 0.42) if is_lava else _rgba(0.03, 0.04, 0.09, 0.36)
+    bank_side_w = _rgba(0.08, 0.03, 0.04, 0.52) if is_lava else _rgba(0.06, 0.08, 0.14, 0.44)
+    bank_side_e = _rgba(0.08, 0.03, 0.04, 0.42) if is_lava else _rgba(0.06, 0.08, 0.14, 0.36)
+    bank_bottom_col = _rgba(0.08, 0.03, 0.04, 0.44) if is_lava else _rgba(0.06, 0.08, 0.14, 0.38)
+    bank_depth_fade = _rgba(0.18, 0.05, 0.03, 0.22) if is_lava else _rgba(0.04, 0.08, 0.16, 0.18)
+    foam_main_col = _rgba(1.0, 0.64, 0.22, 0.46) if is_lava else _rgba(0.84, 0.95, 1.0, 0.38)
+    foam_side_col = _rgba(1.0, 0.58, 0.18, 0.40) if is_lava else _rgba(0.84, 0.95, 1.0, 0.34)
+    bridge_water_sh = _rgba(0.04, 0.05, 0.11, 0.44)
+    bridge_water_side = _rgba(0.04, 0.05, 0.11, 0.28)
+
+    amb_shadow_s = _rgba(0.04, 0.03, 0.09, 0.28)
+    core_shadow_s = _rgba(0.04, 0.03, 0.09, 0.22)
+    contact_shadow_s = _rgba(0.02, 0.02, 0.06, 0.20)
+    amb_shadow_w = _rgba(0.04, 0.03, 0.09, 0.24)
+    core_shadow_w = _rgba(0.04, 0.03, 0.09, 0.18)
+    corner_shadow_out = _rgba(0.04, 0.03, 0.09, 0.16)
+    corner_shadow_in = _rgba(0.04, 0.03, 0.09, 0.14)
+
+    roof_ridge_col = _rgba(1.0, 0.96, 0.86, 0.24)
+    roof_crest_col = _rgba(1.0, 0.98, 0.90, 0.20)
+    roof_gable_l = _rgba(1.0, 0.96, 0.86, 0.16)
+    roof_gable_r = _rgba(0.04, 0.03, 0.09, 0.24)
+    roof_eave_lip = _rgba(0.05, 0.04, 0.10, 0.44)
+    roof_eave_shadow = _rgba(0.04, 0.03, 0.09, 0.50)
+    roof_eave_soft = _rgba(0.04, 0.03, 0.09, 0.20)
+    wall_top_bevel = _rgba(1.0, 0.97, 0.90, 0.18)
+
+    rail_timber = _rgba(0.20, 0.12, 0.06, 0.95)
+    rail_highlight = _rgba(0.68, 0.49, 0.26, 0.90)
+    rail_post_cap = _rgba(0.82, 0.64, 0.36, 0.95)
+
+    carpet_hem = _rgba(0.24, 0.06, 0.08, 0.56)
+    carpet_gold = _rgba(0.86, 0.70, 0.28, 0.72)
+    carpet_thread = _rgba(0.92, 0.78, 0.38, 0.38)
+    carpet_corner = _rgba(0.98, 0.86, 0.44, 0.88)
+
+    path_bevel_n = _rgba(0.06, 0.05, 0.08, 0.24)
+    path_bevel_s = _rgba(0.08, 0.07, 0.10, 0.20)
+    path_bevel_w = _rgba(0.06, 0.05, 0.08, 0.22)
+    path_bevel_e = _rgba(0.06, 0.05, 0.08, 0.18)
+    path_seam_out = _rgba(0.05, 0.06, 0.05, 0.14)
+    plaza_lip_hi = _rgba(1.0, 0.96, 0.86, 0.14)
+    curb_dark = _rgba(0.08, 0.07, 0.10, 0.18)
+
+    px1, px2, px3, px4 = sz(1), sz(2), sz(3), sz(4)
+    px5, px6, px7, px9 = sz(5), sz(6), sz(7), sz(9)
+    px10, px11, px14 = sz(10), sz(11), sz(14)
+
+    # Pass 1: Path & Plaza recessed border bevels
+    l_bevel = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_bevel = ImageDraw.Draw(l_bevel)
+    l_bevel_hi = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_bevel_hi = ImageDraw.Draw(l_bevel_hi)
+    for y in range(h):
+        py = y * s
+        for x in range(w):
+            gi = g_at(x, y, 0)
+            if gi not in (2, 3) or p_at(x, y, -1) in TALL_PROP_TILES:
+                continue
+            px = x * s
+            gn, gs_t, gw, ge = g_at(x, y - 1, -1), g_at(x, y + 1, -1), g_at(x - 1, y, -1), g_at(x + 1, y, -1)
+            if gn in (0, 1):
+                fill_rect(d_bevel, px, py, s, px4, path_bevel_n)
+                fill_rect(d_bevel_hi, px, py - px2, s, px2, path_seam_out)
+            elif gi == 3 and gn == 2:
+                fill_rect(d_bevel, px, py, s, px2, curb_dark)
+                fill_rect(d_bevel_hi, px, py + px2, s, px1, plaza_lip_hi)
+            if gs_t in (0, 1):
+                fill_rect(d_bevel, px, py + s - px4, s, px4, path_bevel_s)
+                if gi == 3:
+                    fill_rect(d_bevel_hi, px, py + s - px5, s, px2, plaza_lip_hi)
+                fill_rect(d_bevel_hi, px, py + s, s, px2, path_seam_out)
+            elif gi == 3 and gs_t == 2:
+                fill_rect(d_bevel, px, py + s - px2, s, px2, curb_dark)
+            if gw in (0, 1):
+                fill_rect(d_bevel, px, py, px4, s, path_bevel_w)
+                fill_rect(d_bevel_hi, px - px2, py, px2, s, path_seam_out)
+            elif gi == 3 and gw == 2:
+                fill_rect(d_bevel, px, py, px2, s, curb_dark)
+            if ge in (0, 1):
+                fill_rect(d_bevel, px + s - px4, py, px4, s, path_bevel_e)
+                fill_rect(d_bevel_hi, px + s, py, px2, s, path_seam_out)
+            elif gi == 3 and ge == 2:
+                fill_rect(d_bevel, px + s - px2, py, px2, s, curb_dark)
+    canvas.alpha_composite(l_bevel)
+    canvas.alpha_composite(l_bevel_hi)
+
+    # Pass 2: Water Shorelines, Bank Depth & Shimmering Foam
+    l_bank = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_bank = ImageDraw.Draw(l_bank)
+    l_bank_edge = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_bank_edge = ImageDraw.Draw(l_bank_edge)
+    l_foam = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_foam = ImageDraw.Draw(l_foam)
+    for y in range(h):
+        py = y * s
+        for x in range(w):
+            if g_at(x, y, 0) != 4:
+                continue
+            px = x * s
+            gn, gs_t, gw, ge = g_at(x, y - 1, 4), g_at(x, y + 1, 4), g_at(x - 1, y, 4), g_at(x + 1, y, 4)
+            if gn not in (4, 5):
+                fill_rect(d_bank, px, py, s, px6, bank_south_col)
+                fill_rect(d_bank_edge, px, py, s, px2, bank_lip_edge)
+                fill_rect(d_bank_edge, px, py + px9, s, px4, bank_depth_fade)
+                fill_rect(d_foam, px, py + px6, s, px3, foam_main_col)
+            elif gn == 5:
+                fill_rect(d_bank, px, py, s, px7, bridge_water_sh)
+            if gs_t not in (4, 5):
+                fill_rect(d_bank, px, py + s - px3, s, px3, bank_bottom_col)
+                fill_rect(d_foam, px, py + s - px6, s, px3, foam_side_col)
+            if gw not in (4, 5):
+                fill_rect(d_bank, px, py, px4, s, bank_side_w)
+                fill_rect(d_foam, px + px4, py, px3, s, foam_side_col)
+            elif gw == 5:
+                fill_rect(d_bank, px, py, px5, s, bridge_water_side)
+            if ge not in (4, 5):
+                fill_rect(d_bank, px + s - px3, py, px3, s, bank_side_e)
+                fill_rect(d_foam, px + s - px6, py, px3, s, foam_side_col)
+    canvas.alpha_composite(l_bank)
+    canvas.alpha_composite(l_bank_edge)
+    canvas.alpha_composite(l_foam)
+
+    # Pass 3: Crimson Carpet Antique-Gold Woven Border
+    l_carpet = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_carpet = ImageDraw.Draw(l_carpet)
+    l_carpet_c = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_carpet_c = ImageDraw.Draw(l_carpet_c)
+    for y in range(h):
+        py = y * s
+        for x in range(w):
+            if g_at(x, y, 0) != 7:
+                continue
+            px = x * s
+            en = g_at(x, y - 1, 7) != 7
+            es = g_at(x, y + 1, 7) != 7
+            ew = g_at(x - 1, y, 7) != 7
+            ee = g_at(x + 1, y, 7) != 7
+            if en:
+                fill_rect(d_carpet, px, py, s, px1, carpet_hem)
+                fill_rect(d_carpet, px, py + px1, s, px3, carpet_gold)
+                fill_rect(d_carpet, px, py + px5, s, px1, carpet_thread)
+            if es:
+                fill_rect(d_carpet, px, py + s - px1, s, px1, carpet_hem)
+                fill_rect(d_carpet, px, py + s - px4, s, px3, carpet_gold)
+                fill_rect(d_carpet, px, py + s - px6, s, px1, carpet_thread)
+            if ew:
+                fill_rect(d_carpet, px, py, px1, s, carpet_hem)
+                fill_rect(d_carpet, px + px1, py, px3, s, carpet_gold)
+                fill_rect(d_carpet, px + px5, py, px1, s, carpet_thread)
+            if ee:
+                fill_rect(d_carpet, px + s - px1, py, px1, s, carpet_hem)
+                fill_rect(d_carpet, px + s - px4, py, px3, s, carpet_gold)
+                fill_rect(d_carpet, px + s - px6, py, px1, s, carpet_thread)
+            if en and ew:
+                fill_rect(d_carpet_c, px + px1, py + px1, px4, px4, carpet_corner)
+            if en and ee:
+                fill_rect(d_carpet_c, px + s - px5, py + px1, px4, px4, carpet_corner)
+            if es and ew:
+                fill_rect(d_carpet_c, px + px1, py + s - px5, px4, px4, carpet_corner)
+            if es and ee:
+                fill_rect(d_carpet_c, px + s - px5, py + s - px5, px4, px4, carpet_corner)
+    canvas.alpha_composite(l_carpet)
+    canvas.alpha_composite(l_carpet_c)
+
+    # Pass 4: Architectural Drop Shadows (Ambient 14px + Core 6px + Contact 2px)
+    l_amb = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_amb = ImageDraw.Draw(l_amb)
+    l_core = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_core = ImageDraw.Draw(l_core)
+    l_contact = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_contact = ImageDraw.Draw(l_contact)
+    for y in range(h):
+        py = y * s
+        for x in range(w):
+            if not is_shadow_receiver(x, y):
+                continue
+            px = x * s
+            tall_n = is_tall_caster(x, y - 1)
+            tall_w = is_tall_caster(x - 1, y)
+            if tall_n:
+                fill_rect(d_amb, px, py, s, px14, amb_shadow_s)
+                fill_rect(d_core, px, py, s, px6, core_shadow_s)
+                fill_rect(d_contact, px, py, s, px2, contact_shadow_s)
+            if tall_w:
+                y_amb = px14 if tall_n else 0
+                y_core = px6 if tall_n else 0
+                if s - y_amb > 0:
+                    fill_rect(d_amb, px, py + y_amb, px14, s - y_amb, amb_shadow_w)
+                if s - y_core > 0:
+                    fill_rect(d_core, px, py + y_core, px6, s - y_core, core_shadow_w)
+            if not tall_n and not tall_w and is_tall_caster(x - 1, y - 1):
+                fill_rect(d_amb, px, py, px10, px10, corner_shadow_out)
+                fill_rect(d_core, px, py, px5, px5, corner_shadow_in)
+    canvas.alpha_composite(l_amb)
+    canvas.alpha_composite(l_core)
+    canvas.alpha_composite(l_contact)
+
+    # Pass 5: Roof Sunlit Ridge Bevel, Gable Trim, Roof Eave Shadows & Exposed Wall Top Bevel
+    l_roof1 = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_roof1 = ImageDraw.Draw(l_roof1)
+    l_roof2 = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_roof2 = ImageDraw.Draw(l_roof2)
+    for y in range(h):
+        py = y * s
+        for x in range(w):
+            gi = g_at(x, y, 0)
+            px = x * s
+            if gi == 10:
+                gn, gs_t, gw, ge = g_at(x, y - 1, -1), g_at(x, y + 1, -1), g_at(x - 1, y, -1), g_at(x + 1, y, -1)
+                if gn != 10:
+                    fill_rect(d_roof1, px, py, s, px3, roof_ridge_col)
+                    fill_rect(d_roof2, px, py, s, px1, roof_crest_col)
+                if gw != 10:
+                    fill_rect(d_roof1, px, py, px2, s, roof_gable_l)
+                if ge != 10:
+                    fill_rect(d_roof1, px + s - px3, py, px3, s, roof_gable_r)
+                if gs_t in ROOF_OVERHANG_TARGETS:
+                    fill_rect(d_roof1, px, py + s - px2, s, px2, roof_eave_lip)
+                    fill_rect(d_roof1, px, py + s, s, px4, roof_eave_shadow)
+                    fill_rect(d_roof2, px, py + s + px4, s, px3, roof_eave_soft)
+            elif gi in (8, 14):
+                if g_at(x, y - 1, gi) not in TALL_GROUND_TILES:
+                    fill_rect(d_roof1, px, py, s, px2, wall_top_bevel)
+    canvas.alpha_composite(l_roof1)
+    canvas.alpha_composite(l_roof2)
+
+    # Pass 6: Bridge Timber Guardrails along 5=bridge edges bordering 4=water
+    l_rail = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_rail = ImageDraw.Draw(l_rail)
+    l_rail_hi = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d_rail_hi = ImageDraw.Draw(l_rail_hi)
+    for y in range(h):
+        py = y * s
+        for x in range(w):
+            if g_at(x, y, 0) != 5:
+                continue
+            px = x * s
+            if g_at(x - 1, y, 5) == 4:
+                fill_rect(d_rail, px, py, px4, s, rail_timber)
+                fill_rect(d_rail_hi, px + px1, py, px2, s, rail_highlight)
+                fill_rect(d_rail, px, py + px6, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + px1, py + px7, px3, px3, rail_post_cap)
+                fill_rect(d_rail, px, py + s - px11, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + px1, py + s - px10, px3, px3, rail_post_cap)
+            if g_at(x + 1, y, 5) == 4:
+                fill_rect(d_rail, px + s - px4, py, px4, s, rail_timber)
+                fill_rect(d_rail_hi, px + s - px3, py, px2, s, rail_highlight)
+                fill_rect(d_rail, px + s - px5, py + px6, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + s - px4, py + px7, px3, px3, rail_post_cap)
+                fill_rect(d_rail, px + s - px5, py + s - px11, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + s - px4, py + s - px10, px3, px3, rail_post_cap)
+            if g_at(x, y - 1, 5) == 4:
+                fill_rect(d_rail, px, py, s, px4, rail_timber)
+                fill_rect(d_rail_hi, px, py + px1, s, px2, rail_highlight)
+                fill_rect(d_rail, px + px6, py, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + px7, py + px1, px3, px3, rail_post_cap)
+                fill_rect(d_rail, px + s - px11, py, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + s - px10, py + px1, px3, px3, rail_post_cap)
+            if g_at(x, y + 1, 5) == 4:
+                fill_rect(d_rail, px, py + s - px4, s, px4, rail_timber)
+                fill_rect(d_rail_hi, px, py + s - px3, s, px2, rail_highlight)
+                fill_rect(d_rail, px + px6, py + s - px5, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + px7, py + s - px4, px3, px3, rail_post_cap)
+                fill_rect(d_rail, px + s - px11, py + s - px5, px5, px5, rail_timber)
+                fill_rect(d_rail_hi, px + s - px10, py + s - px4, px3, px3, rail_post_cap)
+    canvas.alpha_composite(l_rail)
+    canvas.alpha_composite(l_rail_hi)
+
+
 def _build_map_image(map_id: str, tile_px: int = 48, include_entities: bool = True) -> Image.Image:
     wg = {m["id"]: m for m in json.loads((DATA / "graphs" / "world_graph.json").read_text())["maps"]}
     bp = json.loads((DATA / "world" / "maps" / f"{map_id}.json").read_text())
@@ -123,6 +459,8 @@ def _build_map_image(map_id: str, tile_px: int = 48, include_entities: bool = Tr
             pi = int(props[y][x])
             if pi >= 0:
                 canvas.alpha_composite(get_tile(pi), (x * tile_px, y * tile_px))
+
+    _apply_map_depth_overlay(canvas, ground, props, w, h, tile_px, biome)
 
     if include_entities:
         spawns = bp.get("spawns", {}).get("default", [w // 2, h // 2])
@@ -154,6 +492,42 @@ def _paste_hero(canvas: Image.Image, sid: str, px: int, py: int, tile_px: int) -
         fr = sh.crop((0, 0, 32, 32))
     if fr.size != (tile_px, tile_px):
         fr = fr.resize((tile_px, tile_px), Image.Resampling.NEAREST)
+
+    # Grounded elliptical contact shadow beneath character feet
+    sc = tile_px / 48.0
+    cx = px + tile_px // 2
+    cy = py + int(round(40.0 * sc))
+    rx_out = max(4, int(round(16.5 * sc)))
+    ry_out = max(2, int(round(6.6 * sc)))
+    rx_in = max(3, int(round(12.5 * sc)))
+    ry_in = max(2, int(round(5.0 * sc)))
+    pad = rx_out + 2
+    patch_w = pad * 2
+    patch_h = ry_out * 2 + 4
+    ox = cx - pad
+    oy = cy - ry_out - 2
+
+    sh_out = Image.new("RGBA", (patch_w, patch_h), (0, 0, 0, 0))
+    ImageDraw.Draw(sh_out).ellipse(
+        [pad - rx_out, 2, pad + rx_out, 2 + ry_out * 2],
+        fill=_rgba(0.03, 0.02, 0.07, 0.16),
+    )
+    sh_in = Image.new("RGBA", (patch_w, patch_h), (0, 0, 0, 0))
+    ImageDraw.Draw(sh_in).ellipse(
+        [pad - rx_in, 2 + (ry_out - ry_in), pad + rx_in, 2 + (ry_out + ry_in)],
+        fill=_rgba(0.03, 0.02, 0.07, 0.34),
+    )
+    sh_out.alpha_composite(sh_in)
+    # Clip cleanly if near canvas edges
+    src_x0 = max(0, -ox)
+    src_y0 = max(0, -oy)
+    dst_x0 = max(0, ox)
+    dst_y0 = max(0, oy)
+    src_x1 = min(patch_w, canvas.width - ox)
+    src_y1 = min(patch_h, canvas.height - oy)
+    if src_x1 > src_x0 and src_y1 > src_y0:
+        canvas.alpha_composite(sh_out.crop((src_x0, src_y0, src_x1, src_y1)), (dst_x0, dst_y0))
+
     canvas.alpha_composite(fr, (px, max(0, py - max(2, tile_px // 12))))
 
 
