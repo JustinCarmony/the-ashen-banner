@@ -1592,7 +1592,7 @@
       -1,
       -1,
       -1,
-      -1,
+      18,
       -1
     ],
     [
@@ -1626,7 +1626,7 @@
       -1,
       -1,
       -1,
-      18,
+      -1,
       -1,
       -1,
       -1
@@ -1819,8 +1819,8 @@
     },
     {
       "id": "chest_03",
-      "x": 30,
-      "y": 20,
+      "x": 32,
+      "y": 19,
       "item_id": "acc_storm_belt",
       "qty": 2,
       "potch": 870
@@ -1856,8 +1856,8 @@
   "npcs": [
     {
       "name": "Frostwatch Granary Keeper",
-      "x": 17,
-      "y": 12,
+      "x": 16,
+      "y": 11,
       "role": "townsfolk",
       "chatter": "Touch the stone wall of our communal granary. Four hundred and twelve names chiseled after the Great Winter Famine.",
       "dialogue_id": "npc_frostwatch_village_01"

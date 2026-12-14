@@ -202,11 +202,11 @@ func get_character_stats(star_id: String) -> Dictionary:
 	var mp2 := clampi(int((mag_v - 10) / 12) + int(lv / 10), 0, 9)
 	var mp3 := clampi(int((mag_v - 22) / 16) + int(lv / 16), 0, 7)
 	var mp4 := clampi(int((mag_v - 38) / 22) + int(lv / 24), 0, 5)
-	if star_id == "kaelen" and has_flag("flag_seal_ember_awakened"):
-		mp1 = max(mp1, 4)
-		mp2 = max(mp2, 3)
-		mp3 = max(mp3, 2)
-		mp4 = max(mp4, 1)
+	if star_id == "kaelen" and (has_flag("flag_seal_of_ember_awakened") or has_flag("flag_seal_ember_awakened")):
+		mp1 = maxi(mp1, 4)
+		mp2 = maxi(mp2, 3)
+		mp3 = maxi(mp3, 2)
+		mp4 = maxi(mp4, 1)
 
 	return {
 		"max_hp": max(20, max_hp),

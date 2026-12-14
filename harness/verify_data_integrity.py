@@ -1030,6 +1030,135 @@ def main() -> int:
 
     reports.append(rep_ambient)
 
+    # 20. data/world/maps/*.json (All 34 Maps — Chest Loot Integrity & Spawn Overlap Guard)
+    rep_maps = DbReport("world/maps/*.json (chests)")
+    map_files = sorted(maps_bp_dir.glob("*.json"))
+    rep_maps.check(len(map_files) == 34, f"Expected 34 map JSON files under data/world/maps/, got {len(map_files)}")
+    valid_chest_loot_ids = item_ids | rune_ids | book_ids
+    total_regular_chests = 0
+    total_puzzle_chests = 0
+    seen_map_bp_ids: set[str] = set()
+
+    def validate_chest_record(
+        map_id: str,
+        label: str,
+        chest: Any,
+        map_w: int,
+        map_h: int,
+    ) -> None:
+        rep_maps.check(isinstance(chest, dict), f"{map_id}:{label} must be a JSON object")
+        if not isinstance(chest, dict):
+            return
+        cx = chest.get("x")
+        cy = chest.get("y")
+        valid_coords = (
+            isinstance(cx, int) and not isinstance(cx, bool)
+            and isinstance(cy, int) and not isinstance(cy, bool)
+            and 0 <= cx < map_w and 0 <= cy < map_h
+        )
+        rep_maps.check(valid_coords, f"{map_id}:{label} coordinates ({cx!r},{cy!r}) out of map bounds ({map_w}x{map_h})")
+
+        has_valid_reward = False
+        raw_item_id = chest.get("item_id")
+        if raw_item_id is not None and str(raw_item_id).strip() != "":
+            iid = str(raw_item_id).strip()
+            rep_maps.check(
+                iid in valid_chest_loot_ids,
+                f"{map_id}:{label} item_id '{iid}' not found in items.json, runes.json, or old_books.json",
+            )
+            qty = chest.get("qty", 1)
+            rep_maps.check(
+                isinstance(qty, int) and not isinstance(qty, bool) and qty > 0,
+                f"{map_id}:{label} item_id '{iid}' has invalid qty {qty!r} (must be int > 0)",
+            )
+            if iid in valid_chest_loot_ids:
+                has_valid_reward = True
+
+        raw_rune_id = chest.get("rune_id")
+        if raw_rune_id is not None and str(raw_rune_id).strip() != "":
+            rid = str(raw_rune_id).strip()
+            rep_maps.check(rid in rune_ids, f"{map_id}:{label} rune_id '{rid}' not found in runes.json")
+            if rid in rune_ids:
+                has_valid_reward = True
+
+        raw_book_id = chest.get("book_id")
+        if raw_book_id is not None and str(raw_book_id).strip() != "":
+            bid = str(raw_book_id).strip()
+            rep_maps.check(bid in book_ids, f"{map_id}:{label} book_id '{bid}' not found in old_books.json")
+            if bid in book_ids:
+                has_valid_reward = True
+
+        raw_potch = chest.get("potch")
+        if raw_potch is not None:
+            is_valid_potch = isinstance(raw_potch, int) and not isinstance(raw_potch, bool) and raw_potch >= 0
+            rep_maps.check(is_valid_potch, f"{map_id}:{label} potch must be int >= 0 (got {raw_potch!r})")
+            if is_valid_potch and raw_potch > 0:
+                has_valid_reward = True
+
+        rep_maps.check(
+            has_valid_reward,
+            f"{map_id}:{label} grants no valid item/rune/book or positive potch",
+        )
+
+    for bp_path in map_files:
+        bp_doc = json.loads(bp_path.read_text(encoding="utf-8"))
+        bp_mid = str(bp_doc.get("id", "")).strip()
+        rep_maps.check(bool(bp_mid) and bp_mid in map_ids and bp_mid not in seen_map_bp_ids, f"Map file {bp_path.name} invalid/duplicate id '{bp_mid}'")
+        seen_map_bp_ids.add(bp_mid)
+        mw = int(bp_doc.get("width", 0))
+        mh = int(bp_doc.get("height", 0))
+
+        # Validate all regular chests[]
+        seen_cids: set[str] = set()
+        for ci, ch in enumerate(bp_doc.get("chests", [])):
+            total_regular_chests += 1
+            cid = str(ch.get("id", "")).strip() if isinstance(ch, dict) else ""
+            rep_maps.check(bool(cid) and cid not in seen_cids, f"{bp_mid} chest #{ci} missing or duplicate id '{cid}'")
+            if cid:
+                seen_cids.add(cid)
+            validate_chest_record(bp_mid, f"chest[{cid or ci}]", ch, mw, mh)
+
+        # Validate all secret vault / puzzle reward_chest entries
+        for pi, pz in enumerate(bp_doc.get("puzzles", [])):
+            if not isinstance(pz, dict):
+                continue
+            rc = pz.get("reward_chest")
+            if rc is not None:
+                total_puzzle_chests += 1
+                pzid = str(pz.get("id", f"puzzle_{pi}")).strip()
+                validate_chest_record(bp_mid, f"puzzle_reward_chest[{pzid}]", rc, mw, mh)
+
+        # Guard against spawn-on-NPC, spawn-on-chest, spawn-on-portal, and spawn-on-entity overlaps
+        occupied: dict[tuple[int, int], list[str]] = {}
+        for kind, key in (("npc", "npcs"), ("chest", "chests"), ("portal", "portals"), ("facility", "facilities"), ("plaque", "plaques")):
+            for ent in bp_doc.get(key, []):
+                if isinstance(ent, dict) and "x" in ent and "y" in ent:
+                    ename = str(ent.get("name", ent.get("target_map", ent.get("label", ent.get("id", kind)))))
+                    occupied.setdefault((int(ent["x"]), int(ent["y"])), []).append(f"{kind}:{ename}")
+        for pz in bp_doc.get("puzzles", []):
+            if not isinstance(pz, dict):
+                continue
+            for sw in pz.get("switches", []):
+                if isinstance(sw, dict) and "x" in sw and "y" in sw:
+                    occupied.setdefault((int(sw["x"]), int(sw["y"])), []).append(f"switch:{sw.get('label', 'switch')}")
+            rc = pz.get("reward_chest")
+            if isinstance(rc, dict) and "x" in rc and "y" in rc:
+                occupied.setdefault((int(rc["x"]), int(rc["y"])), []).append(f"vault:{pz.get('id', 'vault')}")
+
+        for sname, scoord in bp_doc.get("spawns", {}).items():
+            if isinstance(scoord, list) and len(scoord) >= 2:
+                spos = (int(scoord[0]), int(scoord[1]))
+                rep_maps.check(
+                    spos not in occupied,
+                    f"{bp_mid} spawn '{sname}' at {spos} overlaps {occupied.get(spos, [])}",
+                )
+
+    rep_maps.records = total_regular_chests + total_puzzle_chests
+    rep_maps.check(seen_map_bp_ids == map_ids, f"Map blueprint set mismatch vs world_graph.json (missing={sorted(map_ids - seen_map_bp_ids)})")
+    rep_maps.check(total_regular_chests >= 109, f"Expected >= 109 regular chests across 34 maps, got {total_regular_chests}")
+    rep_maps.check(total_puzzle_chests >= 11, f"Expected >= 11 puzzle reward chests across 34 maps, got {total_puzzle_chests}")
+    reports.append(rep_maps)
+
     # Print clean summary table
     print("=" * 86)
     print("THE ASHEN BANNER — CROSS-DATABASE INTEGRITY REPORT (L1e)")

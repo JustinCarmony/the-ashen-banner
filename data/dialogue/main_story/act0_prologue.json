@@ -31,7 +31,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Still awake, Kaelen? You've been glaring at that lantern wire for half an hour. Keep it up and the paper's going to catch fire out of sheer politeness."
+          "text": "Still awake, Kaelen? You've been glaring at that lantern cord for half an hour. Keep it up and the paper's going to catch fire out of sheer politeness."
         },
         {
           "speaker_id": "soren",
@@ -41,12 +41,12 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Two days' walk south after tomorrow's roll call, and we're back under the Greenhollow orchards. Liora's probably already got that red wool ribbon knotted half-crooked in her hair, sharpening her broom handle to swat us both the minute we cross the stone bridge."
+          "text": "Two days' walk south after tomorrow's roll call, and we're back under the Greenhollow orchards. Liora's probably already got that red wool ribbon knotted half-crooked in her hair, sharpening her broom handle to swat us both the moment we cross the stone bridge."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "[i]He laughs softly, the sound warming the damp air between them.[/i] Remember the morning we marched out? She tried to tell us that terrible riddle about why Greenhollow russet apples never go to Senate City, got halfway through, and started crying so hard she forgot the punchline."
+          "text": "[i]He laughs softly, the sound warming the damp air between them.[/i] Remember the morning we marched out? She tried to tell us that terrible riddle about why Greenhollow russet apples never go to Senate City, got halfway through, and started crying so hard she forgot the answer."
         },
         {
           "speaker_id": "soren",
@@ -71,7 +71,7 @@
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
           "require_flag": "flag_choice_ch00_sleep",
-          "text": "Hah. Good luck with that. Five minutes after your eyes shut, Liora will tip a bucket of well water straight over your boots and lecture you about how lazy soldiers don't earn cinnamon crusts."
+          "text": "Hah. Good luck with that. Five heartbeats after your eyes shut, Liora will tip a bucket of well water straight over your boots and lecture you about how lazy soldiers don't earn cinnamon crusts."
         },
         {
           "speaker_id": "soren",
@@ -139,7 +139,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Through the swirling ash steps a tall figure in a crimson-lined imperial mantle. He walks unhurriedly through the screaming camp, gloved fingers resting lightly on the pommel of a blackened greatsword, savoring the heat as calmly as a patron strolling between opera boxes."
+          "text": "Through the swirling ash steps a tall figure in a crimson-lined imperial mantle. He walks unhurriedly through the screaming camp, gloved fingers resting lightly on the pommel of a blackened greatsword, savoring the heat as calmly as a patron strolling through a theater gallery."
         },
         {
           "speaker_id": "malakor",
@@ -184,7 +184,15 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "[i]Soren's knuckles whiten until the skin nearly splits.[/i] Corvus... an Orenthian Senator. Our own government pulled the sentries and took our steel so Malakor could butcher two hundred kids to start a war."
+          "text": "[i]Soren's knuckles whiten until the skin nearly splits.[/i] Corvus... an Orenthian Senator. Our own government pulled the sentries and took our steel so Malakor could butcher two hundred kids to start a war.",
+          "choices": [
+            {
+              "text": "Keep your head down, Soren—we survive first, then we make them answer."
+            },
+            {
+              "text": "Corvus sold out every boy in this camp... I won't forget his name."
+            }
+          ]
         },
         {
           "speaker_id": "malakor",
@@ -297,7 +305,7 @@
         {
           "speaker_id": "malakor",
           "speaker": "Prince Malakor",
-          "text": "Oh, how touching—boyhood vows in the dark. I nearly reached for my handkerchief. Captain, end this little pastoral before the planks give way and spoil my finale."
+          "text": "Oh, how touching—boyhood vows in the dark. I nearly reached for my handkerchief. Captain, end this little farce before the planks give way and spoil my closing act."
         },
         {
           "speaker_id": "",
@@ -350,17 +358,17 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "My mother was born north of Iron Pass, up where the wind cuts right through wool. Before she moved down to Greenhollow, she lived through the Great Winter Famine—thirty years back, when black frost killed every northern rye field in October."
+          "text": "My mother was born north of Iron Pass, up where the wind cuts right through wool. Before she moved down to Greenhollow, she lived through the Great Winter Famine—thirty years back, when black frost killed every northern rye field before harvest's end."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Her little brother was eight. He spent January chewing boiled birch-bark strips waiting for grain barges that never came through Emerald Bridge. Orenthia's Senate had full granaries three days south, Kael—and they chained the river gates shut so Sunhaven flour prices wouldn't slip two coppers."
+          "text": "Her little brother was eight. He spent deep winter chewing boiled birch-bark strips waiting for grain barges that never came through Emerald Bridge. Orenthia's Senate had full granaries three days south, Kael—and they chained the river gates shut so Sunhaven flour prices wouldn't slip two coppers."
         },
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "[i]His gaze drops to the firelight gleaming off his brass compass.[/i] Nobody in Greenhollow likes talking about it. Down here, people act like history started last Tuesday. Sometimes I lie awake listening to the northern wind and wonder if Vaelor hates us because they're cruel... or because they're still terrified of watching another winter empty their cradles.",
+          "text": "[i]His gaze drops to the firelight gleaming off his brass compass.[/i] Nobody in Greenhollow likes talking about it. Down here, people act like history started yesterday. Sometimes I lie awake listening to the northern wind and wonder if Vaelor hates us because they're cruel... or because they're still terrified of watching another winter empty their cradles.",
           "choices": [
             {
               "text": "That's why tomorrow's treaty matters. We can't keep paying for old sins.",

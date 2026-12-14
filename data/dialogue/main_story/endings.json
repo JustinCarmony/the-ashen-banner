@@ -54,7 +54,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "No... don't run, Kael. Stay here beside me for a minute. You always were hopeless at sitting still."
+          "text": "No... don't run, Kael. Stay here beside me a little longer. You always were hopeless at sitting still."
         },
         {
           "speaker_id": "narrator",
@@ -104,7 +104,7 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "...Yeah, brother. Just like home."
+          "text": "...Yes, brother. Just like home."
         },
         {
           "speaker_id": "narrator",
@@ -147,7 +147,7 @@
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "[i]Mireille rests her hand briefly over the tarnished brass compass lying beside her shipping ledger, her eyes bright and steady.[/i] Garrick, honestly... Though I did remind them that Fortress Alabaster belongs to the people who raised its beams, not the Senate. Wherever the road takes you next, Kaelen, our docks and our lamps stay lit for you."
+          "text": "[i]Mireille rests her hand briefly over the tarnished brass compass lying beside her shipping ledger, her steel-blue eyes bright and steady.[/i] Garrick, honestly... Though I did remind them that Fortress Alabaster belongs to the people who raised its beams, not the Senate. Wherever the road takes you next, Kaelen, our docks and our lamps stay lit for you."
         },
         {
           "speaker_id": "aeliana",
@@ -225,7 +225,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Fortress Alabaster sits cold on its island now. Half the ferries quit crossing when the November fog rolled in. I don't hate the kid for slipping away—he was nineteen, for gods' sake. I just wish he hadn't left us holding up a sky that was already cracking.",
+          "text": "Fortress Alabaster sits cold on its island now. Half the ferries quit crossing when the late-autumn fog rolled in. I don't hate the kid for slipping away—he was nineteen, for gods' sake. I just wish he hadn't left us holding up a sky that was already cracking.",
           "require_flag": "flag_fled_burden"
         },
         {
@@ -323,7 +323,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "WHY WON'T YOU HIT ME?! Answer me, Kael! I took an iron throne! I marched armies against your friends! My banner put Liora in a sickbed! Strike me down—HATE ME, DAMN YOU!"
+          "text": "WHY WON'T YOU HIT ME?! Answer me, Kael! I took an iron throne! I marched armies against your friends! My banner put Liora in a sickbed! Strike me down—HATE ME, CURSE YOU!"
         },
         {
           "speaker_id": "kaelen",
@@ -358,7 +358,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "With a sound like river ice cracking under the first true thaw of April, the crimson chains of the Curse of Collision splinter into ten thousand gentle golden sparks. Both Twin Seals—Ember and Crown—lift softly off the brothers' palms, braid together one last time into a single serene ring of light, and drift upward into the stars forever."
+          "text": "With a sound like river ice cracking under the first true thaw of spring, the crimson chains of the Curse of Collision splinter into ten thousand gentle golden sparks. Both Twin Seals—Ember and Crown—lift softly off the brothers' palms, braid together one last time into a single serene ring of light, and drift upward into the stars forever."
         },
         {
           "speaker_id": "narrator",
@@ -409,7 +409,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "[i]Liora reaches over to the bedside table, her fingers curling warmly around her folded red wool ribbon.[/i] ...I already know, Garrick. I felt the frost let go a second ago. Those two stubborn idiots finally put down their sticks under the willow tree—and made me sleep through half the spring for it."
+          "text": "[i]Liora reaches over to the bedside table, her fingers curling warmly around her folded red wool ribbon.[/i] ...I already know, Garrick. I felt the frost let go a heartbeat ago. Those two stubborn idiots finally put down their sticks under the willow tree—and made me sleep through half the spring for it."
         },
         {
           "speaker_id": "narrator",
@@ -420,7 +420,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Upon the warm stone arch of Emerald Bridge, Elena Maris and General Cassian Falk clasp hands before cheering crowds from both banks as the Silver-Weir Peace and Grain Charter is sealed in wax and green cedar. Flatboats loaded high with golden Orenthian wheat and Brassgate plowshares glide past Fortress Alabaster's festival quays, where Mireille Halstead presides over the busiest free harbor on the river."
+          "text": "Upon Emerald Bridge, Elena Maris and General Cassian Falk clasp hands before cheering crowds from both banks as the Silver-Weir Peace and Grain Charter is sealed in wax and cedar. Flatboats piled high with Orenthian wheat and Brassgate plowshares glide past Fortress Alabaster's festival quays, where Mireille Halstead presides over the busiest free harbor on the river."
         },
         {
           "speaker_id": "elena",
@@ -481,17 +481,17 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "I'm eating it, I'm eating it! Honestly, Liora, I lived through an imperial coup and a thousand-year-old celestial phantom, and you're still twice as frightening as both of them put together."
+          "text": "I'm eating it, I'm eating it! Honestly, Liora, I lived through an imperial overthrow and a thousand-year-old celestial phantom, and you're still twice as frightening as both of them put together."
         },
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "Darn right I am! And don't think you're wriggling out of helping Rowan plant cedar saplings on Tuesday either—you owe this valley a whole forest of shade, Mister Former Emperor. Oh—and before I forget again!"
+          "text": "You'd better believe it! And don't think you're wriggling out of helping Rowan plant cedar saplings tomorrow either—you owe this valley a whole forest of shade, Lord Former Emperor. Oh—and before I forget again!"
         },
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "Why don't Greenhollow russet apples ever travel to Senate City? Because the minute they cross Emerald Bridge, some velvet-sleeved senator tries to tax the core!"
+          "text": "Why don't Greenhollow russet apples ever travel to Senate City? Because the moment they cross Emerald Bridge, some velvet-sleeved senator tries to tax the core!"
         },
         {
           "speaker_id": "narrator",
@@ -511,7 +511,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "So! Where do our boots go after breakfast, Commander? Back to Fortress Alabaster to judge Torin's ridiculous cook-off, or downriver to Sunhaven before Mireille sends Vesper to drag Soren back to his shipping ledgers by the ear?"
+          "text": "So! Where do our boots go after breakfast, Commander? Back to Fortress Alabaster to judge Torin's ridiculous kitchen contest, or downriver to Sunhaven before Mireille sends Vesper to drag Soren back to his shipping ledgers by the ear?"
         },
         {
           "speaker_id": "soren",

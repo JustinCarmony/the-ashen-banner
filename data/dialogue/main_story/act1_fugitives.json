@@ -86,7 +86,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Liora Vance drops her quarterstaff in the wet clover and bowls straight into Kaelen—her half-mended red wool ribbon flying loose at her shoulder as she wraps both arms around his bruised ribs hard enough to steal his breath a second time."
+          "text": "Liora Vance drops her willow-shafted halberd in the wet clover and bowls straight into Kaelen—her half-mended red wool ribbon flying loose at her shoulder as she wraps both arms around his bruised ribs hard enough to steal his breath a second time."
         },
         {
           "speaker_id": "liora",
@@ -169,12 +169,12 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Damn imperial bloodhounds... Talia, string the yew bow. Kid, your sister's already sprinting downhill, which means we're either running behind her or watching her take on cavalry with a stick."
+          "text": "Damn imperial bloodhounds... Talia, string the yew bow. Kid, your sister's already sprinting downhill, which means we're either running behind her or watching her take on cavalry with a willow-shafted polearm."
         },
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "It's seasoned apple-wood, Garrick, and it hits harder than you think! Grab your tonfas, Kaelen—nobody burns our neighbors' roofs while we're still standing!"
+          "text": "It's a willow-shafted halberd, Garrick, and it hits harder than you think! Grab your tonfas, Kaelen—nobody burns our neighbors' roofs while we're still standing!"
         },
         {
           "speaker_id": "narrator",
@@ -209,7 +209,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "I'm not using them as bait, Liora—I'm keeping them alive! Fight in the open square and those horses cut down twenty farmers before we drop two! Hold the bottleneck so the town can get clear!"
+          "text": "I'm not using them as bait, Liora—I'm keeping them alive! Fight in the open square and those horses cut down twenty farmers before we drop two! Hold the narrow lane so the town can get clear!"
         },
         {
           "speaker_id": "garrick",
@@ -261,7 +261,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "Good. Good... Because I swear, if I stop wrapping bandages for five seconds I'm going to start bawling, and I refuse to cry in front of two sellswords we only met at breakfast."
+          "text": "Good. Good... Because I swear, if I stop wrapping bandages for five heartbeats I'm going to start bawling, and I refuse to cry in front of two sellswords we only met at breakfast."
         },
         {
           "speaker_id": "garrick",
@@ -296,7 +296,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "[i]He breaks the charred twig cleanly in half and drops both pieces into the coals.[/i] ...Yeah. You're right, Liora. Forgive me. I'm getting ahead of myself. Rest up, Kael—before sunrise we slip past the border watchtowers onto the old Reliquary road."
+          "text": "[i]He breaks the charred twig cleanly in half and drops both pieces into the coals.[/i] ...Aye. You're right, Liora. Forgive me. I'm getting ahead of myself. Rest up, Kael—before sunrise we slip past the border watchtowers onto the old Reliquary road."
         }
       ]
     },
@@ -355,7 +355,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Two strangers step out from behind a fluted limestone pillar: a lithe, bright-eyed courier spinning twin brass-hilted daggers, and beside him a tall woman in a salt-weathered slate cloak holding a folded ironwood fan—her gaze already measuring exits, wet stone, and the spacing of their feet."
+          "text": "Two strangers step out from behind a fluted limestone pillar: a lithe, bright-eyed courier spinning twin brass-hilted daggers, and beside him a tall woman in a salt-weathered slate cloak resting one hand atop a brass-ferruled cane—her gaze already measuring exits, wet stone, and the spacing of their feet."
         },
         {
           "speaker_id": "talia",
@@ -365,7 +365,7 @@
         {
           "speaker_id": "vesper",
           "speaker": "Vesper Vane",
-          "text": "Ooh, sharp bow, sharper tongue! I like her already, Elena. Easy on the yew string, sweetheart—Vesper Vane, humble Sunhaven courier, lockpick, and connoisseur of deeply inconvenient Senate secrets."
+          "text": "Easy—sharp bow, sharper tongue! I like her already, Elena. Easy on the yew string, sweetheart—Vesper Vane, humble Sunhaven courier, lockpick, and collector of deeply inconvenient Senate secrets."
         },
         {
           "speaker_id": "elena",
@@ -385,12 +385,20 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "[i]A faint, tired shadow crosses her dry smile.[/i] An informed fugitive. How refreshing—and how rare. Yes. Vaelor calls me a turncoat for refusing to starve border towns to shorten a siege, and Orenthia's Senate calls me a hysteric for reading their own grain manifests aloud."
+          "text": "[i]A faint, tired shadow crosses her dry smile.[/i] An informed fugitive. How refreshing—and how rare. Yes. Vaelor calls me a turncoat for refusing to starve border towns to shorten a siege, and Orenthia's Senate calls me a doomsayer for reading their own grain manifests aloud."
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "In war, boy, people forgive cruelty far faster than they forgive accurate arithmetic. And my arithmetic says the hounds behind you just snapped the upper grate—giving us roughly forty seconds."
+          "text": "In war, boy, people forgive cruelty far faster than they forgive accurate arithmetic. And my arithmetic says the hounds behind you just snapped the upper grate—giving us barely forty heartbeats.",
+          "choices": [
+            {
+              "text": "We don't know you, Elena—but if you know a way out, lead on."
+            },
+            {
+              "text": "Keep Liora and Talia behind me. We move now!"
+            }
+          ]
         },
         {
           "speaker_id": "vesper",
@@ -449,7 +457,7 @@
           "speaker": "Elena Maris",
           "clear_cg": true,
           "bgm": "bgm_dungeon_ruins",
-          "text": "[i]Elena exhales slowly, her ironwood fan snapping shut against her knuckles.[/i] Gods have mercy... The Twin Ancient Covenants. Ember and Crown. I prayed the old Sunhaven chronicles were just abbey fables meant to frighten greedy princes. Tell me plain, boy—what is that mark doing to you?",
+          "text": "[i]Elena exhales slowly, her brass-ferruled cane striking the damp flagstone once.[/i] Gods have mercy... The Twin Ancient Covenants. Ember and Crown. I prayed the old Sunhaven chronicles were just abbey fables meant to frighten greedy princes. Tell me plain, boy—what is that mark doing to you?",
           "choices": [
             {
               "text": "It's warm—like standing beside everyone I love. I'll use it to protect them.",
@@ -469,7 +477,7 @@
           "speaker_id": "elena",
           "speaker": "Elena Maris",
           "require_flag": "flag_choice_ch02_ember_warmth",
-          "text": "Guard that warmth like a banked hearth in January, Kaelen Vance. History is a graveyard of Seal-bearers who picked up a torch to keep people warm and ended up burning the house down."
+          "text": "Guard that warmth like a banked hearth in midwinter, Kaelen Vance. History is a graveyard of Seal-bearers who picked up a torch to keep people warm and ended up burning the house down."
         },
         {
           "speaker_id": "elena",
@@ -496,7 +504,7 @@
         {
           "speaker_id": "vesper",
           "speaker": "Vesper Vane",
-          "text": "Hate to interrupt the theological crisis, folks, truly—I live for heavy subtext—but the floor just split down the seam, and that forty-foot limestone statue guarding the Sunhaven sluice just opened its eyes!"
+          "text": "Hate to interrupt the sacred reckoning, friends, truly—I do love high drama—but the floor just split down the seam, and that forty-foot limestone statue guarding the Sunhaven sluice just opened its eyes!"
         },
         {
           "speaker_id": "narrator",
@@ -512,7 +520,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "A walking cathedral guarding a sewer pipe. Sure—why not? At least stone doesn't haggle over hazard pay. Ready, kids?"
+          "text": "A walking shrine-giant guarding a stone drain. Sure—why not? At least stone doesn't haggle over blood-silver. Ready, kids?"
         },
         {
           "speaker_id": "elena",
@@ -584,7 +592,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "...Maybe the rot wasn't in your math, Elena. Maybe the mistake was trusting someone else to hold the board. [i]He stands, lingering a half-second beside Kaelen's shoulder.[/i] Goodnight, Kael."
+          "text": "...Maybe the rot wasn't in your math, Elena. Maybe the mistake was trusting someone else to hold the board. [i]He stands, lingering a single heartbeat beside Kaelen's shoulder.[/i] Goodnight, Kael."
         },
         {
           "speaker_id": "narrator",
@@ -675,7 +683,7 @@
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "[i]Her composed merchant's mask breaks for half a second—long enough for relief to shine fiercely in her eyes.[/i] Soren Halstead! When the barge-runner brought word Red Lantern Camp had burned to the ground, I—never mind. Sheathe your blade before you slip on wet tile. You promised me a quiet summer without ledgers, remember?"
+          "text": "[i]Her composed merchant's mask breaks for a heartbeat—long enough for relief to shine fiercely in her steel-blue eyes.[/i] Soren Halstead! When the barge-runner brought word Red Lantern Camp had burned to the ground, I—never mind. Sheathe your blade before you slip on wet tile. You promised me a quiet summer without ledgers, remember?"
         },
         {
           "speaker_id": "soren",
@@ -710,7 +718,7 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Now listen plain, kid with the glowing palm. I got no love for Orenthia's Senate, and I sure as hell got no love for Vaelorian ironclads choking my river. But my crew bleeds for captains with iron in their spine, not pretty speeches."
+          "text": "Now listen plain, kid with the glowing palm. I got no love for Orenthia's Senate, and I sure as salt got no love for Vaelorian war-barges choking my river. But my crew bleeds for captains with iron in their spine, not pretty speeches."
         },
         {
           "speaker_id": "garrick",
@@ -725,7 +733,15 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Then hoist sail, Admiral Oakhart. My spotters just signaled from the river mouth—the Vaelorian vanguard has taken the northern shore of Silver-Weir Ferry Crossing, and Corvus's mercenaries are marching down the southern road to crush us in a vice."
+          "text": "Then hoist sail, Admiral Oakhart. My spotters just signaled from the river mouth—the Vaelorian vanguard has taken the northern shore of Silver-Weir Ferry Crossing, and Corvus's mercenaries are marching down the southern road to crush us in a vice.",
+          "choices": [
+            {
+              "text": "Get the Sunhaven families aboard first—we'll hold the pier!"
+            },
+            {
+              "text": "Soren, stay beside me when we hit the crossing. Nobody gets left behind."
+            }
+          ]
         },
         {
           "speaker_id": "narrator",
@@ -736,7 +752,7 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Damnation—the tide's running low! Two of our refugee barges grounded on the middle shoal! Push off now and we clear the blockade; wait five minutes and their archers turn those decks into slaughterhouses!"
+          "text": "Damnation—the tide's running low! Two of our refugee barges grounded on the middle shoal! Push off now and we clear the blockade; wait twenty heartbeats and their archers turn those decks into slaughterhouses!"
         },
         {
           "speaker_id": "elena",
@@ -1025,7 +1041,7 @@
         {
           "speaker_id": "vesper",
           "speaker": "Vesper Vane",
-          "text": "Whoa—Kaelen, your palm! Don't blink, boss, that giant slab of rock is answering your Seal!"
+          "text": "Look—Kaelen, your palm! Don't blink, boss, that giant slab of rock is answering your Seal!"
         },
         {
           "speaker_id": "narrator",
@@ -1035,7 +1051,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Well I'll be damned... 'Garrick Thorne,' right there in shining gold. Never had my name written on anything classier than a tavern debt slate before. Feels strange—like somebody expects me to wash my boots."
+          "text": "Well I'll be damned... 'Garrick Thorne,' right there in shining gold. Never had my name written on anything finer than a tavern debt slate before. Feels strange—like somebody expects me to wash my boots."
         },
         {
           "speaker_id": "talia",
@@ -1055,7 +1071,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "[i]Elena meets Kaelen's eyes with quiet, unsparing honesty.[/i] I have served men who hungered for crowns, and I am sick to death of burying the people they climbed over. These families did not cross the Silver-Weir for my maps or Brennan's cannon. They crossed because they saw a boy refuse to leave his neighbors behind. Will you stand as Commander of the Ashen Banner?",
+          "text": "[i]Elena meets Kaelen's eyes with quiet, unsparing honesty.[/i] I have served men who hungered for crowns, and I am sick to death of burying the people they climbed over. These families did not cross the Silver-Weir for my maps or Brennan's cutters. They crossed because they saw a boy refuse to leave his neighbors behind. Will you stand as Commander of the Ashen Banner?",
           "choices": [
             {
               "text": "I'm no lord or general—but if they need a shield, I'll stand at the front.",

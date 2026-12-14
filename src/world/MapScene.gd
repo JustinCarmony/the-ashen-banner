@@ -249,6 +249,8 @@ var _followers: Array[Dictionary] = []
 var _trail_positions: Array[Vector2] = []
 var _trail_facings: Array[int] = []
 var _last_trail_pos: Vector2 = Vector2.ZERO
+var _last_safe_pos: Vector2 = Vector2.ZERO
+var _portal_lock_toast_cooldown: float = 0.0
 var _last_leader_id: String = ""
 
 # Dynamic Entities
@@ -663,41 +665,39 @@ class MinimapCanvas extends Control:
 
 		var dot_r: float = clampf(minf(cell_w, cell_h) * 0.62, 2.2, 4.2)
 
-		# Facilities (soft cyan)
+		# Facilities (soft cyan squares; Save Crystals render as crisp hollow diamonds ◇ below)
 		var facs: Array = owner_map.get("_facilities")
+		var has_sc_check: bool = owner_map.has_method("_is_save_crystal_facility")
 		for fac_v in facs:
 			var fac: Dictionary = fac_v
-			var fpos := Vector2((float(int(fac.get("x", 0))) + 0.5) * cell_w, (float(int(fac.get("y", 0))) + 0.5) * cell_h)
+			if has_sc_check and bool(owner_map.call("_is_save_crystal_facility", fac)):
+				continue
+			var fpos: Vector2 = Vector2((float(int(fac.get("x", 0))) + 0.5) * cell_w, (float(int(fac.get("y", 0))) + 0.5) * cell_h)
 			draw_rect(Rect2(fpos - Vector2(dot_r * 0.8, dot_r * 0.8), Vector2(dot_r * 1.6, dot_r * 1.6)), Color(0.42, 0.86, 1.0, 0.95), true)
 
 		# Portals (gold dots)
 		var portals: Array = owner_map.get("_portals")
 		for p_v in portals:
 			var p: Dictionary = p_v
-			var ppos := Vector2((float(int(p.get("x", 0))) + 0.5) * cell_w, (float(int(p.get("y", 0))) + 0.5) * cell_h)
+			var ppos: Vector2 = Vector2((float(int(p.get("x", 0))) + 0.5) * cell_w, (float(int(p.get("y", 0))) + 0.5) * cell_h)
 			draw_circle(ppos, dot_r * 1.05, Color(1.0, 0.82, 0.22, 0.98))
 
-		# Save / Sanctum Crystals (crisp ice-cyan hollow diamonds ◇)
-		var p_grid_v: Variant = owner_map.get("prop_grid")
-		if typeof(p_grid_v) == TYPE_ARRAY:
-			var p_grid_arr: Array = p_grid_v as Array
-			for py in range(mini(mh, p_grid_arr.size())):
-				var prow_v: Variant = p_grid_arr[py]
-				if typeof(prow_v) != TYPE_ARRAY:
+		# Save / Sanctum Crystals (crisp ice-cyan hollow diamonds ◇ — strictly real Save Crystal facilities)
+		if has_sc_check:
+			for fac_sc_v in facs:
+				var fac_sc: Dictionary = fac_sc_v
+				if not bool(owner_map.call("_is_save_crystal_facility", fac_sc)):
 					continue
-				var prow: Array = prow_v as Array
-				for px in range(mini(mw, prow.size())):
-					if int(prow[px]) == 29:
-						var cpos_cr: Vector2 = Vector2((float(px) + 0.5) * cell_w, (float(py) + 0.5) * cell_h)
-						var cr_r: float = dot_r * 1.15
-						var cr_pts: PackedVector2Array = PackedVector2Array([
-							cpos_cr + Vector2(0.0, -cr_r),
-							cpos_cr + Vector2(cr_r, 0.0),
-							cpos_cr + Vector2(0.0, cr_r),
-							cpos_cr + Vector2(-cr_r, 0.0),
-							cpos_cr + Vector2(0.0, -cr_r),
-						])
-						draw_polyline(cr_pts, Color(0.62, 0.95, 1.0, 0.98), 1.6)
+				var cpos_cr: Vector2 = Vector2((float(int(fac_sc.get("x", 0))) + 0.5) * cell_w, (float(int(fac_sc.get("y", 0))) + 0.5) * cell_h)
+				var cr_r: float = dot_r * 1.15
+				var cr_pts: PackedVector2Array = PackedVector2Array([
+					cpos_cr + Vector2(0.0, -cr_r),
+					cpos_cr + Vector2(cr_r, 0.0),
+					cpos_cr + Vector2(0.0, cr_r),
+					cpos_cr + Vector2(-cr_r, 0.0),
+					cpos_cr + Vector2(0.0, -cr_r),
+				])
+				draw_polyline(cr_pts, Color(0.62, 0.95, 1.0, 0.98), 1.6)
 
 		# Unopened Chests (amber dots)
 		var chests: Array = owner_map.get("_chests")
@@ -2948,6 +2948,7 @@ func _spawn_player(spawn_id: String) -> void:
 		tx = safe_t.x
 		ty = safe_t.y
 	_player_pos = Vector2(tx * TILE_SIZE + TILE_SIZE * 0.5, ty * TILE_SIZE + TILE_SIZE * 0.5)
+	_last_safe_pos = _player_pos
 	GameState.player_tile = Vector2i(tx, ty)
 
 	_player_node = Node2D.new()
@@ -4398,9 +4399,12 @@ func _physics_process(delta: float) -> void:
 			Input.get_axis("ui_up", "ui_down")
 		)
 
+	if _portal_lock_toast_cooldown > 0.0:
+		_portal_lock_toast_cooldown = maxf(0.0, _portal_lock_toast_cooldown - delta)
 	var is_sprinting: bool = Input.is_action_pressed("sprint")
 	var moved: bool = false
 	if input_dir != Vector2.ZERO:
+		var prev_pos: Vector2 = _player_pos
 		var dir: Vector2 = input_dir.normalized()
 		if absf(dir.x) > absf(dir.y):
 			_facing = 1 if dir.x < 0.0 else 2
@@ -4413,8 +4417,8 @@ func _physics_process(delta: float) -> void:
 			moved = true
 		else:
 			# Axis-separated sliding so corners feel buttery smooth
-			var slide_x := Vector2(next_pos.x, _player_pos.y)
-			var slide_y := Vector2(_player_pos.x, next_pos.y)
+			var slide_x: Vector2 = Vector2(next_pos.x, _player_pos.y)
+			var slide_y: Vector2 = Vector2(_player_pos.x, next_pos.y)
 			if not _is_blocked_pixel(slide_x):
 				_player_pos = slide_x
 				moved = true
@@ -4423,6 +4427,7 @@ func _physics_process(delta: float) -> void:
 				moved = true
 
 		if moved:
+			_last_safe_pos = prev_pos
 			_player_node.position = _player_pos
 			GameState.player_tile = Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
 			_record_trail_sample()
@@ -4478,8 +4483,20 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 
 	for p in _portals:
 		if int(p.get("x", -1)) == pt.x and int(p.get("y", -1)) == pt.y:
+			var target_map: String = str(p.get("target_map", "world_overworld"))
+			var req_flag: String = str(p.get("unlock_flag", ""))
+			if req_flag != "" and not GameState.has_flag(req_flag):
+				var cur_ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+				var cur_primary_map: String = str(cur_ch.get("primary_map", ""))
+				if target_map != cur_primary_map:
+					_bounce_player_off_locked_portal(pt)
+					if _portal_lock_toast_cooldown <= 0.0:
+						_portal_lock_toast_cooldown = 1.6
+						AudioManager.play_sfx("sfx_error")
+						_show_toast("Path Sealed", "The way ahead is sealed — advance the main story first.", "info")
+					return
 			AudioManager.play_sfx("sfx_door_open")
-			_transition_to_map(str(p.get("target_map", "world_overworld")), str(p.get("spawn_id", "default")))
+			_transition_to_map(target_map, str(p.get("spawn_id", "default")))
 			return
 
 	var zone: String = str(map_meta.get("encounter_zone", ""))
@@ -4498,6 +4515,35 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 					"return_map": map_id,
 					"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
 				})
+
+
+func _bounce_player_off_locked_portal(portal_tile: Vector2i) -> void:
+	var fallback_pos: Vector2 = _last_safe_pos
+	var fallback_tile: Vector2i = Vector2i(int(fallback_pos.x / float(TILE_SIZE)), int(fallback_pos.y / float(TILE_SIZE)))
+	if fallback_pos != Vector2.ZERO and fallback_tile != portal_tile and not _is_blocked_tile(fallback_tile.x, fallback_tile.y):
+		_player_pos = fallback_pos
+	else:
+		var offsets: Array = [Vector2i(0, 1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0)]
+		for off_v in offsets:
+			var off: Vector2i = off_v as Vector2i
+			var nx: int = portal_tile.x + off.x
+			var ny: int = portal_tile.y + off.y
+			if _is_blocked_tile(nx, ny):
+				continue
+			var on_portal: bool = false
+			for pr in _portals:
+				if int(pr.get("x", -1)) == nx and int(pr.get("y", -1)) == ny:
+					on_portal = true
+					break
+			if not on_portal:
+				_player_pos = Vector2((float(nx) + 0.5) * float(TILE_SIZE), (float(ny) + 0.5) * float(TILE_SIZE))
+				break
+	if _player_node != null and is_instance_valid(_player_node):
+		_player_node.position = _player_pos
+	var safe_tile: Vector2i = Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
+	GameState.player_tile = safe_tile
+	_last_stepped_tile = safe_tile
+	_last_safe_pos = _player_pos
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -5089,6 +5135,19 @@ func _check_chapter_auto_scene() -> void:
 			clear_ambient_bark()
 			_ui_locked = true
 			_dialogue_box.play_scene(corsair_dlg)
+			return
+
+	# Ch.3 ordering guard: do not prematurely fire dlg_ch03_sunhaven_betrayal (which advances to Ch.4
+	# and launches war_01) before the player walks sunhaven_port -> sunhaven_docks -> corsair_cove
+	# and completes Brennan Oakhart's duel (duel_02).
+	if map_id == "sunhaven_port" and GameState.current_chapter == "ch03_sunhaven_betrayal":
+		var corsair_duel_done: bool = GameState.completed_duels.has("duel_02") \
+			or GameState.has_flag("flag_brennan_duel_challenged") \
+			or GameState.has_flag("played_scene_dlg_ch03_corsair_duel") \
+			or GameState.has_flag("flag_duel_brennan_done") \
+			or GameState.has_flag("flag_ch03_corsair_duel_done")
+		if not corsair_duel_done:
+			_show_toast("Sunhaven Port", "Head through Sunhaven Docks to Corsair Cove to duel Captain Brennan Oakhart and win the corsair fleet!", "info")
 			return
 
 	# Secondary story trigger: Vault of Covenants threshold confrontation during Ch.18 (plays before final duel scene)

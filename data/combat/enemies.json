@@ -3416,7 +3416,7 @@
     {
       "id": "boss_red_lantern_captain",
       "name": "Butcher Captain Vane",
-      "level": 5,
+      "level": 3,
       "act": 0,
       "is_boss": true,
       "archetype": "warlord",
@@ -3424,12 +3424,12 @@
       "color_accent": "#E04A3A",
       "sprite_size": 128,
       "stats": {
-        "hp": 720,
-        "atk": 32,
-        "def": 22,
-        "mag": 12,
-        "mdef": 14,
-        "spd": 15,
+        "hp": 380,
+        "atk": 20,
+        "def": 15,
+        "mag": 10,
+        "mdef": 12,
+        "spd": 13,
         "luck": 10
       },
       "weaknesses": [
@@ -3446,7 +3446,7 @@
           "id": "cleave",
           "name": "Torch Cleave",
           "type": "physical",
-          "power": 115,
+          "power": 70,
           "element": "fire",
           "target": "single",
           "weight": 0.55
@@ -3455,7 +3455,7 @@
           "id": "sweep",
           "name": "Red Lantern Sweep",
           "type": "physical",
-          "power": 100,
+          "power": 55,
           "element": "physical",
           "target": "row",
           "weight": 0.3
@@ -3487,7 +3487,7 @@
     {
       "id": "boss_border_dragoon_captain",
       "name": "Border Dragoon Captain",
-      "level": 7,
+      "level": 4,
       "act": 1,
       "is_boss": true,
       "archetype": "knight",
@@ -3495,12 +3495,12 @@
       "color_accent": "#D6A844",
       "sprite_size": 128,
       "stats": {
-        "hp": 680,
-        "atk": 36,
-        "def": 24,
-        "mag": 18,
-        "mdef": 18,
-        "spd": 18,
+        "hp": 480,
+        "atk": 26,
+        "def": 20,
+        "mag": 15,
+        "mdef": 16,
+        "spd": 15,
         "luck": 12
       },
       "weaknesses": [
@@ -3518,7 +3518,7 @@
           "id": "lance",
           "name": "Vaelorian Skewer",
           "type": "physical",
-          "power": 125,
+          "power": 85,
           "element": "physical",
           "target": "single",
           "weight": 0.55
@@ -3527,7 +3527,7 @@
           "id": "trample",
           "name": "Cavalry Trample",
           "type": "physical",
-          "power": 105,
+          "power": 70,
           "element": "physical",
           "target": "row",
           "weight": 0.3
@@ -3536,7 +3536,7 @@
           "id": "command",
           "name": "Torch the Mill!",
           "type": "magical",
-          "power": 100,
+          "power": 70,
           "element": "fire",
           "target": "all",
           "weight": 0.15,

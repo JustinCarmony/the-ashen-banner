@@ -1331,7 +1331,7 @@
       "id": "chest_01",
       "x": 3,
       "y": 3,
-      "item_id": "item_herb_poultice",
+      "item_id": "item_herb",
       "qty": 2,
       "potch": 180
     },
@@ -1339,7 +1339,7 @@
       "id": "chest_02",
       "x": 24,
       "y": 12,
-      "item_id": "item_antidote_leaf",
+      "item_id": "item_antidote",
       "qty": 2,
       "potch": 220
     }

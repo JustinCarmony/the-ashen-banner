@@ -1850,8 +1850,8 @@
   "npcs": [
     {
       "name": "Cedarvale Cider Brewer",
-      "x": 17,
-      "y": 12,
+      "x": 16,
+      "y": 11,
       "role": "townsfolk",
       "chatter": "Pressed fifty casks for the autumn fair, and now we're loading them onto supply wagons for the Ashen Banner.",
       "dialogue_id": "npc_cedarvale_town_01"

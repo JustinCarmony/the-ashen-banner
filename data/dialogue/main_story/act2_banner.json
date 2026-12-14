@@ -27,7 +27,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "[i]She glances up at the velvet-cuffed galleries and mutters out of the corner of her mouth, fussing with the frayed end of her half-mended red wool ribbon.[/i] Hey, Kael—remember that riddle I started back in Greenhollow about why russet apples never travel to Senate City? Look at all the silver rings up there. I think I'm finally remembering the punchline, and it isn't polite."
+          "text": "[i]She glances up at the velvet-cuffed galleries and mutters out of the corner of her mouth, fussing with the frayed end of her half-mended red wool ribbon.[/i] Hey, Kael—remember that riddle I started back in Greenhollow about why russet apples never travel to Senate City? Look at all the silver rings up there. I think I'm finally remembering the answer, and it isn't polite."
         },
         {
           "speaker_id": "corvus",
@@ -47,17 +47,17 @@
         {
           "speaker_id": "corvus",
           "speaker": "Lord Corvus",
-          "text": "[i]A smooth, patronizing chuckle ripples through the upper tiers.[/i] How spirited. How rural. Does anyone on this mosaic hold this mythical letter? No? Alas, how tragic that paper burns so conveniently in a border fire. Meanwhile, our emergency grain tariffs keep the civic vaults solvent—just as our fathers' prudent closure of Emerald Bridge spared Orenthia from northern insolvency thirty winters ago."
+          "text": "[i]A smooth, patronizing chuckle ripples through the upper tiers.[/i] How spirited. How rural. Does anyone here hold this mythical letter? No? How tragic that paper burns so readily in a border fire. Meanwhile, our emergency grain tariffs keep the civic vaults solvent—just as closing Emerald Bridge spared Orenthia from northern insolvency thirty winters ago."
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "[i]She steps half a pace forward, her tone razor-flat and loud enough to carry straight to the dome.[/i] How fascinating, Senator. A 'prudent emergency tariff' that raised river-lock tolls by forty percent eleven days [i]before[/i] Vaelor's dragoons ever crossed the gorge. Either your house employs clairvoyants, Lord Corvus, or you bought the timber for the coffin before the boy was shot."
+          "text": "[i]She steps half a pace forward, her tone razor-flat and loud enough to carry straight to the dome.[/i] How fascinating, Senator. A 'prudent emergency tariff' that raised river-lock tolls by two-fifths eleven days [i]before[/i] Vaelor's dragoons ever crossed the gorge. Either your house employs clairvoyants, Lord Corvus, or you bought the timber for the coffin before the boy was shot."
         },
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "And don't dress thirty years of famine up as 'insolvency,' Corvus! Forty thousand northern peasants starved behind those bolted river locks while your grandfather tripled the price of flour in Sunhaven—and now you're shorting our own autumn wheat on the exact same blood!"
+          "text": "And don't dress thirty years of famine up as 'insolvency,' Corvus! Forty thousand northern peasants starved behind those bolted river locks while your grandfather tripled the price of flour in Sunhaven—and now you're cornering our own autumn wheat on the exact same blood!"
         },
         {
           "speaker_id": "corvus",
@@ -72,7 +72,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "[i]She grounds her halberd butt with a sharp metallic ring that echoes through the empty dome.[/i] Hold, Commander Vance. I am Captain Seraphina Dusk of the Orenthian Civic Guard. Twelve years I swore on this marble to defend the League's charter—and I just watched a war-profiteer adjourn our own defense to protect his wheat futures."
+          "text": "[i]She grounds her halberd butt with a sharp metallic ring that echoes through the empty dome.[/i] Hold, Commander Vance. I am Captain Seraphina Dusk of the Orenthian Civic Guard. Twelve years I swore on this marble to defend the League's charter—and I just watched a war-profiteer adjourn our own defense to protect his winter grain hoards."
         },
         {
           "speaker_id": "dante",
@@ -103,7 +103,7 @@
         {
           "speaker_id": "vesper",
           "speaker": "Vesper Vane",
-          "text": "Jackpot! Look at these ink-dates, Elena—six whole weeks BEFORE Red Lantern Camp! Gold shipments routed through phantom barges, withdrawal orders for Captain Vane's border pickets, and winter flour contracts locked at triple wartime rates!"
+          "text": "There it is! Look at these ink-dates, Elena—six whole weeks BEFORE Red Lantern Camp! Gold shipments routed through phantom barges, withdrawal orders for Captain Vane's border pickets, and winter flour contracts locked at triple wartime rates!"
         },
         {
           "speaker_id": "elena",
@@ -134,13 +134,13 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "That isn't Malakor's butcher-yard doctrine—Malakor lights the roofs first and counts bodies after. That geometry... I know that textbook by heart. Who on earth is commanding that wing?"
+          "text": "That isn't Malakor's butcher-yard doctrine—Malakor lights the roofs first and counts bodies after. That geometry... I know that treatise by heart. Who under heaven is commanding that wing?"
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "bgm": "bgm_theme_soren",
-          "text": "Elena lifts her brass spyglass—and goes rigid as carved stone. Across the sunlit green arches of Emerald Bridge, beside weathered old-guard General Cassian Falk, stands a slender young commander in a tailored charcoal imperial coat. His dark hair lifts in the Silver-Weir wind as he lowers a silver signal baton—and his left thumb unconsciously brushes an empty coat pocket where a tarnished brass compass used to ride."
+          "text": "Elena lifts her brass spyglass—and goes rigid as stone. Across the sunlit green arches of Emerald Bridge, beside weathered General Cassian Falk, stands a slender young commander in a tailored charcoal imperial coat. His dark hair lifts in the Silver-Weir wind as he lowers a silver baton—and his left thumb brushes an empty pocket where a tarnished brass compass used to ride."
         },
         {
           "speaker_id": "liora",
@@ -190,7 +190,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "Better one clean conquest under iron law than fifty more years of senators shorting famines and princes burning border camps, Mireille. Tell me I'm wrong, Kaelen! Look back at the vipers you just walked away from in that Rotunda—tell me why I should trust their mercy over order!",
+          "text": "Better one clean conquest under iron law than fifty more years of senators profiting off famines and princes burning border camps, Mireille. Tell me I'm wrong, Kaelen! Look back at the vipers you just walked away from in that Rotunda—tell me why I should trust their mercy over order!",
           "choices": [
             {
               "text": "I don't fight for Corvus or the Senate, Soren—I fight for the ordinary people you're marching over!",
@@ -260,7 +260,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "[i]She leans both gauntleted elbows on the parapet, staring down at the dark Silver-Weir current.[/i] I unbuckled my Senate crest tonight and dropped it off the pier, Commander. Twelve years of silver polish, swallowed by the river in three seconds. Tell me—does breaking an oath to a rotten master ever stop tasting like treason?"
+          "text": "[i]She leans both gauntleted elbows on the parapet, staring down at the dark Silver-Weir current.[/i] I unbuckled my Senate crest tonight and dropped it off the pier, Commander. Twelve years of silver polish, swallowed by the river in three heartbeats. Tell me—does breaking an oath to a rotten master ever stop tasting like treason?"
         },
         {
           "speaker_id": "dante",
@@ -275,7 +275,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "He sounded recall at Emerald Bridge the instant his casualty projections touched twelve percent. Did you notice that, Kaelen? He had the eastern lock-tower in his fist—and he opened his fingers rather than turn the weir water red."
+          "text": "He sounded recall at Emerald Bridge the instant his expected losses crossed one man in eight. Did you notice that, Kaelen? He had the eastern lock-tower in his fist—and he opened his fingers rather than turn the weir water red."
         },
         {
           "speaker_id": "elena",
@@ -285,7 +285,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "[i]Down in the warm glow of the Great Hall hearth, Liora sits beside an empty wooden chair, stubbornly stitching a crooked seam into her half-mended red wool ribbon before looking up at the stairwell.[/i] Don't leave him up there in the draft all night, Elena! Supper's still hot—and yes, I set three bowls by the fire again. Somebody has to remember where he sits when he finally stops being an idiot."
+          "text": "[i]By the Great Hall hearth, Liora sits beside an empty chair, stubbornly stitching a crooked seam into her half-mended red wool ribbon before glancing up the stairwell.[/i] Don't leave him in the draft all night, Elena! Supper's still hot—and yes, I set three bowls by the fire again. Somebody has to remember where he sits when he finally stops being an idiot."
         },
         {
           "speaker_id": "narrator",
@@ -364,7 +364,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "Whoa—breathe, professor! You mean these drowned swamp pillars actually have carvings about Kaelen and Soren's Seals?!"
+          "text": "Easy—breathe, scholar! You mean these drowned swamp pillars actually have carvings about Kaelen and Soren's Seals?!"
         },
         {
           "speaker_id": "cedric",
@@ -420,7 +420,7 @@
         {
           "speaker_id": "cassian",
           "speaker": "General Cassian Falk",
-          "text": "I loathe Prince Malakor's cruelty. Every decent officer in the North does. Then your friend Soren Halstead walked into our camp and showed Emperor Aldric a way to feed northern cradles without torching Orenthian barns. Answer me straight, young commander—if you turn us back in this fog today, what stops Orenthia's Senate from bolting those locks again next January?",
+          "text": "I loathe Prince Malakor's cruelty. Every decent officer in the North does. Then your friend Soren Halstead walked into our camp and showed Emperor Aldric a way to feed northern cradles without torching Orenthian barns. Answer me straight, young commander—if you turn us back in this fog today, what stops Orenthia's Senate from bolting those locks again next midwinter?",
           "choices": [
             {
               "text": "We won't let Corvus or any Senate starve the North again—that's our oath under this Banner.",
@@ -616,7 +616,7 @@
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "Ah... and right to the minute the brass rings foretold, the Star of Ember climbs the cloud stairs. Steady your censer, Abbess—the boy who carries the warm fire has arrived."
+          "text": "Ah... and right to the chime the brass rings foretold, the Star of Ember climbs the cloud stairs. Steady your censer, Abbess—the boy who carries the warm fire has arrived."
         },
         {
           "speaker_id": "narrator",
@@ -811,7 +811,7 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "bgm": "bgm_dungeon_cavern",
-          "text": "Furnace heat roars upward from the basalt shafts of Brassgate Citadel and Cinderpeak Mines. Colossal bronze waterwheel gears groan overhead like cathedral clocks while soot-streaked dwarven and highland forge-clansmen glare down from iron catwalks, hammers cocked across their shoulders."
+          "text": "Furnace heat roars upward from the basalt shafts of Brassgate Citadel and Cinderpeak Mines. Colossal bronze waterwheel gears groan overhead like abbey bell-wheels while soot-streaked dwarven and highland forge-clansmen glare down from iron catwalks, hammers cocked across their shoulders."
         },
         {
           "speaker_id": "torin",
@@ -821,7 +821,7 @@
         {
           "speaker_id": "",
           "speaker": "Forge-Clan Elder Grumm",
-          "text": "[i]A granite-faced elder with iron-braided whiskers thumps his staff against the slag-plate.[/i] Hmph! Cheap thunder from a lowland smith who walked out of Cinderpeak ten winters ago! For thirty years Orenthia's Senate bought our pig-iron at copper scrap rates and slammed their toll-bridges whenever mountain folk asked for winter flour! An ironclad oath is weighed on the anvil, not in speeches—why should Brassgate bleed for Senate City now?!"
+          "text": "[i]A granite-faced elder with iron-braided whiskers thumps his staff on the slag-plate.[/i] Hmph! Cheap thunder from a smith who walked out of Cinderpeak ten winters ago! Thirty years the Senate bought our pig-iron for copper scrap and bolted their bridges when we begged for winter flour! A true oath is proved on the anvil, not in speeches—why should Brassgate bleed now?!"
         },
         {
           "speaker_id": "mireille",
@@ -858,7 +858,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "A towering highland champion with twin braided battle-axes slung across fur-trimmed pauldrons vaults straight off a loaded ore-cart, landing with enough thunder to rattle every iron floorplate in the hall."
+          "text": "A proud highland wolf-kin champion with steel knuckle-claws laced over fur-trimmed bracers vaults straight off a loaded ore-cart, landing with enough thunder to rattle every iron floorplate in the hall."
         },
         {
           "speaker_id": "fenris",
@@ -873,7 +873,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! Well, Kaelen Vance—we broke that molten Colossus down in the slag-pit shoulder to shoulder, didn't we? Any lowlander who trades blows knee-deep beside magma without whining has my twin axes and Brassgate's ironclad honor behind him! Now climb the rampart and see who's knocking on our mountain!"
+          "text": "Hah! Well, Kaelen Vance—we broke that molten Colossus down in the slag-pit shoulder to shoulder, didn't we? Any lowlander who trades blows knee-deep beside magma without whining has my knuckle-claws and Brassgate's forged honor behind him! Now climb the rampart and see who's knocking on our mountain!"
         },
         {
           "speaker_id": "narrator",
@@ -884,7 +884,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Gods... Look at that formation, Kaelen. The Iron Weir pincer—inverted for alpine elevation, with a feint-column leaning on our east bastion while his real sappers flank the meltwater aqueduct."
+          "text": "Gods... Look at that formation, Kaelen. The Iron Weir pincer—inverted for highland elevation, with a feint-column leaning on our east bastion while his real sappers flank the meltwater aqueduct."
         },
         {
           "speaker_id": "garrick",
@@ -909,7 +909,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "A razor whistle splits the alpine air—THWACK! A single white-feathered signal arrow buries itself in the timber merlon three inches from Kaelen's knuckles, far too true to be a stray shaft. Bound around the cedar wood with rough twine is a folded slip of plain unsealed paper."
+          "text": "A razor whistle splits the mountain air—THWACK! A single white-feathered signal arrow buries itself in the timber merlon three inches from Kaelen's knuckles, far too true to be a stray shaft. Bound around the cedar wood with rough twine is a folded slip of plain unsealed paper."
         },
         {
           "speaker_id": "talia",
@@ -925,7 +925,7 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "bgm": "bgm_theme_soren",
-          "text": "Kaelen breaks the twine and reads the cramped, urgent ink: 'Kaelen—Emperor Aldric collapsed three nights ago. Malakor has broken imperial command and is rallying fanatic banners to burn the heartlands from Cedarvale to Sunhaven. I cannot stop him from this chair unless I seize the whole board first. Hold Brassgate today if you must—but know that after tonight, there is no road back to the willow tree for me. Keep Liora and Mireille behind stone walls. —S.'"
+          "text": "Kaelen breaks the twine and reads the cramped ink: 'Kaelen—Emperor Aldric fell three nights ago. Malakor has broken command and rallies zealot banners to torch the valley from Cedarvale to Sunhaven. I can only stop him if I seize the whole board first. Hold Brassgate today—but after tonight, there is no road back to the willow tree for me. Keep Liora and Mireille behind walls. —S.'"
         },
         {
           "speaker_id": "mireille",
@@ -985,7 +985,7 @@
         {
           "speaker_id": "torin",
           "speaker": "Torin Ironbrow",
-          "text": "Hah! Two silver potch on Garrick's elbow folding first! Hey—mind my quench-oil, you overgrown bears! Commander, I fitted Cinderpeak bronze sleeves onto those scarred ashwood tonfas while you were debriefing scouts. Keep the old wood underneath—I know it's Greenhollow ash—just hit an imperial helm with those caps and it'll ring like Highspire's bell!"
+          "text": "Hah! Two silver potch on Garrick's elbow folding first! Hey—mind my quench-oil, you overgrown bears! Commander, I fitted Cinderpeak bronze sleeves onto those scarred ashwood tonfas while you were questioning scouts. Keep the old wood underneath—I know it's Greenhollow ash—just hit an imperial helm with those caps and it'll ring like Highspire's bell!"
         },
         {
           "speaker_id": "fenris",
@@ -1005,7 +1005,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Sit with me a minute, Kaelen. You held the pass magnificently today. Do you know why my fingers didn't stop trembling until his last pennant dropped below the ridge?"
+          "text": "Sit with me a moment, Kaelen. You held the pass magnificently today. Do you know why my fingers didn't stop trembling until his last pennant dropped below the ridge?"
         },
         {
           "speaker_id": "elena",
@@ -1066,12 +1066,12 @@
           "speaker": "Narrator",
           "bgm": "bgm_theme_soren",
           "cg": "cg_soren_coronation",
-          "text": "Far to the north, inside the cavernous obsidian throne hall of Ironcrown Palace, blood-red twilight slants through towering stained glass onto black tiles swept clean of shattered court seals. Emperor Aldric is dead—and the quiet coup that broke Prince Malakor's faction lasted a single snow-muffled night."
+          "text": "Far to the north, inside the cavernous obsidian throne hall of Ironcrown Palace, blood-red twilight slants through towering stained glass onto black tiles swept clean of shattered court seals. Emperor Aldric is dead—and the quiet palace seizure that broke Prince Malakor's faction lasted a single snow-muffled night."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Soren Halstead sits utterly alone upon the colossal Iron Throne, imperial mantle heavy across shoulders still lean with youth. In his left hand rests the cold iron of the Vaelorian scepter; his right thumb pauses once over the empty coat pocket where his grandfather's brass compass used to click, before his fingers close around a dry willow leaf and an unmailed letter addressed to Mireille Halstead."
+          "text": "Soren Halstead sits alone upon the vast Iron Throne, imperial mantle heavy across shoulders still lean with youth. In his left hand rests the cold iron scepter of Vaelor; his right thumb pauses over the empty pocket where his grandfather's brass compass used to click, before closing around a dry willow leaf and an unmailed letter addressed to Mireille Halstead."
         },
         {
           "speaker_id": "cassian",
@@ -1199,7 +1199,7 @@
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
           "require_flag": "flag_choice_ch09_refuse_empire",
-          "text": "'Freedom'... What good is freedom to a mother in Frostwatch burying her children in January, Kaelen? Or a sixteen-year-old bleeding out in a Red Lantern ditch because six merchant lords couldn't agree on a grain charter?"
+          "text": "'Freedom'... What good is freedom to a mother in Frostwatch burying her children in midwinter, Kaelen? Or a sixteen-year-old bleeding out in a Red Lantern ditch because six merchant lords couldn't agree on a grain charter?"
         },
         {
           "speaker_id": "soren",
@@ -1296,7 +1296,7 @@
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "May I share the rail with you a minute, Kaelen? The terrace is quieter than the war room."
+          "text": "May I share the rail with you a moment, Kaelen? The terrace is quieter than the war room."
         },
         {
           "speaker_id": "narrator",
@@ -1338,7 +1338,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "[i]Emerging from the Great Hall doorway with hearth-warmth still clinging to her cloak, Liora smooths down her half-mended red wool ribbon—still stubbornly unfinished at the corner—and drapes a spare blanket over both their shoulders.[/i] Oh, he's not dying on my watch! Do you have any idea how impossible it is to find a decent third player for willow-meadow tag? Tomorrow we break Malakor's iron hounds—and then we gather every last Star in this valley and haul our idiot brother home under the willow tree where he belongs!"
+          "text": "[i]Stepping from the Great Hall with hearth-warmth on her cloak, Liora smooths her frayed red wool ribbon and drapes a spare blanket over both their shoulders.[/i] Oh, he's not dying on my watch! Know how hard it is to find a decent third player for willow-meadow tag? Tomorrow we break Malakor's hounds—then we gather every Star and haul our idiot brother home under the willow tree!"
         },
         {
           "speaker_id": "narrator",

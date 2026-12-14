@@ -22,7 +22,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Inside, Liora Vance lies beneath a clean wool quilt, dark hair fanned across the pillow. Beside the water pitcher rests her half-mended red wool ribbon, washed clean of Iron Pass snow and folded neatly by Isolde's hand. Over Liora's collarbone, faint violet veins of frost still pulse beneath the linen—the lingering malice of the cursed Seal-bolt."
+          "text": "Inside, Liora Vance lies beneath a clean wool quilt, auburn hair fanned across the pillow. Beside the water pitcher rests her half-mended red wool ribbon, washed clean of Iron Pass snow and folded neatly by Isolde's hand. Over Liora's collarbone, faint violet veins of frost still pulse beneath the linen—the lingering malice of the cursed Seal-bolt."
         },
         {
           "speaker_id": "isolde",
@@ -37,7 +37,7 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "My herbs and prayers can hold the physical wound closed, Kaelen, and I will not leave her side for a single minute. Yet that bolt was quenched in the same ancient malice that haunts the Twin Seals. It is drinking her warmth from within."
+          "text": "My herbs and prayers can hold the physical wound closed, Kaelen, and I will not leave her side for a single breath. Yet that bolt was quenched in the same ancient malice that haunts the Twin Seals. It is drinking her warmth from within."
         },
         {
           "speaker_id": "isolde",
@@ -47,12 +47,12 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Kaelen takes Liora's cool hand in both of his. Her knuckles are still calloused from training with her quarterstaff in Greenhollow's orchard; a smudge of river-clay remains beneath one fingernail."
+          "text": "Kaelen takes Liora's cool hand in both of his. Her knuckles are still calloused from training with her halberd in Greenhollow's orchard; a smudge of river-clay remains beneath one fingernail."
         },
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "[i]He touches the neatly folded red ribbon beside her bed, then closes both hands gently over hers.[/i] ...Hold on a little longer, Liora. You still owe me the punchline to that apple joke. Don't leave me alone in this giant stone house. Wait for morning."
+          "text": "[i]He touches the neatly folded red ribbon beside her bed, then closes both hands gently over hers.[/i] ...Hold on a little longer, Liora. You still owe me the answer to that apple riddle. Don't leave me alone in this giant stone house. Wait for morning."
         },
         {
           "speaker_id": "narrator",
@@ -123,7 +123,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Across Fortress Alabaster's tiers, dozens of warm lantern windows glow in the darkness—the blacksmith's embers, the tavern hearth, the library candles, the abbey clinic."
+          "text": "Across Fortress Alabaster's tiers, dozens of warm lantern windows glow in the darkness—the blacksmith's embers, the tavern hearth, the library candles, the abbey infirmary."
         },
         {
           "speaker_id": "garrick",
@@ -178,7 +178,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "At the highest wind-swept parapet of Fortress Alabaster stands Elena Maris alone, her strategist's fan folded against her chest, staring northward where faint aurora green flickers above the distant mountains."
+          "text": "At the highest wind-swept parapet of Fortress Alabaster stands Elena Maris alone, both hands braced atop her brass-ferruled cane, staring northward where faint aurora green flickers above the distant mountains."
         },
         {
           "speaker_id": "elena",
@@ -203,7 +203,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Perhaps not. Yet I am still the woman who found a nineteen-year-old boy bleeding in a flooded ruin, pressed a flagpole into his palm, and asked him to shoulder six quarrelsome cities before his knuckles had even healed."
+          "text": "Perhaps not. Yet I am still the woman who found a nineteen-year-old boy bleeding in a flooded ruin, pressed a banner-staff into his palm, and asked him to shoulder six quarrelsome cities before his knuckles had even healed."
         },
         {
           "speaker_id": "narrator",
@@ -254,7 +254,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Elena wipes a quick, fiercely hidden tear from her cheek and snaps open her strategist's fan with a sharp, resolute crack. Behind them, Garrick, Mireille, Seraphina, and Isolde step out onto the gallery as the first pale silver touches the eastern clouds.",
+          "text": "Elena wipes a quick, fiercely hidden tear from her cheek and strikes her brass-ferruled cane against the stone with a sharp, resolute ring. Behind them, Garrick, Mireille, Seraphina, and Isolde step out onto the gallery as the first pale silver touches the eastern clouds.",
           "require_flag": "flag_banner_raised_final"
         },
         {
@@ -272,7 +272,7 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "Kaelen! Did you see that?! For one second, the frost around Liora's wound receded—her breathing steadied! Whatever bond binds your Stars together, it is fighting beside her!",
+          "text": "Kaelen! Did you see that?! For one heartbeat, the frost around Liora's wound receded—her breathing steadied! Whatever bond binds your Stars together, it is fighting beside her!",
           "require_flag": "flag_banner_raised_final"
         },
         {
@@ -353,12 +353,12 @@
         {
           "speaker_id": "vesper",
           "speaker": "Vesper Vane",
-          "text": "Don't look at me for quiet pastoral retirements. Somebody has to keep an ear pressed to the Senate gallery walls so Orenthia doesn't sprout another Lord Corvus in five years. Though I might open a little harbor tea-house in Sunhaven as a front—impeccable jasmine, shameless gossip."
+          "text": "Don't look at me for quiet country retirements. Somebody has to keep an ear pressed to the Senate gallery walls so Orenthia doesn't sprout another Lord Corvus in five years. Though I might open a little harbor tea-house in Sunhaven as a front—impeccable jasmine, shameless gossip."
         },
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "A fencing hall beside the docks, open to guild-children and river orphans alike—zero tuition, wooden foils only. Too many boys along this border learned how to die holding a spear before anyone ever showed them how to carry themselves in peace."
+          "text": "A fencing hall beside the docks, open to guild-children and river orphans alike—no coin asked, wooden foils only. Too many boys along this border learned how to die holding a spear before anyone ever showed them how to carry themselves in peace."
         },
         {
           "speaker_id": "fenris",
@@ -373,7 +373,7 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "[i]Kaelen looks around the warm circle—ink-stained fingers, scarred knuckles, quiet laughs bouncing softly off the carved Tablet.[/i] Listening to all of you... for half a second, I can almost smell spring rain on the orchards."
+          "text": "[i]Kaelen looks around the warm circle—ink-stained fingers, scarred knuckles, quiet laughs bouncing softly off the carved Tablet.[/i] Listening to all of you... for a single breath, I can almost smell spring rain on the orchards."
         },
         {
           "speaker_id": "orion",
@@ -526,7 +526,7 @@
         {
           "speaker_id": "talia",
           "speaker": "Talia Wren",
-          "text": "I've got the battlement archers pinned down from the clocktower roof! Move up the stairs, Kaelen—and finish this war!"
+          "text": "I've got the battlement archers pinned down from the bell-tower roof! Move up the stairs, Kaelen—and finish this war!"
         },
         {
           "speaker_id": "narrator",
@@ -688,7 +688,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "The violet rift peels open like a wound in the sky. Out steps a towering, luminous silhouette of shattered gold crowns and weeping embers—The Shattered Covenant, speaking in a chorus of a thousand grieving voices."
+          "text": "The violet rift peels open like a wound in the sky. Out steps a towering, luminous phantom of shattered gold crowns and weeping embers—The Shattered Covenant, speaking in a chorus of a thousand grieving voices."
         },
         {
           "speaker_id": "covenant_shade",
@@ -824,7 +824,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Wait a second, kid—catch."
+          "text": "Hold on, kid—catch."
         },
         {
           "speaker_id": "narrator",
@@ -911,7 +911,7 @@
         {
           "speaker_id": "soren",
           "speaker": "Soren Halstead",
-          "text": "It's clawing through my ribs like winter ice every second I stand here! And even without the Seal—be honest with me, Kael, just once! How many months do you think your grain charter survives while the fallen Emperor of Vaelor walks loose in the valley? Every bitter northern lord will whisper my name; every frightened southern senator will sharpen knives!"
+          "text": "It's clawing through my ribs like winter ice every heartbeat I stand here! And even without the Seal—be honest with me, Kael, just once! How many months do you think your grain charter survives while the fallen Emperor of Vaelor walks loose in the valley? Every bitter northern lord will whisper my name; every frightened southern senator will sharpen knives!"
         },
         {
           "speaker_id": "narrator",
@@ -1031,7 +1031,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "And the Civic Guard has formally retired the Youth Border Brigade conscription rolls. No sixteen-year-old child will ever be posted to a canyon bridge as bait for corrupt politicians again."
+          "text": "And the Civic Guard has formally retired the Youth Border Brigade conscription rolls. No sixteen-year-old child will ever be posted to a canyon bridge as bait for corrupt senators again."
         },
         {
           "speaker_id": "aeliana",
@@ -1051,7 +1051,7 @@
         {
           "speaker_id": "torin",
           "speaker": "Torin Ironbrow",
-          "text": "We melted down Prince Malakor's captured siege-engines in the Brassgate foundry last Tuesday. Made four dozen bridge hinges, six church bells for Highspire Abbey, and a fine new cauldron for the castle cook-off kitchen!"
+          "text": "We melted down Prince Malakor's captured siege-engines in the Brassgate foundry three days back. Made four dozen bridge hinges, six abbey bells for Highspire, and a fine new cauldron for the castle cookhouse!"
         },
         {
           "speaker_id": "brennan",
@@ -1066,7 +1066,7 @@
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Three thousand young cedars took root along the scorched slopes above Cedarvale before the April rains. Nyx and I walked the whole ridge yesterday—green needles already poking through the charcoal."
+          "text": "Three thousand young cedars took root along the scorched slopes above Cedarvale before the spring rains. Nyx and I walked the whole ridge yesterday—green needles already poking through the charcoal."
         },
         {
           "speaker_id": "nyx",
@@ -1076,7 +1076,7 @@
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "My new fencing hall in Sunhaven opened its doors to forty students on Monday—half Orenthian dock-kids, half Vaelorian apprentices whose fathers sailed down with the iron barges. Not a single brawl broke out... well, not an unscheduled one."
+          "text": "My new fencing hall in Sunhaven opened its doors to forty students three mornings ago—half Orenthian dock-kids, half Vaelorian apprentices whose fathers sailed down with the iron barges. Not a single brawl broke out... well, not an unplanned one."
         },
         {
           "speaker_id": "vesper",

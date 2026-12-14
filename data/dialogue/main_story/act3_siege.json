@@ -151,7 +151,7 @@
         {
           "speaker_id": "corvus",
           "speaker": "Lord Corvus",
-          "text": "Protect?! You naive children play at heroics while you have no idea what keeps a republic solvent! Thirty years ago we closed the locks to keep Sunhaven's banks from collapsing—and this war was coming whether I signed a writ or not!"
+          "text": "Protect?! You starry-eyed children play at heroics while you have no idea what keeps a republic solvent! Thirty years ago we closed the locks to keep Sunhaven's banks from collapsing—and this war was coming whether I signed a writ or not!"
         },
         {
           "speaker_id": "mireille",
@@ -265,7 +265,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Save some for my highland axes, Captain! Those bastards burned a dozen sheepfolds on the way down from Brassgate. Let 'em smash against our shield wall and see how hard mountain iron hits back!"
+          "text": "Save some for my knuckle-claws, Captain! Those bastards burned a dozen sheepfolds on the way down from Brassgate. Let 'em smash against our shield wall and see how hard mountain iron hits back!"
         },
         {
           "speaker_id": "torin",
@@ -310,7 +310,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Eighteen blades in the dark against two thousand fanatics? Elena, I always knew you had a screw loose beneath that scholar's cloak. Count me in for the front door."
+          "text": "Eighteen blades in the dark against two thousand fanatics? Elena, I always knew you had a gambler's madness beneath that scholar's cloak. Count me in for the front door."
         },
         {
           "speaker_id": "aeliana",
@@ -358,7 +358,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Eat up, kid. Stew's got turnips, smoked river perch, and enough pepper to wake a dead general. You've been staring at your bowl for ten minutes."
+          "text": "Eat up, kid. Stew's got turnips, smoked river perch, and enough pepper to wake a dead general. You've been staring at your bowl since the coals sank."
         },
         {
           "speaker_id": "kaelen",
@@ -383,7 +383,7 @@
         {
           "speaker_id": "torin",
           "speaker": "Torin Ironbrow",
-          "text": "Here—caught you before muster. Freshly oiled wraps for your tonfas, Kaelen, and new iron ferrules on Liora's quarterstaff. Brassgate steel won't chip against Malakor's black plate."
+          "text": "Here—caught you before muster. Freshly oiled wraps for your tonfas, Kaelen, and a fresh hone and iron ferrule on Liora's halberd. Brassgate steel won't chip against Malakor's black plate."
         },
         {
           "speaker_id": "brennan",
@@ -398,12 +398,12 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! Listen to the fencing master talking poetry! Just put me in the first squad, Kaelen—if his iron juggernaut tries to swing an axe, I'll meet it with two of mine!"
+          "text": "Hah! Listen to the fencing master talking poetry! Just put me in the first squad, Kaelen—if his iron warlord swings that black axe, I'll meet it with my knuckle-claws!"
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Everyone, gather around the lamp. Vesper's scouts just returned from the gorge rim. Malakor has pitched his command pavilion right beside the burnt timber bridge—surrounded by his elite siege-knights and three rings of red lantern pickets."
+          "text": "Everyone, gather around the lamp. Vesper's scouts just returned from the gorge rim. Malakor has pitched his command pavilion right beside the burnt timber bridge—surrounded by his hand-picked siege-knights and three rings of red lantern pickets."
         },
         {
           "speaker_id": "vesper",
@@ -418,12 +418,12 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Listen carefully. No single six-hero unit can punch through his armored vanguard and survive his siege-engines intact. That is why we are deploying three full squads—eighteen Stars rotating in synchronized waves."
+          "text": "Listen carefully. No single six-hero unit can punch through his armored vanguard and survive his siege-engines intact. That is why we are deploying three full squads—eighteen Stars rotating in timed waves."
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Squad One breaches the western picket line and draws his heavy iron guard. Squad Two collapses his war-wagons and cuts down his flame-throwers from the flank. Squad Three drives straight through the heart of the camp to bring down Malakor's war-machine itself."
+          "text": "Squad One breaches the western picket line and draws his heavy iron guard. Squad Two collapses his war-wagons and cuts down his fire-pitch crews from the flank. Squad Three drives straight through the heart of the camp to bring down Malakor's war-machine itself."
         },
         {
           "speaker_id": "mireille",
@@ -470,7 +470,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Midnight at Red Lantern Camp. The wind rushing up from the Silver-Weir gorge smells of wet pine, lamp oil, and old scorched timber. Along the rebuilt palisade, hundreds of crimson paper lanterns sway on hemp wire like drops of suspended blood.",
+          "text": "Midnight at Red Lantern Camp. The wind rushing up from the Silver-Weir gorge smells of wet pine, lamp oil, and old scorched timber. Along the rebuilt palisade, hundreds of crimson paper lanterns sway on hemp cord like drops of suspended blood.",
           "bgm": "bgm_prologue_lanterns"
         },
         {
@@ -481,12 +481,12 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "[i]Kaelen's fingers brush the cold cedar bark at the ridge edge.[/i] ...It looks almost untouched. The same watchtower. The same lantern wire stretched over the bridge. Even the ruts in the clay where Tomas and Martin staked their tent ropes."
+          "text": "[i]Kaelen's fingers brush the cold cedar bark at the ridge edge.[/i] ...It looks almost untouched. The same watchtower. The same lantern cord stretched over the bridge. Even the ruts in the clay where Tomas and Martin staked their tent ropes."
         },
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "Except tonight, Kael, you're not sixteen and cornered inside the wire. We're the ones standing on the high ridge."
+          "text": "Except tonight, Kael, you're not an untried recruit cornered behind the palisade. We're the ones standing on the high ridge."
         },
         {
           "speaker_id": "elena",
@@ -496,7 +496,7 @@
         {
           "speaker_id": "nyx",
           "speaker": "Nyx Veil",
-          "text": "East picket is quiet. Two dozen iron-clads huddled round the brazier carts, heavy siege-ram unhitched in the center yard. Malakor's crimson pavilion sits ten paces from the gorge bridge."
+          "text": "East picket is quiet. Two dozen black-plated troopers huddled round the brazier carts, heavy siege-ram unhitched in the center yard. Malakor's crimson pavilion sits ten paces from the gorge bridge."
         },
         {
           "speaker_id": "vesper",
@@ -511,7 +511,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Watch your footing on the wet scree, pirate. Talia severs the lantern wire first—when the burning paper hits his pitch barrels, we wade straight through the smoke."
+          "text": "Watch your footing on the wet scree, pirate. Talia severs the lantern cord first—when the burning paper hits his pitch barrels, we wade straight through the smoke."
         },
         {
           "speaker_id": "talia",
@@ -556,7 +556,7 @@
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "Squad Three's field kits and signal whistles are strapped tight. Elena, Isolde, Orion—keep inside Kaelen and Liora's guard once we cross the lantern wire."
+          "text": "Squad Three's apothecary satchels and signal whistles are strapped tight. Elena, Isolde, Orion—keep inside Kaelen and Liora's guard once we cross the lantern line."
         },
         {
           "speaker_id": "isolde",
@@ -588,7 +588,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "A single flaming yew shaft arcs across the midnight gorge like a falling star. It shears the central lantern wire clean; crimson paper flares white-hot and plunges straight into the Vanguard's unstoppered pitch casks."
+          "text": "A single flaming yew shaft arcs across the midnight gorge like a falling star. It shears the central lantern cord clean; crimson paper flares white-hot and plunges straight into the Vanguard's unstoppered pitch casks."
         },
         {
           "speaker_id": "narrator",
@@ -633,7 +633,7 @@
         {
           "speaker_id": "malakor",
           "speaker": "Prince Malakor",
-          "text": "Count them... six at the west breach. Six pinning the ravine. Six crossing the lantern wire. [i]He tilts his helmetless head, orange firelight gleaming in eyes horribly, serenely awake.[/i] It took eighteen of you in the dark to put down one wolf."
+          "text": "Count them... six at the west breach. Six pinning the ravine. Six crossing the lantern line. [i]He tilts his helmetless head, orange firelight gleaming in eyes horribly, serenely awake.[/i] It took eighteen of you in the dark to put down one wolf."
         },
         {
           "speaker_id": "malakor",
@@ -872,7 +872,7 @@
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "Good. Because if you ever started acting like a dictator, Kaelen, I'd cut off your tea rations myself.",
+          "text": "Good. Because if you ever started acting like a tyrant, Kaelen, I'd cut off your tea rations myself.",
           "require_flag": "flag_temporary_command"
         },
         {
@@ -1056,12 +1056,12 @@
         {
           "speaker_id": "narrator",
           "speaker": "Frostwatch Elder",
-          "text": "The Senate's lock-masters wouldn't even open the wicket gate. Said grain prices in Sunhaven were climbing too fast to spare a bushel for northern dirt-eaters. My brother froze to death two miles north of the bridge, still clutching his silver pouch. My two daughters didn't see April."
+          "text": "The Senate's lock-masters wouldn't even open the wicket gate. Said grain prices in Sunhaven were climbing too fast to spare a bushel for northern dirt-eaters. My brother froze to death two miles north of the bridge, still clutching his silver pouch. My two daughters didn't see the spring thaw."
         },
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "...I studied Orenthian civic law for twelve years. They called that winter 'the Northern Tariff Crisis' in our schoolbooks. One single paragraph. Nobody ever told us children died outside our own river locks."
+          "text": "...I studied Orenthian civic law for twelve years. They called that winter 'the Northern Tariff Crisis' in our civic annals. One single paragraph. Nobody ever told us children died outside our own river locks."
         },
         {
           "speaker_id": "mireille",
@@ -1248,7 +1248,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "General Cassian Falk kept his word, saluting Kaelen with lowered steel on Wolf Ridge and opening the glacial pass. Half a league beneath the northern crags yawns the mouth of the Glacier Sanctum—a cathedral carved directly inside living blue ice.",
+          "text": "General Cassian Falk kept his word, saluting Kaelen with lowered steel on Wolf Ridge and opening the glacial pass. Half a league beneath the northern crags yawns the mouth of the Glacier Sanctum—a great vault carved directly inside living blue ice.",
           "bgm": "bgm_dungeon_ruins"
         },
         {
@@ -1404,12 +1404,12 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "Me? Reckless? Says the boy who jumped off an eighty-foot bridge without checking how deep the river was! [i]She smiles, soft and fierce at once.[/i] Besides, I still haven't finished mending this ribbon—or finished telling you two that terrible joke about Greenhollow russet apples. You're not getting out of hearing the punchline when we drag Soren home."
+          "text": "Me? Reckless? Says the boy who jumped off an eighty-foot bridge without checking how deep the river was! [i]She smiles, soft and fierce at once.[/i] Besides, I still haven't finished mending this ribbon—or finished telling you two that terrible joke about Greenhollow russet apples. You're not getting out of hearing the answer when we drag Soren home."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Her quiet laugh chimes softly off the frozen arches—a small, bright flicker of Greenhollow morning inside a cathedral of ancient ice. No one standing beneath the crystal dome knows how terribly soon that laughter will be cut short."
+          "text": "Her quiet laugh chimes softly off the frozen arches—a small, bright flicker of Greenhollow morning inside a sanctum of ancient ice. No one standing beneath the crystal dome knows how terribly soon that laughter will be cut short."
         },
         {
           "speaker_id": "narrator",
@@ -1495,7 +1495,7 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Soren, listen to me! Put the sword down for one minute—we went into the Glacier Sanctum. We read the First Schism tablets. The war between Orenthia and Vaelor isn't just politics—something ancient is feeding on the Twin Seals!"
+          "text": "Soren, listen to me! Put the sword down for one breath—we went into the Glacier Sanctum. We read the First Schism tablets. The war between Orenthia and Vaelor isn't just politics—something ancient is feeding on the Twin Seals!"
         },
         {
           "speaker_id": "soren",
@@ -1581,7 +1581,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Her apple-wood quarterstaff skitters across the ice and stops against a stone. Kaelen drops hard to his knees, catching her suddenly small, light weight against his coat as the cursed iron hums with a terrible, numbing cold."
+          "text": "Her willow-shafted halberd skitters across the ice and stops against a stone. Kaelen drops hard to his knees, catching her suddenly small, light weight against his coat as the cursed iron hums with a terrible, numbing cold."
         },
         {
           "speaker_id": "soren",
@@ -1641,7 +1641,7 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "Merciful heavens—it's quenched in Seal-frost! Don't pull the shaft or she'll bleed out in seconds! Kaelen, hold her face—keep talking to her—don't let her drift!"
+          "text": "Merciful heavens—it's quenched in Seal-frost! Don't pull the shaft or she'll bleed out in heartbeats! Kaelen, hold her face—keep talking to her—don't let her drift!"
         },
         {
           "speaker_id": "kaelen",
@@ -1656,7 +1656,7 @@
         {
           "speaker_id": "liora",
           "speaker": "Liora Vance",
-          "text": "Hey... don't cry yet... I still never told you why Greenhollow russet apples... never go to Senate City... Because... [i]Her breath hitches into a thin, shivering sigh; the punchline slips away into the frost.[/i] ...hah... forgot it again..."
+          "text": "Hey... don't cry yet... I still never told you why Greenhollow russet apples... never go to Senate City... Because... [i]Her breath hitches into a thin, shivering sigh; the answer slips away into the frost.[/i] ...hah... forgot it again..."
         },
         {
           "speaker_id": "narrator",
