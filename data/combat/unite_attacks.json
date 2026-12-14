@@ -19,8 +19,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Kaelen: 'Just like under the old willow!' \u2014 Liora: 'Back to back\u2014never letting go!'",
-      "description": "Kaelen and Liora weave twin strikes wrapped in hearth-fire, restoring their own HP."
+      "dialogue": "Kaelen: 'Just like under the old willow!' — Liora: 'Back to back—never letting go!'",
+      "description": "Kaelen's tonfas and Liora's halberd weave twin hearth-fire strikes, restoring 110 HP to both."
     },
     {
       "id": "unite_ember_benediction",
@@ -42,8 +42,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Elena: 'Exploit the left flank\u2014now, Kaelen!' \u2014 Kaelen: 'Igniting the whole front line!'",
-      "description": "Elena spots the fatal seam in enemy ranks so Kaelen's Seal of the Ember sweeps the entire field."
+      "dialogue": "Elena: 'Exploit the left flank—now, Kaelen!' — Kaelen: 'Igniting the whole front line!'",
+      "description": "Elena marks the seam with her brass-ferruled cane as Kaelen's Ember sweeps all foes (+20% party ATK)."
     },
     {
       "id": "unite_ashen_vanguard",
@@ -65,8 +65,8 @@
           "chance": 0.85
         }
       ],
-      "dialogue": "Garrick: 'Follow my breach, kid!' \u2014 Kaelen: 'Right on your heels, Captain!'",
-      "description": "Garrick shatters the enemy's guard so Kaelen can drive a devastating tonfa flurry into the opening."
+      "dialogue": "Garrick: 'Follow my breach, kid!' — Kaelen: 'Right on your heels, Captain!'",
+      "description": "Garrick's greatsword breaks the foe's guard for Kaelen's tonfa flurry, shattering armor (-25% DEF)."
     },
     {
       "id": "unite_banner_of_dawn",
@@ -89,8 +89,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Kaelen: 'Raise the Ashen Banner!' \u2014 Elena & Garrick: 'For Orenthia and every star beneath it!'",
-      "description": "The core trio charges in a blazing wedge across all enemies, inspiring the entire party."
+      "dialogue": "Kaelen: 'Raise the Ashen Banner!' — Elena & Garrick: 'For Orenthia and every star beneath it!'",
+      "description": "Kaelen, Elena, and Garrick drive a blazing wedge across all foes (+20% party ATK; unbalances users)."
     },
     {
       "id": "unite_silver_weir_storm",
@@ -112,8 +112,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Elena: 'Three against the storm!' \u2014 Liora: 'Our oath never breaks!'",
-      "description": "A synchronized wave of ember and river-light sweeps all foes while renewing the party."
+      "dialogue": "Elena: 'Three against the storm!' — Liora: 'Our oath never breaks!'",
+      "description": "Ember, strategy, and halberd-light sweep all foes while restoring 180 HP to every ally."
     },
     {
       "id": "unite_crimson_pincer",
@@ -134,8 +134,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Dante: 'Try to keep up, old man!' \u2014 Garrick: 'Just don't nick my cloak, show-off!'",
-      "description": "Two seasoned blades cross from opposite flanks for a guaranteed critical cleave."
+      "dialogue": "Dante: 'Try to keep up, old man!' — Garrick: 'Just don't nick my cloak, show-off!'",
+      "description": "Garrick's greatsword and Dante's throwing knives close from both flanks for a guaranteed critical hit."
     },
     {
       "id": "unite_iron_phalanx",
@@ -157,12 +157,12 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Cedric: 'Shields locked! Hold the line!' \u2014 Garrick: 'Push them back to Vaelor!'",
-      "description": "A disciplined frontline charge across an enemy row that fortifies allied defense."
+      "dialogue": "Cedric: 'Partisan locked! Hold the line!' — Garrick: 'Push them back to Vaelor!'",
+      "description": "Garrick and Cedric spearhead a disciplined row charge that bolsters party DEF by 25%."
     },
     {
       "id": "unite_forge_and_fang",
-      "name": "Broadside & Fang",
+      "name": "Warmaul & Fang",
       "required_stars": [
         "brennan",
         "fenris"
@@ -179,12 +179,12 @@
           "chance": 0.55
         }
       ],
-      "dialogue": "Brennan: 'Brace for boarding, wolf!' \u2014 Fenris: 'Throw me straight into their teeth!'",
-      "description": "Captain Brennan hurls Fenris forward in a roaring broadside pounce that stuns the target."
+      "dialogue": "Brennan: 'Brace yourself, Fenris—here comes the heave!' — Fenris: 'Hurl me straight into their teeth!'",
+      "description": "Brennan launches Fenris off his oakbound warmaul in a fiery claw-pounce that may Stun (unbalances users)."
     },
     {
       "id": "unite_hearth_hammer",
-      "name": "Corsair Breaker",
+      "name": "Millbridge Breaker",
       "required_stars": [
         "brennan",
         "garrick"
@@ -202,8 +202,8 @@
           "chance": 0.75
         }
       ],
-      "dialogue": "Brennan: 'Break their keel, Garrick!' \u2014 Garrick: 'Smash 'em flat!'",
-      "description": "Twin heavyweights crash through an enemy row like a storm tide, cracking enemy armor."
+      "dialogue": "Brennan: 'Break their shield-wall, Garrick!' — Garrick: 'Smash 'em flat, lad!'",
+      "description": "Brennan's warmaul and Garrick's greatsword crash through a row, cracking armor (-30% DEF; unbalances users)."
     },
     {
       "id": "unite_hawk_and_arrow",
@@ -225,8 +225,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Talia: 'Wind's shifting east!' \u2014 Aeliana: 'Then let our arrows ride it home!'",
-      "description": "A whistling storm of fletched arrows sweeps the entire enemy field and speeds up allies."
+      "dialogue": "Talia: 'Wind's shifting east!' — Aeliana: 'Then my glaive will drive your arrows home!'",
+      "description": "Aeliana whips a fierce gale with her glaive to carry Talia's arrows across all foes (+20% party SPD)."
     },
     {
       "id": "unite_forest_snare",
@@ -247,8 +247,8 @@
           "chance": 0.45
         }
       ],
-      "dialogue": "Rowan: 'The roots hold them fast.' \u2014 Talia: 'And I never miss a standing target!'",
-      "description": "Rowan binds a row of foes in briars while Talia peppers them with pinpoint volleys."
+      "dialogue": "Rowan: 'Pepper-smoke blinds 'em—pin 'em down!' — Talia: 'Easy marks through the haze!'",
+      "description": "Rowan stalls an enemy row with stinging spice-smoke and cleaver blows while Talia looses stunning arrows."
     },
     {
       "id": "unite_moonlit_hunt",
@@ -270,8 +270,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Fenris: 'Caught their scent!' \u2014 Rowan: 'Hunt as one pack!'",
-      "description": "Wilderness allies encircle a single enemy in a relentless howling blur of fangs and spears."
+      "dialogue": "Fenris: 'Caught their scent in the dark!' — Rowan: 'Carve 'em clean—hot supper waits!'",
+      "description": "Fenris and Rowan corner one foe in a swift whirl of knuckle-claws and iron cleaver (+30% user SPD)."
     },
     {
       "id": "unite_phantom_waltz",
@@ -292,8 +292,8 @@
           "chance": 0.5
         }
       ],
-      "dialogue": "Nyx: 'Pick their pockets first?' \u2014 Vesper: 'Take their breath first; gold can wait.'",
-      "description": "Shadow blades flash from smoke bombs across an enemy row, blinding survivors."
+      "dialogue": "Nyx: 'Audit their ledgers first?' — Vesper: 'Cut the rigging first; coin can wait.'",
+      "description": "Vesper's cutlass and Nyx's stiletto pens flash through harbor smoke across a row, risking Blind."
     },
     {
       "id": "unite_silent_execution",
@@ -314,8 +314,8 @@
           "chance": 0.3
         }
       ],
-      "dialogue": "Vesper: 'Left flank is dark.' \u2014 Dante: 'Leave the final cut to me.'",
-      "description": "A ruthless synchronized assassination strike targeting a foe's vital blind spot."
+      "dialogue": "Vesper: 'Left flank's wide open.' — Dante: 'Ten-to-one my knives finish it.'",
+      "description": "Vesper's cutlass and Dante's throwing knives strike a vital gap, risking instant KO on lesser foes."
     },
     {
       "id": "unite_trickster_gambit",
@@ -336,8 +336,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Nyx: 'Heads we win, tails they pay!' \u2014 Elena: 'Just keep the war chest full, Nyx!'",
-      "description": "A dazzling distraction combo that deals crisp damage while pilfering Potch from the target."
+      "dialogue": "Nyx: 'Heads we win, tails they pay!' — Elena: 'Just keep the war chest balanced, Nyx!'",
+      "description": "Elena's feint and Nyx's quick sleight deal crisp damage while lifting 250 Potch from the target."
     },
     {
       "id": "unite_dragon_lance",
@@ -359,12 +359,12 @@
           "chance": 0.7
         }
       ],
-      "dialogue": "Cedric: 'Launch off my buckler, Torin!' \u2014 Torin: 'Piercing straight through the clouds!'",
-      "description": "Cedric vaults Torin skyward for a thunderous diving spear-thrust that shatters armor."
+      "dialogue": "Torin: 'Step off my sledge, lad!' — Cedric: 'Riverguard partisan—piercing straight through!'",
+      "description": "Torin vaults Cedric skyward for a thunderous diving partisan-thrust that shatters armor (-30% DEF)."
     },
     {
       "id": "unite_frost_spear",
-      "name": "Glacier Javelin",
+      "name": "Glacier Sledge",
       "required_stars": [
         "torin",
         "isolde"
@@ -382,8 +382,8 @@
           "chance": 0.65
         }
       ],
-      "dialogue": "Isolde: 'Let the northern frost coat your steel.' \u2014 Torin: 'Cold as Frostwatch Peak!'",
-      "description": "Isolde sheaths Torin's spear in glacial ice before he skewers an entire enemy row."
+      "dialogue": "Isolde: 'Let Highland frost temper your sledge.' — Torin: 'Cold as Frostwatch Peak—watch this!'",
+      "description": "Isolde rims Torin's sledge in glacial ice as twin highland blows sweep a row and may Slow foes."
     },
     {
       "id": "unite_rime_and_flame",
@@ -404,8 +404,8 @@
           "chance": 0.55
         }
       ],
-      "dialogue": "Isolde: 'Ice fractures steel.' \u2014 Kaelen: 'And fire shatters what's left!'",
-      "description": "Thermal shock from Isolde's frost and Kaelen's ember bursts across an enemy row."
+      "dialogue": "Isolde: 'Ice fractures steel.' — Kaelen: 'And hearth-fire shatters what's left!'",
+      "description": "Isolde's frost-axe and Kaelen's ember tonfas send thermal shock across an enemy row, risking Burn."
     },
     {
       "id": "unite_starlight_chorus",
@@ -432,8 +432,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Seraphina: 'Sing with me, Sister of the River!' \u2014 Liora: 'May the Stars mend every wound!'",
-      "description": "Sacred hymns call down healing starlight on all allies while searing every enemy."
+      "dialogue": "Seraphina: 'Raise your halberd to the stars, Liora!' — Liora: 'May river-light mend every wound!'",
+      "description": "Seraphina's hymn and Liora's sweeping halberd sear all foes while healing 240 HP and cleansing allies."
     },
     {
       "id": "unite_celestial_judgment",
@@ -455,8 +455,8 @@
           "chance": 0.8
         }
       ],
-      "dialogue": "Orion: 'The constellations align on coordinates three-north!' \u2014 Seraphina: 'Let heaven answer!'",
-      "description": "Orion's celestial charts focus Seraphina's radiance into a blinding full-field barrage."
+      "dialogue": "Orion: 'Three paces north of the solstice arc!' — Seraphina: 'Let the quiet stars answer!'",
+      "description": "Orion's star-charts focus Seraphina's radiance across all foes, cutting MDEF by 25% (unbalances users)."
     },
     {
       "id": "unite_tactician_checkmate",
@@ -478,12 +478,12 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Orion: 'Every move predicted three turns ago.' \u2014 Mireille: 'Then allow me to close the board.'",
-      "description": "Master strategists weave an interlocking arcane snare that shocks all foes and empowers allied magic."
+      "dialogue": "Orion: 'Blink left—no, right! There's the seam!' — Mireille: 'Hold steady; my censer will seal it.'",
+      "description": "Orion's folded-space sparks ignite Mireille's willow incense across all foes (+25% party MAG)."
     },
     {
       "id": "unite_rose_fleur",
-      "name": "Crimson Fleur",
+      "name": "Willow & Rime",
       "required_stars": [
         "mireille",
         "isolde"
@@ -500,12 +500,12 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Mireille: 'Elegance is lethal, Isolde.' \u2014 Isolde: 'A single flawless cut.'",
-      "description": "Twin noble swordswomen execute an effortless duelist's flourish through a single target."
+      "dialogue": "Mireille: 'A calming mist before the fall.' — Isolde: 'One clean Highland strike to end it.'",
+      "description": "Mireille's numbing censer-mist exposes a foe's stance for Isolde's bearded axe, guaranteeing a critical hit."
     },
     {
       "id": "unite_noble_blades",
-      "name": "Orenthian Duelists",
+      "name": "Orenthian Vanguard",
       "required_stars": [
         "mireille",
         "dante",
@@ -524,8 +524,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Mireille: 'Form the diamond!' \u2014 Cedric: 'Honor in steel!' \u2014 Dante: 'And style!'",
-      "description": "Three master blade-wielders sweep across a row in an unbroken chain of parries and thrusts."
+      "dialogue": "Mireille: 'Press the opening!' — Cedric: 'Honor in every thrust!' — Dante: 'And ten-to-one flair!'",
+      "description": "Mireille's censer veil guides Cedric's partisan and Dante's knives across a row (+25% user ATK)."
     },
     {
       "id": "unite_wind_serenade",
@@ -553,8 +553,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Aeliana: 'Hear the valley wind!' \u2014 Elena: 'Dance right past their blades!'",
-      "description": "A buoyant gale cuts across all enemies while refreshing and hastening the entire party."
+      "dialogue": "Aeliana: 'Sweep the flank on my mark!' — Elena: 'Step lightly—turn their own momentum!'",
+      "description": "Aeliana's glaive-gale and Elena's tactical cue cut all foes while healing 140 HP and raising party SPD."
     },
     {
       "id": "unite_howling_gale",
@@ -575,8 +575,8 @@
           "chance": 0.55
         }
       ],
-      "dialogue": "Aeliana: 'Ride the draft, Fenris!' \u2014 Fenris: 'No one escapes the mountain wind!'",
-      "description": "Aeliana's tailwind slingshots Fenris through an entire enemy row."
+      "dialogue": "Aeliana: 'Ride my draft, Fenris!' — Fenris: 'No one outruns the ridge wind!'",
+      "description": "Aeliana's sweeping glaive-wind slingshots Fenris's knuckle-claws through a row, risking Unbalance."
     },
     {
       "id": "unite_bastion_oath",
@@ -605,8 +605,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Cedric: 'Stand behind us!' \u2014 Brennan: 'Solid as Alabaster stone!' \u2014 Seraphina: 'Light protect you!'",
-      "description": "The castle's stalwart defenders unleash a shockwave of light and iron while shielding the party."
+      "dialogue": "Cedric: 'Stand behind us!' — Brennan: 'Solid as Greenhollow oak!' — Seraphina: 'Starlight shield you!'",
+      "description": "Partisan, warmaul, and starlight sweep all foes while healing 160 HP and boosting party DEF by 30%."
     },
     {
       "id": "unite_shadow_arrows",
@@ -628,8 +628,8 @@
           "chance": 0.45
         }
       ],
-      "dialogue": "Talia: 'High ground clear.' \u2014 Nyx: 'Smoke out!' \u2014 Vesper: 'End them before the fog lifts.'",
-      "description": "Scouts and assassins envelop the enemy ranks in darkness and rain precision strikes from every angle."
+      "dialogue": "Talia: 'High ground clear.' — Nyx: 'Smoke out!' — Vesper: 'Board 'em before the fog lifts!'",
+      "description": "Longbow, cutlass, and stiletto pens strike from blinding mist across all foes, risking Blind."
     },
     {
       "id": "unite_wild_pack",
@@ -651,8 +651,8 @@
           "chance": 0.5
         }
       ],
-      "dialogue": "Rowan: 'Unleash the wilds!' \u2014 Torin: 'Charge!' \u2014 Fenris: 'HOWL!'",
-      "description": "An untamed frontier charge that tramples an enemy row in dust, spears, and claws."
+      "dialogue": "Rowan: 'Clear the hearth!' — Torin: 'Swing heavy!' — Fenris: 'HOWL!'",
+      "description": "Knuckle-claws, Cinderpeak sledge, and iron cleaver thunder through a row, risking Stun (unbalances users)."
     },
     {
       "id": "unite_arcane_trinity",
@@ -674,8 +674,8 @@
           "chance": 0.4
         }
       ],
-      "dialogue": "Orion: 'Frost, Light, and Star\u2014converge!' \u2014 Isolde & Liora: 'Seal their power!'",
-      "description": "Three master rune-weavers fuse frost, light, and starfire into a prismatic detonation across all foes."
+      "dialogue": "Orion: 'Starlight, willow steel, and Highland frost—converge!' — Isolde & Liora: 'Break their spell-line!'",
+      "description": "Orion channels starfire through Liora's halberd and Isolde's axe across all foes, risking Silence (unbalances users)."
     },
     {
       "id": "unite_ashen_legion",
@@ -705,8 +705,8 @@
           "chance": 1.0
         }
       ],
-      "dialogue": "Orion: 'Now, Commander!' \u2014 Kaelen: 'Every star of Fortress Alabaster\u2014lend us your fire!'",
-      "description": "The signature 4-hero command assault of the Ashen Banner, shattering every enemy line in roaring gold and crimson flame."
+      "dialogue": "Orion: 'Now, Commander!' — Kaelen: 'Every star of Fortress Alabaster—lend us your fire!'",
+      "description": "The Ashen Banner's four-star charge sweeps all foes in crimson flame (+30% party ATK, +220 HP; unbalances users)."
     }
   ]
 }

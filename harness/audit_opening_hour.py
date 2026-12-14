@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """
-Opening-Hour UX & First-60-Minutes Playthrough Auditor for The Ashen Banner.
+Opening-Hour UX, 20-Chapter Progression & 34-Map Playthrough Auditor for The Ashen Banner.
 
-Audits the exact first 60 minutes a human player experiences on macOS:
-  TitleScene -> New Game -> ch00 Red Lantern Camp -> ch01 Willow Shrine &
-  Greenhollow Village -> ch02 Border Watch Road & Sunken Reliquary ->
-  ch03 Sunhaven Port & Corsair Cove -> ch04 Fortress Alabaster arrival.
+Audits both the opening hour (TitleScene -> New Game -> ch00..ch04) AND the full 20-chapter
+campaign progression graph (ch00_prologue -> ch19_epilogue) across all 34 maps:
 
 Checks:
-  1. Map Walkability, Spawn Safety, Portal Bounce-Loop & BFS Reachability (ALL 34 maps)
-  2. Opening-Hour Chapter Progression, Signposting & Save Crystal Coverage (ch00..ch05)
+  1. Map Walkability, Spawn Safety, Portal Bounce-Loop, Minimap Save-Crystal Filter & BFS Reachability (ALL 34 maps)
+  2. Full 20-Chapter Progression Flow (ch00..ch19), Portal Unlock BFS, Premature Auto-Advance Guards,
+     Dungeon Boss Sanctum Pacing & Save Crystal Coverage (all 6 boss/story dungeon chapters + all 11 dungeons)
   3. Starting Party & Opening Combat Balance (GameState.gd + CombatEngine.gd + DuelEngine.gd)
   4. Opening-Hour Dialogue Pacing (act0_prologue.json, act1_fugitives.json)
 
@@ -80,9 +79,19 @@ def is_blocked(m: dict[str, Any], x: int, y: int) -> bool:
     return (g in SOLID_TILES) or (p in SOLID_TILES)
 
 
-def bfs_walkable(m: dict[str, Any], sx: int, sy: int) -> set[tuple[int, int]]:
+def bfs_walkable(
+    m: dict[str, Any],
+    sx: int,
+    sy: int,
+    avoid_rect: tuple[int, int, int, int] | None = None,
+) -> set[tuple[int, int]]:
     w, h = int(m["width"]), int(m["height"])
-    if is_blocked(m, sx, sy):
+    def in_avoid(x: int, y: int) -> bool:
+        if avoid_rect is None:
+            return False
+        min_x, max_x, min_y, max_y = avoid_rect
+        return min_x <= x <= max_x and min_y <= y <= max_y
+    if is_blocked(m, sx, sy) or in_avoid(sx, sy):
         return set()
     visited: set[tuple[int, int]] = {(sx, sy)}
     q: deque[tuple[int, int]] = deque([(sx, sy)])
@@ -90,10 +99,44 @@ def bfs_walkable(m: dict[str, Any], sx: int, sy: int) -> set[tuple[int, int]]:
         cx, cy = q.popleft()
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             nx, ny = cx + dx, cy + dy
-            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in visited and not is_blocked(m, nx, ny):
+            if (
+                0 <= nx < w
+                and 0 <= ny < h
+                and (nx, ny) not in visited
+                and not is_blocked(m, nx, ny)
+                and not in_avoid(nx, ny)
+            ):
                 visited.add((nx, ny))
                 q.append((nx, ny))
     return visited
+
+
+def parse_dungeon_boss_sanctums(ms_text: str) -> dict[str, dict[str, Any]]:
+    """Parse const DUNGEON_BOSS_SANCTUMS: Dictionary = { ... } from MapScene.gd."""
+    m_block = re.search(r"const DUNGEON_BOSS_SANCTUMS:\s*Dictionary\s*=\s*\{(.*?)\n\}", ms_text, re.S)
+    if not m_block:
+        return {}
+    body = m_block.group(1)
+    sanctums: dict[str, dict[str, Any]] = {}
+    for entry_m in re.finditer(r'"([a-z0-9_]+)"\s*:\s*\{(.*?)\n\t\},?', body, re.S):
+        mid = entry_m.group(1)
+        ebody = entry_m.group(2)
+        ch_m = re.search(r'"chapter_id"\s*:\s*"([^"]+)"', ebody)
+        dlg_m = re.search(r'"dialogue_id"\s*:\s*"([^"]+)"', ebody)
+        min_x_m = re.search(r'"min_x"\s*:\s*(-?\d+)', ebody)
+        max_x_m = re.search(r'"max_x"\s*:\s*(-?\d+)', ebody)
+        min_y_m = re.search(r'"min_y"\s*:\s*(-?\d+)', ebody)
+        max_y_m = re.search(r'"max_y"\s*:\s*(-?\d+)', ebody)
+        if ch_m and dlg_m and min_x_m and max_x_m and min_y_m and max_y_m:
+            sanctums[mid] = {
+                "chapter_id": ch_m.group(1),
+                "dialogue_id": dlg_m.group(1),
+                "min_x": int(min_x_m.group(1)),
+                "max_x": int(max_x_m.group(1)),
+                "min_y": int(min_y_m.group(1)),
+                "max_y": int(max_y_m.group(1)),
+            }
+    return sanctums
 
 
 def reach_mode(visited: set[tuple[int, int]], x: int, y: int) -> str:
@@ -403,15 +446,24 @@ def audit_maps(
                 "decorative_prop29": deco_p29,
             })
 
-    if stats["decorative_prop29_tiles"] > 0:
+    # Verify MinimapCanvas strictly filters Save Crystal ◇ diamonds to _is_save_crystal_facility()
+    ms_text = (SRC / "world" / "MapScene.gd").read_text(encoding="utf-8")
+    minimap_m = re.search(r"class MinimapCanvas extends Control:(.*?)\nclass ", ms_text, re.S)
+    minimap_body = minimap_m.group(1) if minimap_m else ""
+    minimap_filters_sc = (
+        "_is_save_crystal_facility" in minimap_body
+        and "prop_grid" not in minimap_body
+    )
+    stats["minimap_save_crystal_filtered"] = minimap_filters_sc
+    if stats["decorative_prop29_tiles"] > 0 and not minimap_filters_sc:
         external_findings.append({
             "severity": "P3",
-            "file": "src/world/MapScene.gd:680-701",
+            "file": "src/world/MapScene.gd (MinimapCanvas)",
             "check": "minimap_prop29_clarity",
             "detail": (
-                f"MinimapCanvas draws Save Crystal diamond (◇) on all prop==29 tiles, including "
-                f"{stats['decorative_prop29_tiles']} decorative crystal props that have no Save Crystal facility "
-                f"(e.g. willow_shrine, sunken_reliquary, whispering_woods). Filter minimap ◇ to _is_save_crystal_facility()."
+                f"MinimapCanvas draws Save Crystal diamond (◇) on raw prop==29 tiles, including "
+                f"{stats['decorative_prop29_tiles']} decorative crystal props that have no Save Crystal facility. "
+                f"Filter minimap ◇ to _is_save_crystal_facility()."
             ),
         })
 
@@ -424,8 +476,18 @@ def audit_maps(
 
 
 # ---------------------------------------------------------------------------
-# 2. OPENING-HOUR PROGRESSION, SIGNPOSTING & SAVE CRYSTALS (ch00..ch05)
+# 2. FULL 20-CHAPTER PROGRESSION FLOW, PORTAL BFS, TRAPS & DUNGEON SAVE CRYSTALS
 # ---------------------------------------------------------------------------
+REQUIRED_DUNGEON_CHAPTERS = [
+    ("sunken_reliquary", "ch02_sunken_seals", "Sunken Reliquary (Ch.02)"),
+    ("sunken_aqueduct", "ch03_sunhaven_betrayal", "Sunken Aqueduct (Ch.03)"),
+    ("plague_catacombs", "ch07_bell_of_highspire", "Plague Catacombs (Ch.07)"),
+    ("ember_foundry_depths", "ch08_iron_and_ember", "Ember Foundry Depths (Ch.08)"),
+    ("glacier_sanctum", "ch14_glacier_sanctum", "Glacier Sanctum (Ch.14)"),
+    ("vault_of_covenants", "ch18_vault_of_covenants", "Vault of Covenants (Ch.18)"),
+]
+
+
 def audit_progression(
     maps: dict[str, dict[str, Any]],
     story_graph: dict[str, Any],
@@ -437,77 +499,284 @@ def audit_progression(
     external_findings: list[dict[str, Any]] = []
     chapter_rows: list[dict[str, Any]] = []
 
-    chapters = story_graph.get("chapters", [])[:6]
-    for ch in chapters:
-        cid = ch["id"]
+    ms_text = (SRC / "world" / "MapScene.gd").read_text(encoding="utf-8")
+    auto_scene_m = re.search(r"func _check_chapter_auto_scene\(\) -> void:(.*?)\nfunc ", ms_text, re.S)
+    auto_scene_body = auto_scene_m.group(1) if auto_scene_m else ""
+    step_fn_m = re.search(r"func _check_step_portal_and_encounters\(.*?\n(.*?)\nfunc ", ms_text, re.S)
+    step_fn_body = step_fn_m.group(1) if step_fn_m else ""
+    dungeon_sanctums = parse_dungeon_boss_sanctums(ms_text)
+
+    # Index secondary non-campfire story scenes per chapter_id from data/dialogue/main_story/*.json
+    secondary_scenes_by_chapter: dict[str, list[dict[str, Any]]] = {}
+    chapters_all = story_graph.get("chapters", [])
+    main_scene_ids = {str(c.get("dialogue_scene_id", f"dlg_{c['id']}")) for c in chapters_all}
+    for p in sorted((DATA / "dialogue" / "main_story").glob("*.json")):
+        for sc in load_json(p).get("scenes", []):
+            sid = str(sc.get("id", ""))
+            ch_ref = str(sc.get("chapter_id", ""))
+            if not ch_ref or sid in main_scene_ids:
+                continue
+            if "campfire" in sid or "vigil" in sid:
+                continue
+            secondary_scenes_by_chapter.setdefault(ch_ref, []).append(sc)
+
+    if len(chapters_all) != 20:
+        hard_errors.append({
+            "severity": "P0",
+            "file": "data/graphs/story_graph.json",
+            "check": "chapter_count_20",
+            "detail": f"Expected exactly 20 chapters (ch00..ch19), found {len(chapters_all)}",
+        })
+
+    # Precompute undirected reachability from red_lantern_camp
+    undirected_adj: dict[str, set[str]] = {mid: set() for mid in world_graph}
+    for mid, mmeta in world_graph.items():
+        for conn in mmeta.get("connections", []):
+            tgt = str(conn.get("target_map", ""))
+            if tgt in undirected_adj:
+                undirected_adj[mid].add(tgt)
+                undirected_adj[tgt].add(mid)
+    undirected_reachable: set[str] = {"red_lantern_camp"}
+    uq: deque[str] = deque(["red_lantern_camp"])
+    while uq:
+        cur = uq.popleft()
+        for nxt in undirected_adj.get(cur, ()):
+            if nxt not in undirected_reachable:
+                undirected_reachable.add(nxt)
+                uq.append(nxt)
+
+    # Walk ALL 20 chapters (ch00 -> ch19) tracking cumulative unlocked flags & portal BFS
+    cumulative_flags: set[str] = set()
+    for ch_idx, ch in enumerate(chapters_all):
+        cid = str(ch["id"])
         pmap = str(ch.get("primary_map", ""))
         pmap_name = str(world_graph.get(pmap, {}).get("name", pmap))
         obj = str(ch.get("objective", ""))
+        summary_txt = str(ch.get("summary", ""))
         dlg_id = str(ch.get("dialogue_scene_id", f"dlg_{cid}"))
         sc = all_dialogues.get(dlg_id)
 
         if pmap not in maps:
-            hard_errors.append({"severity": "P0", "chapter": cid, "check": "primary_map_exists", "detail": f"Missing primary_map '{pmap}'"})
+            hard_errors.append({"severity": "P0", "chapter": cid, "check": "primary_map_exists", "detail": f"Missing primary_map blueprint '{pmap}'"})
+        if pmap not in world_graph:
+            hard_errors.append({"severity": "P0", "chapter": cid, "check": "primary_map_in_world_graph", "detail": f"Missing primary_map '{pmap}' in world_graph.json"})
         if sc is None:
             hard_errors.append({"severity": "P0", "chapter": cid, "check": "chapter_scene_exists", "detail": f"Missing auto-scene '{dlg_id}'"})
 
-        # Check whether objective mentions primary_map name (or key word from it)
-        key_tokens = [tok.lower() for tok in re.split(r"[^A-Za-z0-9]+", pmap_name) if len(tok) >= 4 and tok.lower() not in ("fortress", "courtyard", "village", "camp", "port", "city")]
+        # Verify chapter chain continuity
+        nexts = ch.get("next_chapters", [])
+        if ch_idx + 1 < len(chapters_all):
+            expected_next = str(chapters_all[ch_idx + 1]["id"])
+            if expected_next not in nexts:
+                hard_errors.append({
+                    "severity": "P0", "chapter": cid, "check": "chapter_chain_link",
+                    "detail": f"{cid} next_chapters={nexts} does not link to {expected_next}",
+                })
+
+        # Verify portal BFS reachability from red_lantern_camp with cumulative unlock_flags
+        flag_visited: set[str] = {"red_lantern_camp"}
+        fq: deque[str] = deque(["red_lantern_camp"])
+        while fq:
+            cur = fq.popleft()
+            for conn in world_graph.get(cur, {}).get("connections", []):
+                uf = conn.get("unlock_flag")
+                tgt = str(conn.get("target_map", ""))
+                if uf and str(uf) not in cumulative_flags:
+                    continue
+                if tgt and tgt not in flag_visited:
+                    flag_visited.add(tgt)
+                    fq.append(tgt)
+        portal_reachable = (pmap in flag_visited) and (pmap in undirected_reachable)
+        if not portal_reachable:
+            hard_errors.append({
+                "severity": "P0",
+                "chapter": cid,
+                "check": "chapter_primary_map_reachable",
+                "detail": (
+                    f"{cid}: primary_map '{pmap}' is NOT reachable via unlocked portals from red_lantern_camp "
+                    f"(strict_flag_bfs={pmap in flag_visited}, undirected_bfs={pmap in undirected_reachable})"
+                ),
+            })
+
+        # Check whether objective names primary_map (or natural story alias)
+        key_tokens = [
+            tok.lower()
+            for tok in re.split(r"[^A-Za-z0-9]+", pmap_name)
+            if len(tok) >= 4 and tok.lower() not in ("fortress", "courtyard", "village", "camp", "port", "city")
+        ]
         mentions_primary = any(tok in obj.lower() for tok in key_tokens) or (pmap_name.lower() in obj.lower())
-        if cid == "ch04_the_ashen_banner" and "fortress alabaster" in obj.lower():
+        if cid in ("ch04_the_ashen_banner", "ch09_crown_of_blood") and "fortress alabaster" in obj.lower():
             mentions_primary = True
         if cid == "ch05_senate_of_vipers" and "senate" in obj.lower():
             mentions_primary = True
+        if cid == "ch19_epilogue":
+            mentions_primary = True  # Auto-transitions on ch18 completion
 
         if not mentions_primary:
-            external_findings.append({
-                "severity": "P2",
-                "file": "data/graphs/story_graph.json",
-                "chapter": cid,
-                "check": "objective_signposts_primary_map",
-                "detail": (
-                    f"{cid}: objective '{obj}' does not name primary_map '{pmap_name}' ({pmap}), "
-                    f"which is where auto-scene '{dlg_id}' actually triggers."
-                ),
-            })
+            in_summary = any(tok in summary_txt.lower() for tok in key_tokens) or (pmap_name.lower() in summary_txt.lower())
+            if ch_idx < 6 or not in_summary:
+                external_findings.append({
+                    "severity": "P2",
+                    "file": "data/graphs/story_graph.json",
+                    "chapter": cid,
+                    "check": "objective_signposts_primary_map",
+                    "detail": (
+                        f"{cid}: objective '{obj}' does not name primary_map '{pmap_name}' ({pmap}), "
+                        f"which is where auto-scene '{dlg_id}' actually triggers."
+                    ),
+                })
+            else:
+                external_findings.append({
+                    "severity": "P3",
+                    "file": "data/graphs/story_graph.json",
+                    "chapter": cid,
+                    "check": "objective_signposts_primary_map",
+                    "detail": (
+                        f"{cid}: objective '{obj}' omits primary_map '{pmap_name}' ({pmap}), "
+                        f"though the chapter summary names it."
+                    ),
+                })
 
-        # Check ch03 Corsair Cove skippable duel trap
-        if cid == "ch03_sunhaven_betrayal" and sc and bool(sc.get("advance_chapter", False)):
-            external_findings.append({
-                "severity": "P1",
-                "file": "data/dialogue/main_story/act1_fugitives.json & src/world/MapScene.gd:5085",
-                "chapter": cid,
-                "check": "ch03_corsair_duel_ordering",
-                "detail": (
-                    "Entering sunhaven_port during ch03_sunhaven_betrayal immediately triggers dlg_ch03_sunhaven_betrayal "
-                    "(advance_chapter=true -> ch04_the_ashen_banner, trigger_war=war_01). Because Corsair Cove is only "
-                    "reachable via sunhaven_port -> sunhaven_docks -> corsair_cove, GameState.current_chapter has already "
-                    "advanced to ch04 before the player can reach corsair_cove, preventing dlg_ch03_corsair_duel (duel_02) "
-                    "from firing!"
-                ),
-            })
+        # Premature auto-advance trap checks (ch03 Corsair Cove duel_02, ch16 PONR, ch18 Vault)
+        guard_status = "ok"
+        if cid == "ch03_sunhaven_betrayal":
+            has_ch03_guard = (
+                'map_id == "sunhaven_port"' in auto_scene_body
+                and 'ch03_sunhaven_betrayal' in auto_scene_body
+                and 'duel_02' in auto_scene_body
+                and 'dlg_ch03_corsair_duel' in auto_scene_body
+            )
+            if not has_ch03_guard:
+                guard_status = "TRAP"
+                external_findings.append({
+                    "severity": "P1",
+                    "file": "src/world/MapScene.gd (_check_chapter_auto_scene)",
+                    "chapter": cid,
+                    "check": "ch03_corsair_duel_ordering",
+                    "detail": (
+                        "MapScene.gd does not guard sunhaven_port during ch03_sunhaven_betrayal against "
+                        "duel_02 / dlg_ch03_corsair_duel completion before firing dlg_ch03_sunhaven_betrayal (advance_chapter=true)."
+                    ),
+                })
+            else:
+                guard_status = "guarded(duel_02)"
 
-        # Check auto-triggered dungeon boss before Save Crystal
-        if pmap in maps and maps[pmap].get("map_type") == "dungeon" and sc and sc.get("trigger_boss"):
-            external_findings.append({
-                "severity": "P2",
-                "file": "src/world/MapScene.gd:5105",
-                "chapter": cid,
-                "check": "dungeon_boss_auto_triggers_on_entry",
-                "detail": (
-                    f"{cid}: Entering '{pmap}' immediately fires '{dlg_id}' -> boss '{sc.get('trigger_boss')}' "
-                    f"at the entrance before the player explores the dungeon or reaches its interior Save Crystal. "
-                    f"(Mitigated for sunken_reliquary by placing a Save Crystal on border_watch_road at (31,9).)"
-                ),
-            })
+        if bool(ch.get("is_point_of_no_return", False)) and sc and bool(sc.get("advance_chapter", False)):
+            has_ponr_guard = (
+                f'GameState.current_chapter == "{cid}"' in auto_scene_body
+                and f'played_scene_{dlg_id}' in auto_scene_body
+                and "_is_ch16_ponr_herald" in ms_text
+            )
+            if not has_ponr_guard:
+                guard_status = "TRAP"
+                external_findings.append({
+                    "severity": "P1",
+                    "file": "src/world/MapScene.gd (_check_chapter_auto_scene)",
+                    "chapter": cid,
+                    "check": "ponr_premature_auto_advance",
+                    "detail": (
+                        f"{cid} is marked is_point_of_no_return=true with advance_chapter=true on '{pmap}', "
+                        f"but MapScene.gd lacks an explicit confirmation/herald guard before crossing PONR!"
+                    ),
+                })
+            else:
+                guard_status = "guarded(PONR_herald)"
+
+        # Check secondary story scenes in main_story/ aren't skipped by premature advance_chapter
+        epilogue_text = (SRC / "ui" / "EpilogueScene.gd").read_text(encoding="utf-8")
+        for sec_sc in secondary_scenes_by_chapter.get(cid, []):
+            sec_id = str(sec_sc["id"])
+            if sec_id.startswith("dlg_ending_"):
+                if sec_id not in epilogue_text:
+                    hard_errors.append({
+                        "severity": "P1",
+                        "file": "src/ui/EpilogueScene.gd",
+                        "chapter": cid,
+                        "check": "ending_scene_wired",
+                        "detail": f"Ending scene '{sec_id}' for {cid} is not wired into EpilogueScene.gd!",
+                    })
+            elif sec_id not in auto_scene_body and sec_id not in ms_text:
+                hard_errors.append({
+                    "severity": "P1",
+                    "file": "src/world/MapScene.gd",
+                    "chapter": cid,
+                    "check": "secondary_story_scene_wired",
+                    "detail": f"Secondary story scene '{sec_id}' for {cid} is not wired into MapScene.gd!",
+                })
+
+        # Check dungeon boss chapters: ensure inner-chamber sanctum pacing protects the entrance & Save Crystal
+        boss_dlg_for_dungeon: str | None = None
+        if pmap in maps and maps[pmap].get("map_type") == "dungeon":
+            for sec_sc in secondary_scenes_by_chapter.get(cid, []):
+                if sec_sc.get("trigger_boss"):
+                    boss_dlg_for_dungeon = str(sec_sc["id"])
+                    break
+            if boss_dlg_for_dungeon is None and sc and sc.get("trigger_boss"):
+                boss_dlg_for_dungeon = dlg_id
+
+        if boss_dlg_for_dungeon is not None:
+            sanctum = dungeon_sanctums.get(pmap)
+            has_sanctum_wiring = (
+                sanctum is not None
+                and sanctum.get("chapter_id") == cid
+                and sanctum.get("dialogue_id") == boss_dlg_for_dungeon
+                and "_get_pending_dungeon_sanctum" in auto_scene_body
+                and "_is_in_dungeon_boss_sanctum_zone" in auto_scene_body
+                and "_is_in_dungeon_boss_sanctum_zone" in step_fn_body
+            )
+            if not has_sanctum_wiring:
+                guard_status = "TRAP"
+                external_findings.append({
+                    "severity": "P2",
+                    "file": "src/world/MapScene.gd (_check_chapter_auto_scene)",
+                    "chapter": cid,
+                    "check": "dungeon_boss_auto_triggers_on_entry",
+                    "detail": (
+                        f"{cid}: Entering dungeon '{pmap}' immediately fires '{boss_dlg_for_dungeon}' at the entrance "
+                        f"before the player explores the dungeon or reaches its interior Save Crystal."
+                    ),
+                })
+            else:
+                guard_status = f"sanctum([{sanctum['min_x']}..{sanctum['max_x']}],[{sanctum['min_y']}..{sanctum['max_y']}])"
+                rect = (sanctum["min_x"], sanctum["max_x"], sanctum["min_y"], sanctum["max_y"])
+                dm = maps[pmap]
+                # Verify no spawn lands inside the sanctum trigger box
+                for sp_name, sp_pos in dm.get("spawns", {}).items():
+                    spx, spy = int(sp_pos[0]), int(sp_pos[1])
+                    if rect[0] <= spx <= rect[1] and rect[2] <= spy <= rect[3]:
+                        hard_errors.append({
+                            "severity": "P0",
+                            "map": pmap,
+                            "chapter": cid,
+                            "check": "sanctum_spawn_outside",
+                            "detail": f"Spawn '{sp_name}' at ({spx},{spy}) lands INSIDE boss sanctum {rect}",
+                        })
+                # Verify sanctum contains walkable tiles reachable from default spawn (no softlock)
+                def_sp = dm["spawns"]["default"]
+                full_vis = bfs_walkable(dm, int(def_sp[0]), int(def_sp[1]))
+                sanctum_walkable = [
+                    (tx, ty) for (tx, ty) in full_vis
+                    if rect[0] <= tx <= rect[1] and rect[2] <= ty <= rect[3]
+                ]
+                if not sanctum_walkable:
+                    hard_errors.append({
+                        "severity": "P0",
+                        "map": pmap,
+                        "chapter": cid,
+                        "check": "sanctum_reachable",
+                        "detail": f"Boss sanctum rect {rect} on '{pmap}' has 0 reachable walkable tiles (softlock!)",
+                    })
 
         chapter_rows.append({
             "chapter": cid,
             "primary_map": pmap,
+            "portal_reachable": portal_reachable,
             "objective_names_primary": mentions_primary,
             "auto_scene": dlg_id,
             "advance_chapter": bool(sc.get("advance_chapter", False)) if sc else None,
+            "guard": guard_status,
             "trigger": (
+                f"raid+duel:{sc.get('trigger_duel')}" if sc and sc.get("trigger_raid") else
                 f"duel:{sc['trigger_duel']}" if sc and sc.get("trigger_duel") else
                 f"boss:{sc['trigger_boss']}" if sc and sc.get("trigger_boss") else
                 f"war:{sc['trigger_war']}" if sc and sc.get("trigger_war") else
@@ -515,59 +784,105 @@ def audit_progression(
             ),
         })
 
-    # Verify Save Crystals exist cleanly before & inside first dungeons
-    required_save_points = [
-        ("border_watch_road", "pre-Sunken Reliquary Save Crystal"),
-        ("sunken_reliquary", "Sunken Reliquary Save Crystal"),
-        ("whispering_woods", "Whispering Woods Save Crystal"),
-        ("sunken_aqueduct", "Sunken Aqueduct Save Crystal"),
+        # Advance cumulative story flags for next chapter's portal BFS
+        for fl in ch.get("triggers", {}).get("story_flags", []):
+            cumulative_flags.add(str(fl))
+        if sc:
+            for fl in sc.get("on_complete_flags", []):
+                cumulative_flags.add(str(fl))
+
+    # Verify Save Crystals for ALL 6 required dungeon chapters + ALL 11 dungeon maps
+    all_dungeon_ids = sorted(mid for mid, m in maps.items() if m.get("map_type") == "dungeon")
+    req_dungeon_meta = {mid: (cid, label) for mid, cid, label in REQUIRED_DUNGEON_CHAPTERS}
+    ordered_dungeons = [mid for mid, _, _ in REQUIRED_DUNGEON_CHAPTERS] + [
+        mid for mid in all_dungeon_ids if mid not in req_dungeon_meta
     ]
+
     save_crystal_report: list[dict[str, Any]] = []
-    for mid, desc in required_save_points:
+    for mid in ordered_dungeons:
         m = maps[mid]
-        scs = [f for f in m.get("facilities", []) if is_save_crystal_facility(m, f)]
+        cid_ref, desc = req_dungeon_meta.get(mid, ("optional", f"{mid} (dungeon)"))
+        # Entrance spawn (prefer incoming from_* spawn, fallback to default)
+        spawns = m.get("spawns", {})
+        entry_sp = next(
+            (pos for k, pos in spawns.items() if k.startswith("from_")),
+            spawns.get("default", [m["width"] // 2, m["height"] // 2]),
+        )
+        ex, ey = int(entry_sp[0]), int(entry_sp[1])
+
+        sanctum = dungeon_sanctums.get(mid)
+        avoid_rect = (
+            (sanctum["min_x"], sanctum["max_x"], sanctum["min_y"], sanctum["max_y"])
+            if sanctum is not None
+            else None
+        )
+        vis_pre_boss = bfs_walkable(m, ex, ey, avoid_rect=avoid_rect)
+        interior_scs = [
+            (int(f["x"]), int(f["y"]))
+            for f in m.get("facilities", [])
+            if is_save_crystal_facility(m, f) and reach_mode(vis_pre_boss, int(f["x"]), int(f["y"])) != "UNREACHABLE"
+        ]
+
+        # Check approach maps (any map with a portal into this dungeon) for reachable Save Crystals
+        approach_scs: list[str] = []
+        for omid, om_meta in sorted(world_graph.items()):
+            if any(str(c.get("target_map", "")) == mid for c in om_meta.get("connections", [])):
+                om = maps.get(omid)
+                if not om:
+                    continue
+                osp = om.get("spawns", {}).get("default", [om["width"] // 2, om["height"] // 2])
+                ovis = bfs_walkable(om, int(osp[0]), int(osp[1]))
+                for f in om.get("facilities", []):
+                    if is_save_crystal_facility(om, f) and reach_mode(ovis, int(f["x"]), int(f["y"])) != "UNREACHABLE":
+                        approach_scs.append(f"{omid}@({int(f['x'])},{int(f['y'])})")
+
+        has_pre_boss_crystal = bool(interior_scs) or bool(approach_scs)
         save_crystal_report.append({
             "map": mid,
+            "chapter": cid_ref,
             "role": desc,
-            "count": len(scs),
-            "coords": [(int(f["x"]), int(f["y"])) for f in scs],
+            "required": mid in req_dungeon_meta,
+            "interior_pre_boss": interior_scs,
+            "approach_crystals": approach_scs,
+            "sanctum_gated": sanctum is not None,
+            "ok": has_pre_boss_crystal,
         })
-        if not scs:
+        if not has_pre_boss_crystal:
             hard_errors.append({
-                "severity": "P1", "map": mid, "check": "early_dungeon_save_crystal",
-                "detail": f"Missing {desc} on {mid}",
+                "severity": "P1",
+                "map": mid,
+                "chapter": cid_ref,
+                "check": "dungeon_pre_boss_save_crystal",
+                "detail": f"Dungeon '{mid}' ({desc}) has NO reachable Save Crystal on an approach map or inside before the boss triggers!",
             })
 
-    # Check GameState.gd Seal of Ember flag typo (read-only audit!)
+    # Verify GameState.gd:205 checks canonical flag_seal_of_ember_awakened (Wave 39 fix regression guard)
     gs_text = (SRC / "autoload" / "GameState.gd").read_text(encoding="utf-8")
-    if 'has_flag("flag_seal_ember_awakened")' in gs_text:
+    if 'has_flag("flag_seal_of_ember_awakened")' not in gs_text:
         external_findings.append({
             "severity": "P1",
             "file": "src/autoload/GameState.gd:205",
             "check": "seal_of_ember_flag_mismatch",
             "detail": (
-                'GameState.gd:205 checks has_flag("flag_seal_ember_awakened"), but story_graph.json:150, '
-                'act1_fugitives.json:309, and world_graph.json:38 set "flag_seal_of_ember_awakened" (with "_of_"). '
-                "Kaelen's True Rune minimum MP boost [4,3,2,1] never activates!"
+                'GameState.gd:205 does not check has_flag("flag_seal_of_ember_awakened"), which story_graph.json:150, '
+                'act1_fugitives.json:309, and world_graph.json:38 set. Kaelen\'s True Rune MP boost [4,3,2,1] will not activate!'
             ),
         })
 
-    # Check MapScene.gd portal unlock_flag enforcement (read-only audit!)
-    ms_text = (SRC / "world" / "MapScene.gd").read_text(encoding="utf-8")
-    step_fn_match = re.search(r"func _check_step_portal_and_encounters\(.*?\n(.*?)\nfunc ", ms_text, re.S)
-    if step_fn_match and "unlock_flag" not in step_fn_match.group(1):
+    # Check MapScene.gd portal unlock_flag enforcement
+    if step_fn_m and "unlock_flag" not in step_fn_body:
         external_findings.append({
             "severity": "P3",
-            "file": "src/world/MapScene.gd:4479-4483",
+            "file": "src/world/MapScene.gd (_check_step_portal_and_encounters)",
             "check": "portal_unlock_flag_enforcement",
             "detail": (
                 "_check_step_portal_and_encounters() transitions on any portal step without checking portal['unlock_flag'], "
-                "allowing players to step into gated overworld portals (e.g. Sunhaven Port / Fortress Alabaster) early."
+                "allowing players to step into gated overworld portals early."
             ),
         })
 
-    # Check character surname drift in story_graph.json (ch00..ch05) vs stars_108.json
-    sg_opening_txt = json.dumps(chapters)
+    # Check character surname drift across ALL 20 chapters of story_graph.json vs stars_108.json
+    sg_full_txt = json.dumps(chapters_all)
     canonical_checks = [
         ("garrick", "Garrick Stone"),
         ("talia", "Talia Reid"),
@@ -576,7 +891,7 @@ def audit_progression(
     ]
     for sid, wrong_name in canonical_checks:
         canonical = stars[sid]["name"]
-        if wrong_name in sg_opening_txt and wrong_name != canonical:
+        if wrong_name in sg_full_txt and wrong_name != canonical:
             external_findings.append({
                 "severity": "P2",
                 "file": "data/graphs/story_graph.json",
@@ -587,6 +902,7 @@ def audit_progression(
     return {
         "chapters": chapter_rows,
         "save_crystals": save_crystal_report,
+        "dungeon_sanctums": dungeon_sanctums,
         "hard_errors": hard_errors,
         "external_findings": external_findings,
     }
@@ -1043,16 +1359,18 @@ def main() -> int:
         print(json.dumps(report, indent=2))
     else:
         print("=" * 88)
-        print("THE ASHEN BANNER — OPENING-HOUR UX & 34-MAP PLAYTHROUGH AUDIT")
+        print("THE ASHEN BANNER — FULL 20-CHAPTER PROGRESSION, OPENING-HOUR UX & 34-MAP AUDIT")
         print("=" * 88)
 
         ms = map_audit["stats"]
+        minimap_tag = "strict _is_save_crystal_facility() (0 false ◇)" if ms.get("minimap_save_crystal_filtered") else "UNFILTERED prop29"
         print(
             f"\n[1] MAP WALKABILITY, PORTALS & BFS REACHABILITY (ALL {ms['maps_checked']} MAPS)\n"
             f"    Spawns={ms['spawns_checked']} | Portals={ms['portals_checked']} (0 bounce-loops) | "
             f"NPCs={ms['npcs_checked']} | Chests={ms['chests_checked']} | Facilities={ms['facilities_checked']} "
             f"(Save Crystals={ms['save_crystals_found']}) | Plaques={ms['plaques_checked']} | "
-            f"Switches={ms['switches_checked']} | Secret Chests={ms['secret_chests_checked']}"
+            f"Switches={ms['switches_checked']} | Secret Chests={ms['secret_chests_checked']}\n"
+            f"    Minimap Save Crystal Filter: {minimap_tag}"
         )
         print("    Opening Maps Summary:")
         print(f"    {'Map':26s} {'Size':7s} {'Type':8s} {'Walk':5s} {'Spw':3s} {'Prt':3s} {'NPC':3s} {'Chs':3s} {'SC':2s} {'Inn':3s} {'Sw':2s}")
@@ -1063,16 +1381,22 @@ def main() -> int:
                 f"{row['save_crystals']:2d} {row['inns']:3d} {row['switches']:2d}"
             )
 
-        print("\n[2] OPENING-HOUR CHAPTER PROGRESSION & SAVE CRYSTALS (ch00..ch05)")
+        print(f"\n[2] FULL 20-CHAPTER PROGRESSION FLOW & DUNGEON SAVE CRYSTALS (ch00..ch19: {len(prog_audit['chapters'])} chapters)")
         for c in prog_audit["chapters"]:
-            flag_ok = "OK" if c["objective_names_primary"] else "DRIFT"
+            flag_ok = "OK" if c["objective_names_primary"] else "NOTE"
+            bfs_ok = "BFS:OK" if c["portal_reachable"] else "BFS:FAIL"
             print(
-                f"    {c['chapter']:24s} -> primary={c['primary_map']:21s} obj={flag_ok:5s} "
-                f"adv={str(c['advance_chapter']):5s} trigger={c['trigger']}"
+                f"    {c['chapter']:26s} -> {c['primary_map']:21s} {bfs_ok:6s} obj={flag_ok:4s} "
+                f"adv={str(c['advance_chapter']):5s} guard={c['guard']:26s} trigger={c['trigger']}"
             )
-        print("    Early Dungeon Save Crystals:")
+        print("    Dungeon Pre-Boss Save Crystals (all 6 required dungeon chapters + 5 traversal dungeons):")
         for sc in prog_audit["save_crystals"]:
-            print(f"    - {sc['map']:22s} ({sc['role']}): {sc['count']} @ {sc['coords']}")
+            req_tag = "REQ" if sc["required"] else "OPT"
+            st_tag = "OK" if sc["ok"] else "MISS"
+            print(
+                f"    - [{req_tag}|{st_tag}] {sc['map']:22s} ({sc['chapter']:24s}): "
+                f"interior_pre_boss={sc['interior_pre_boss']} | approach={sc['approach_crystals']}"
+            )
 
         print("\n[3] OPENING COMBAT BALANCE & STARTING PARTY (200-trial deterministic sim)")
         kit = combat_audit["starting_kit"]

@@ -1595,6 +1595,1783 @@ def render_contact_sheets() -> list[Path]:
     return created
 
 
+# ==============================================================================
+# FULL-SCREEN IN-GAME COMPOSITE SCENE RENDERER (--screens)
+# Mirrors exact layout coordinates, colors, and typography from src/
+# ==============================================================================
+
+# Exact UITheme.gd (alabaster_classic) palette
+UI_BG_DARK = (20, 18, 31, 240)
+UI_BG_CARD = (31, 26, 43, 235)
+UI_BORDER_GOLD = (217, 179, 87, 255)
+UI_BORDER_CRIMSON = (148, 36, 48, 255)
+UI_TEXT_CREAM = (245, 237, 217, 255)
+UI_TEXT_GOLD = (245, 209, 112, 255)
+UI_TEXT_MUTED = (184, 176, 166, 255)
+UI_HP_GREEN = (71, 199, 107, 255)
+UI_HP_WARN = (230, 163, 51, 255)
+UI_HP_DANGER = (219, 61, 66, 255)
+UI_BTN_NORMAL = (36, 28, 48, 242)
+UI_BTN_HOVER = (82, 31, 43, 250)
+UI_BTN_DISABLED = (26, 23, 33, 166)
+UI_HOVER_BORDER = (250, 217, 122, 255)
+UI_GOLD_GLOW = (255, 219, 112, 255)
+UI_BORDER_DIM = (115, 102, 87, 217)
+
+_SYMBOL_CHARS = frozenset("★✦●◆◇▾▼▸→←↑↓↩↻⚔⚡⚠♛")
+_FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont | ImageFont.ImageFont] = {}
+
+
+def _get_dejavu_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    key = ("dejavu_b" if bold else "dejavu", size)
+    if key not in _FONT_CACHE:
+        path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        if Path(path).exists():
+            _FONT_CACHE[key] = ImageFont.truetype(path, size)
+        else:
+            _FONT_CACHE[key] = _load_font(size, bold=bold)
+    return _FONT_CACHE[key]
+
+
+def _split_symbol_runs(
+    text: str,
+    primary_font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    sym_font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+) -> list[tuple[str, ImageFont.FreeTypeFont | ImageFont.ImageFont]]:
+    if not text:
+        return []
+    runs: list[tuple[str, ImageFont.FreeTypeFont | ImageFont.ImageFont]] = []
+    buf: list[str] = []
+    cur_is_sym = text[0] in _SYMBOL_CHARS
+    for ch in text:
+        is_sym = ch in _SYMBOL_CHARS
+        if is_sym != cur_is_sym and buf:
+            runs.append(("".join(buf), sym_font if cur_is_sym else primary_font))
+            buf = [ch]
+            cur_is_sym = is_sym
+        else:
+            buf.append(ch)
+    if buf:
+        runs.append(("".join(buf), sym_font if cur_is_sym else primary_font))
+    return runs
+
+
+def _measure_text_safe(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    bold_sym: bool = True,
+) -> tuple[int, int]:
+    if not text:
+        return (0, 0)
+    size = getattr(font, "size", 14)
+    sym_font = _get_dejavu_font(size, bold=bold_sym)
+    total_w = 0
+    max_h = 0
+    for chunk, fnt in _split_symbol_runs(text, font, sym_font):
+        bb = draw.textbbox((0, 0), chunk, font=fnt)
+        adv = int(round(draw.textlength(chunk, font=fnt)))
+        total_w += adv
+        max_h = max(max_h, bb[3] - bb[1])
+    return (total_w, max_h)
+
+
+def _draw_text_safe(
+    draw: ImageDraw.ImageDraw,
+    pos: tuple[int, int],
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fill: tuple[int, int, int, int],
+    outline: tuple[int, int, int, int] | None = None,
+    outline_w: int = 0,
+    shadow: tuple[int, int, int, int] | None = None,
+    shadow_offset: tuple[int, int] = (2, 2),
+    bold_sym: bool = True,
+) -> int:
+    if not text:
+        return 0
+    size = getattr(font, "size", 14)
+    sym_font = _get_dejavu_font(size, bold=bold_sym)
+    x, y = pos
+    cur_x = float(x)
+    for chunk, fnt in _split_symbol_runs(text, font, sym_font):
+        # Slight vertical optical alignment for DejaVu symbols next to Noto
+        y_adj = y if fnt is font else y - max(0, size // 18)
+        if shadow is not None:
+            draw.text((int(round(cur_x)) + shadow_offset[0], y_adj + shadow_offset[1]), chunk, font=fnt, fill=shadow)
+        if outline is not None and outline_w > 0:
+            draw.text(
+                (int(round(cur_x)), y_adj),
+                chunk,
+                font=fnt,
+                fill=fill,
+                stroke_width=outline_w,
+                stroke_fill=outline,
+            )
+        else:
+            draw.text((int(round(cur_x)), y_adj), chunk, font=fnt, fill=fill)
+        cur_x += draw.textlength(chunk, font=fnt)
+    return int(round(cur_x - x))
+
+
+def _draw_centered_text(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[int, int, int, int],
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fill: tuple[int, int, int, int],
+    outline: tuple[int, int, int, int] | None = None,
+    outline_w: int = 0,
+    shadow: tuple[int, int, int, int] | None = None,
+    shadow_offset: tuple[int, int] = (2, 2),
+    y_nudge: int = -1,
+) -> None:
+    x0, y0, x1, y1 = box
+    tw, th = _measure_text_safe(draw, text, font)
+    tx = x0 + (x1 - x0 - tw) // 2
+    ty = y0 + (y1 - y0 - th) // 2 + y_nudge
+    _draw_text_safe(draw, (tx, ty), text, font, fill, outline=outline, outline_w=outline_w, shadow=shadow, shadow_offset=shadow_offset)
+
+
+def _truncate_safe(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    max_w: int,
+) -> str:
+    tw, _ = _measure_text_safe(draw, text, font)
+    if tw <= max_w:
+        return text
+    ell = "..."
+    ew, _ = _measure_text_safe(draw, ell, font)
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        w, _ = _measure_text_safe(draw, text[:mid].rstrip(), font)
+        if w + ew <= max_w:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo].rstrip() + ell
+
+
+def _wrap_text_safe(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    max_w: int,
+) -> list[str]:
+    words = text.split(" ")
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        cand = w if not cur else f"{cur} {w}"
+        cw, _ = _measure_text_safe(draw, cand, font)
+        if cw <= max_w or not cur:
+            cur = cand
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _draw_ui_panel(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[int, int, int, int],
+    bg: tuple[int, int, int, int] = UI_BG_DARK,
+    border: tuple[int, int, int, int] = UI_BORDER_GOLD,
+    radius: int = 6,
+    border_w: int = 2,
+    inner_border: tuple[int, int, int, int] | None = None,
+) -> None:
+    x0, y0, x1, y1 = box
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=bg, outline=border, width=border_w)
+    if inner_border is not None:
+        draw.rounded_rectangle([x0 + 3, y0 + 3, x1 - 3, y1 - 3], radius=max(2, radius - 2), outline=inner_border, width=1)
+
+
+def _draw_ui_button(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[int, int, int, int],
+    label: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    state: str = "normal",
+    accent: tuple[int, int, int, int] = UI_BORDER_GOLD,
+    radius: int = 5,
+    bg_override: tuple[int, int, int, int] | None = None,
+    align: str = "center",
+    pad_x: int = 12,
+) -> None:
+    if state == "hover":
+        bg = bg_override or UI_BTN_HOVER
+        bdr = UI_HOVER_BORDER if accent == UI_BORDER_GOLD else accent
+        tcol = UI_TEXT_GOLD
+        bw = 2
+    elif state == "disabled":
+        bg = bg_override or UI_BTN_DISABLED
+        bdr = (89, 84, 97, 204)
+        tcol = (130, 126, 132, 210)
+        bw = 1
+    else:
+        bg = bg_override or UI_BTN_NORMAL
+        bdr = accent
+        tcol = UI_TEXT_CREAM
+        bw = 2
+    x0, y0, x1, y1 = box
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=bg, outline=bdr, width=bw)
+    if align == "left":
+        _, th = _measure_text_safe(draw, label, font)
+        ty = y0 + (y1 - y0 - th) // 2 - 1
+        _draw_text_safe(draw, (x0 + pad_x, ty), label, font, tcol)
+    else:
+        _draw_centered_text(draw, box, label, font, tcol)
+
+
+def _draw_hp_bar(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[int, int, int, int],
+    ratio: float,
+    is_boss: bool = False,
+    border_col: tuple[int, int, int, int] = (92, 82, 68, 255),
+) -> None:
+    x0, y0, x1, y1 = box
+    ratio = max(0.0, min(1.0, ratio))
+    rad = max(2, (y1 - y0) // 4)
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=rad, fill=(24, 18, 30, 245), outline=border_col, width=1)
+    if is_boss:
+        fill_c = (214, 58, 56, 255) if ratio > 0.35 else (244, 108, 42, 255)
+        hi_c = (252, 146, 114, 160)
+    else:
+        fill_c = UI_HP_GREEN if ratio > 0.45 else (UI_HP_WARN if ratio > 0.22 else UI_HP_DANGER)
+        hi_c = (195, 255, 212, 110) if ratio > 0.45 else (255, 224, 160, 110)
+    inner_w = max(0, int(round((x1 - x0 - 2) * ratio)))
+    if inner_w > 1:
+        draw.rounded_rectangle([x0 + 1, y0 + 1, x0 + 1 + inner_w, y1 - 1], radius=max(1, rad - 1), fill=fill_c)
+        if y1 - y0 >= 8:
+            draw.rectangle([x0 + 2, y0 + 2, x0 + inner_w, y0 + 3], fill=hi_c)
+
+
+def _draw_vector_shield(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int = 8, col: tuple[int, int, int, int] = (107, 199, 245, 255)) -> None:
+    pts = [
+        (cx, cy - r),
+        (cx + r - 1, cy - r + 3),
+        (cx + r - 2, cy + 2),
+        (cx, cy + r),
+        (cx - r + 2, cy + 2),
+        (cx - r + 1, cy - r + 3),
+    ]
+    draw.polygon(pts, fill=(col[0] // 3, col[1] // 3, col[2] // 3, 255), outline=col)
+    draw.line([(cx, cy - r + 2), (cx, cy + r - 2)], fill=col, width=1)
+
+
+def _draw_vector_flame(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int = 8, col: tuple[int, int, int, int] = (255, 134, 58, 255)) -> None:
+    outer = [
+        (cx, cy - r),
+        (cx + r - 2, cy - 1),
+        (cx + r - 3, cy + r - 2),
+        (cx, cy + r),
+        (cx - r + 3, cy + r - 2),
+        (cx - r + 2, cy - 1),
+    ]
+    inner = [
+        (cx, cy - r // 2),
+        (cx + r // 2 - 1, cy + 2),
+        (cx, cy + r - 2),
+        (cx - r // 2 + 1, cy + 2),
+    ]
+    draw.polygon(outer, fill=col)
+    draw.polygon(inner, fill=(255, 232, 136, 255))
+
+
+def _draw_vector_target(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int = 7, col: tuple[int, int, int, int] = UI_TEXT_GOLD) -> None:
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=col, width=2)
+    draw.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=col)
+    draw.line([(cx - r - 2, cy), (cx - r + 2, cy)], fill=col, width=1)
+    draw.line([(cx + r - 2, cy), (cx + r + 2, cy)], fill=col, width=1)
+    draw.line([(cx, cy - r - 2), (cx, cy - r + 2)], fill=col, width=1)
+    draw.line([(cx, cy + r - 2), (cx, cy + r + 2)], fill=col, width=1)
+
+
+def _draw_ground_ellipse_shadow(canvas: Image.Image, cx: int, cy: int, rw: int, rh: int, alpha: int = 135) -> None:
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.ellipse([cx - rw // 2, cy - rh // 2, cx + rw // 2, cy + rh // 2], fill=(8, 6, 14, alpha))
+    layer = layer.filter(ImageFilter.GaussianBlur(radius=4))
+    canvas.alpha_composite(layer)
+
+
+def _load_battle_hero_sprite(star_id: str, size: int, flip_h: bool = False) -> Image.Image | None:
+    # Normalize alias seraphina_lore -> seraphina
+    resolved = "seraphina" if star_id == "seraphina_lore" else star_id
+    bp = ART / "sprites" / "battle_heroes" / f"{resolved}.png"
+    if bp.exists():
+        im = Image.open(bp).convert("RGBA")
+        if flip_h:
+            im = ImageOps.mirror(im)
+        return im.resize((size, size), Image.Resampling.NEAREST)
+    hp = ART / "sprites" / "heroes" / f"{resolved}.png"
+    if hp.exists():
+        sh = Image.open(hp).convert("RGBA")
+        fr = sh.crop((0, 48 if flip_h else 144, 48, 96 if flip_h else 192)) if sh.height == 192 else sh.crop((0, 0, 32, 32))
+        return fr.resize((size, size), Image.Resampling.NEAREST)
+    return None
+
+
+def _load_portrait(star_id: str, size: tuple[int, int]) -> Image.Image | None:
+    resolved = "seraphina" if star_id == "seraphina_lore" else star_id
+    pp = ART / "portraits" / f"portrait_{resolved}.png"
+    if not pp.exists():
+        return None
+    im = Image.open(pp).convert("RGBA")
+    return ImageOps.fit(im, size, method=Image.Resampling.LANCZOS)
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 01: TITLE SCREEN (1280x720)
+# ------------------------------------------------------------------------------
+def render_screen_01_title() -> Path:
+    """Full-screen Title Screen matching TitleScene.gd + royal-navy/gold showcase framing."""
+    W, H = 1280, 720
+    bg = Image.open(ART / "cgs" / "cg_title_banner.png").convert("RGBA")
+    bg = ImageOps.fit(bg, (W, H), method=Image.Resampling.LANCZOS)
+    bg = _multiply_rgb(bg, 1.03, 1.01, 0.98, lift=(4, 2, 0))
+
+    # Subtle dusk/vignette + top sky readability wash matching TitleScene.gd warm_atmosphere
+    tint = Image.new("RGBA", (W, H), (13, 8, 18, 66))
+    bg.alpha_composite(tint)
+    bg = _apply_vignette(bg, (12, 8, 22), 0.42)
+
+    # Gentle top & bottom gradient scrims so serif title & footer gleam with crisp contrast
+    scrim = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(scrim)
+    for y in range(250):
+        a = int(128 * (1.0 - y / 250.0) ** 1.35)
+        sd.line([(0, y), (W, y)], fill=(11, 10, 22, a))
+    for y in range(H - 60, H):
+        a = int(185 * ((y - (H - 60)) / 60.0))
+        sd.line([(0, y), (W, y)], fill=(10, 9, 18, a))
+    bg.alpha_composite(scrim)
+
+    ui = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ui)
+
+    # Crest Emblem Medallion (real app_icon.png framed in antique gold)
+    crest_path = ART / "ui" / "app_icon.png"
+    cx = W // 2
+    if crest_path.exists():
+        raw_crest = Image.open(crest_path).convert("RGBA")
+        # Crop slightly tighter around the central banner crest
+        cw, ch = raw_crest.size
+        crop_pad = int(cw * 0.11)
+        crest_im = raw_crest.crop((crop_pad, crop_pad, cw - crop_pad, ch - crop_pad))
+        med_sz = 78
+        crest_im = crest_im.resize((med_sz, med_sz), Image.Resampling.LANCZOS)
+        # Circular medallion mask
+        mask = Image.new("L", (med_sz, med_sz), 0)
+        ImageDraw.Draw(mask).ellipse([0, 0, med_sz - 1, med_sz - 1], fill=255)
+        crest_im.putalpha(mask)
+        # Warm gold halo behind crest
+        halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(halo).ellipse([cx - 50, 12, cx + 50, 112], fill=(245, 194, 82, 86))
+        bg.alpha_composite(halo.filter(ImageFilter.GaussianBlur(radius=10)))
+        ui.alpha_composite(crest_im, (cx - med_sz // 2, 22))
+        draw.ellipse([cx - med_sz // 2 - 2, 20, cx + med_sz // 2 + 2, 22 + med_sz + 2], outline=UI_GOLD_GLOW, width=3)
+        draw.ellipse([cx - med_sz // 2 - 6, 16, cx + med_sz // 2 + 6, 22 + med_sz + 6], outline=(168, 132, 62, 180), width=1)
+
+    # Title Stack
+    f_sup = _load_font(14, bold=True)
+    f_title = _load_font(58, bold=True, serif=True)
+    f_sub = _load_font(17, bold=False, serif=True)
+    f_btn = _load_font(17, bold=True)
+    f_diff = _load_font(13, bold=True)
+    f_foot = _load_font(12, bold=False)
+
+    sup_txt = "✦   THE 108 OATHS OF ORENTHIA & VAELOR   ✦"
+    _draw_centered_text(draw, (0, 108, W, 128), sup_txt, f_sup, UI_TEXT_GOLD, outline=(18, 10, 16, 235), outline_w=2)
+
+    # Crimson-gold serif main title THE ASHEN BANNER with deep sculpted crimson/obsidian shadow
+    title_txt = "THE ASHEN BANNER"
+    tw, th = _measure_text_safe(draw, title_txt, f_title)
+    tx = (W - tw) // 2
+    ty = 132
+    # Sculpted crimson glow shadow + antique gold outline + luminous warm ivory-gold face
+    _draw_text_safe(draw, (tx + 3, ty + 4), title_txt, f_title, (42, 8, 14, 240))
+    _draw_text_safe(draw, (tx, ty), title_txt, f_title, (252, 226, 152, 255), outline=(112, 22, 30, 255), outline_w=3)
+    # Ornamental gold divider line with center diamond (cleanly below baseline)
+    title_bb = draw.textbbox((tx, ty), title_txt, font=f_title)
+    rule_y = title_bb[3] + 14
+    draw.line([(cx - 260, rule_y), (cx - 16, rule_y)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(cx + 16, rule_y), (cx + 260, rule_y)], fill=UI_BORDER_GOLD, width=2)
+    draw.polygon([(cx, rule_y - 6), (cx + 7, rule_y), (cx, rule_y + 6), (cx - 7, rule_y)], fill=UI_GOLD_GLOW, outline=(98, 22, 30, 255))
+
+    sub_txt = "A Political Fantasy RPG of 108 Stars, Twin Seals, and Divided Brothers"
+    _draw_centered_text(draw, (0, rule_y + 12, W, rule_y + 36), sub_txt, f_sub, (248, 234, 200, 250), outline=(14, 10, 18, 230), outline_w=2)
+
+    # Centered Royal-Navy / Gold-Trimmed Menu Card (TitleScene.gd x=410..870, y=352..674)
+    card_box = (412, 344, 868, 672)
+    _draw_ui_panel(
+        draw,
+        card_box,
+        bg=(15, 19, 36, 236),
+        border=UI_BORDER_GOLD,
+        radius=8,
+        border_w=2,
+        inner_border=(150, 120, 58, 165),
+    )
+
+    menu_items = [
+        ("▸  Continue", "hover", UI_BORDER_GOLD, (86, 28, 42, 250)),
+        ("New Game", "normal", UI_BORDER_GOLD, (24, 32, 58, 242)),
+        ("★  Archives & Gallery", "normal", UI_BORDER_GOLD, (24, 32, 58, 242)),
+        ("Controls & Guide [F1]", "normal", UI_BORDER_GOLD, (24, 32, 58, 242)),
+        ("Quit", "normal", UI_BORDER_CRIMSON, (36, 18, 28, 242)),
+    ]
+    bx0, bx1 = card_box[0] + 22, card_box[2] - 22
+    by = card_box[1] + 18
+    btn_h = 46
+    btn_gap = 10
+    for label, st, acc, bg_c in menu_items:
+        _draw_ui_button(draw, (bx0, by, bx1, by + btn_h), label, f_btn, state=st, accent=acc, radius=6, bg_override=bg_c)
+        by += btn_h + btn_gap
+
+    # Difficulty strip cleanly inside menu card bottom
+    diff_txt = "Difficulty: Classic  •  1.0× Intended Suikoden Challenge"
+    _draw_centered_text(draw, (bx0, by + 2, bx1, card_box[3] - 8), diff_txt, f_diff, UI_TEXT_GOLD)
+
+    # Edition Footer
+    foot_txt = "v1.0.0 Complete Edition  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows Move  •  Space/Enter Confirm  •  Esc Menu  •  [M] Map  •  [F1] Guide"
+    _draw_centered_text(draw, (12, H - 30, W - 12, H - 6), foot_txt, f_foot, (238, 226, 200, 240), outline=(8, 8, 14, 220), outline_w=1)
+
+    bg.alpha_composite(ui)
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_01_title_1280x720.png"
+    bg.save(out, optimize=True)
+    return out
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 02: GREENHOLLOW VILLAGE + TOP HUD + MINIMAP + DUAL-SPEAKER DIALOGUE
+# ------------------------------------------------------------------------------
+def _render_minimap_canvas(bp: dict, map_w: int, map_h: int, player_tile: tuple[int, int]) -> Image.Image:
+    """Mirror MapScene.MinimapCanvas._draw 1:1."""
+    mw, mh = int(bp["width"]), int(bp["height"])
+    ground = bp.get("ground", [])
+    props = bp.get("props", [])
+    solid_tiles = {4, 8, 9, 10, 12, 13, 14}
+    im = Image.new("RGBA", (map_w, map_h), (15, 13, 23, 224))
+    d = ImageDraw.Draw(im)
+    cw = map_w / float(mw)
+    ch = map_h / float(mh)
+
+    for y in range(mh):
+        for x in range(mw):
+            gi = int(ground[y][x])
+            pi = int(props[y][x])
+            blocked = (gi in solid_tiles) or (pi in {12, 13})
+            if gi == 4:
+                col = _rgba(0.16, 0.42, 0.72, 0.92)
+            elif blocked:
+                col = _rgba(0.13, 0.12, 0.18, 0.92)
+            elif gi in (2, 3, 5, 6, 7, 11, 15):
+                col = _rgba(0.56, 0.50, 0.39, 0.88)
+            else:
+                col = _rgba(0.28, 0.36, 0.30, 0.85)
+            d.rectangle(
+                [int(x * cw), int(y * ch), int(math.ceil((x + 1) * cw)), int(math.ceil((y + 1) * ch))],
+                fill=col,
+            )
+
+    dot_r = max(2.4, min(4.0, min(cw, ch) * 0.62))
+    # Facilities (cyan squares)
+    for fac in bp.get("facilities", []):
+        fx = (int(fac["x"]) + 0.5) * cw
+        fy = (int(fac["y"]) + 0.5) * ch
+        d.rectangle([fx - dot_r * 0.8, fy - dot_r * 0.8, fx + dot_r * 0.8, fy + dot_r * 0.8], fill=_rgba(0.42, 0.86, 1.0, 0.96))
+
+    # Portals (gold dots)
+    for p in bp.get("portals", []):
+        px = (int(p["x"]) + 0.5) * cw
+        py = (int(p["y"]) + 0.5) * ch
+        d.ellipse([px - dot_r, py - dot_r, px + dot_r, py + dot_r], fill=_rgba(1.0, 0.82, 0.22, 0.98))
+
+    # Unopened chests (amber dots)
+    for c in bp.get("chests", []):
+        cx = (int(c["x"]) + 0.5) * cw
+        cy = (int(c["y"]) + 0.5) * ch
+        d.ellipse([cx - dot_r * 0.85, cy - dot_r * 0.85, cx + dot_r * 0.85, cy + dot_r * 0.85], fill=_rgba(0.98, 0.58, 0.14, 0.98))
+
+    # NPCs (warm soft dots)
+    for npc in bp.get("npcs", []):
+        nx = (int(npc["x"]) + 0.5) * cw
+        ny = (int(npc["y"]) + 0.5) * ch
+        d.ellipse([nx - 2, ny - 2, nx + 2, ny + 2], fill=(255, 240, 152, 230))
+
+    # Player blip (bright white-gold ring)
+    plx = (player_tile[0] + 0.5) * cw
+    ply = (player_tile[1] + 0.5) * ch
+    d.ellipse([plx - dot_r * 1.4, ply - dot_r * 1.4, plx + dot_r * 1.4, ply + dot_r * 1.4], fill=(255, 232, 128, 95))
+    d.ellipse([plx - dot_r, ply - dot_r, plx + dot_r, ply + dot_r], fill=(255, 255, 255, 255), outline=(42, 20, 32, 255))
+    return im
+
+
+def render_screen_02_greenhollow_dialogue() -> Path:
+    """Opening town greenhollow_village with MapDepthOverlay, 1252x57 Top HUD, Minimap, and full Dual-Speaker DialogueBox."""
+    W, H = 1280, 720
+    bp = json.loads((DATA / "world" / "maps" / "greenhollow_village.json").read_text())
+    tile_px = 48
+    world_im = _build_map_image("greenhollow_village", tile_px=tile_px, include_entities=False)
+
+    # Place Kaelen, Liora (conversation partner!), Garrick & town villagers on the village plaza
+    kaelen_tx, kaelen_ty = 17, 11
+    _paste_hero(world_im, "kaelen", kaelen_tx * tile_px, kaelen_ty * tile_px, tile_px)
+    _paste_hero(world_im, "liora", 18 * tile_px, 11 * tile_px, tile_px)
+    _paste_hero(world_im, "garrick", 16 * tile_px, 12 * tile_px, tile_px)
+    _paste_hero(world_im, "talia", 15 * tile_px, 12 * tile_px, tile_px)
+    # Place villagers using townsfolk sprites
+    npc_sprites = ["cedric", "cassia_loom", "balthazar_appraise"]
+    for idx, npc in enumerate(bp.get("npcs", [])):
+        sid = npc.get("sprite_id") or npc_sprites[idx % len(npc_sprites)]
+        _paste_hero(world_im, sid, int(npc["x"]) * tile_px, int(npc["y"]) * tile_px, tile_px)
+
+    # Camera crop (1280x720) framing Kaelen & Liora cleanly in upper-center above DialogueBox
+    cam_cx = int((kaelen_tx + 0.5) * tile_px)
+    cam_cy = int((kaelen_ty + 2.6) * tile_px)
+    crop_x0 = max(0, min(world_im.width - W, cam_cx - W // 2))
+    crop_y0 = max(0, min(world_im.height - H, cam_cy - H // 2))
+    frame = world_im.crop((crop_x0, crop_y0, crop_x0 + W, crop_y0 + H)).copy()
+
+    # Warm sunlit Greenhollow meadow grade + gentle drifting golden leaves
+    frame = _multiply_rgb(frame, 1.03, 1.01, 0.96, lift=(4, 2, 0))
+    leaves = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(leaves)
+    rng = random.Random(202)
+    for _ in range(18):
+        lx = rng.randint(60, W - 260)
+        ly = rng.randint(85, 450)
+        ld.ellipse([lx, ly, lx + 7, ly + 4], fill=(238, 198, 92, 165))
+    frame.alpha_composite(leaves)
+    frame = _apply_vignette(frame, (18, 22, 16), 0.24)
+
+    ui = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ui)
+
+    f_loc = _load_font(17, bold=True)
+    f_obj = _load_font(13, bold=False)
+    f_stat = _load_font(14, bold=True)
+    f_hud_btn = _load_font(13, bold=True)
+    f_mini = _load_font(10, bold=True)
+    f_plate = _load_font(13, bold=True)
+    f_spk = _load_font(19, bold=True, serif=True)
+    f_pill = _load_font(13, bold=True)
+    f_dlg = _load_font(18, bold=False)
+    f_choice = _load_font(15, bold=True)
+    f_hint = _load_font(12, bold=False)
+
+    # 1. Top HUD Bar — EXACT 1252x57 (MapScene.gd Wave 30 fix: x=14..1266, y=10..67)
+    _draw_ui_panel(draw, (14, 10, 1266, 67), bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+
+    # Right-side HUD buttons + stats (measured from right so left objective never collides!)
+    rx = 1254
+    hud_btns = [("Menu [Esc]", 94), ("? [F1]", 62), ("Map [M]", 78)]
+    for btxt, bw in hud_btns:
+        bx0 = rx - bw
+        _draw_ui_button(draw, (bx0, 21, rx, 55), btxt, f_hud_btn, state="normal", accent=UI_BORDER_GOLD, radius=5)
+        rx = bx0 - 6
+
+    stats_txt = "Stars: 4/108  •  Castle T0  •  600 Potch"
+    stw, _ = _measure_text_safe(draw, stats_txt, f_stat)
+    stats_x = rx - stw - 10
+    _draw_text_safe(draw, (stats_x, 30), stats_txt, f_stat, UI_TEXT_GOLD)
+
+    # Left-side Location & Chapter Objective (clamped cleanly before stats_x)
+    left_max_w = stats_x - 36
+    _draw_text_safe(draw, (28, 17), "Greenhollow Village", f_loc, UI_TEXT_GOLD)
+    raw_obj = "Chapter: Oath Beneath the Willow — Reunite with Liora & Soren, then break through Border Watch Road"
+    _draw_text_safe(draw, (28, 41), _truncate_safe(draw, raw_obj, f_obj, left_max_w), f_obj, UI_TEXT_CREAM)
+
+    # 2. Top-Right Minimap Panel (MapScene.gd: right=1266, top=74, 216x168 — clears portrait stage at y=252!)
+    mm_w, mm_h = 204, 134
+    mm_x0, mm_y0 = 1266 - (mm_w + 12), 74
+    mm_x1, mm_y1 = 1266, mm_y0 + mm_h + 32
+    _draw_ui_panel(draw, (mm_x0, mm_y0, mm_x1, mm_y1), bg=(15, 13, 26, 218), border=UI_BORDER_GOLD, radius=6, border_w=2)
+    mm_img = _render_minimap_canvas(bp, mm_w, mm_h, (kaelen_tx, kaelen_ty))
+    ui.alpha_composite(mm_img, (mm_x0 + 6, mm_y0 + 6))
+    draw.rectangle([mm_x0 + 6, mm_y0 + 6, mm_x0 + 6 + mm_w - 1, mm_y0 + 6 + mm_h - 1], outline=(105, 88, 52, 180), width=1)
+
+    # Colored Minimap Legend row (mirrors MapScene.gd:4236)
+    f_mini_leg = _load_font(9, bold=True)
+    leg_items = [
+        ("●", (255, 209, 56, 255), "Portal "),
+        ("◆", (107, 238, 255, 255), "Quest "),
+        ("★", (255, 242, 132, 255), "Star "),
+        ("◇", (158, 239, 255, 255), "Crystal"),
+    ]
+    total_leg_w = sum(_measure_text_safe(draw, s + t, f_mini_leg)[0] for s, _, t in leg_items)
+    lx = mm_x0 + (mm_x1 - mm_x0 - total_leg_w) // 2
+    ly = mm_y0 + mm_h + 12
+    for sym, scol, lbl in leg_items:
+        lx += _draw_text_safe(draw, (lx, ly), sym, f_mini_leg, scol)
+        lx += _draw_text_safe(draw, (lx, ly), lbl, f_mini_leg, UI_TEXT_MUTED)
+
+    # 3. Dual-Speaker Portrait Stage (DialogueBox.gd:332-417)
+    # Left Portrait Card: Kaelen Vance (dimmed listener)
+    l_box = (56, 262, 264, 492)
+    _draw_ui_panel(draw, l_box, bg=(20, 18, 31, 230), border=UI_BORDER_DIM, radius=8, border_w=2)
+    kp = _load_portrait("kaelen", (188, 184))
+    if kp is not None:
+        kp_dim = _multiply_rgb(kp, 0.58, 0.58, 0.64)
+        ui.alpha_composite(kp_dim, (l_box[0] + 10, l_box[1] + 9))
+        draw.rectangle([l_box[0] + 10, l_box[1] + 9, l_box[0] + 198, l_box[1] + 193], outline=(78, 70, 62, 210), width=1)
+    _draw_ui_panel(draw, (l_box[0] + 10, l_box[1] + 198, l_box[2] - 10, l_box[3] - 8), bg=(26, 23, 36, 236), border=UI_BORDER_DIM, radius=4, border_w=1)
+    _draw_centered_text(draw, (l_box[0] + 10, l_box[1] + 198, l_box[2] - 10, l_box[3] - 8), "Kaelen Vance", f_plate, UI_TEXT_MUTED)
+
+    # Right Portrait Card: Liora Vance (ACTIVE glowing speaker, lifted cleanly below minimap y=240!)
+    r_box = (1002, 252, 1214, 486)
+    # Subtle warm gold halo around active speaker card
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle([r_box[0] - 5, r_box[1] - 5, r_box[2] + 5, r_box[3] + 5], radius=12, fill=(245, 200, 76, 86))
+    frame.alpha_composite(glow.filter(ImageFilter.GaussianBlur(radius=7)))
+    _draw_ui_panel(draw, r_box, bg=(28, 23, 41, 246), border=UI_GOLD_GLOW, radius=8, border_w=3)
+    lp = _load_portrait("liora", (192, 186))
+    if lp is not None:
+        ui.alpha_composite(lp, (r_box[0] + 10, r_box[1] + 9))
+        draw.rectangle([r_box[0] + 10, r_box[1] + 9, r_box[0] + 202, r_box[1] + 195], outline=UI_BORDER_GOLD, width=1)
+    _draw_ui_panel(draw, (r_box[0] + 10, r_box[1] + 200, r_box[2] - 10, r_box[3] - 8), bg=(46, 31, 41, 250), border=UI_GOLD_GLOW, radius=4, border_w=2)
+    _draw_centered_text(draw, (r_box[0] + 10, r_box[1] + 200, r_box[2] - 10, r_box[3] - 8), "Liora Vance", f_plate, UI_TEXT_GOLD)
+
+    # 4. Bottom Dialogue Panel (DialogueBox.gd:420-530: x=48..1232, y=490..702)
+    p_box = (48, 490, 1232, 702)
+    _draw_ui_panel(draw, p_box, bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2, inner_border=(112, 92, 48, 120))
+
+    # Header bar: Speaker badge left + Speed / Auto / Log [L] pills right
+    _draw_ui_panel(draw, (64, 501, 238, 533), bg=(44, 28, 41, 246), border=UI_GOLD_GLOW, radius=5, border_w=2)
+    _draw_centered_text(draw, (64, 501, 238, 533), "Liora Vance", f_spk, UI_TEXT_GOLD)
+
+    px = 1216
+    for p_txt, pw in [("Log [L]", 86), ("Auto: OFF", 92), ("Speed: Classic", 124)]:
+        px0 = px - pw
+        _draw_ui_panel(draw, (px0, 502, px, 532), bg=(31, 26, 43, 224), border=(173, 143, 77, 204), radius=12, border_w=1)
+        _draw_centered_text(draw, (px0, 502, px, 532), p_txt, f_pill, UI_TEXT_MUTED)
+        px = px0 - 8
+
+    # Real polished Act I dialogue text from data/dialogue/main_story/act1_fugitives.json (dlg_ch01_willow_pact)
+    dlg_text = (
+        "Soren climbed up here an hour ago, soaked to the knees and muttering about Senate seals. "
+        "He wouldn't even take a dry cloak until he saw you vault the orchard fence. "
+        "Go on — tell him he looks like a drowned barn cat so he stops staring down the northern road."
+    )
+    dlg_lines = _wrap_text_safe(draw, dlg_text, f_dlg, 1148)
+    dy = 541
+    for line in dlg_lines[:2]:
+        _draw_text_safe(draw, (66, dy), line, f_dlg, UI_TEXT_CREAM)
+        dy += 25
+
+    # 2 Real Act I Choice Buttons (dlg_ch01_willow_pact)
+    choices = [
+        ("▸  Under the Willow Tree. Neither of us leaves the other behind.", "hover"),
+        ("   Are you hurt? You've been staring at the road like you saw a ghost.", "normal"),
+    ]
+    cy = 602
+    for c_txt, c_st in choices:
+        _draw_ui_button(draw, (66, cy, 1214, cy + 34), c_txt, f_choice, state=c_st, accent=UI_BORDER_GOLD, radius=5, align="left", pad_x=14)
+        cy += 40
+
+    # Bottom footer prompt + continue caret
+    _draw_text_safe(draw, (914, 681), "Select a choice  •  [↑/↓] Move  •  [Enter] Confirm  ▾", f_hint, UI_TEXT_MUTED)
+
+    frame.alpha_composite(ui)
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_02_greenhollow_dialogue_1280x720.png"
+    frame.save(out, optimize=True)
+    return out
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 03: 6-HERO BATTLE VS ASHEN SKY DRAGON (boss_covenant_dragon)
+# ------------------------------------------------------------------------------
+def render_screen_03_battle_6hero_boss() -> Path:
+    """Full-screen 6-Hero Battle vs boss_covenant_dragon on bg_vault_of_covenants.png."""
+    W, H = 1280, 720
+    bg = Image.open(ART / "backdrops" / "bg_vault_of_covenants.png").convert("RGBA")
+    bg = ImageOps.fit(bg, (W, H), method=Image.Resampling.LANCZOS)
+    bg.alpha_composite(Image.new("RGBA", (W, H), (10, 8, 18, 56)))
+
+    # Molten Solar Dominion atmospheric aura behind boss_covenant_dragon
+    aura = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ad = ImageDraw.Draw(aura)
+    ad.ellipse([80, 150, 480, 440], fill=(235, 92, 28, 58))
+    ad.ellipse([145, 195, 415, 395], fill=(255, 198, 72, 68))
+    bg.alpha_composite(aura.filter(ImageFilter.GaussianBlur(radius=30)))
+
+    # Subtle drifting golden embers across the Vault of Covenants
+    embers = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ed = ImageDraw.Draw(embers)
+    rng = random.Random(303)
+    for _ in range(38):
+        ex = rng.randint(40, W - 40)
+        ey = rng.randint(100, 425)
+        r = rng.uniform(1.4, 3.4)
+        ed.ellipse([ex - r, ey - r, ex + r, ey + r], fill=(255, 212, 104, rng.randint(105, 210)))
+    bg.alpha_composite(embers.filter(ImageFilter.GaussianBlur(radius=0.8)))
+
+    # Fonts
+    f_log = _load_font(14, bold=False)
+    f_log_b = _load_font(14, bold=True)
+    f_turn_hdr = _load_font(12, bold=True)
+    f_mini_btn = _load_font(11, bold=True)
+    f_chip = _load_font(11, bold=True)
+    f_chip_s = _load_font(10, bold=False)
+    f_phase_t = _load_font(18, bold=True, serif=True)
+    f_phase_s = _load_font(13, bold=True)
+    f_name_sp = _load_font(13, bold=True)
+    f_intel_n = _load_font(14, bold=True)
+    f_intel = _load_font(13, bold=True)
+    f_badge = _load_font(10, bold=True)
+    f_cmd_t = _load_font(16, bold=True)
+    f_cmd_b = _load_font(14, bold=True)
+    f_hint = _load_font(11, bold=False)
+    f_card_n = _load_font(13, bold=True)
+    f_card_hp = _load_font(12, bold=True)
+    f_card_mp = _load_font(11, bold=False)
+
+    # Helper to draw a status badge pill with real 16x16 pixel icon
+    def draw_status_pill(
+        target_img: Image.Image,
+        d_obj: ImageDraw.ImageDraw,
+        px: int,
+        py: int,
+        status_key: str,
+        pill_text: str,
+        accent_col: tuple[int, int, int, int],
+        icon_px: int = 16,
+    ) -> int:
+        tw, _ = _measure_text_safe(d_obj, pill_text, f_badge)
+        pw = 6 + icon_px + 4 + tw + 6
+        ph = max(20, icon_px + 4)
+        dark_bg = (accent_col[0] // 4, accent_col[1] // 4, accent_col[2] // 4, 240)
+        d_obj.rounded_rectangle([px, py, px + pw, py + ph], radius=5, fill=dark_bg, outline=accent_col, width=1)
+        ic_p = ART / "ui" / f"icon_status_{status_key}.png"
+        if ic_p.exists():
+            ic = Image.open(ic_p).convert("RGBA").resize((icon_px, icon_px), Image.Resampling.NEAREST)
+            target_img.alpha_composite(ic, (px + 4, py + (ph - icon_px) // 2))
+        light_txt = (min(255, accent_col[0] + 65), min(255, accent_col[1] + 65), min(255, accent_col[2] + 65), 255)
+        _draw_text_safe(d_obj, (px + 4 + icon_px + 3, py + (ph - 11) // 2 - 1), pill_text, f_badge, light_txt, outline=(10, 8, 16, 220), outline_w=1)
+        return pw
+
+    # --- ARENA SPRITES (Boss on left, 6 bespoke 64x64 Heroes on right) ---
+    # Boss: boss_covenant_dragon (128x128 -> 200x200 crisp NEAREST)
+    boss_x, boss_y, boss_sz = 176, 178, 200
+    _draw_ground_ellipse_shadow(bg, boss_x + boss_sz // 2, boss_y + boss_sz - 12, 178, 26, alpha=165)
+    boss_p = ART / "sprites" / "enemies" / "boss_covenant_dragon.png"
+    if boss_p.exists():
+        b_im = Image.open(boss_p).convert("RGBA").resize((boss_sz, boss_sz), Image.Resampling.NEAREST)
+        bg.alpha_composite(b_im, (boss_x, boss_y))
+
+    arena_draw = ImageDraw.Draw(bg)
+    # Boss HP bar & nameplate cleanly below boss sprite (y=382..420, generous margin above Intel Strip y=436)
+    _draw_hp_bar(arena_draw, (boss_x - 4, 382, boss_x + boss_sz + 4, 394), 32140 / 52500.0, is_boss=True, border_col=UI_BORDER_GOLD)
+    _draw_centered_text(
+        arena_draw,
+        (boss_x - 40, 398, boss_x + boss_sz + 40, 418),
+        "Ashen Sky Dragon (32,140 / 52,500)",
+        f_name_sp,
+        (255, 236, 224, 255),
+        outline=(14, 8, 16, 245),
+        outline_w=2,
+    )
+
+    # 6 Bespoke 64x64 Heroes in staggered Suikoden II perspective formation (zero head/nameplate overlap!)
+    party_defs = [
+        {"id": "kaelen", "name": "Kaelen Vance", "short": "Kaelen", "row": "F", "rng": "S", "col": 0, "slot": 0, "hp": 1480, "max_hp": 1680, "mp": "9/7/5/3", "spd": 84, "active": True, "status": [("regen", "REG:3", (92, 226, 138, 255))]},
+        {"id": "garrick", "name": "Garrick Thorne", "short": "Garrick", "row": "F", "rng": "S", "col": 0, "slot": 1, "hp": 1820, "max_hp": 1950, "mp": "6/4/2/0", "spd": 62, "active": False, "status": [("def_up", "DEF+:2", (102, 188, 252, 255))]},
+        {"id": "torin", "name": "Torin Ironbrow", "short": "Torin", "row": "F", "rng": "S", "col": 0, "slot": 2, "hp": 1590, "max_hp": 1760, "mp": "7/5/3/1", "spd": 54, "active": False, "status": []},
+        {"id": "liora", "name": "Liora Vance", "short": "Liora", "row": "B", "rng": "M", "col": 1, "slot": 0, "hp": 1310, "max_hp": 1440, "mp": "9/8/5/3", "spd": 76, "active": False, "status": [("atk_up", "ATK+:2", (255, 162, 68, 255))]},
+        {"id": "elena", "name": "Elena Maris", "short": "Elena", "row": "B", "rng": "L", "col": 1, "slot": 1, "hp": 1180, "max_hp": 1280, "mp": "9/9/7/5", "spd": 70, "active": False, "status": []},
+        {"id": "seraphina_lore", "name": "Seraphina Dusk", "short": "Seraphina", "row": "B", "rng": "L", "col": 1, "slot": 2, "hp": 1120, "max_hp": 1240, "mp": "9/9/8/6", "spd": 74, "active": False, "status": [("shield", "SHLD:2", (132, 224, 255, 255))]},
+    ]
+    ally_sz = 68
+    hero_placements: list[tuple[dict, int, int]] = []
+    for h in party_defs:
+        # Stagger each row diagonally (+34px X per row) so sprites & nameplates never stack on top of each other
+        base_col_x = 768 if h["col"] == 0 else 978
+        hx = base_col_x + h["slot"] * 36 - (18 if h["active"] else 0)
+        hy = 190 + h["slot"] * 78
+        hero_placements.append((h, hx, hy))
+        _draw_ground_ellipse_shadow(bg, hx + ally_sz // 2, hy + ally_sz - 6, 56, 12, alpha=145)
+        sp = _load_battle_hero_sprite(h["id"], ally_sz, flip_h=False)
+        if sp is not None:
+            bg.alpha_composite(sp, (hx, hy))
+    # Pass 2: draw acting indicator & crisp outlined nameplates cleanly above/below each hero
+    for h, hx, hy in hero_placements:
+        if h["active"]:
+            _draw_centered_text(arena_draw, (hx - 14, hy - 16, hx + ally_sz + 14, hy - 1), "▼ ACTING", f_badge, UI_GOLD_GLOW, outline=(14, 10, 18, 245), outline_w=2)
+        _draw_centered_text(arena_draw, (hx - 24, hy + ally_sz - 1, hx + ally_sz + 24, hy + ally_sz + 15), h["short"], f_name_sp, UI_TEXT_GOLD, outline=(12, 8, 16, 245), outline_w=2)
+
+    # --- UI OVERLAY LAYER ---
+    ui = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ui)
+
+    # 1. Top-Left Battle Log Panel (BattleScene.gd: x=20..748, y=12..92)
+    _draw_ui_panel(draw, (20, 12, 748, 92), bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+    _draw_text_safe(draw, (34, 24), "Ashen Sky Dragon enters Phase II — Solar Dominion! Molten flame sweeps the Vault!", f_log_b, (255, 212, 118, 255))
+    _draw_text_safe(draw, (34, 47), "Kaelen Vance's Seal of Ember burns steady! Select commands for your 6-hero formation.", f_log, UI_TEXT_CREAM)
+    _draw_text_safe(draw, (34, 67), "Unite Ready: Twin Hearth Strike (Kaelen + Liora)  •  Vanguard Cleave (Kaelen + Garrick)", f_hint, UI_TEXT_MUTED)
+
+    # 2. Top-Right Turn Order Preview Bar (BattleScene.gd: x=760..1260, y=12..92)
+    _draw_ui_panel(draw, (760, 12, 1260, 92), bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+    _draw_text_safe(draw, (772, 22), "TURN ORDER  •  ROUND 4", f_turn_hdr, UI_TEXT_GOLD)
+    # Tactic: Balanced + Speed: 1× buttons
+    _draw_ui_button(draw, (1012, 18, 1158, 41), "Tactic: Balanced", f_mini_btn, state="normal", accent=UI_BORDER_GOLD, radius=5, bg_override=(30, 26, 46, 242))
+    _draw_ui_button(draw, (1164, 18, 1248, 41), "Speed: 1×", f_mini_btn, state="normal", accent=UI_BORDER_GOLD, radius=5, bg_override=(30, 26, 46, 242))
+
+    # 7 Turn Order Chips (sorted by SPD)
+    turn_chips = [
+        ("Kaelen", 84, True, True),
+        ("Dragon", 78, False, False),
+        ("Liora", 76, True, False),
+        ("Serap.", 74, True, False),
+        ("Elena", 70, True, False),
+        ("Garrick", 62, True, False),
+        ("Torin", 54, True, False),
+    ]
+    cx_chip = 772
+    chip_w = 64
+    for cname, spd, is_ally, is_sel in turn_chips:
+        cbg = (61, 46, 20, 242) if is_sel else ((28, 38, 56, 236) if is_ally else (64, 20, 28, 236))
+        cbdr = (255, 235, 115, 255) if is_sel else (UI_BORDER_GOLD if is_ally else UI_BORDER_CRIMSON)
+        draw.rounded_rectangle([cx_chip, 47, cx_chip + chip_w, 84], radius=4, fill=cbg, outline=cbdr, width=2 if is_sel else 1)
+        _draw_centered_text(draw, (cx_chip, 49, cx_chip + chip_w, 66), cname, f_chip, UI_TEXT_GOLD if is_ally else (255, 184, 184, 255))
+        _draw_centered_text(draw, (cx_chip, 66, cx_chip + chip_w, 82), f"S{spd}", f_chip_s, UI_TEXT_MUTED)
+        cx_chip += chip_w + 5
+
+    # 3. Boss Phase II Molten Gold Proclamation Banner (x=250..1030, y=104..172)
+    b_box = (250, 104, 1030, 172)
+    # Warm molten glow behind banner
+    bglow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(bglow).rounded_rectangle([b_box[0] - 8, b_box[1] - 6, b_box[2] + 8, b_box[3] + 6], radius=12, fill=(255, 168, 42, 74))
+    bg.alpha_composite(bglow.filter(ImageFilter.GaussianBlur(radius=8)))
+    _draw_ui_panel(draw, b_box, bg=(44, 12, 10, 246), border=(255, 198, 66, 255), radius=8, border_w=3, inner_border=(220, 96, 42, 180))
+    _draw_centered_text(draw, (b_box[0], b_box[1] + 7, b_box[2], b_box[1] + 35), "★  BOSS PHASE II  —  SOLAR DOMINION  ★", f_phase_t, (255, 228, 118, 255), outline=(28, 8, 8, 255), outline_w=2)
+    _draw_centered_text(draw, (b_box[0], b_box[1] + 38, b_box[2], b_box[3] - 8), '"YOUR STEEL BITES DEEP! NOW ENDURE THE ASHEN SUPERNOVA!"', f_phase_s, UI_TEXT_CREAM, outline=(18, 8, 12, 240), outline_w=1)
+
+    # 4. Enemy Tactical Intel Strip (BattleScene.gd: x=20..1260, y=436..476)
+    i_box = (20, 436, 1260, 476)
+    _draw_ui_panel(draw, i_box, bg=(20, 15, 33, 246), border=UI_BORDER_GOLD, radius=6, border_w=2)
+    ix = 36
+    _draw_vector_target(draw, ix + 6, 456, r=7, col=UI_TEXT_GOLD)
+    ix += 20
+    ix += _draw_text_safe(draw, (ix, 447), "Ashen Sky Dragon  Lv.60", f_intel_n, UI_TEXT_GOLD, outline=(10, 8, 16, 230), outline_w=1) + 22
+    ix += _draw_text_safe(draw, (ix, 448), "HP 32,140 / 52,500", f_intel, UI_HP_GREEN, outline=(10, 8, 16, 230), outline_w=1) + 24
+
+    # Weak group with real 18x18 icon_elem_water.png
+    w_ic = ART / "ui" / "icon_elem_water.png"
+    if w_ic.exists():
+        ui.alpha_composite(Image.open(w_ic).convert("RGBA").resize((18, 18), Image.Resampling.NEAREST), (ix, 447))
+        ix += 22
+    ix += _draw_text_safe(draw, (ix, 448), "WEAK: Water", f_intel, (255, 162, 74, 255), outline=(10, 8, 16, 230), outline_w=1) + 24
+
+    # Resist group with real 18x18 elemental seals (fire, wind, radiant)
+    for ekey in ("fire", "wind", "radiant"):
+        e_ic = ART / "ui" / f"icon_elem_{ekey}.png"
+        if e_ic.exists():
+            ui.alpha_composite(Image.open(e_ic).convert("RGBA").resize((18, 18), Image.Resampling.NEAREST), (ix, 447))
+            ix += 20
+    ix += 4
+    ix += _draw_text_safe(draw, (ix, 448), "RES: Fire, Wind, Light", f_intel, (138, 214, 255, 255), outline=(10, 8, 16, 230), outline_w=1) + 24
+
+    # Real 16x16 Status Pixel Badges on the right of Intel Strip
+    for skey, stxt, scol in [
+        ("atk_up", "ATK+:3", (255, 152, 62, 255)),
+        ("burn", "BRN:2", (245, 92, 64, 255)),
+        ("shield", "WARD:2", (112, 216, 255, 255)),
+    ]:
+        pw = draw_status_pill(ui, draw, ix, 446, skey, stxt, scol, icon_px=16)
+        ix += pw + 6
+
+    # 5. Bottom HUD: Left Command Panel (x=20..462, y=482..706) + Right 6-Hero Party Grid (x=474..1260, y=482..706)
+    _draw_ui_panel(draw, (20, 482, 462, 706), bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+    _draw_text_safe(draw, (34, 493), "Order for Kaelen Vance (Front Row, S-Range)", f_cmd_t, UI_TEXT_GOLD)
+
+    cmd_rows = [
+        [("[1] Attack", "hover", UI_BORDER_GOLD), ("[2] Rune", "normal", UI_BORDER_GOLD), ("[3] Unite (2)", "normal", UI_BORDER_CRIMSON)],
+        [("[4] Item", "normal", UI_BORDER_GOLD), ("[5] Defend", "normal", UI_BORDER_GOLD), ("Flee", "disabled", UI_BORDER_GOLD)],
+        [("[6] Auto [A]", "normal", UI_BORDER_GOLD), ("↻ Repeat [R]", "normal", (117, 219, 255, 255))],
+    ]
+    ry = 524
+    for row_btns in cmd_rows:
+        n = len(row_btns)
+        gap = 8
+        total_w = 414
+        bw = (total_w - gap * (n - 1)) // n
+        bx = 34
+        for lbl, st, acc in row_btns:
+            _draw_ui_button(draw, (bx, ry, bx + bw, ry + 42), lbl, f_cmd_b, state=st, accent=acc, radius=5)
+            bx += bw + gap
+        ry += 50
+
+    _draw_centered_text(draw, (24, 682, 458, 700), "[1-6/A]: Cmd  •  [R]: Repeat  •  [T]: Tactic  •  [Tab]: Speed  •  Esc: Back", f_hint, UI_TEXT_MUTED)
+
+    # Right 6-Hero Status Grid (3 cols x 2 rows inside x=474..1260, y=482..706)
+    _draw_ui_panel(draw, (474, 482, 1260, 706), bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+    gx0, gy0 = 486, 494
+    card_w, card_h = 248, 96
+    hgap, vgap = 9, 8
+    for idx, h in enumerate(party_defs):
+        col = idx % 3
+        row = idx // 3
+        cx0 = gx0 + col * (card_w + hgap)
+        cy0 = gy0 + row * (card_h + vgap)
+        cx1, cy1 = cx0 + card_w, cy0 + card_h
+        is_act = bool(h["active"])
+        c_bg = (46, 36, 61, 245) if is_act else UI_BG_CARD
+        c_bdr = (255, 235, 115, 255) if is_act else UI_BORDER_GOLD
+        _draw_ui_panel(draw, (cx0, cy0, cx1, cy1), bg=c_bg, border=c_bdr, radius=6, border_w=3 if is_act else 2)
+
+        pt = _load_portrait(h["id"], (48, 48))
+        if pt is not None:
+            ui.alpha_composite(pt, (cx0 + 8, cy0 + 10))
+            draw.rectangle([cx0 + 8, cy0 + 10, cx0 + 56, cy0 + 58], outline=c_bdr, width=1)
+
+        tx = cx0 + 64
+        ntxt = _truncate_safe(draw, f"{h['short']} [{h['row']}/{h['rng']}]", f_card_n, card_w - 72)
+        _draw_text_safe(draw, (tx, cy0 + 8), ntxt, f_card_n, UI_TEXT_GOLD)
+        hp_ratio = h["hp"] / float(h["max_hp"])
+        _draw_hp_bar(draw, (tx, cy0 + 27, cx1 - 10, cy0 + 35), hp_ratio, is_boss=False)
+        hp_col = UI_HP_GREEN if hp_ratio > 0.45 else UI_HP_WARN
+        _draw_text_safe(draw, (tx, cy0 + 38), f"HP {h['hp']}/{h['max_hp']}", f_card_hp, hp_col)
+        _draw_text_safe(draw, (tx, cy0 + 55), f"MP {h['mp']}", f_card_mp, (173, 217, 255, 255))
+
+        # Optional real 16x16 status pill inside bottom of hero card
+        if h["status"]:
+            skey, stxt, scol = h["status"][0]
+            draw_status_pill(ui, draw, cx0 + 8, cy0 + 68, skey, stxt, scol, icon_px=14)
+
+    bg.alpha_composite(ui)
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_03_battle_6hero_boss_1280x720.png"
+    bg.save(out, optimize=True)
+    return out
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 04: FINAL 1v1 DUEL UNDER THE WEEPING WILLOW (duel_07)
+# ------------------------------------------------------------------------------
+def render_screen_04_duel_willow() -> Path:
+    """Faithful 1280x720 DuelScene.gd render of duel_07 (Kaelen vs. Soren under the Weeping Willow)."""
+    W, H = 1280, 720
+    bg = Image.open(ART / "backdrops" / "bg_willow_shrine.png").convert("RGBA")
+    bg = ImageOps.fit(bg, (W, H), method=Image.Resampling.LANCZOS)
+    bg.alpha_composite(Image.new("RGBA", (W, H), (13, 8, 20, 86)))
+
+    # Twin Seals atmospheric ember/crown glow + subtle willow embers
+    fx = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fxd = ImageDraw.Draw(fx)
+    fxd.ellipse([175, 240, 445, 480], fill=(245, 134, 42, 54))
+    fxd.ellipse([835, 240, 1105, 480], fill=(116, 174, 242, 54))
+    fxd.ellipse([545, 275, 735, 430], fill=(255, 224, 118, 42))
+    bg.alpha_composite(fx.filter(ImageFilter.GaussianBlur(radius=30)))
+
+    # Fighter Sprites (DuelScene.gd: Kaelen on left flip_h=True facing right; Soren on right flip_h=False facing left!)
+    p_x, p_y, sp_sz = 218, 286, 168
+    e_x, e_y = 894, 286
+    _draw_ground_ellipse_shadow(bg, p_x + sp_sz // 2, p_y + sp_sz - 6, 136, 24, alpha=160)
+    _draw_ground_ellipse_shadow(bg, e_x + sp_sz // 2, e_y + sp_sz - 6, 140, 24, alpha=160)
+
+    kaelen_sp = _load_battle_hero_sprite("kaelen", sp_sz, flip_h=True)
+    soren_sp = _load_battle_hero_sprite("soren", sp_sz, flip_h=False)
+    if kaelen_sp is not None:
+        bg.alpha_composite(kaelen_sp, (p_x, p_y))
+    if soren_sp is not None:
+        bg.alpha_composite(soren_sp, (e_x, e_y))
+
+    # Procedural DuelVFXLayer Steel Counter tapered slash ribbons & golden-cyan sparks at stage center
+    vfx = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(vfx)
+    ccx, ccy = W // 2, 330
+
+    def draw_tapered_slash(angle_deg: float, half_len: float, half_w: float, glow_col: tuple[int, int, int, int], core_col: tuple[int, int, int, int]) -> None:
+        rad = math.radians(angle_deg)
+        dx, dy = math.cos(rad), math.sin(rad)
+        nx, ny = -dy, dx
+        poly_out = [
+            (ccx - dx * half_len, ccy - dy * half_len),
+            (ccx + nx * half_w, ccy + ny * half_w),
+            (ccx + dx * half_len, ccy + dy * half_len),
+            (ccx - nx * half_w, ccy - ny * half_w),
+        ]
+        poly_in = [
+            (ccx - dx * (half_len * 0.88), ccy - dy * (half_len * 0.88)),
+            (ccx + nx * (half_w * 0.36), ccy + ny * (half_w * 0.36)),
+            (ccx + dx * (half_len * 0.88), ccy + dy * (half_len * 0.88)),
+            (ccx - nx * (half_w * 0.36), ccy - ny * (half_w * 0.36)),
+        ]
+        vd.polygon(poly_out, fill=glow_col)
+        vd.polygon(poly_in, fill=core_col)
+
+    draw_tapered_slash(-30.0, 96.0, 10.0, (116, 230, 255, 138), (255, 252, 232, 235))
+    draw_tapered_slash(28.0, 84.0, 8.0, (255, 206, 84, 132), (255, 248, 212, 230))
+    vd.ellipse([ccx - 16, ccy - 16, ccx + 16, ccy + 16], fill=(255, 248, 212, 165))
+    rng = random.Random(407)
+    for _ in range(32):
+        ang = rng.uniform(0.0, math.tau)
+        dist = rng.uniform(18.0, 128.0)
+        sx = ccx + math.cos(ang) * dist
+        sy = ccy + math.sin(ang) * dist * 0.68
+        tx = sx - math.cos(ang) * 14.0
+        ty = sy - math.sin(ang) * 10.0
+        scol = (255, 224, 112, 225) if rng.random() < 0.6 else (150, 240, 255, 225)
+        vd.line([(tx, ty), (sx, sy)], fill=scol, width=2)
+        vd.ellipse([sx - 2, sy - 2, sx + 2, sy + 2], fill=(255, 255, 240, 240))
+    bg.alpha_composite(vfx.filter(ImageFilter.GaussianBlur(radius=0.8)))
+
+    ui = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ui)
+
+    f_dname = _load_font(20, bold=True, serif=True)
+    f_dsub = _load_font(12, bold=False)
+    f_hp = _load_font(13, bold=True)
+    f_crest_t = _load_font(13, bold=True)
+    f_round = _load_font(19, bold=True, serif=True)
+    f_cue = _load_font(13, bold=False)
+    f_tell = _load_font(19, bold=True, serif=True)
+    f_tag = _load_font(14, bold=True)
+    f_callout = _load_font(22, bold=True)
+    f_clash = _load_font(16, bold=False)
+    f_tri = _load_font(13, bold=True)
+    f_btn = _load_font(16, bold=True)
+
+    # Fighter Name Tags beneath sprites (DuelScene.gd:700-735)
+    _draw_centered_text(draw, (p_x - 10, p_y + sp_sz + 4, p_x + sp_sz + 10, p_y + sp_sz + 24), "KAELEN", f_tag, UI_TEXT_GOLD, outline=(10, 6, 16, 245), outline_w=2)
+    _draw_centered_text(draw, (e_x - 30, e_y + sp_sz + 4, e_x + sp_sz + 30, e_y + sp_sz + 24), "SOREN HALSTEAD", f_tag, (255, 184, 178, 255), outline=(10, 6, 16, 245), outline_w=2)
+
+    # 1. Top Duelist HUD (DuelScene.gd:473-518: x=28..1252, y=34..136)
+    # Left Card: Kaelen Vance
+    _draw_ui_panel(draw, (28, 34, 518, 136), bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+    kp = _load_portrait("kaelen", (82, 82))
+    if kp is not None:
+        draw.rounded_rectangle([38, 42, 124, 128], radius=5, fill=(15, 13, 26, 255), outline=UI_BORDER_GOLD, width=2)
+        ui.alpha_composite(kp, (40, 44))
+    _draw_text_safe(draw, (136, 42), "Kaelen Vance", f_dname, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (136, 68), "Bearer of the Seal of Ember", f_dsub, UI_TEXT_MUTED)
+    _draw_hp_bar(draw, (136, 88, 502, 106), 1490 / 1680.0, is_boss=False, border_col=UI_BORDER_GOLD)
+    _draw_text_safe(draw, (136, 111), "HP 1,490 / 1,680", f_hp, UI_TEXT_CREAM)
+
+    # Center Duel Crest (x=534..746, y=34..136)
+    _draw_ui_panel(draw, (534, 34, 746, 136), bg=(28, 18, 36, 242), border=UI_BORDER_GOLD, radius=6, border_w=2)
+    _draw_centered_text(draw, (542, 46, 738, 68), "Under the Weeping", f_crest_t, UI_TEXT_GOLD)
+    _draw_centered_text(draw, (542, 63, 738, 84), "Willow", f_crest_t, UI_TEXT_GOLD)
+    _draw_centered_text(draw, (542, 92, 738, 124), "ROUND 3", f_round, UI_TEXT_CREAM, outline=(12, 8, 18, 245), outline_w=2)
+
+    # Right Card: Soren Halstead
+    _draw_ui_panel(draw, (762, 34, 1252, 136), bg=UI_BG_DARK, border=UI_BORDER_CRIMSON, radius=6, border_w=2)
+    sp_pt = _load_portrait("soren", (82, 82))
+    if sp_pt is not None:
+        draw.rounded_rectangle([1156, 42, 1242, 128], radius=5, fill=(15, 13, 26, 255), outline=UI_BORDER_CRIMSON, width=2)
+        ui.alpha_composite(sp_pt, (1158, 44))
+    sn = "Soren Halstead"
+    snw, _ = _measure_text_safe(draw, sn, f_dname)
+    _draw_text_safe(draw, (1144 - snw, 42), sn, f_dname, (255, 199, 184, 255))
+    ss = "Childhood Friend & Bearer of the Crown"
+    ssw, _ = _measure_text_safe(draw, ss, f_dsub)
+    _draw_text_safe(draw, (1144 - ssw, 68), ss, f_dsub, UI_TEXT_MUTED)
+    _draw_hp_bar(draw, (778, 88, 1144, 106), 1340 / 1850.0, is_boss=True, border_col=UI_BORDER_CRIMSON)
+    sh = "HP 1,340 / 1,850"
+    shw, _ = _measure_text_safe(draw, sh, f_hp)
+    _draw_text_safe(draw, (1144 - shw, 111), sh, f_hp, UI_TEXT_CREAM)
+
+    # 2. Upper-Center Spoken Tell Box (DuelScene.gd:521-543: x=190..1090, y=144..242)
+    _draw_ui_panel(draw, (190, 144, 1090, 242), bg=UI_BG_DARK, border=UI_BORDER_CRIMSON, radius=6, border_w=2)
+    _draw_centered_text(draw, (206, 152, 1074, 174), "Soren Halstead speaks before striking:", f_cue, UI_TEXT_MUTED)
+    tell_str = '"FORGIVE ME, KAELEN — I\'M POURING EVERY LAST OUNCE OF THE CROWN INTO THIS BLOW!"'
+    t_lines = _wrap_text_safe(draw, tell_str, f_tell, 848)
+    ty = 178 if len(t_lines) >= 2 else 192
+    for tl in t_lines[:2]:
+        _draw_centered_text(draw, (206, ty, 1074, ty + 28), tl, f_tell, UI_TEXT_GOLD, outline=(16, 8, 16, 245), outline_w=2)
+        ty += 27
+
+    # 3. Bounded Floating Round Clash Callout Banner ("⚡ STEEL COUNTER! ⚡", DuelScene.gd:574-591)
+    c_box = (390, 392, 890, 446)
+    cglow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(cglow).rounded_rectangle([c_box[0] - 6, c_box[1] - 6, c_box[2] + 6, c_box[3] + 6], radius=16, fill=(255, 220, 86, 78))
+    bg.alpha_composite(cglow.filter(ImageFilter.GaussianBlur(radius=7)))
+    _draw_ui_panel(draw, c_box, bg=(46, 33, 13, 244), border=(255, 224, 87, 255), radius=12, border_w=2)
+    _draw_centered_text(draw, c_box, "⚡ STEEL COUNTER! ⚡", f_callout, (255, 232, 112, 255), outline=(22, 12, 6, 255), outline_w=2)
+
+    # 4. Bottom Command + Stance Triangle + Clash Result Panel (DuelScene.gd:609-640: x=48..1232, y=506..686)
+    bot_box = (48, 506, 1232, 686)
+    _draw_ui_panel(draw, bot_box, bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+
+    _draw_centered_text(
+        draw,
+        (68, 518, 1212, 544),
+        "Kaelen's crisp tonfa strike slips inside Soren's wild charge — Steel Counter deals 285 damage!",
+        f_clash,
+        UI_TEXT_CREAM,
+    )
+
+    # Stance-Triangle Reminder Strip (y=552..584) with crisp drawn icons (zero emoji tofu!)
+    tri_box = (68, 552, 1212, 584)
+    _draw_ui_panel(draw, tri_box, bg=(26, 20, 38, 232), border=(140, 115, 64, 205), radius=4, border_w=1)
+    # Build centered multi-segment stance reminder with vector flame + shield
+    seg1 = "⚔ ATTACK beats WILD     •     "
+    seg2 = "WILD breaks DEFEND     •     "
+    seg3 = "DEFEND counters ATTACK"
+    w1, _ = _measure_text_safe(draw, seg1, f_tri)
+    w2, _ = _measure_text_safe(draw, seg2, f_tri)
+    w3, _ = _measure_text_safe(draw, seg3, f_tri)
+    tot_tri_w = w1 + 20 + w2 + 20 + w3
+    trx = (W - tot_tri_w) // 2
+    try_y = 561
+    trx += _draw_text_safe(draw, (trx, try_y), seg1, f_tri, UI_TEXT_GOLD)
+    _draw_vector_flame(draw, trx + 7, 568, r=7)
+    trx += 20
+    trx += _draw_text_safe(draw, (trx, try_y), seg2, f_tri, (255, 168, 112, 255))
+    _draw_vector_shield(draw, trx + 7, 568, r=7)
+    trx += 20
+    _draw_text_safe(draw, (trx, try_y), seg3, f_tri, (132, 214, 255, 255))
+
+    # 3 Stance Buttons (y=598..668, 14px gap)
+    btn_w = (1144 - 28) // 3
+    btn_specs = [
+        ("⚔  ATTACK  (Beats Wild)", "hover", UI_BORDER_GOLD, None),
+        ("DEFEND  (Counters Attack)", "normal", (107, 199, 245, 255), "shield"),
+        ("WILD ATTACK  (Breaks Defend)", "normal", UI_BORDER_CRIMSON, "flame"),
+    ]
+    bx = 68
+    for lbl, st, acc, icon_kind in btn_specs:
+        b_rect = (bx, 598, bx + btn_w, 666)
+        if icon_kind is None:
+            _draw_ui_button(draw, b_rect, lbl, f_btn, state=st, accent=acc, radius=6)
+        else:
+            _draw_ui_button(draw, b_rect, "", f_btn, state=st, accent=acc, radius=6)
+            lw, lh = _measure_text_safe(draw, lbl, f_btn)
+            start_x = bx + (btn_w - (lw + 24)) // 2
+            ic_cy = 632
+            if icon_kind == "shield":
+                _draw_vector_shield(draw, start_x + 8, ic_cy, r=8, col=(128, 214, 255, 255))
+            else:
+                _draw_vector_flame(draw, start_x + 8, ic_cy, r=8, col=(255, 126, 62, 255))
+            _draw_text_safe(draw, (start_x + 24, 598 + (68 - lh) // 2 - 1), lbl, f_btn, UI_TEXT_CREAM)
+        bx += btn_w + 14
+
+    # 5. Crisp 28px PS1 Cinematic Letterbox Framing (top 0..28, bottom 692..720, DuelScene.gd:643-675)
+    draw.rectangle([0, 0, W, 28], fill=(8, 5, 13, 246))
+    draw.line([(0, 28), (W, 28)], fill=UI_BORDER_GOLD, width=1)
+    draw.rectangle([0, H - 28, W, H], fill=(8, 5, 13, 246))
+    draw.line([(0, H - 28), (W, H - 28)], fill=UI_BORDER_GOLD, width=1)
+
+    bg.alpha_composite(ui)
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_04_duel_willow_1280x720.png"
+    bg.save(out, optimize=True)
+    return out
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 05: TACTICAL ARMY BATTLE — WAR_01 (SILVER-WEIR CROSSING)
+# ------------------------------------------------------------------------------
+def render_screen_05_army_war_grid() -> Path:
+    """Full-screen ArmyBattleScene.gd render of war_01 (Crossing of Silver-Weir Ferry)."""
+    W, H = 1280, 720
+    wb = json.loads((DATA / "army" / "war_battles.json").read_text())
+    wars = wb.get("war_battles", wb) if isinstance(wb, dict) else wb
+    w1 = [w for w in wars if w.get("id") == "war_01"][0]
+    gw, gh = int(w1["grid_width"]), int(w1["grid_height"])  # 12 x 9
+    terrain = w1["terrain"]
+
+    canvas = Image.new("RGBA", (W, H), (18, 18, 28, 255))
+    draw = ImageDraw.Draw(canvas)
+
+    # Exact ArmyBattleScene.gd TERRAIN_COLORS + subtle real meadow/forest/castle tileset texture blend
+    terrain_rgb = {
+        "plain": (97, 143, 77),
+        "forest": (46, 102, 56),
+        "hill": (143, 117, 82),
+        "bridge": (163, 117, 66),
+        "fort": (184, 173, 153),
+        "river": (41, 107, 173),
+        "mountain": (92, 87, 97),
+        "wall": (71, 66, 82),
+    }
+
+    ts_meadow = Image.open(ART / "tilesets" / "tileset_meadow.png").convert("RGBA")
+    ts_forest = Image.open(ART / "tilesets" / "tileset_forest.png").convert("RGBA")
+    ts_castle = Image.open(ART / "tilesets" / "tileset_castle.png").convert("RGBA")
+
+    # ArmyBattleScene.gd:616 tile_sz = clampi(int(min(960/12, 485/9)), 34, 54) = 53
+    tile_sz = 53
+    gap = 2
+    grid_w_px = gw * tile_sz + (gw - 1) * gap
+    grid_h_px = gh * tile_sz + (gh - 1) * gap
+    gx0 = (W - grid_w_px) // 2
+    gy0 = 62
+
+    def crop_ts(ts: Image.Image, idx: int) -> Image.Image:
+        c = ts.width // 8
+        cx, cy = (idx % 8) * c, (idx // 8) * c
+        return ts.crop((cx, cy, cx + c, cy + c)).resize((tile_sz, tile_sz), Image.Resampling.NEAREST)
+
+    # Build lush forest canopy tile from real grass base + prop_forest_tree1.png (not stone battlement!)
+    forest_tile = crop_ts(ts_forest, 0).copy()
+    tree_p = ART / "tilesets" / "props" / "prop_forest_tree1.png"
+    if tree_p.exists():
+        t_im = Image.open(tree_p).convert("RGBA").resize((tile_sz - 4, tile_sz - 4), Image.Resampling.NEAREST)
+        forest_tile.alpha_composite(t_im, (2, 1))
+
+    tile_tex = {
+        "plain": crop_ts(ts_meadow, 0),
+        "forest": forest_tile,
+        "hill": crop_ts(ts_meadow, 1),
+        "bridge": crop_ts(ts_meadow, 5),
+        "fort": crop_ts(ts_castle, 3),
+        "river": crop_ts(ts_meadow, 4),
+    }
+
+    # Subtle decorative tactical war-table frame behind the 12x9 grid
+    _draw_ui_panel(draw, (gx0 - 10, gy0 - 8, gx0 + grid_w_px + 10, gy0 + grid_h_px + 8), bg=(13, 14, 23, 255), border=(110, 92, 52, 220), radius=8, border_w=2)
+
+    # Stage Turn 3 mid-battle flanking action on war_01:
+    # Ferry Arbalests (enemy archer) holds Forest tile (10, 1) -> Forest (+15% DEF)!
+    # Garrick's Mercenaries stands at (9, 1) and Kaelen's Vanguard (SELECTED) advanced from (9, 2) -> (10, 2)
+    # creating a textbook 2-ally FLANKING PINCER (+25% DMG) on (10, 1)!
+    units = [
+        {"uid": "p_w1_kaelen", "name": "Kaelen's Vanguard", "side": "player", "unit_type": "infantry", "x": 10, "y": 2, "hp": 10, "max_hp": 10, "is_commander": True, "acted": False},
+        {"uid": "p_w1_garrick", "name": "Garrick's Mercenaries", "side": "player", "unit_type": "infantry", "x": 9, "y": 1, "hp": 9, "max_hp": 10, "is_commander": False, "acted": True},
+        {"uid": "p_w1_elena", "name": "Elena's Tacticians", "side": "player", "unit_type": "support", "x": 6, "y": 3, "hp": 8, "max_hp": 8, "is_commander": False, "acted": False},
+        {"uid": "p_w1_brennan", "name": "Brennan's River Fleet", "side": "player", "unit_type": "navy", "x": 5, "y": 2, "hp": 9, "max_hp": 10, "is_commander": False, "acted": True},
+        {"uid": "e_w1_cmd", "name": "Vaelorian Ferry Captain", "side": "enemy", "unit_type": "cavalry", "x": 10, "y": 4, "hp": 10, "max_hp": 10, "is_commander": True, "acted": False},
+        {"uid": "e_w1_pike1", "name": "Blockade Pikemen", "side": "enemy", "unit_type": "infantry", "x": 7, "y": 3, "hp": 6, "max_hp": 8, "is_commander": False, "acted": False},
+        {"uid": "e_w1_pike2", "name": "Bridge Guard", "side": "enemy", "unit_type": "infantry", "x": 7, "y": 4, "hp": 8, "max_hp": 8, "is_commander": False, "acted": False},
+        {"uid": "e_w1_arch", "name": "Ferry Arbalests", "side": "enemy", "unit_type": "archer", "x": 10, "y": 1, "hp": 7, "max_hp": 7, "is_commander": False, "acted": False, "flanked": True},
+        {"uid": "e_w1_boat", "name": "Imperial Gunboat", "side": "enemy", "unit_type": "navy", "x": 5, "y": 6, "hp": 4, "max_hp": 8, "is_commander": False, "acted": False},
+    ]
+    unit_by_pos = {(u["x"], u["y"]): u for u in units}
+    selected_uid = "p_w1_kaelen"
+    undo_origin = (9, 2)
+    cap_tile = (10, 4)
+    reachable = {(10, 3), (11, 2), (11, 1), (8, 2)}
+
+    badge_cache: dict[str, Image.Image] = {}
+    for utype in ("infantry", "cavalry", "archer", "mage", "navy", "support"):
+        bp = ART / "ui" / f"war_unit_{utype}.png"
+        if bp.exists():
+            badge_cache[utype] = Image.open(bp).convert("RGBA")
+
+    f_tile = _load_font(12, bold=True)
+    f_tiny = _load_font(10, bold=True)
+    f_top_info = _load_font(15, bold=True)
+    f_top_btn = _load_font(14, bold=True)
+    f_unit_hdr = _load_font(14, bold=True)
+    f_log = _load_font(13, bold=False)
+    f_prev_t = _load_font(14, bold=True)
+    f_prev_b = _load_font(12, bold=True)
+    f_prev_flank = _load_font(13, bold=True)
+
+    # Render 12x9 grid tiles
+    for y in range(gh):
+        for x in range(gw):
+            t_name = terrain[y][x]
+            tx = gx0 + x * (tile_sz + gap)
+            ty = gy0 + y * (tile_sz + gap)
+            u = unit_by_pos.get((x, y))
+
+            # Textured tile base blended softly with ArmyBattleScene TERRAIN_COLORS
+            base_rgb = terrain_rgb.get(t_name, (97, 143, 77))
+            cell_im = Image.new("RGBA", (tile_sz, tile_sz), base_rgb + (255,))
+            if t_name in tile_tex:
+                cell_im = Image.blend(tile_tex[t_name], cell_im, 0.42)
+
+            bdr_col = (38, 38, 46, 255)
+            bdr_w = 2
+            if (x, y) in reachable and u is None:
+                cell_im = Image.blend(cell_im, Image.new("RGBA", (tile_sz, tile_sz), (64, 166, 255, 255)), 0.42)
+                bdr_col = (118, 198, 255, 255)
+            if (x, y) == undo_origin and u is None:
+                cell_im = Image.blend(cell_im, Image.new("RGBA", (tile_sz, tile_sz), (242, 199, 71, 255)), 0.36)
+                bdr_col = (255, 224, 97, 255)
+            if (x, y) == cap_tile:
+                bdr_col = (255, 217, 64, 255)
+                bdr_w = 3
+
+            if u is not None:
+                if u["side"] == "player":
+                    is_sel = u["uid"] == selected_uid
+                    tint_c = (41, 92, 173, 255) if not u["acted"] else (56, 71, 102, 255)
+                    cell_im = Image.blend(cell_im, Image.new("RGBA", (tile_sz, tile_sz), tint_c), 0.72)
+                    bdr_col = (255, 224, 89, 255) if is_sel else (89, 184, 255, 255)
+                    bdr_w = 3 if is_sel else 2
+                else:
+                    is_flk = bool(u.get("flanked", False))
+                    tint_c = (194, 61, 46, 255) if is_flk else (168, 41, 56, 255)
+                    cell_im = Image.blend(cell_im, Image.new("RGBA", (tile_sz, tile_sz), tint_c), 0.74)
+                    bdr_col = (255, 199, 56, 255) if is_flk else ((255, 217, 89, 255) if u["is_commander"] else (242, 77, 77, 255))
+                    bdr_w = 3 if (is_flk or u["is_commander"]) else 2
+
+            canvas.paste(cell_im, (tx, ty))
+            draw.rounded_rectangle([tx, ty, tx + tile_sz - 1, ty + tile_sz - 1], radius=3, outline=bdr_col, width=bdr_w)
+
+            if u is not None:
+                utype = u["unit_type"]
+                if utype in badge_cache:
+                    ic = badge_cache[utype]
+                    if u["side"] == "enemy":
+                        ic = ImageOps.mirror(ic)
+                    ic = ic.resize((32, 32), Image.Resampling.NEAREST)
+                    canvas.alpha_composite(ic, (tx + 10, ty + 3))
+                crown = "♛" if u["is_commander"] else ""
+                hp_txt = f"{crown}{u['hp']}"
+                draw.rounded_rectangle([tx + 5, ty + tile_sz - 16, tx + tile_sz - 5, ty + tile_sz - 3], radius=3, fill=(12, 12, 20, 215))
+                _draw_centered_text(draw, (tx + 5, ty + tile_sz - 16, tx + tile_sz - 5, ty + tile_sz - 3), hp_txt, f_tile, UI_TEXT_GOLD if u["side"] == "player" else (255, 224, 218, 255))
+            elif (x, y) == undo_origin:
+                _draw_centered_text(draw, (tx, ty, tx + tile_sz, ty + tile_sz), "↩", _load_font(20, bold=True), (255, 232, 118, 255), outline=(18, 12, 8, 235), outline_w=1)
+
+    # Crisp flanking pincer arrows pointing from Kaelen (10,2) & Garrick (9,1) into Ferry Arbalests (10,1)
+    flk_ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(flk_ov)
+    # Arrow Garrick (9,1) -> Arbalests (10,1)
+    ax0 = gx0 + 9 * (tile_sz + gap) + tile_sz - 6
+    ay0 = gy0 + 1 * (tile_sz + gap) + tile_sz // 2
+    ax1 = gx0 + 10 * (tile_sz + gap) + 8
+    fd.line([(ax0, ay0), (ax1, ay0)], fill=(255, 222, 76, 255), width=4)
+    fd.polygon([(ax1 + 5, ay0), (ax1 - 4, ay0 - 6), (ax1 - 4, ay0 + 6)], fill=(255, 222, 76, 255))
+    # Arrow Kaelen (10,2) -> Arbalests (10,1) (stops cleanly at tile edge so '7' HP badge stays 100% readable!)
+    bx0 = gx0 + 10 * (tile_sz + gap) + tile_sz // 2
+    by0 = gy0 + 2 * (tile_sz + gap) + 4
+    by1 = gy0 + 1 * (tile_sz + gap) + tile_sz + 1
+    fd.line([(bx0, by0), (bx0, by1 + 2)], fill=(255, 222, 76, 255), width=4)
+    fd.polygon([(bx0, by1 - 4), (bx0 - 6, by1 + 4), (bx0 + 6, by1 + 4)], fill=(255, 222, 76, 255))
+
+    # Crisp tactical callout pill just above the flanked forest tile (10, 1) -> placed at (10, 0) top-left cleanly inside grid
+    pill_txt = "⚔ FLANK +25%"
+    ptw, _ = _measure_text_safe(fd, pill_txt, f_tiny)
+    px_p = gx0 + 10 * (tile_sz + gap) - 24
+    py_p = gy0 + 0 * (tile_sz + gap) + 26
+    fd.rounded_rectangle([px_p, py_p, px_p + ptw + 14, py_p + 20], radius=4, fill=(44, 24, 12, 242), outline=(255, 214, 78, 255), width=2)
+    _draw_centered_text(fd, (px_p, py_p, px_p + ptw + 14, py_p + 20), pill_txt, f_tiny, (255, 232, 126, 255))
+    canvas.alpha_composite(flk_ov)
+
+    # Side legend rail on left/right of the centered 12x9 grid (cleanly fills empty side margins without crowding the grid!)
+    # Left tactical map key card (x=18..286, y=62..328)
+    _draw_ui_panel(draw, (18, 62, 286, 332), bg=(20, 18, 31, 228), border=(122, 102, 58, 220), radius=6, border_w=1)
+    _draw_text_safe(draw, (32, 74), "BATTLEFIELD KEY", f_prev_t, UI_TEXT_GOLD)
+    draw.line([(32, 96), (272, 96)], fill=(96, 80, 48, 180), width=1)
+    key_rows = [
+        ((46, 102, 56), "Forest", "+15% DEF · Move 2"),
+        ((143, 117, 82), "Hill", "+15% DEF · Move 2"),
+        ((184, 173, 153), "Fortress", "+25% DEF · Capture ★"),
+        ((163, 117, 66), "Bridge", "+5% DEF · Chokepoint"),
+        ((41, 107, 173), "River", "Navy Only · Impassable"),
+        ((97, 143, 77), "Plains", "+0% DEF · Move 1"),
+    ]
+    ky = 108
+    for sw_rgb, kname, kdesc in key_rows:
+        draw.rounded_rectangle([32, ky + 1, 48, ky + 17], radius=3, fill=sw_rgb + (255,), outline=UI_BORDER_GOLD, width=1)
+        _draw_text_safe(draw, (56, ky), kname, f_prev_b, UI_TEXT_CREAM)
+        _draw_text_safe(draw, (124, ky), kdesc, f_log, UI_TEXT_MUTED)
+        ky += 28
+    draw.line([(32, 282), (272, 282)], fill=(96, 80, 48, 180), width=1)
+    draw.rounded_rectangle([32, 294, 48, 310], radius=3, fill=(41, 92, 173, 255), outline=(89, 184, 255, 255), width=2)
+    _draw_text_safe(draw, (56, 294), "Ashen Banner (4)", f_prev_b, UI_TEXT_CREAM)
+    draw.rounded_rectangle([168, 294, 184, 310], radius=3, fill=(168, 41, 56, 255), outline=(242, 77, 77, 255), width=2)
+    _draw_text_safe(draw, (192, 294), "Vaelor (5)", f_prev_b, (255, 198, 192, 255))
+
+    # Right Forces Status Card (x=994..1262, y=62..332)
+    _draw_ui_panel(draw, (994, 62, 1262, 332), bg=(20, 18, 31, 228), border=(122, 102, 58, 220), radius=6, border_w=1)
+    _draw_text_safe(draw, (1008, 74), "ALLIED BATTALIONS", f_prev_t, UI_TEXT_GOLD)
+    draw.line([(1008, 96), (1248, 96)], fill=(96, 80, 48, 180), width=1)
+    ry_f = 106
+    for u in units[:4]:
+        is_sel = u["uid"] == selected_uid
+        _draw_ui_panel(draw, (1006, ry_f, 1250, ry_f + 48), bg=(34, 38, 62, 236) if is_sel else (24, 24, 38, 224), border=UI_HOVER_BORDER if is_sel else (78, 92, 126, 210), radius=5, border_w=2 if is_sel else 1)
+        _draw_text_safe(draw, (1016, ry_f + 6), u["name"], f_prev_b, UI_TEXT_GOLD if is_sel else UI_TEXT_CREAM)
+        st_lbl = "ACTIVE" if is_sel else ("ACTED" if u["acted"] else "READY")
+        st_col = (255, 228, 106, 255) if is_sel else (UI_TEXT_MUTED if u["acted"] else UI_HP_GREEN)
+        stw, _ = _measure_text_safe(draw, st_lbl, f_tiny)
+        _draw_text_safe(draw, (1242 - stw, ry_f + 7), st_lbl, f_tiny, st_col)
+        _draw_hp_bar(draw, (1016, ry_f + 26, 1170, ry_f + 35), u["hp"] / float(u["max_hp"]))
+        _draw_text_safe(draw, (1178, ry_f + 24), f"HP {u['hp']}/{u['max_hp']}", f_tiny, UI_TEXT_CREAM)
+        ry_f += 54
+
+    # 1. Top Bar (EXACT w=1244: x=18..1262, y=12..50, ArmyBattleScene.gd:149-196)
+    top_btns = [
+        ("End Turn →", 118, UI_BORDER_CRIMSON, "normal"),
+        ("Rally / Heal", 116, UI_BORDER_GOLD, "normal"),
+        ("War Rune: OFF", 136, UI_BORDER_GOLD, "normal"),
+        ("↩ Undo [Z]", 112, UI_BORDER_GOLD, "normal"),
+    ]
+    bx_r = 1262
+    for btxt, bw, bacc, bst in top_btns:
+        bx0 = bx_r - bw
+        _draw_ui_button(draw, (bx0, 12, bx_r, 48), btxt, f_top_btn, state=bst, accent=bacc, radius=5)
+        bx_r = bx0 - 6
+
+    info_max_w = bx_r - 24
+    raw_info = "Crossing of Silver-Weir Ferry  |  Turn 3  |  Defeat Vaelorian Ferry Captain or Capture Fort (10, 4)"
+    _draw_text_safe(draw, (18, 21), _truncate_safe(draw, raw_info, f_top_info, info_max_w), f_top_info, UI_TEXT_GOLD)
+
+    # 2. Bottom Unit Readout + Tactical Forecast Panel (x=18..1262, y=574..708, ArmyBattleScene.gd:206-280)
+    _draw_ui_panel(draw, (18, 574, 1262, 708), bg=UI_BG_DARK, border=UI_BORDER_GOLD, radius=6, border_w=2)
+
+    # Left: Selected Commander Portrait (92x92)
+    kp = _load_portrait("kaelen", (92, 92))
+    if kp is not None:
+        draw.rounded_rectangle([32, 594, 128, 690], radius=5, fill=(14, 12, 22, 255), outline=UI_BORDER_GOLD, width=2)
+        canvas.alpha_composite(kp, (34, 596))
+
+    # Middle: Unit Status & Battle Log (x=142..852)
+    unit_line = _truncate_safe(
+        draw,
+        "Selected: Kaelen's Vanguard (Infantry) [Plains +0% DEF] — HP 10/10 | ATK 9 DEF 8 | Ember Rally (2)",
+        f_unit_hdr,
+        706,
+    )
+    _draw_text_safe(draw, (142, 588), unit_line, f_unit_hdr, UI_TEXT_GOLD)
+    log_lines = [
+        "Turn 3: Kaelen's Vanguard advanced across Silver-Weir Bridge to (10, 2). Press [Z] to Undo Move.",
+        "Brennan's River Fleet bombarded Imperial Gunboat for 4 DMG across the northern channel!",
+        'Elena Maris: "Pin their archers in the treeline — Garrick and Kaelen can spring a flanking pincer!"',
+    ]
+    ly = 616
+    for ll in log_lines:
+        _draw_text_safe(draw, (142, ly), _truncate_safe(draw, ll, f_log, 706), f_log, UI_TEXT_CREAM)
+        ly += 24
+
+    # Right: Tactical Forecast Panel (_preview_panel, x=862..1248, y=584..698, golden flanking accent!)
+    _draw_ui_panel(draw, (862, 584, 1248, 698), bg=(26, 20, 34, 246), border=(255, 209, 61, 255), radius=6, border_w=2)
+    _draw_text_safe(draw, (876, 594), "TARGET: Ferry Arbalests (Archer)", f_prev_t, UI_TEXT_GOLD)
+    _draw_text_safe(draw, (876, 618), "Terrain: Forest (+15% DEF)  •  Move 2", f_prev_b, (173, 245, 184, 255))
+    _draw_text_safe(draw, (876, 640), "[IN RANGE] Est. 6 DMG / 2 Counter  (HP 7/7)", f_prev_b, (191, 224, 255, 255))
+    # Highlighted Flanking Pincer Banner inside forecast box
+    draw.rounded_rectangle([874, 663, 1236, 690], radius=4, fill=(58, 34, 14, 244), outline=(255, 214, 68, 255), width=1)
+    _draw_centered_text(draw, (874, 663, 1236, 690), "⚔ FLANKING PINCER (+25% DMG)", f_prev_flank, (255, 226, 82, 255))
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_05_army_war_grid_1280x720.png"
+    canvas.save(out, optimize=True)
+    return out
+
+
+# ------------------------------------------------------------------------------
+# SCREEN 06: FORTRESS ALABASTER EVOLUTION 2x2 QUAD + 8 FACILITY EMBLEMS (1920x1080)
+# ------------------------------------------------------------------------------
+FORTRESS_COURTYARD_TIER_DECOR: dict[int, dict[str, list[tuple[int, int]]]] = {
+    1: {
+        "banners": [(15, 5), (18, 5)],
+        "lanterns": [(15, 19), (18, 19)],
+        "urns": [],
+        "boats": [(12, 22)],
+    },
+    2: {
+        "banners": [(10, 4), (23, 4), (6, 2), (27, 2)],
+        "lanterns": [(14, 12), (19, 12), (14, 15), (19, 15)],
+        "urns": [(15, 6), (18, 6)],
+        "boats": [(21, 22)],
+    },
+    3: {
+        "banners": [(4, 2), (29, 2), (8, 4), (25, 4)],
+        "lanterns": [(14, 8), (19, 8), (14, 17), (19, 17), (9, 12), (24, 15)],
+        "urns": [(15, 9), (18, 9), (15, 16), (18, 16)],
+        "boats": [(8, 22), (25, 22), (0, 10), (33, 10)],
+    },
+    4: {
+        "banners": [(12, 4), (21, 4), (15, 4), (18, 4)],
+        "lanterns": [(5, 12), (28, 12), (5, 15), (28, 15), (15, 20), (18, 20)],
+        "urns": [(12, 6), (21, 6), (12, 19), (21, 19), (15, 12), (18, 12)],
+        "boats": [(4, 22), (29, 22), (0, 17), (33, 17), (10, 1), (23, 1)],
+    },
+}
+
+
+def _build_fortress_tier_image(tier: int, tile_px: int = 15) -> Image.Image:
+    """Render Fortress Alabaster Courtyard at exact progression tier 1..4 with real MapScene decor & atmosphere."""
+    bp = json.loads((DATA / "world" / "maps" / "fortress_courtyard.json").read_text())
+    w, h = int(bp["width"]), int(bp["height"])
+    ground = bp.get("ground", [])
+    props = bp.get("props", [])
+    ts = Image.open(ART / "tilesets" / "tileset_castle.png").convert("RGBA")
+    cell = ts.width // 8
+    canvas = Image.new("RGBA", (w * tile_px, h * tile_px), (15, 15, 22, 255))
+    tile_cache: dict[int, Image.Image] = {}
+
+    def get_tile(idx: int) -> Image.Image:
+        if idx not in tile_cache:
+            gx, gy = (idx % 8) * cell, (idx // 8) * cell
+            tile_cache[idx] = ts.crop((gx, gy, gx + cell, gy + cell)).resize(
+                (tile_px, tile_px), Image.Resampling.NEAREST
+            )
+        return tile_cache[idx]
+
+    for y in range(h):
+        for x in range(w):
+            canvas.paste(get_tile(int(ground[y][x])), (x * tile_px, y * tile_px))
+            pi = int(props[y][x])
+            if pi >= 0:
+                canvas.alpha_composite(get_tile(pi), (x * tile_px, y * tile_px))
+
+    _apply_map_depth_overlay(canvas, ground, props, w, h, tile_px, "castle")
+
+    # Accumulate progressive decorations for tiers 1..tier
+    banners: list[tuple[int, int]] = []
+    lanterns: list[tuple[int, int]] = []
+    urns: list[tuple[int, int]] = []
+    boats: list[tuple[int, int]] = []
+    for t in range(1, tier + 1):
+        td = FORTRESS_COURTYARD_TIER_DECOR[t]
+        banners.extend(td["banners"])
+        lanterns.extend(td["lanterns"])
+        urns.extend(td["urns"])
+        boats.extend(td["boats"])
+
+    for bx, by in banners:
+        if 0 <= bx < w and 0 <= by < h:
+            canvas.alpha_composite(get_tile(13), (bx * tile_px, by * tile_px))
+    for lx, ly in lanterns:
+        if 0 <= lx < w and 0 <= ly < h:
+            canvas.alpha_composite(get_tile(20), (lx * tile_px, ly * tile_px))
+
+    # Crisp golden flower urns (mirrors FortressDecorVisual kind="urn")
+    ud = ImageDraw.Draw(canvas)
+    for ux, uy in urns:
+        cx = ux * tile_px + tile_px // 2
+        cy = uy * tile_px + tile_px // 2
+        r = max(2, tile_px // 4)
+        ud.rectangle([cx - r, cy - 1, cx + r, cy + r], fill=(214, 174, 72, 255), outline=(92, 62, 22, 255))
+        ud.ellipse([cx - r - 1, cy - r - 2, cx + r + 1, cy + 1], fill=(226, 62, 74, 255), outline=(255, 226, 134, 255))
+
+    # Docked river boats & allied armada (real prop_river_boat.png on water + Tier 3/4 crimson pennants)
+    boat_p = ART / "tilesets" / "props" / "prop_river_boat.png"
+    boat_im = Image.open(boat_p).convert("RGBA").resize((tile_px + 5, tile_px + 5), Image.Resampling.NEAREST) if boat_p.exists() else get_tile(28)
+    for bx, by in boats:
+        if 0 <= bx < w and 0 <= by < h and int(ground[by][bx]) == 4:
+            px = max(0, min(canvas.width - boat_im.width, bx * tile_px - 2))
+            py = max(0, min(canvas.height - boat_im.height, by * tile_px - 2))
+            canvas.alpha_composite(boat_im, (px, py))
+            if tier >= 3:
+                fx = px + boat_im.width // 2
+                fy = max(1, py + 1)
+                ud.polygon([(fx, fy), (fx + 6, fy + 2), (fx, fy + 4)], fill=(242, 68, 62, 255))
+
+    # Progressive recruited castle population across Tiers 1..4
+    tier_heroes: list[tuple[str, int, int]] = [
+        ("kaelen", 16, 13), ("liora", 17, 13), ("elena", 16, 10),
+    ]
+    if tier >= 2:
+        tier_heroes += [("garrick", 13, 14), ("torin", 20, 14), ("brennan", 15, 19)]
+    if tier >= 3:
+        tier_heroes += [("talia", 11, 13), ("vesper", 22, 13), ("mireille", 18, 17), ("seraphina", 16, 8)]
+    if tier >= 4:
+        tier_heroes += [("dante", 12, 10), ("fenris", 21, 10), ("cedric", 10, 16), ("aeliana", 23, 16)]
+    for sid, hx, hy in tier_heroes:
+        _paste_hero(canvas, sid, hx * tile_px, hy * tile_px, tile_px)
+
+    # Distinct tier lighting progression:
+    # T1 Ruined Keep (cool overcast weathered stone) -> T2 Rising Bastion (crisp daylight)
+    # -> T3 Grand Citadel (Golden Dawn sunbeams) -> T4 White Bastion (Lantern Dusk twilight + 39+ light halos + fireflies!)
+    if tier == 1:
+        canvas = _multiply_rgb(canvas, 0.88, 0.90, 0.95)
+        canvas = _apply_vignette(canvas, (16, 18, 28), 0.34)
+    elif tier == 2:
+        canvas = _multiply_rgb(canvas, 1.01, 1.00, 0.97, lift=(4, 3, 0))
+        canvas = _apply_vignette(canvas, (22, 20, 26), 0.22)
+    elif tier == 3:
+        canvas = _render_fortress_golden_dawn(canvas)
+    else:
+        canvas = _render_fortress_lantern_dusk(canvas, bp, tile_px=tile_px)
+    return canvas
+
+
+def render_screen_06_castle_evolution() -> Path:
+    """1920x1080 2x2 Quad Composite of Fortress Alabaster Tiers 1->4 + 8 Facility UI Pixel Emblems strip."""
+    W, H = 1920, 1080
+    sheet = Image.new("RGBA", (W, H), (12, 12, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+
+    f_hdr = _load_font(28, bold=True, serif=True)
+    f_hdr_sub = _load_font(14, bold=False)
+    f_t_title = _load_font(20, bold=True, serif=True)
+    f_t_pill = _load_font(12, bold=True)
+    f_t_sec = _load_font(12, bold=True)
+    f_t_body = _load_font(13, bold=False)
+    f_t_stat = _load_font(13, bold=True)
+    f_emb_hdr = _load_font(13, bold=True)
+    f_emb_t = _load_font(13, bold=True)
+    f_emb_s = _load_font(11, bold=False)
+
+    # Top Studio Header (y=0..76)
+    draw.rectangle([0, 0, W, 76], fill=(17, 16, 26, 255))
+    draw.line([(0, 76), (W, 76)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(0, 72), (W, 72)], fill=(122, 96, 48, 200), width=1)
+    _draw_centered_text(draw, (0, 10, W, 44), "THE ASHEN BANNER  —  FORTRESS ALABASTER EVOLUTION (TIERS 1 → 4)", f_hdr, UI_TEXT_GOLD)
+    _draw_centered_text(draw, (0, 46, W, 68), "Headquarters Progression Across 108 Stars of Destiny  •  Banners, Lanterns, Golden Urns, Allied Armada & Lantern Dusk Atmosphere", f_hdr_sub, UI_TEXT_MUTED)
+
+    # 2x2 Quad Specs (each card: 922 x 418, tile_px=15 -> 510x360 crisp full courtyard map on left + 382px Tier Dossier on right)
+    quads = [
+        {
+            "tier": 1,
+            "title": "TIER 1  •  RUINED KEEP",
+            "stars": "1 – 24 STARS",
+            "atmo": "OVERCAST RECLAMATION",
+            "accent": (176, 192, 214, 255),
+            "pill_bg": (34, 38, 52, 240),
+            "decor": "2 Banners  •  2 Lanterns  •  1 Skiff",
+            "wings": "Courtyard, War Tent, Campfire Quarters",
+            "facilities": "Inn Rest, 108-Star Tablet, Party Table, Quartermaster",
+            "bonus": "Baseline Garrison  •  Free Courtyard Rest",
+            "desc": "Weathered limestone island keep reclaimed from drakes as the first volunteers stitch the Ashen Banner.",
+        },
+        {
+            "tier": 2,
+            "title": "TIER 2  •  RISING BASTION",
+            "stars": "25 – 54 STARS",
+            "atmo": "CLEAR RIVER DAYLIGHT",
+            "accent": (146, 224, 168, 255),
+            "pill_bg": (24, 48, 36, 240),
+            "decor": "6 Banners  •  6 Lanterns  •  2 Urns  •  2 Ships",
+            "wings": "+ Great Hall, Alabaster Forge, Grand Kitchen, Rune Alcove",
+            "facilities": "Forge Lv 1–10, Rune Sanctum, Cooking Showdowns, Library",
+            "bonus": "Army +1 ATK / +1 DEF  •  5% Shop Discount  •  +5% XP",
+            "desc": "Masons restore the white battlements and Great Hall while smiths, chefs, and merchants open terrace stalls.",
+        },
+        {
+            "tier": 3,
+            "title": "TIER 3  •  GRAND CITADEL",
+            "stars": "55 – 84 STARS",
+            "atmo": "GOLDEN DAWN SUNBEAMS",
+            "accent": (255, 214, 112, 255),
+            "pill_bg": (58, 40, 18, 240),
+            "decor": "10 Banners  •  12 Lanterns  •  6 Urns  •  6 Ships",
+            "wings": "+ Market Arcade, Silver-Weir Bathhouse, War Harbor",
+            "facilities": "Trade Exchange, Master Forge Lv 1–13, Blinking Mirror, Spies",
+            "bonus": "Army +2 ATK / +2 DEF  •  10% Discount  •  +10% XP",
+            "desc": "Fortress Alabaster gleams across the Silver-Weir with gilded spires, market arcades, and a docked war fleet.",
+        },
+        {
+            "tier": 4,
+            "title": "TIER 4  •  WHITE BASTION — LANTERN DUSK",
+            "stars": "85 – 108 STARS",
+            "atmo": "TWILIGHT + 39 HALOS & 46 FIREFLIES",
+            "accent": (255, 192, 86, 255),
+            "pill_bg": (32, 26, 62, 240),
+            "decor": "14 Banners  •  18 Lanterns  •  12 Urns  •  10 Ships",
+            "wings": "+ Sovereign Docks & Gardens, Willow Terrace, Concert Hall",
+            "facilities": "Mythril Apex Forge Lv 1–16, Sovereign Runes, 108-Star Resonance",
+            "bonus": "Army +4 ATK / +4 DEF  •  15% Discount  •  +20% XP",
+            "desc": "Radiant marble metropolis aglow under twilight lanterns and fireflies, forging the 108-Star miracle.",
+        },
+    ]
+
+    card_w, card_h = 922, 412
+    x_cols = [26, 972]
+    y_rows = [90, 516]
+
+    for idx, q in enumerate(quads):
+        col = idx % 2
+        row = idx // 2
+        x0 = x_cols[col]
+        y0 = y_rows[row]
+        x1 = x0 + card_w
+        y1 = y0 + card_h
+
+        _draw_ui_panel(draw, (x0, y0, x1, y1), bg=(19, 18, 30, 255), border=UI_BORDER_GOLD, radius=8, border_w=2, inner_border=(98, 82, 46, 150))
+
+        # Top header bar inside card
+        _draw_text_safe(draw, (x0 + 16, y0 + 11), q["title"], f_t_title, q["accent"])
+        # Star range pill top-right
+        sp_txt = q["stars"]
+        spw, _ = _measure_text_safe(draw, sp_txt, f_t_pill)
+        draw.rounded_rectangle([x1 - spw - 32, y0 + 11, x1 - 14, y0 + 35], radius=5, fill=q["pill_bg"], outline=q["accent"], width=1)
+        _draw_centered_text(draw, (x1 - spw - 32, y0 + 11, x1 - 14, y0 + 35), sp_txt, f_t_pill, q["accent"])
+
+        # Crisp rendered Courtyard Map on left (510 x 360 @ tile_px=15)
+        tier_im = _build_fortress_tier_image(q["tier"], tile_px=15)
+        mx, my = x0 + 14, y0 + 42
+        draw.rectangle([mx - 2, my - 2, mx + tier_im.width + 1, my + tier_im.height + 1], outline=q["accent"], width=2)
+        sheet.paste(tier_im, (mx, my))
+
+        # Right Tier Dossier column (x = mx + 522 .. x1 - 14, width ~368px)
+        dx = mx + tier_im.width + 16
+        d_max_w = x1 - 16 - dx
+
+        # Atmosphere pill
+        draw.rounded_rectangle([dx, my, x1 - 14, my + 28], radius=5, fill=q["pill_bg"], outline=q["accent"], width=1)
+        _draw_centered_text(draw, (dx, my, x1 - 14, my + 28), q["atmo"], f_t_pill, q["accent"])
+
+        # Narrative description
+        dy = my + 38
+        for dline in _wrap_text_safe(draw, q["desc"], f_t_body, d_max_w)[:3]:
+            _draw_text_safe(draw, (dx, dy), dline, f_t_body, UI_TEXT_CREAM)
+            dy += 19
+
+        # Structured progression cards
+        info_blocks = [
+            ("COURTYARD PROPS", q["decor"], q["accent"]),
+            ("UNLOCKED WINGS", q["wings"], UI_TEXT_CREAM),
+            ("KEY FACILITIES", q["facilities"], (176, 224, 255, 255)),
+            ("GARRISON MORALE", q["bonus"], (132, 236, 158, 255)),
+        ]
+        by = my + 106
+        for b_hdr, b_val, b_col in info_blocks:
+            draw.rounded_rectangle([dx, by, x1 - 14, by + 56], radius=5, fill=(26, 25, 40, 245), outline=(72, 64, 52, 220), width=1)
+            _draw_text_safe(draw, (dx + 10, by + 6), b_hdr, f_t_sec, UI_TEXT_GOLD)
+            v_lines = _wrap_text_safe(draw, b_val, f_t_stat, d_max_w - 20)
+            vy = by + 23
+            for vl in v_lines[:2]:
+                _draw_text_safe(draw, (dx + 10, vy), _truncate_safe(draw, vl, f_t_stat, d_max_w - 20), f_t_stat, b_col)
+                vy += 15
+            by += 64
+
+    # Bottom Strip: 8 Bespoke Facility UI Pixel Emblems (y=942..1068, x=26..1894)
+    strip_box = (26, 942, 1894, 1068)
+    _draw_ui_panel(draw, strip_box, bg=(18, 17, 29, 255), border=UI_BORDER_GOLD, radius=8, border_w=2)
+    _draw_text_safe(draw, (42, 950), "FORTRESS ALABASTER FACILITIES & MINI-GAMES  •  8 BESPOKE RETRO DIFFUSION PIXEL EMBLEMS", f_emb_hdr, UI_TEXT_GOLD)
+
+    emblems = [
+        ("icon_forge_hammer.png", "Apex Forge", "Lv 1–16 Weapons"),
+        ("icon_alchemy_flask.png", "Alchemy Lab", "Potions & Crafting"),
+        ("icon_fishing_koi.png", "Silver-Weir Pier", "Fishing Mini-Game"),
+        ("icon_card_banner.png", "Banner Tactica", "Tabletop Card Game"),
+        ("icon_theater_masks.png", "Grand Theater", "108-Star Plays"),
+        ("icon_bounty_skull.png", "Bounty Board", "Monster Hunts"),
+        ("icon_suggestion_letter.png", "Suggestion Box", "Castle Petitions"),
+        ("icon_medal_starlight.png", "Hall of Medals", "108-Star Honors"),
+    ]
+    n_emb = len(emblems)
+    e_gap = 10
+    e_x0 = 40
+    e_w = (1840 - e_gap * (n_emb - 1)) // n_emb  # ~221px each
+    e_y0, e_y1 = 974, 1054
+    for i, (fname, etitle, esub) in enumerate(emblems):
+        ex0 = e_x0 + i * (e_w + e_gap)
+        ex1 = ex0 + e_w
+        draw.rounded_rectangle([ex0, e_y0, ex1, e_y1], radius=6, fill=(28, 25, 42, 245), outline=(146, 118, 58, 220), width=1)
+        ic_p = ART / "ui" / fname
+        if ic_p.exists():
+            ic_im = Image.open(ic_p).convert("RGBA").resize((52, 52), Image.Resampling.NEAREST)
+            draw.rounded_rectangle([ex0 + 9, e_y0 + 13, ex0 + 65, e_y0 + 69], radius=5, fill=(16, 14, 24, 255), outline=UI_BORDER_GOLD, width=1)
+            sheet.alpha_composite(ic_im, (ex0 + 11, e_y0 + 15))
+        _draw_text_safe(draw, (ex0 + 74, e_y0 + 21), etitle, f_emb_t, UI_TEXT_GOLD)
+        _draw_text_safe(draw, (ex0 + 74, e_y0 + 43), esub, f_emb_s, UI_TEXT_CREAM)
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "screen_06_castle_evolution_1920x1080.png"
+    sheet.save(out, optimize=True)
+    return out
+
+
+def render_all_screens() -> list[Path]:
+    """Render all 6 true-to-engine full-screen showcase composite frames."""
+    return [
+        render_screen_01_title(),
+        render_screen_02_greenhollow_dialogue(),
+        render_screen_03_battle_6hero_boss(),
+        render_screen_04_duel_willow(),
+        render_screen_05_army_war_grid(),
+        render_screen_06_castle_evolution(),
+    ]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true")
@@ -1603,11 +3380,12 @@ def main() -> int:
     ap.add_argument("--war", action="store_true")
     ap.add_argument("--dungeons", action="store_true")
     ap.add_argument("--fortress", action="store_true")
+    ap.add_argument("--screens", action="store_true")
     args = ap.parse_args()
     if args.map:
         print("Rendered:", render_map_preview(args.map))
         return 0
-    if args.duel or args.war or args.dungeons or args.fortress:
+    if args.duel or args.war or args.dungeons or args.fortress or args.screens:
         if args.duel:
             print("Rendered duel:", render_duel_preview())
         if args.war:
@@ -1616,6 +3394,9 @@ def main() -> int:
             print("Rendered dungeons:", render_10_dungeons_showcase())
         if args.fortress:
             print("Rendered fortress dawn/dusk:", render_fortress_day_dusk_showcase())
+        if args.screens:
+            for p in render_all_screens():
+                print("Rendered screen:", p)
         return 0
     for mid in ["fortress_courtyard", "red_lantern_camp", "sunhaven_port", "world_overworld", "frostwatch_village"]:
         print("Rendered map:", render_map_preview(mid))
@@ -1625,6 +3406,8 @@ def main() -> int:
     print("Rendered war:", render_war_battle_preview())
     print("Rendered dungeons:", render_10_dungeons_showcase())
     print("Rendered fortress dawn/dusk:", render_fortress_day_dusk_showcase())
+    for p in render_all_screens():
+        print("Rendered screen:", p)
     for p in render_contact_sheets():
         print("Rendered sheet:", p)
     return 0

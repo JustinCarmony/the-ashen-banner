@@ -9,7 +9,7 @@
       "removable": false,
       "buy_price": 0,
       "sell_price": 0,
-      "description": "Half of the Shattered Covenant, bound to Kaelen's right palm. Kindles hearth-fire to shield comrades and sear tyranny into ash.",
+      "description": "Half of the Shattered Covenant, bound to Kaelen's right palm. Kindles hearth-fire to shield allies and sear tyranny.",
       "passive_effects": {
         "hp_regen_pct": 0.05,
         "fire_resist": 0.35,
@@ -25,7 +25,7 @@
           "power": 180,
           "element": "light",
           "effect": "heal_and_cleanse",
-          "description": "Warm ember-light restores an ally's HP and burns away poison or paralysis."
+          "description": "Warm hearth-light restores an ally's HP and cleanses status ailments."
         },
         {
           "tier": 2,
@@ -36,7 +36,7 @@
           "power": 240,
           "element": "fire",
           "effect": "heal_and_def_up",
-          "description": "Wraps the entire party in a mantle of living embers, healing wounds and boosting DEF for 3 turns.",
+          "description": "Wraps the party in living embers, healing wounds and raising DEF by 25% for 3 turns.",
           "buff_stat": "def",
           "buff_pct": 0.25,
           "duration": 3
@@ -50,7 +50,7 @@
           "power": 420,
           "element": "fire",
           "effect": "damage_and_burn",
-          "description": "Calls down pillars of hearth-flame across an enemy row, inflicting Burn.",
+          "description": "Calls pillars of hearth-flame across an enemy row, with a strong chance to Burn.",
           "status": "burn",
           "status_chance": 0.45
         },
@@ -63,7 +63,7 @@
           "power": 780,
           "element": "fire",
           "effect": "damage_and_party_heal",
-          "description": "Blazing dawn-fire engulfs all foes while mending allied wounds and reviving fallen comrades with 50% HP.",
+          "description": "Dawn-fire engulfs all foes while healing allies and reviving the fallen at 50% HP.",
           "ally_heal": 360,
           "revive_allies": true
         }
@@ -78,7 +78,7 @@
       "removable": false,
       "buy_price": 0,
       "sell_price": 0,
-      "description": "The twin half of the Shattered Covenant, claimed by Soren Halstead. Commands sovereign order and cold imperial starlight.",
+      "description": "Twin half of the Shattered Covenant, claimed by Soren Halstead. Commands sovereign order and cold imperial starlight.",
       "passive_effects": {
         "mag_pct": 0.15,
         "dark_resist": 0.35,
@@ -94,7 +94,7 @@
           "power": 210,
           "element": "dark",
           "effect": "damage_ignore_def",
-          "description": "Strikes a single foe with a razor of imperial starlight that pierces 30% defense.",
+          "description": "Strikes one foe with imperial starlight that pierces 30% defense.",
           "armor_pierce": 0.3
         },
         {
@@ -106,7 +106,7 @@
           "power": 280,
           "element": "dark",
           "effect": "damage_and_silence",
-          "description": "Spectral chains bind a row of foes, dealing dark damage and sealing Rune magic.",
+          "description": "Spectral chains bind an enemy row, dealing dark damage and risking Silence.",
           "status": "silence",
           "status_chance": 0.5
         },
@@ -119,7 +119,7 @@
           "power": 510,
           "element": "dark",
           "effect": "damage_and_atk_down",
-          "description": "Shattered starlight rains across the battlefield, crushing enemy morale and ATK for 3 turns.",
+          "description": "Shattered starlight rains over all foes, cutting enemy ATK by 20% for 3 turns.",
           "debuff_stat": "atk",
           "debuff_pct": 0.2,
           "duration": 3
@@ -133,7 +133,7 @@
           "power": 860,
           "element": "dark",
           "effect": "damage_and_instant_ko",
-          "description": "The full majesty of the Crown descends, dealing catastrophic damage with a chance to fell lesser foes.",
+          "description": "The full weight of the Crown descends on all foes, risking instant KO on lesser enemies.",
           "instant_ko_chance": 0.3
         }
       ]
@@ -147,7 +147,7 @@
       "removable": true,
       "buy_price": 2400,
       "sell_price": 1200,
-      "description": "Channels raw flame to incinerate enemy ranks.",
+      "description": "Channels hearth-flame to scorch enemy ranks (+10% Fire power).",
       "passive_effects": {
         "fire_power_pct": 0.1
       },
@@ -161,7 +161,7 @@
           "power": 110,
           "element": "fire",
           "effect": "damage",
-          "description": "Launches three blazing darts at a single target."
+          "description": "Launches three blazing darts at a single foe."
         },
         {
           "tier": 2,
@@ -172,7 +172,7 @@
           "power": 220,
           "element": "fire",
           "effect": "damage_and_burn",
-          "description": "Sweeps a wall of fire across an enemy row.",
+          "description": "Sweeps a scorching wall of flame across an enemy row, risking Burn.",
           "status": "burn",
           "status_chance": 0.25
         },
@@ -185,7 +185,7 @@
           "power": 360,
           "element": "fire",
           "effect": "damage",
-          "description": "Spirals of scarlet fire engulf all enemies."
+          "description": "Spirals of scarlet fire engulf every enemy."
         },
         {
           "tier": 4,
@@ -196,7 +196,7 @@
           "power": 560,
           "element": "fire",
           "effect": "damage_and_burn",
-          "description": "Detonates a towering pillar of flame across the entire battlefield.",
+          "description": "Detonates a towering pillar of flame across all foes, risking Burn.",
           "status": "burn",
           "status_chance": 0.4
         }
@@ -211,7 +211,7 @@
       "removable": true,
       "buy_price": 14000,
       "sell_price": 7000,
-      "description": "High-tier fire crystal that awakens volcanic fury.",
+      "description": "Elder Cinderpeak crystal awakening volcanic fury (+25% Fire power & Fire resist).",
       "passive_effects": {
         "fire_power_pct": 0.25,
         "fire_resist": 0.25
@@ -226,7 +226,7 @@
           "power": 190,
           "element": "fire",
           "effect": "damage",
-          "description": "Scorches an entire enemy row in crimson embers."
+          "description": "Scorches an entire enemy row in Cinderpeak embers."
         },
         {
           "tier": 2,
@@ -237,7 +237,7 @@
           "power": 340,
           "element": "fire",
           "effect": "damage_and_burn",
-          "description": "Impales one foe on a spear of white-hot magma.",
+          "description": "Impales one foe on a lance of white-hot magma, with a high chance to Burn.",
           "status": "burn",
           "status_chance": 0.5
         },
@@ -250,7 +250,7 @@
           "power": 520,
           "element": "fire",
           "effect": "damage_and_burn",
-          "description": "Ignites the sky with searing waves of fire.",
+          "description": "Ignites the sky with searing fire across all foes, risking Burn.",
           "status": "burn",
           "status_chance": 0.35
         },
@@ -263,7 +263,7 @@
           "power": 780,
           "element": "fire",
           "effect": "damage_and_def_down",
-          "description": "Splits the ground beneath all enemies in molten ruin.",
+          "description": "Splits the stone beneath all enemies in molten ruin, lowering DEF by 20% for 3 turns.",
           "debuff_stat": "def",
           "debuff_pct": 0.2,
           "duration": 3
@@ -279,7 +279,7 @@
       "removable": true,
       "buy_price": 2200,
       "sell_price": 1100,
-      "description": "Soothing river-blessed rune focused on restoration and purification.",
+      "description": "River-blessed Silver-Weir crystal focused on restoration and cleansing (+10% Healing).",
       "passive_effects": {
         "heal_power_pct": 0.1
       },
@@ -293,7 +293,7 @@
           "power": 170,
           "element": "water",
           "effect": "heal",
-          "description": "Restores moderate HP to one ally."
+          "description": "Cool river-light restores moderate HP to one ally."
         },
         {
           "tier": 2,
@@ -304,7 +304,7 @@
           "power": 160,
           "element": "water",
           "effect": "heal",
-          "description": "Gentle healing rain restores HP to the whole party."
+          "description": "Gentle healing rain restores HP across the whole party."
         },
         {
           "tier": 3,
@@ -315,7 +315,7 @@
           "power": 260,
           "element": "water",
           "effect": "heal_and_cleanse",
-          "description": "Washes away poison, burn, sleep, and silence while restoring HP."
+          "description": "Pure spring water heals all allies and washes away status ailments."
         },
         {
           "tier": 4,
@@ -340,7 +340,7 @@
       "removable": true,
       "buy_price": 13500,
       "sell_price": 6750,
-      "description": "Master-tier river rune capable of miraculous mass restoration and revival.",
+      "description": "Elder Silver-Weir crystal commanding mass restoration and revival (+25% Healing & Water resist).",
       "passive_effects": {
         "heal_power_pct": 0.25,
         "water_resist": 0.25
@@ -355,7 +355,7 @@
           "power": 320,
           "element": "water",
           "effect": "heal_and_cleanse",
-          "description": "Fully mends moderate wounds and removes ailments on one ally."
+          "description": "Mends heavy wounds and cleanses status ailments on one ally."
         },
         {
           "tier": 2,
@@ -366,7 +366,7 @@
           "power": 310,
           "element": "water",
           "effect": "heal_and_mdef_up",
-          "description": "Heals all allies and raises MDEF for 3 turns.",
+          "description": "Heals all allies and raises MDEF by 25% for 3 turns.",
           "buff_stat": "mdef",
           "buff_pct": 0.25,
           "duration": 3
@@ -380,7 +380,7 @@
           "power": 450,
           "element": "water",
           "effect": "revive_and_heal",
-          "description": "Revives a fallen ally with generous HP and clears all debuffs.",
+          "description": "Revives a fallen ally with generous HP and clears debuffs.",
           "revive_ally": true
         },
         {
@@ -392,7 +392,7 @@
           "power": 999,
           "element": "water",
           "effect": "full_heal_and_revive_all",
-          "description": "Restores all allies to full HP and revives fallen party members.",
+          "description": "Restores every ally to full HP and revives all fallen comrades.",
           "revive_allies": true
         }
       ]
@@ -406,7 +406,7 @@
       "removable": true,
       "buy_price": 2600,
       "sell_price": 1300,
-      "description": "Unleashes precision bolts of high-voltage lightning against single and grouped foes.",
+      "description": "Calls down jagged sky-bolts to shatter lone foes and stun crowded ranks (+10% Lightning power).",
       "passive_effects": {
         "lightning_power_pct": 0.1
       },
@@ -420,7 +420,7 @@
           "power": 145,
           "element": "lightning",
           "effect": "damage",
-          "description": "Smites a single foe with a crackling arc."
+          "description": "Smites one foe with a crackling sky-arc."
         },
         {
           "tier": 2,
@@ -431,7 +431,7 @@
           "power": 280,
           "element": "lightning",
           "effect": "damage_and_stun",
-          "description": "Calls down a focused bolt that may stun the target.",
+          "description": "Calls down a focused thunderbolt that may Stun the target.",
           "status": "stun",
           "status_chance": 0.3
         },
@@ -444,7 +444,7 @@
           "power": 400,
           "element": "lightning",
           "effect": "damage",
-          "description": "Arcs violently across an entire enemy row."
+          "description": "Forked lightning arcs violently across an entire enemy row."
         },
         {
           "tier": 4,
@@ -455,7 +455,7 @@
           "power": 580,
           "element": "lightning",
           "effect": "damage_and_stun",
-          "description": "Calls a storm of searing thunderbolts over all enemies.",
+          "description": "Calls a storm of thunderbolts over all enemies, with a chance to Stun.",
           "status": "stun",
           "status_chance": 0.25
         }
@@ -470,7 +470,7 @@
       "removable": true,
       "buy_price": 15000,
       "sell_price": 7500,
-      "description": "High-tier storm crystal revered by Vaelorian sky-knights for devastating single-target strikes.",
+      "description": "Elder storm crystal prized by northern storm-lancers (+25% Lightning power & resist).",
       "passive_effects": {
         "lightning_power_pct": 0.25,
         "lightning_resist": 0.25
@@ -485,7 +485,7 @@
           "power": 240,
           "element": "lightning",
           "effect": "damage",
-          "description": "Drives a lance of lightning through one target."
+          "description": "Drives a silver lance of lightning through one target."
         },
         {
           "tier": 2,
@@ -496,7 +496,7 @@
           "power": 460,
           "element": "lightning",
           "effect": "damage_and_stun",
-          "description": "Overloads a single foe with thunderous impact.",
+          "description": "Impales a single foe with a thunderous javelin that may Stun.",
           "status": "stun",
           "status_chance": 0.45
         },
@@ -509,7 +509,7 @@
           "power": 560,
           "element": "lightning",
           "effect": "damage",
-          "description": "Strikes an enemy row with blinding silver arcs."
+          "description": "Sweeps an enemy row with blinding arcs of storm-fire."
         },
         {
           "tier": 4,
@@ -520,7 +520,7 @@
           "power": 820,
           "element": "lightning",
           "effect": "damage_and_stun",
-          "description": "Shatters the clouds in cataclysmic lightning across all foes.",
+          "description": "Shatters the clouds in cataclysmic lightning over all foes, risking Stun.",
           "status": "stun",
           "status_chance": 0.35
         }
@@ -535,7 +535,7 @@
       "removable": true,
       "buy_price": 2300,
       "sell_price": 1150,
-      "description": "Fortifies allies with stone-warding magic and shakes enemy lines with tremors.",
+      "description": "Fortifies allies with stone-warding magic and shakes enemy lines (+8 DEF).",
       "passive_effects": {
         "def_flat": 8
       },
@@ -549,7 +549,7 @@
           "power": 0,
           "element": "earth",
           "effect": "buff_def",
-          "description": "Hardens an ally's defense by 35% for 4 turns.",
+          "description": "Hardens an ally's DEF by 35% for 4 turns.",
           "buff_stat": "def",
           "buff_pct": 0.35,
           "duration": 4
@@ -586,7 +586,7 @@
           "power": 520,
           "element": "earth",
           "effect": "damage_and_unbalance",
-          "description": "Violent seismic waves topple all grounded enemies.",
+          "description": "Violent tremors strike all enemies, with a chance to Unbalance them.",
           "status": "unbalanced",
           "status_chance": 0.4
         }
@@ -601,7 +601,7 @@
       "removable": true,
       "buy_price": 14000,
       "sell_price": 7000,
-      "description": "Ancient mountain crystal granting impenetrable fortress wards and tectonic ruin.",
+      "description": "Ancient mountain crystal granting steadfast fortress wards and earth-shattering ruin (+18 DEF, +30% Earth resist).",
       "passive_effects": {
         "def_flat": 18,
         "earth_resist": 0.3
@@ -630,7 +630,7 @@
           "power": 0,
           "element": "earth",
           "effect": "counter_barrier",
-          "description": "Grants all allies a stone-thorn aura that reflects 40% physical damage for 3 turns.",
+          "description": "Grants all allies a stone-thorn aura reflecting 40% physical damage for 3 turns.",
           "duration": 3
         },
         {
@@ -642,19 +642,19 @@
           "power": 240,
           "element": "earth",
           "effect": "heal_and_barrier",
-          "description": "Heals the party and grants a damage-absorbing earthen barrier.",
+          "description": "Heals the party and raises a 1-hit earthen barrier over every ally.",
           "shield_hits": 1
         },
         {
           "tier": 4,
           "id": "me_rupture",
-          "name": "Tectonic Rupture",
+          "name": "Bedrock Rupture",
           "mp_cost": 4,
           "target": "all_enemies",
           "power": 740,
           "element": "earth",
           "effect": "damage_and_def_down",
-          "description": "Crushes all enemies beneath rising continental plates.",
+          "description": "Rends the bedrock beneath all enemies, lowering DEF by 25% for 3 turns.",
           "debuff_stat": "def",
           "debuff_pct": 0.25,
           "duration": 3
@@ -670,7 +670,7 @@
       "removable": true,
       "buy_price": 2300,
       "sell_price": 1150,
-      "description": "Harnesses cutting gales and restorative breezes for agile battle control.",
+      "description": "Harnesses cutting Cedarvale gales and restorative breezes for agile control (+6 SPD).",
       "passive_effects": {
         "spd_flat": 6
       },
@@ -684,7 +684,7 @@
           "power": 80,
           "element": "wind",
           "effect": "damage_and_sleep",
-          "description": "A lulling breeze damages and may put an enemy row to sleep.",
+          "description": "A lulling breeze damages an enemy row and may put foes to Sleep.",
           "status": "sleep",
           "status_chance": 0.45
         },
@@ -697,7 +697,7 @@
           "power": 250,
           "element": "wind",
           "effect": "damage",
-          "description": "Slices a single foe with razor-sharp vacuum blades."
+          "description": "Slices one foe with whirling razor gale-blades."
         },
         {
           "tier": 3,
@@ -708,7 +708,7 @@
           "power": 240,
           "element": "wind",
           "effect": "heal_and_spd_up",
-          "description": "Soothing wind restores party HP and boosts SPD for 3 turns.",
+          "description": "Soothing wind restores party HP and raises SPD by 20% for 3 turns.",
           "buff_stat": "spd",
           "buff_pct": 0.2,
           "duration": 3
@@ -735,7 +735,7 @@
       "removable": true,
       "buy_price": 14500,
       "sell_price": 7250,
-      "description": "High-tier tempest rune that blends blinding gale strikes with full-party wind recovery.",
+      "description": "Elder tempest crystal blending fierce wind blades with party recovery (+14 SPD, +25% Wind resist).",
       "passive_effects": {
         "spd_flat": 14,
         "wind_resist": 0.25
@@ -750,7 +750,7 @@
           "power": 230,
           "element": "wind",
           "effect": "damage",
-          "description": "Carves through armor with twin pressure blades."
+          "description": "Carves into one target with twin razor gales."
         },
         {
           "tier": 2,
@@ -761,7 +761,7 @@
           "power": 360,
           "element": "wind",
           "effect": "heal_and_evasion_up",
-          "description": "Restores party HP and raises evasion for 3 turns.",
+          "description": "Restores party HP and raises Evasion by 25% for 3 turns.",
           "buff_stat": "evasion",
           "buff_pct": 0.25,
           "duration": 3
@@ -775,7 +775,7 @@
           "power": 510,
           "element": "wind",
           "effect": "damage_and_heal_party",
-          "description": "A radiant cyclone damages all foes while soothing allies.",
+          "description": "A radiant cyclone damages all foes while restoring 180 HP to allies.",
           "ally_heal": 180
         },
         {
@@ -787,7 +787,7 @@
           "power": 760,
           "element": "wind",
           "effect": "damage_and_spd_down",
-          "description": "Tears the battlefield apart in a howling hurricane.",
+          "description": "Tears across all enemies in a howling tempest, lowering SPD by 25% for 3 turns.",
           "debuff_stat": "spd",
           "debuff_pct": 0.25,
           "duration": 3
@@ -803,7 +803,7 @@
       "removable": true,
       "buy_price": 5200,
       "sell_price": 2600,
-      "description": "Blessed rune of Highspire Abbey that radiates purifying light and steady regeneration.",
+      "description": "Blessed Highspire Abbey crystal radiating purifying dawn-light and steady recovery (+6% HP regen, +15% Light power).",
       "passive_effects": {
         "hp_regen_pct": 0.06,
         "light_power_pct": 0.15
@@ -818,7 +818,7 @@
           "power": 170,
           "element": "light",
           "effect": "damage",
-          "description": "Pierces darkness with a focused beam of sunlight."
+          "description": "Pierces darkness with a focused beam of Highspire dawn-light."
         },
         {
           "tier": 2,
@@ -829,7 +829,7 @@
           "power": 210,
           "element": "light",
           "effect": "heal_and_regen",
-          "description": "Bathes allies in warm golden light that heals over 3 turns.",
+          "description": "Bathes all allies in golden light, healing now and granting Regen for 3 turns.",
           "duration": 3
         },
         {
@@ -841,7 +841,7 @@
           "power": 410,
           "element": "light",
           "effect": "damage_vs_undead_bonus",
-          "description": "Radiant fire scours all foes, dealing +50% damage to wraiths and dark constructs."
+          "description": "Radiant fire scours all foes (+50% damage vs wraiths and dark constructs)."
         },
         {
           "tier": 4,
@@ -868,7 +868,7 @@
       "removable": true,
       "buy_price": 6500,
       "sell_price": 3250,
-      "description": "Draws upon twilight shadows to sap enemy vitality and fracture their defenses.",
+      "description": "Draws upon Mirefen twilight to drain vitality and fracture enemy defenses (+15% Dark power).",
       "passive_effects": {
         "dark_power_pct": 0.15
       },
@@ -882,7 +882,7 @@
           "power": 160,
           "element": "dark",
           "effect": "damage_and_drain",
-          "description": "Lashes a target with shadow barbs and drains 30% of damage as HP.",
+          "description": "Lashes one foe with shadow barbs, draining 30% of damage dealt as HP.",
           "drain_pct": 0.3
         },
         {
@@ -894,7 +894,7 @@
           "power": 230,
           "element": "dark",
           "effect": "damage_and_def_down",
-          "description": "Curses an enemy row, lowering DEF for 3 turns.",
+          "description": "Curses an enemy row, lowering DEF by 25% for 3 turns.",
           "debuff_stat": "def",
           "debuff_pct": 0.25,
           "duration": 3
@@ -908,7 +908,7 @@
           "power": 450,
           "element": "dark",
           "effect": "damage_and_blind",
-          "description": "Tears open a rift of gloom that blinds enemies.",
+          "description": "Tears open a rift of Mirefen gloom across all foes, risking Blind.",
           "status": "blind",
           "status_chance": 0.35
         },
@@ -921,7 +921,7 @@
           "power": 690,
           "element": "dark",
           "effect": "damage_and_instant_ko",
-          "description": "Calls a spectral dirge over all foes with a chance of instant defeat.",
+          "description": "Calls a spectral dirge over all foes, with a chance of instant defeat.",
           "instant_ko_chance": 0.25
         }
       ]
@@ -935,7 +935,7 @@
       "removable": true,
       "buy_price": 9800,
       "sell_price": 4900,
-      "description": "Sacred relic of the Abbey healers, commanding both life-restoring miracles and spirit exorcism.",
+      "description": "Sacred Highspire relic commanding life-restoring miracles and spirit exorcism (+12 MDEF, Death immunity).",
       "passive_effects": {
         "mdef_flat": 12,
         "death_resist": 1.0
@@ -950,7 +950,7 @@
           "power": 190,
           "element": "light",
           "effect": "damage_vs_undead_bonus",
-          "description": "Shatters wicked spirits with resonant holy force."
+          "description": "Shatters wicked spirits with resonant holy force (+50% vs undead)."
         },
         {
           "tier": 2,
@@ -961,7 +961,7 @@
           "power": 350,
           "element": "light",
           "effect": "revive_and_heal",
-          "description": "Calls a fallen comrade back from the brink with 70% HP.",
+          "description": "Calls a fallen comrade back from the brink with generous HP.",
           "revive_ally": true
         },
         {
@@ -973,7 +973,7 @@
           "power": 460,
           "element": "light",
           "effect": "damage_and_atk_down",
-          "description": "Showers spectral golden arrows that weaken enemy offense.",
+          "description": "Showers spectral golden arrows over all foes, lowering ATK by 20% for 3 turns.",
           "debuff_stat": "atk",
           "debuff_pct": 0.2,
           "duration": 3
@@ -987,7 +987,7 @@
           "power": 600,
           "element": "light",
           "effect": "full_heal_and_revive_all",
-          "description": "Miraculous radiance revives all fallen allies and heals the entire party.",
+          "description": "Miraculous radiance revives all fallen allies and restores the entire party.",
           "revive_allies": true
         }
       ]
@@ -1001,7 +1001,7 @@
       "removable": true,
       "buy_price": 16000,
       "sell_price": 8000,
-      "description": "Forbidden dimensional rune that opens gates to the astral void, risking backlash for immense power.",
+      "description": "Forbidden astral crystal opening rifts into the void, risking backlash for vast power (+15% MAG).",
       "passive_effects": {
         "mag_pct": 0.15
       },
@@ -1015,7 +1015,7 @@
           "power": 260,
           "element": "dark",
           "effect": "damage_ignore_def",
-          "description": "Summons an astral lance straight through enemy armor.",
+          "description": "Drives an astral lance through one target, piercing 40% defense.",
           "armor_pierce": 0.4
         },
         {
@@ -1027,7 +1027,7 @@
           "power": 420,
           "element": "dark",
           "effect": "damage_and_confuse",
-          "description": "Visions from beyond the gate damage and confuse foes.",
+          "description": "Visions from beyond the gate damage all foes and may inflict Confuse.",
           "status": "confuse",
           "status_chance": 0.3
         },
@@ -1040,7 +1040,7 @@
           "power": 640,
           "element": "dark",
           "effect": "damage",
-          "description": "Crushes the battlefield beneath a phantasmal citadel."
+          "description": "Crushes every enemy beneath a phantasmal star-citadel."
         },
         {
           "tier": 4,
@@ -1051,7 +1051,7 @@
           "power": 920,
           "element": "dark",
           "effect": "damage_with_self_recoil",
-          "description": "Unleashes the full astral void upon all enemies, costing 15% of the caster's HP.",
+          "description": "Unleashes the full astral void on all enemies, costing 15% of the caster's HP.",
           "self_recoil_pct": 0.15
         }
       ]
@@ -1065,7 +1065,7 @@
       "removable": true,
       "buy_price": 7800,
       "sell_price": 3900,
-      "description": "Spatial rune of teleportation and warp strikes favored by tricksters and scouts.",
+      "description": "Folded-space crystal of warp strikes favored by wayfarers and scouts (+15% Evasion, +10 SPD).",
       "passive_effects": {
         "evasion_pct": 0.15,
         "spd_flat": 10
@@ -1080,7 +1080,7 @@
           "power": 150,
           "element": "wind",
           "effect": "damage_and_banish",
-          "description": "Warps a weak enemy off the battlefield or deals wind damage.",
+          "description": "Warps a weak foe off the field or deals crisp wind damage.",
           "banish_chance": 0.35
         },
         {
@@ -1092,7 +1092,7 @@
           "power": 0,
           "element": "wind",
           "effect": "buff_spd_evasion",
-          "description": "Accelerates one ally's SPD and evasion by 40% for 3 turns.",
+          "description": "Accelerates one ally's SPD and Evasion by 40% for 3 turns.",
           "buff_stat": "spd",
           "buff_pct": 0.4,
           "duration": 3
@@ -1106,7 +1106,7 @@
           "power": 390,
           "element": "wind",
           "effect": "damage_and_unbalance",
-          "description": "Blinks through an entire enemy row in a blur of strikes.",
+          "description": "Blinks across an enemy row in a blur of strikes, risking Unbalance.",
           "status": "unbalanced",
           "status_chance": 0.45
         },
@@ -1119,7 +1119,7 @@
           "power": 610,
           "element": "wind",
           "effect": "damage_and_shuffle",
-          "description": "Folds space around all foes, dealing heavy damage and disrupting their turn order."
+          "description": "Folds space around all foes, dealing heavy wind damage and scrambling turn order."
         }
       ]
     },
@@ -1132,7 +1132,7 @@
       "removable": true,
       "buy_price": 5500,
       "sell_price": 2750,
-      "description": "Protective bastion rune forged for frontline captains and castle defenders.",
+      "description": "Protective bastion crystal forged for frontline captains and castle defenders (+14 DEF, +15% Guard).",
       "passive_effects": {
         "def_flat": 14,
         "guard_mitigation_bonus": 0.15
@@ -1147,7 +1147,7 @@
           "power": 0,
           "element": "light",
           "effect": "damage_shield",
-          "description": "Absorbs up to 220 incoming damage on one ally.",
+          "description": "Surrounds one ally in a protective ward absorbing up to 220 damage.",
           "shield_hp": 220
         },
         {
@@ -1173,7 +1173,7 @@
           "power": 0,
           "element": "light",
           "effect": "party_damage_shield",
-          "description": "Surrounds all allies with a glowing ward absorbing 280 damage each.",
+          "description": "Envelops all allies in a shining Alabaster ward absorbing 280 damage each.",
           "shield_hp": 280
         },
         {
@@ -1199,7 +1199,7 @@
       "removable": true,
       "buy_price": 12000,
       "sell_price": 6000,
-      "description": "Grants two consecutive physical attacks each turn, at the cost of taking 25% more damage.",
+      "description": "Grants two consecutive physical strikes each turn, at the cost of taking 25% more damage.",
       "passive_effects": {
         "extra_attacks": 1,
         "damage_taken_mult": 1.25
@@ -1231,7 +1231,7 @@
       "removable": true,
       "buy_price": 8500,
       "sell_price": 4250,
-      "description": "Doubles critical strike rate and amplifies critical hit damage by 25%.",
+      "description": "Doubles critical strike rate and raises critical hit damage by 25%.",
       "passive_effects": {
         "crit_rate_mult": 2.0,
         "crit_damage_bonus": 0.25
@@ -1247,7 +1247,7 @@
       "removable": true,
       "buy_price": 6000,
       "sell_price": 3000,
-      "description": "Boosts Speed by 50%, ensuring swift initiative every round.",
+      "description": "Boosts Speed by 50%, securing swift initiative every round.",
       "passive_effects": {
         "spd_pct": 0.5
       },
@@ -1262,7 +1262,7 @@
       "removable": true,
       "buy_price": 4800,
       "sell_price": 2400,
-      "description": "Unlocks the razor-fast Shrike Strike technique for agile blade and claw fighters.",
+      "description": "Unlocks the razor-fast Shrike Strike technique for agile fighters (+5 SPD).",
       "passive_effects": {
         "spd_flat": 5
       },
@@ -1276,7 +1276,7 @@
           "power": 200,
           "element": "physical",
           "effect": "physical_skill_fast",
-          "description": "Dashes with blinding speed for 2.0x physical damage, acting first in the round.",
+          "description": "Dashes first in the round for 2.0x physical damage on one foe.",
           "damage_mult": 2.0,
           "priority": 1
         }
@@ -1291,7 +1291,7 @@
       "removable": true,
       "buy_price": 6200,
       "sell_price": 3100,
-      "description": "Grants an aerial diving attack that ignores enemy row positioning.",
+      "description": "Grants a soaring dive-strike that bypasses frontline cover (+15% Accuracy).",
       "passive_effects": {
         "accuracy_bonus": 0.15
       },
@@ -1305,7 +1305,7 @@
           "power": 220,
           "element": "physical",
           "effect": "physical_skill_ignore_row",
-          "description": "Leaps over the enemy frontline to strike any target for 2.1x damage.",
+          "description": "Soars over the frontline to strike any single foe for 2.1x damage.",
           "damage_mult": 2.1,
           "ignore_row": true
         }
@@ -1320,7 +1320,7 @@
       "removable": true,
       "buy_price": 9500,
       "sell_price": 4750,
-      "description": "Master sword and tonfa art unleashing three lightning-quick strikes on a single target.",
+      "description": "Master sword and tonfa art unleashing three rapid strikes on one target (+10% Crit rate).",
       "passive_effects": {
         "crit_rate_bonus": 0.1
       },
@@ -1349,7 +1349,7 @@
       "removable": true,
       "buy_price": 4200,
       "sell_price": 2100,
-      "description": "Wild reckless charge dealing massive physical impact at the cost of balance.",
+      "description": "Reckless charge dealing heavy physical impact at the cost of balance (+10 ATK).",
       "passive_effects": {
         "atk_flat": 10
       },
@@ -1363,7 +1363,7 @@
           "power": 250,
           "element": "physical",
           "effect": "physical_unbalance_self",
-          "description": "Delivers a bone-crushing 2.5x blow that leaves the user unbalanced for 1 turn.",
+          "description": "Delivers a 2.5x charging smash that leaves the user Unbalanced for 1 turn.",
           "damage_mult": 2.5,
           "unbalance_self": true
         }
@@ -1378,7 +1378,7 @@
       "removable": true,
       "buy_price": 7500,
       "sell_price": 3750,
-      "description": "Heavy greatsword and axe stance trading speed for earth-shattering force.",
+      "description": "Heavy vanguard stance trading speed for armor-rending impact (+40 HP).",
       "passive_effects": {
         "hp_flat": 40
       },
@@ -1392,7 +1392,7 @@
           "power": 270,
           "element": "physical",
           "effect": "physical_skill_slow",
-          "description": "Acts last in the round to unleash a 2.6x armor-rending smash.",
+          "description": "Acts last in the round for a 2.6x smash piercing 25% defense.",
           "damage_mult": 2.6,
           "priority": -1,
           "armor_pierce": 0.25
@@ -1408,7 +1408,7 @@
       "removable": true,
       "buy_price": 3800,
       "sell_price": 1900,
-      "description": "Coats weapons in Mirefen venom for a piercing strike.",
+      "description": "Coats weapons in Mirefen fen-venom for a stinging strike (+50% Poison resist).",
       "passive_effects": {
         "poison_resist": 0.5
       },
@@ -1438,7 +1438,7 @@
       "removable": true,
       "buy_price": 8800,
       "sell_price": 4400,
-      "description": "Ignites the bearer's martial strike in restorative phoenix fire.",
+      "description": "Ignites the bearer's martial sweep in restorative ember-fire (+25% Fire resist).",
       "passive_effects": {
         "fire_resist": 0.25
       },
@@ -1467,7 +1467,7 @@
       "removable": true,
       "buy_price": 9200,
       "sell_price": 4600,
-      "description": "Tactician's battle crystal: all allies immediately follow the bearer's turn in sequence.",
+      "description": "Tactician's battle crystal: all allies immediately follow the bearer's turn (+8 SPD).",
       "passive_effects": {
         "chain_ally_turns": true,
         "spd_flat": 8
@@ -1530,7 +1530,7 @@
       "removable": true,
       "buy_price": 12500,
       "sell_price": 6250,
-      "description": "Doubles Experience gained by the bearer after battle.",
+      "description": "Doubles Experience earned by the bearer after battle.",
       "passive_effects": {
         "xp_mult": 2.0
       },
@@ -1545,7 +1545,7 @@
       "removable": true,
       "buy_price": 6800,
       "sell_price": 3400,
-      "description": "Doubles counterattack frequency and empowers counters to 1.4x damage.",
+      "description": "Doubles counterattack frequency and boosts counter damage to 1.4x.",
       "passive_effects": {
         "counter_rate_mult": 2.0,
         "counter_damage_mult": 1.4
@@ -1561,7 +1561,7 @@
       "removable": true,
       "buy_price": 9800,
       "sell_price": 4900,
-      "description": "Sharpens arcane focus, increasing Magic power by 30% while lowering DEF by 15%.",
+      "description": "Sharpens arcane focus, raising MAG by 30% while lowering DEF by 15%.",
       "passive_effects": {
         "mag_pct": 0.3,
         "def_pct": -0.15
@@ -1577,7 +1577,7 @@
       "removable": true,
       "buy_price": 9400,
       "sell_price": 4700,
-      "description": "Channels martial zeal, increasing ATK by 30% while lowering DEF by 15%.",
+      "description": "Channels martial zeal, raising ATK by 30% while lowering DEF by 15%.",
       "passive_effects": {
         "atk_pct": 0.3,
         "def_pct": -0.15
@@ -1593,7 +1593,7 @@
       "removable": true,
       "buy_price": 10500,
       "sell_price": 5250,
-      "description": "Weapon rune that escalates ATK by +12% each consecutive round of combat (up to +60%).",
+      "description": "Weapon rune escalating ATK by +12% each consecutive round (up to +60%).",
       "passive_effects": {
         "atk_ramp_per_turn": 0.12,
         "atk_ramp_cap": 0.6
@@ -1609,7 +1609,7 @@
       "removable": true,
       "buy_price": 5600,
       "sell_price": 2800,
-      "description": "Imbues weapon strikes with +25% bonus fire damage and a chance to Burn.",
+      "description": "Imbues weapon strikes with hearth-flame (+25% Fire damage, chance to Burn).",
       "passive_effects": {
         "weapon_element": "fire",
         "weapon_bonus_pct": 0.25,
@@ -1627,7 +1627,7 @@
       "removable": true,
       "buy_price": 7200,
       "sell_price": 3600,
-      "description": "Weapon grows stronger with the bearer's camaraderie and restores 4% HP each turn.",
+      "description": "Strengthens weapon strikes through fellowship (+15% ATK) and restores 4% HP each turn.",
       "passive_effects": {
         "hp_regen_pct": 0.04,
         "atk_pct": 0.15
@@ -1643,7 +1643,7 @@
       "removable": true,
       "buy_price": 6400,
       "sell_price": 3200,
-      "description": "Electrifies weapon attacks with +25% lightning damage and stun chance.",
+      "description": "Charges weapon strikes with storm-fire (+25% Lightning damage, chance to Stun).",
       "passive_effects": {
         "weapon_element": "lightning",
         "weapon_bonus_pct": 0.25,
@@ -1661,7 +1661,7 @@
       "removable": true,
       "buy_price": 5800,
       "sell_price": 2900,
-      "description": "Shrouds the bearer in river mist, increasing Evasion by 30%.",
+      "description": "Shrouds the bearer in Silver-Weir river mist, raising Evasion by 30%.",
       "passive_effects": {
         "evasion_pct": 0.3
       },
@@ -1676,7 +1676,7 @@
       "removable": true,
       "buy_price": 6200,
       "sell_price": 3100,
-      "description": "Grants immunity to Sleep, Confuse, and Ambush while sharpening Reflexes.",
+      "description": "Grants immunity to Sleep, Confuse, and Blind while sharpening reflexes (+6 SPD).",
       "passive_effects": {
         "status_immunities": [
           "sleep",
@@ -1696,7 +1696,7 @@
       "removable": true,
       "buy_price": 4600,
       "sell_price": 2300,
-      "description": "Automatically administers healing herbs whenever the bearer drops below 35% HP.",
+      "description": "Automatically applies healing herbs for 180 HP whenever the bearer drops below 35% HP.",
       "passive_effects": {
         "auto_heal_threshold": 0.35,
         "auto_heal_amount": 180
@@ -1712,7 +1712,7 @@
       "removable": true,
       "buy_price": 10000,
       "sell_price": 5000,
-      "description": "Emits a commanding aura that wards off random encounters with much weaker foes.",
+      "description": "Emits a commanding aura that wards off random clashes with weaker foes (+10 LUCK).",
       "passive_effects": {
         "ward_weak_encounters": true,
         "luck_flat": 10

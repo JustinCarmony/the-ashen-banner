@@ -177,6 +177,49 @@ const CHAPTER_CAMPFIRE_SCENES: Dictionary = {
 	"ch16_eve_of_ironcrown": "dlg_ch16_stargazers_vigil",
 }
 
+const DUNGEON_LOW_HP_WARN_RATIO: float = 0.60
+
+# Inner-chamber sanctum trigger bounds for boss dungeons so entering a dungeon lets Kaelen
+# explore the outer hall, loot chests, and touch the Save Crystal (◇) before the boss fires.
+const DUNGEON_BOSS_SANCTUMS: Dictionary = {
+	"sunken_reliquary": {
+		"chapter_id": "ch02_sunken_seals",
+		"dialogue_id": "dlg_ch02_sunken_seals",
+		"min_x": 16,
+		"max_x": 25,
+		"min_y": 8,
+		"max_y": 15,
+		"warn_title": "⚠ Sunken Reliquary — Wounded Party",
+		"warn_body": "A powerful guardian waits east past the Save Crystal (◇). Heal & save before entering the central sanctum!",
+		"arrive_title": "✦ Sunken Reliquary",
+		"arrive_body": "Explore the outer ruins and touch the Save Crystal (◇) before stepping east into the central sanctum.",
+	},
+	"glacier_sanctum": {
+		"chapter_id": "ch14_glacier_sanctum",
+		"dialogue_id": "dlg_ch14_glacier_sanctum",
+		"min_x": 12,
+		"max_x": 23,
+		"min_y": 4,
+		"max_y": 6,
+		"warn_title": "⚠ Glacier Sanctum — Wounded Party",
+		"warn_body": "The Glacier Archon awaits at the northern inner altar. Restore at the Save Crystal (◇) before ascending!",
+		"arrive_title": "✦ Glacier Sanctum",
+		"arrive_body": "Explore the frozen halls and touch the Save Crystal (◇) to the north before stepping onto the inner altar.",
+	},
+	"vault_of_covenants": {
+		"chapter_id": "ch18_vault_of_covenants",
+		"dialogue_id": "dlg_ch18_covenant_confrontation",
+		"min_x": 10,
+		"max_x": 25,
+		"min_y": 2,
+		"max_y": 5,
+		"warn_title": "⚠ Vault of Covenants — Final Battle Ahead",
+		"warn_body": "The Shattered Covenant awaits at the northern altar. Touch the Save Crystal (◇) at the altar steps first!",
+		"arrive_title": "✦ Vault of Covenants",
+		"arrive_body": "Ascend the starlit causeway, restore at the Save Crystal (◇), and step onto the northern altar to face the Covenant.",
+	},
+}
+
 const WORLD_MAP_PINS: Array[String] = [
 	"red_lantern_camp",
 	"willow_shrine",
@@ -251,6 +294,7 @@ var _trail_facings: Array[int] = []
 var _last_trail_pos: Vector2 = Vector2.ZERO
 var _last_safe_pos: Vector2 = Vector2.ZERO
 var _portal_lock_toast_cooldown: float = 0.0
+var _dungeon_sanctum_notice_shown: bool = false
 var _last_leader_id: String = ""
 
 # Dynamic Entities
@@ -1908,6 +1952,7 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	_step_counter = 0.0
 	_footstep_timer = 0.0
 	_npc_breath_t = 0.0
+	_dungeon_sanctum_notice_shown = false
 
 	_build_map_visuals()
 	_spawn_player(spawn_id)
@@ -4367,6 +4412,8 @@ func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
 		UITheme.style_panel(_toast_panel, Color(0.35, 0.94, 1.0, 1.0))
 	elif icon_type == "puzzle_solved":
 		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
+	elif icon_type == "warn":
+		UITheme.style_panel(_toast_panel, Color(0.96, 0.42, 0.24, 1.0))
 	else:
 		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
 	_toast_lbl.text = "%s\n%s" % [title, subtitle]
@@ -4480,6 +4527,9 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 			if not bool(sw.get("activated", false)) and int(sw.get("x", -1)) == pt.x and int(sw.get("y", -1)) == pt.y:
 				_activate_puzzle_switch(sw, false)
 				break
+		if _has_pending_dungeon_boss_sanctum() and _is_in_dungeon_boss_sanctum_zone(map_id, pt):
+			_check_chapter_auto_scene()
+			return
 
 	for p in _portals:
 		if int(p.get("x", -1)) == pt.x and int(p.get("y", -1)) == pt.y:
@@ -4895,7 +4945,10 @@ func _update_interact_hint() -> void:
 	match kind:
 		"npc":
 			var npc_name: String = str(d.get("name", "Traveler"))
-			if bool(d.get("has_banter", false)):
+			if _is_ch16_ponr_herald(d):
+				accent = Color(0.98, 0.48, 0.24, 1.0)
+				prompt_text = "%s Order Dawn March (Point of No Return)" % key_tag
+			elif bool(d.get("has_banter", false)):
 				prompt_text = "%s Talk: %s ✦" % [key_tag, npc_name]
 			else:
 				prompt_text = "%s Talk: %s" % [key_tag, npc_name]
@@ -4992,6 +5045,15 @@ func _try_interact() -> void:
 		"npc":
 			var npc: Dictionary = near["data"]
 			turn_entity_to_face_player(npc)
+			if _is_ch16_ponr_herald(npc):
+				var ponr_dlg: String = "dlg_ch16_eve_of_ironcrown"
+				if DataRegistry.dialogues.has(ponr_dlg):
+					GameState.set_flag("played_scene_" + ponr_dlg, true)
+					clear_ambient_bark()
+					_hide_interact_pill()
+					_ui_locked = true
+					_dialogue_box.play_scene(ponr_dlg)
+					return
 			var dlg_id: String = str(npc.get("dialogue_id", ""))
 			if bool(npc.get("is_recruitable_star", false)) and npc.has("star_id"):
 				var sid: String = str(npc["star_id"])
@@ -5122,6 +5184,86 @@ func trigger_save_crystal_restore_pulse(open_save_menu: bool = false) -> Node2D:
 	return pulse_root
 
 
+func _get_active_party_hp_ratio() -> float:
+	var party_ids: Array[String] = GameState.get_active_party_ids()
+	if party_ids.is_empty():
+		return 1.0
+	var cur_total: int = 0
+	var max_total: int = 0
+	for sid in party_ids:
+		if not GameState.roster_state.has(sid):
+			continue
+		var st_v: Variant = GameState.roster_state[sid]
+		if typeof(st_v) != TYPE_DICTIONARY:
+			continue
+		var st: Dictionary = st_v as Dictionary
+		var mhp: int = maxi(1, int(st.get("max_hp", 1)))
+		cur_total += clampi(int(st.get("hp", mhp)), 0, mhp)
+		max_total += mhp
+	if max_total <= 0:
+		return 1.0
+	return float(cur_total) / float(max_total)
+
+
+func _get_pending_dungeon_sanctum() -> Dictionary:
+	if not DUNGEON_BOSS_SANCTUMS.has(map_id):
+		return {}
+	var sanctum_v: Variant = DUNGEON_BOSS_SANCTUMS[map_id]
+	if typeof(sanctum_v) != TYPE_DICTIONARY:
+		return {}
+	var sanctum: Dictionary = sanctum_v as Dictionary
+	if str(sanctum.get("chapter_id", "")) != GameState.current_chapter:
+		return {}
+	var dlg_id: String = str(sanctum.get("dialogue_id", ""))
+	if dlg_id == "" or GameState.has_flag("played_scene_" + dlg_id) or not DataRegistry.dialogues.has(dlg_id):
+		return {}
+	return sanctum
+
+
+func _has_pending_dungeon_boss_sanctum() -> bool:
+	return not _get_pending_dungeon_sanctum().is_empty()
+
+
+func _is_in_dungeon_boss_sanctum_zone(mid: String, tile: Vector2i) -> bool:
+	if not DUNGEON_BOSS_SANCTUMS.has(mid):
+		return true
+	var sanctum_v: Variant = DUNGEON_BOSS_SANCTUMS[mid]
+	if typeof(sanctum_v) != TYPE_DICTIONARY:
+		return true
+	var sanctum: Dictionary = sanctum_v as Dictionary
+	var min_x: int = int(sanctum.get("min_x", 0))
+	var max_x: int = int(sanctum.get("max_x", 999))
+	var min_y: int = int(sanctum.get("min_y", 0))
+	var max_y: int = int(sanctum.get("max_y", 999))
+	return tile.x >= min_x and tile.x <= max_x and tile.y >= min_y and tile.y <= max_y
+
+
+func _maybe_show_dungeon_sanctum_arrival_toast(sanctum: Dictionary) -> void:
+	if _dungeon_sanctum_notice_shown:
+		return
+	_dungeon_sanctum_notice_shown = true
+	var hp_ratio: float = _get_active_party_hp_ratio()
+	if hp_ratio < DUNGEON_LOW_HP_WARN_RATIO:
+		_show_toast(
+			str(sanctum.get("warn_title", "⚠ Danger Ahead")),
+			str(sanctum.get("warn_body", "Party HP is below 60% — touch the Save Crystal (◇) before entering the inner sanctum!")),
+			"warn"
+		)
+	else:
+		_show_toast(
+			str(sanctum.get("arrive_title", "✦ Inner Sanctum Ahead")),
+			str(sanctum.get("arrive_body", "Explore and touch the Save Crystal (◇) before crossing into the inner sanctum.")),
+			"info"
+		)
+
+
+func _is_ch16_ponr_herald(npc: Dictionary) -> bool:
+	return map_id == "fortress_courtyard" \
+		and GameState.current_chapter == "ch16_eve_of_ironcrown" \
+		and not GameState.has_flag("played_scene_dlg_ch16_eve_of_ironcrown") \
+		and str(npc.get("name", "")) == "Ashen Banner Herald"
+
+
 func _check_chapter_auto_scene() -> void:
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
 	if ch.is_empty():
@@ -5150,14 +5292,34 @@ func _check_chapter_auto_scene() -> void:
 			_show_toast("Sunhaven Port", "Head through Sunhaven Docks to Corsair Cove to duel Captain Brennan Oakhart and win the corsair fleet!", "info")
 			return
 
-	# Secondary story trigger: Vault of Covenants threshold confrontation during Ch.18 (plays before final duel scene)
-	if map_id == "vault_of_covenants" and GameState.current_chapter == "ch18_vault_of_covenants":
-		var vault_dlg: String = "dlg_ch18_covenant_confrontation"
-		if not GameState.has_flag("played_scene_" + vault_dlg) and DataRegistry.dialogues.has(vault_dlg):
-			GameState.set_flag("played_scene_" + vault_dlg, true)
+	# Ch.16 Point-of-No-Return guard: let Kaelen check the Stone Tablet, watch the Stargazer's Vigil [C],
+	# and finish recruiting all 108 Stars before talking to the Ashen Banner Herald to order the dawn march.
+	if map_id == "fortress_courtyard" and GameState.current_chapter == "ch16_eve_of_ironcrown":
+		if not GameState.has_flag("played_scene_dlg_ch16_eve_of_ironcrown"):
+			if not _dungeon_sanctum_notice_shown:
+				_dungeon_sanctum_notice_shown = true
+				_show_toast(
+					"⚠ Eve of Ironcrown — Point of No Return",
+					"Recruit remaining Stars (%d/108) & watch the Stargazer's Vigil [C], then speak to the Ashen Banner Herald to march!" % GameState.get_star_count(),
+					"warn"
+				)
+			return
+
+	# Dungeon Boss Sanctum pacing: on boss dungeons (sunken_reliquary, glacier_sanctum, vault_of_covenants),
+	# let Kaelen explore the entrance hall and touch the interior Save Crystal (◇) before crossing into
+	# the inner sanctum chamber to trigger the boss cutscene.
+	var pending_sanctum: Dictionary = _get_pending_dungeon_sanctum()
+	if not pending_sanctum.is_empty():
+		var cur_tile: Vector2i = Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
+		if not _is_in_dungeon_boss_sanctum_zone(map_id, cur_tile):
+			_maybe_show_dungeon_sanctum_arrival_toast(pending_sanctum)
+			return
+		var sanctum_dlg: String = str(pending_sanctum.get("dialogue_id", ""))
+		if sanctum_dlg != "" and not GameState.has_flag("played_scene_" + sanctum_dlg) and DataRegistry.dialogues.has(sanctum_dlg):
+			GameState.set_flag("played_scene_" + sanctum_dlg, true)
 			clear_ambient_bark()
 			_ui_locked = true
-			_dialogue_box.play_scene(vault_dlg)
+			_dialogue_box.play_scene(sanctum_dlg)
 			return
 
 	var target_map: String = str(ch.get("primary_map", ch.get("location_map", "")))

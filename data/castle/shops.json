@@ -7,7 +7,7 @@
       "type": "item",
       "act_available": 1,
       "keeper_name": "Martha",
-      "greeting": "Stock up on herbs before heading toward the border watch, Kaelen!",
+      "greeting": "Fresh orchard tinctures and Silver-Weir herbs—stock up before you march past the watermills, Kaelen!",
       "inventory": [
         {
           "item_id": "item_herb",
@@ -57,8 +57,8 @@
       "location": "greenhollow_village",
       "type": "armor",
       "act_available": 1,
-      "keeper_name": "Gideon",
-      "greeting": "Tough times on the Silver-Weir\u2014fit your squad in stout leather and iron.",
+      "keeper_name": "Alden",
+      "greeting": "Tough times along the Greenhollow bridge—fit your squad in stout hide and honest border iron.",
       "inventory": [
         {
           "item_id": "helm_bandana",
@@ -101,7 +101,7 @@
       "type": "item",
       "act_available": 1,
       "keeper_name": "Caleb",
-      "greeting": "Fresh off the caravels! Spices, tonics, and battle scrolls straight from the sea lanes.",
+      "greeting": "Fresh off the spice caravels! Sea-lane tonics, peppercorns, and tide-blessed scrolls by the crate.",
       "inventory": [
         {
           "item_id": "item_medicine",
@@ -159,8 +159,8 @@
       "location": "sunhaven_port",
       "type": "armor",
       "act_available": 1,
-      "keeper_name": "Sera",
-      "greeting": "Salt-proof coats and bronze bucklers\u2014built for harbor brawls and river sieges alike.",
+      "keeper_name": "Maren",
+      "greeting": "Salt-proof mariner coats and bright harbor bucklers—built for dock brawls and river crossings alike.",
       "inventory": [
         {
           "item_id": "helm_feathered_hat",
@@ -203,7 +203,7 @@
       "type": "rune",
       "act_available": 1,
       "keeper_name": "Vaelia",
-      "greeting": "Sit still\u2014inscribing a Rune takes steady hands and clear intent.",
+      "greeting": "Sit still and breathe the salt air—inscribing a Rune asks steady hands and clear intent.",
       "inventory": [
         {
           "rune_id": "rune_fire",
@@ -246,7 +246,7 @@
       "type": "trade",
       "act_available": 1,
       "keeper_name": "Donovan",
-      "greeting": "Buy low by the docks, sell high in the frostlands\u2014that's the merchant's gospel!",
+      "greeting": "Buy low on Sunhaven's salt wharves, sell high in the frostlands—that's the merchant's gospel!",
       "inventory": [
         {
           "item_id": "trade_spices",
@@ -273,7 +273,7 @@
       "type": "armor",
       "act_available": 2,
       "keeper_name": "Master Aldous",
-      "greeting": "Fine Orenthian mail and noble vestments\u2014worthy of the Republic's finest.",
+      "greeting": "Fine Senate-forged mail and silvered circlets—crafted for captains worthy of the Free League.",
       "inventory": [
         {
           "item_id": "helm_pointy_hat",
@@ -324,7 +324,7 @@
       "type": "trade",
       "act_available": 2,
       "keeper_name": "Lady Maris",
-      "greeting": "Orenthian silk moves empires\u2014even when senators forget who wove it.",
+      "greeting": "Orenthian silk moves empires—even when Rotunda senators forget whose looms wove it.",
       "inventory": [
         {
           "item_id": "trade_silk",
@@ -351,7 +351,7 @@
       "type": "item",
       "act_available": 2,
       "keeper_name": "Old Bramble",
-      "greeting": "Marsh fog rots lungs and blades alike. Take an antidote\u2014or two.",
+      "greeting": "Boardwalk mist rots lungs and iron alike. Take a cypress antidote—or better yet, two.",
       "inventory": [
         {
           "item_id": "item_mega_medicine",
@@ -402,7 +402,7 @@
       "type": "rune",
       "act_available": 2,
       "keeper_name": "Sister Claire",
-      "greeting": "May these blessed crystals keep your banner warm through the dark ahead.",
+      "greeting": "May Highspire's consecrated crystals keep your banner warm through the dark passes ahead.",
       "inventory": [
         {
           "rune_id": "rune_light",
@@ -461,7 +461,7 @@
       "type": "armor",
       "act_available": 3,
       "keeper_name": "Bram Ironbrow",
-      "greeting": "Quenched in volcanic stone! If fire touches you in this plate, I'll refund double!",
+      "greeting": "Quenched in Cinderpeak basalt oil! If flame bites through this plate, I'll refund double!",
       "inventory": [
         {
           "item_id": "helm_brassgate_helm",
@@ -512,7 +512,7 @@
       "type": "trade",
       "act_available": 3,
       "keeper_name": "Torga",
-      "greeting": "Finest ore and Brassgate steel on the ridge. Got any southern wine to trade?",
+      "greeting": "Finest red-seam ore and Brassgate steel on the ridge. Haul us Highspire wine and name your price!",
       "inventory": [
         {
           "item_id": "trade_ore",
@@ -534,8 +534,8 @@
       "location": "frostwatch_village",
       "type": "armor",
       "act_available": 4,
-      "keeper_name": "Soren's Former Quartermaster Hal",
-      "greeting": "Cold enough to shatter cheap iron up here. Kit your army for Ironcrown's walls.",
+      "keeper_name": "Former Quartermaster Hal",
+      "greeting": "Cold enough to snap cheap iron on the glacier pass. Outfit your banner for Ironcrown's walls.",
       "inventory": [
         {
           "item_id": "helm_frost_crown",
@@ -593,8 +593,8 @@
       "location": "frostwatch_village",
       "type": "trade",
       "act_available": 4,
-      "keeper_name": "Kestrel",
-      "greeting": "Haul these furs south to Sunhaven and you'll fund half a regiment!",
+      "keeper_name": "Birk",
+      "greeting": "Haul these winter pelts south to Sunhaven's warm wharves and you'll fund half a regiment!",
       "inventory": [
         {
           "item_id": "trade_furs",
@@ -617,8 +617,8 @@
       "type": "item",
       "act_available": 1,
       "castle_tier_required": 1,
-      "keeper_name": "Castle Quartermaster",
-      "greeting": "Welcome back, Commander! Stock up on medicines, scrolls, and kitchen ingredients.",
+      "keeper_name": "Garran Copper",
+      "greeting": "Welcome back, Commander! Fresh medicines, battle scrolls, and kitchen fare ready for the march.",
       "inventory": [
         {
           "item_id": "item_medicine",
@@ -709,8 +709,8 @@
       "type": "armor",
       "act_available": 1,
       "castle_tier_required": 1,
-      "keeper_name": "Castle Armorer",
-      "greeting": "Every Star we recruit brings new forging craft to our halls, Commander!",
+      "keeper_name": "Halvard Rivet",
+      "greeting": "Every Star who joins our walls brings sharper craft to the armory, Commander!",
       "inventory": [
         {
           "item_id": "helm_wolf_hood",
@@ -821,8 +821,8 @@
       "type": "rune",
       "act_available": 1,
       "castle_tier_required": 1,
-      "keeper_name": "Rune Master",
-      "greeting": "Attach, detach, or procure rare high-tier crystals as Fortress Alabaster grows.",
+      "keeper_name": "Seraphina Dusk",
+      "greeting": "Attach, detach, or draw from rarer crystals as Fortress Alabaster rises beside the Silver-Weir.",
       "inventory": [
         {
           "rune_id": "rune_fire",
@@ -998,8 +998,8 @@
       "type": "blacksmith",
       "act_available": 1,
       "castle_tier_required": 1,
-      "keeper_name": "Master Smith Dain",
-      "greeting": "Bring me better hammers and honest Potch, and I'll hone every Star's steel to Level 16!",
+      "keeper_name": "Master Smith Torin Ironbrow",
+      "greeting": "Bring me finer Cinderpeak hammers and honest Potch, and I'll hone every Star's steel to peak temper!",
       "inventory": [
         {
           "item_id": "sharp_iron_stone",
@@ -1214,7 +1214,7 @@
       "required_castle_tier": 2,
       "required_act": 2,
       "unlock_flag": "flag_hammer_silver",
-      "lore": "Balanced with Silver-Weir alloy for crisp high-carbon folds. Raises Fortress Alabaster's forging cap to Weapon Lv.10."
+      "lore": "Balanced with Silver-Weir alloy for razor-tight folded steel. Raises Fortress Alabaster's forging cap to Weapon Lv.10."
     },
     {
       "id": "hammer_gold",
@@ -1224,7 +1224,7 @@
       "required_castle_tier": 3,
       "required_act": 3,
       "unlock_flag": "flag_hammer_gold",
-      "lore": "Weighted in Brassgate dwarven gold to fold mythical steel without micro-fracture. Raises the forge cap to Weapon Lv.14."
+      "lore": "Weighted in Brassgate dwarven gold to fold mythril steel without flaw or seam. Raises the forge cap to Weapon Lv.14."
     },
     {
       "id": "hammer_starlight",
@@ -1234,7 +1234,7 @@
       "required_castle_tier": 4,
       "required_act": 4,
       "unlock_flag": "flag_hammer_starlight",
-      "lore": "Quenched in celestial Starlight ore at Fortress Alabaster's radiant peak. Unlocks Masterwork Peak Weapon Lv.16!"
+      "lore": "Quenched in celestial Starlight ore at Fortress Alabaster's radiant peak. Unlocks Masterwork Weapon Lv.16."
     }
   ]
 }
