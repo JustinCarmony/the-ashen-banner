@@ -4627,23 +4627,23 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 			_check_chapter_auto_scene()
 			return
 
-	for p in _portals:
-		if int(p.get("x", -1)) == pt.x and int(p.get("y", -1)) == pt.y:
-			var target_map: String = str(p.get("target_map", "world_overworld"))
-			var req_flag: String = str(p.get("unlock_flag", ""))
-			if req_flag != "" and not GameState.has_flag(req_flag):
-				var cur_ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
-				var cur_primary_map: String = str(cur_ch.get("primary_map", ""))
-				if target_map != cur_primary_map:
-					_bounce_player_off_locked_portal(pt)
-					if _portal_lock_toast_cooldown <= 0.0:
-						_portal_lock_toast_cooldown = 1.6
-						AudioManager.play_sfx("sfx_error")
-						_show_toast("Path Sealed", "The way ahead is sealed — advance the main story first.", "info")
-					return
-			AudioManager.play_sfx("sfx_door_open")
-			_transition_to_map(target_map, str(p.get("spawn_id", "default")))
-			return
+		for p in _portals:
+			if int(p.get("x", -1)) == pt.x and int(p.get("y", -1)) == pt.y:
+				var target_map: String = str(p.get("target_map", "world_overworld"))
+				var req_flag: String = str(p.get("unlock_flag", ""))
+				if req_flag != "" and not GameState.has_flag(req_flag):
+					var cur_ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+					var cur_primary_map: String = str(cur_ch.get("primary_map", ""))
+					if target_map != cur_primary_map:
+						_bounce_player_off_locked_portal(pt)
+						if _portal_lock_toast_cooldown <= 0.0:
+							_portal_lock_toast_cooldown = 1.6
+							AudioManager.play_sfx("sfx_error")
+							_show_toast("Path Sealed", "The way ahead is sealed — advance the main story first.", "info")
+						return
+				AudioManager.play_sfx("sfx_door_open")
+				_transition_to_map(target_map, str(p.get("spawn_id", "default")))
+				return
 
 	var zone: String = str(map_meta.get("encounter_zone", ""))
 	if zone != "" and not (map_id in PEACEFUL_HUB_MAPS) and DataRegistry.encounters.has(zone):
@@ -4657,13 +4657,88 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 				if groups.size() > 0:
 					var grp: Dictionary = _pick_weighted_encounter_group(groups)
 					if not grp.is_empty():
+						var grp_enemies_v: Variant = grp.get("enemies", [])
+						var grp_enemies: Array = grp_enemies_v as Array if typeof(grp_enemies_v) == TYPE_ARRAY else []
+						if _is_encounter_warded_by_champion_rune(grp_enemies):
+							return
 						_ui_locked = true
 						SceneRouter.goto_battle({
-							"enemies": grp.get("enemies", []),
+							"enemies": grp_enemies,
 							"is_boss": false,
 							"return_map": map_id,
 							"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
 						})
+
+
+func _is_encounter_warded_by_champion_rune(zone_enemy_ids: Array) -> bool:
+	var has_ward: bool = false
+	for sid in GameState.party_formation:
+		if sid == "":
+			continue
+		var rune_ids: Array[String] = []
+		var checked_runes_field: bool = false
+		var st_v: Variant = GameState.roster_state.get(sid, null)
+		if typeof(st_v) == TYPE_DICTIONARY:
+			var st: Dictionary = st_v as Dictionary
+			if st.has("runes"):
+				checked_runes_field = true
+				var runes_v: Variant = st.get("runes", {})
+				if typeof(runes_v) == TYPE_DICTIONARY:
+					for rv in (runes_v as Dictionary).values():
+						var rid: String = str(rv)
+						if rid != "":
+							rune_ids.append(rid)
+				elif typeof(runes_v) == TYPE_ARRAY:
+					for rv in (runes_v as Array):
+						var rid: String = str(rv)
+						if rid != "":
+							rune_ids.append(rid)
+			var w_rid: String = str(st.get("weapon_rune", ""))
+			if w_rid != "":
+				rune_ids.append(w_rid)
+		if not checked_runes_field:
+			var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+			if typeof(sdef_v) == TYPE_DICTIONARY:
+				var innate_v: Variant = (sdef_v as Dictionary).get("innate_rune", null)
+				if innate_v != null and str(innate_v) != "":
+					rune_ids.append(str(innate_v))
+		for rid in rune_ids:
+			var rdef_v: Variant = DataRegistry.runes.get(rid, {})
+			if typeof(rdef_v) != TYPE_DICTIONARY:
+				continue
+			var pe_v: Variant = (rdef_v as Dictionary).get("passive_effects", {})
+			if typeof(pe_v) == TYPE_DICTIONARY:
+				var ward_v: Variant = (pe_v as Dictionary).get("ward_weak_encounters", false)
+				if typeof(ward_v) == TYPE_BOOL and (ward_v as bool):
+					has_ward = true
+					break
+		if has_ward:
+			break
+	if not has_ward:
+		return false
+
+	var max_enemy_lv: int = 0
+	for eid_v in zone_enemy_ids:
+		var eid: String = str(eid_v)
+		if eid == "" or not DataRegistry.enemies.has(eid):
+			continue
+		var edef_v: Variant = DataRegistry.enemies.get(eid, {})
+		if typeof(edef_v) == TYPE_DICTIONARY:
+			var elv: int = int((edef_v as Dictionary).get("level", 0))
+			if elv > max_enemy_lv:
+				max_enemy_lv = elv
+	if max_enemy_lv <= 0:
+		var zone: String = str(map_meta.get("encounter_zone", ""))
+		if zone != "" and DataRegistry.encounters.has(zone):
+			var zdict_v: Variant = DataRegistry.encounters.get(zone, {})
+			if typeof(zdict_v) == TYPE_DICTIONARY:
+				max_enemy_lv = int((zdict_v as Dictionary).get("recommended_level", 0))
+	if max_enemy_lv <= 0:
+		max_enemy_lv = int(map_meta.get("recommended_level", 1))
+	max_enemy_lv = maxi(1, max_enemy_lv)
+
+	var party_avg_lv: int = GameState._get_average_party_level()
+	return party_avg_lv >= max_enemy_lv + 5
 
 
 func _roll_encounter_threshold() -> float:

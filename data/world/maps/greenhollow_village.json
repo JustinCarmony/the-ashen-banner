@@ -1794,15 +1794,15 @@
       "y": 2,
       "item_id": "item_antidote",
       "qty": 2,
-      "potch": 217
+      "potch": 200
     },
     {
       "id": "chest_02",
       "x": 31,
       "y": 2,
-      "item_id": "item_silver_elixir",
-      "qty": 2,
-      "potch": 217
+      "item_id": "helm_bandana",
+      "qty": 1,
+      "potch": 220
     },
     {
       "id": "chest_03",
@@ -1810,7 +1810,7 @@
       "y": 21,
       "item_id": "item_smoke_bomb",
       "qty": 2,
-      "potch": 217
+      "potch": 240
     }
   ],
   "facilities": [

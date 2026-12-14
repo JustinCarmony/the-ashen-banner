@@ -2573,16 +2573,16 @@
       "x": 4,
       "y": 9,
       "item_id": "armor_tunic",
-      "qty": 2,
-      "potch": 435
+      "qty": 1,
+      "potch": 250
     },
     {
       "id": "chest_02",
       "x": 35,
       "y": 24,
-      "item_id": "shield_steel_tower",
-      "qty": 2,
-      "potch": 652
+      "item_id": "shield_wooden",
+      "qty": 1,
+      "potch": 300
     }
   ],
   "facilities": [],
@@ -2592,7 +2592,7 @@
       "x": 18,
       "y": 21,
       "role": "courier",
-      "chatter": "Barges along the Silver-Weir carry half of Orenthia's grain\u2014and twice its rumors. Watch the northern passes.",
+      "chatter": "Barges along the Silver-Weir carry half of Orenthia's grain—and twice its rumors. Watch the northern passes.",
       "sprite_id": "vesper"
     },
     {

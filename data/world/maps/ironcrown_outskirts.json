@@ -1888,25 +1888,25 @@
       "id": "chest_01",
       "x": 3,
       "y": 8,
-      "item_id": "ing_duck",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "armor_full_plate",
+      "qty": 1,
+      "potch": 4600
     },
     {
       "id": "chest_02",
       "x": 31,
       "y": 7,
-      "item_id": "key_cinder_passkey",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "acc_warlord_band",
+      "qty": 1,
+      "potch": 4800
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 21,
-      "item_id": "trade_amber",
+      "item_id": "item_silver_elixir",
       "qty": 2,
-      "potch": 1087
+      "potch": 4800
     }
   ],
   "facilities": [
@@ -1931,7 +1931,7 @@
       "x": 15,
       "y": 19,
       "role": "smith",
-      "chatter": "You cannot hammer peace out of endless conscription. End the war with clean hands, Orenthian\u2014both nations are too tired.",
+      "chatter": "You cannot hammer peace out of endless conscription. End the war with clean hands, Orenthian—both nations are too tired.",
       "dialogue_id": "npc_ironcrown_outskirts_02"
     },
     {

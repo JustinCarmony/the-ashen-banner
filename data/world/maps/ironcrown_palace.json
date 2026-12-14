@@ -2131,41 +2131,41 @@
       "id": "chest_01",
       "x": 4,
       "y": 4,
-      "item_id": "trade_pearls",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "armor_windspun",
+      "qty": 1,
+      "potch": 5000
     },
     {
       "id": "chest_02",
       "x": 33,
       "y": 4,
-      "item_id": "trade_vase",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "armor_earth_robe",
+      "qty": 1,
+      "potch": 5200
     },
     {
       "id": "chest_03",
       "x": 4,
       "y": 21,
-      "item_id": "key_old_book_3",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "shield_alabaster",
+      "qty": 1,
+      "potch": 5300
     },
     {
       "id": "chest_04",
       "x": 33,
       "y": 21,
-      "item_id": "key_old_book_1",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "rune_fury",
+      "qty": 1,
+      "potch": 5400
     },
     {
       "id": "chest_05",
       "x": 13,
       "y": 6,
-      "item_id": "key_listening_crystal",
+      "item_id": "item_ashen_nectar",
       "qty": 2,
-      "potch": 1087
+      "potch": 5500
     }
   ],
   "facilities": [],
@@ -2185,7 +2185,7 @@
       "x": 21,
       "y": 9,
       "title": "Ironcrown Palace Charter",
-      "inscription": "Obsidian tablet inlaid with austere silver script before the throne steps:\n\n\"Founded by the First Hegemon atop the northern fault-line to guard the Vault of Covenants. Order is the mercy of the strong; where law falters, famine and brigandage feast.\"\n\nAcross the bottom margin, an imperial seal has been struck through with a single clean blade-mark\u2014Soren's final silent renunciation."
+      "inscription": "Obsidian tablet inlaid with austere silver script before the throne steps:\n\n\"Founded by the First Hegemon atop the northern fault-line to guard the Vault of Covenants. Order is the mercy of the strong; where law falters, famine and brigandage feast.\"\n\nAcross the bottom margin, an imperial seal has been struck through with a single clean blade-mark—Soren's final silent renunciation."
     }
   ]
 }

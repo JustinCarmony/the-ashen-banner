@@ -1663,23 +1663,23 @@
       "y": 4,
       "item_id": "item_mega_medicine",
       "qty": 2,
-      "potch": 217
+      "potch": 460
     },
     {
       "id": "chest_02",
       "x": 30,
       "y": 4,
-      "item_id": "item_earth_scroll",
-      "qty": 2,
-      "potch": 217
+      "item_id": "armor_brigandine",
+      "qty": 1,
+      "potch": 480
     },
     {
       "id": "chest_03",
       "x": 30,
       "y": 19,
-      "item_id": "item_earth_scroll",
-      "qty": 2,
-      "potch": 217
+      "item_id": "sharp_iron_stone",
+      "qty": 1,
+      "potch": 480
     }
   ],
   "facilities": [

@@ -2583,12 +2583,12 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Inside a patched glass greenhouse on the windy edge of Cedarvale Town, Maren Clover cradles the linen pouch of heirloom willow-orchard seeds Kaelen carried out of Whispering Woods, her dirt-stained fingers trembling with quiet joy."
+          "text": "Inside a patched glass greenhouse on the windy edge of Cedarvale Town, Maren Clover cradles the fresh bundle of River Herb Kaelen brought from the Silver-Weir banks, her dirt-stained fingers trembling with quiet joy."
         },
         {
           "speaker_id": "maren_clover",
           "speaker": "Maren Clover",
-          "text": "[i]She lifts a single pale seed toward a sunbeam filtering through the cracked pane.[/i] Oh... look at the silver sheen on that husk—true Greenhollow willow-orchard stock! I feared the last wild mother-trees had been churned under cavalry hooves!"
+          "text": "[i]She lifts a single silver-veined sprig of River Herb toward a sunbeam filtering through the cracked pane.[/i] Oh... look at the dew-sheen on that leaf—true Silver-Weir River Herb, root and stem intact! I feared the last wild riverside beds had been churned under cavalry hooves!"
         },
         {
           "speaker_id": "liora",
@@ -2608,7 +2608,7 @@
         {
           "speaker_id": "maren_clover",
           "speaker": "Maren Clover",
-          "text": "[i]She looks up at Kaelen with quiet, luminous gratitude.[/i] In the middle of a war, you risked your neck to rescue a handful of heirloom seeds. Will you let me tend Fortress Alabaster's lakeside gardens and plant trees meant to outlive every sword in this valley?",
+          "text": "[i]She looks up at Kaelen with quiet, luminous gratitude.[/i] In the middle of a war, you took the care to bring me a fresh cutting of River Herb to start a new nursery bed. Will you let me tend Fortress Alabaster's lakeside gardens and plant herbs and trees meant to outlive every sword in this valley?",
           "choices": [
             {
               "text": "Plant our castle gardens, Maren—we need roots that outlast the war.",

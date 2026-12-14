@@ -1862,33 +1862,33 @@
       "id": "chest_01",
       "x": 5,
       "y": 19,
-      "item_id": "shield_glacier",
-      "qty": 2,
-      "potch": 652
+      "item_id": "helm_abbey_mitre",
+      "qty": 1,
+      "potch": 1450
     },
     {
       "id": "chest_02",
       "x": 16,
       "y": 11,
-      "item_id": "shield_brassgate",
-      "qty": 2,
-      "potch": 652
+      "item_id": "acc_fire_emblem",
+      "qty": 1,
+      "potch": 1450
     },
     {
       "id": "chest_03",
       "x": 30,
       "y": 4,
-      "item_id": "acc_willow_charm",
-      "qty": 2,
-      "potch": 652
+      "item_id": "rune_viper",
+      "qty": 1,
+      "potch": 1500
     },
     {
       "id": "chest_04",
       "x": 31,
       "y": 19,
-      "item_id": "ing_truffle",
-      "qty": 2,
-      "potch": 870
+      "item_id": "item_mega_medicine",
+      "qty": 3,
+      "potch": 1500
     }
   ],
   "facilities": [
@@ -1905,7 +1905,7 @@
       "x": 19,
       "y": 13,
       "role": "lore",
-      "chatter": "Follow the glowing marsh lanterns along the sunken boardwalks\u2014one false step into the teal bog wakes what sleeps beneath the ruins."
+      "chatter": "Follow the glowing marsh lanterns along the sunken boardwalks—one false step into the teal bog wakes what sleeps beneath the ruins."
     }
   ],
   "puzzles": [

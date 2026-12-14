@@ -4,7 +4,7 @@
   "region": "Brassgate Forge-Marches",
   "map_type": "dungeon",
   "biome": "mountain",
-  "bgm": "bgm_dungeon_cavern",
+  "bgm": "bgm_cinderpeak_forge",
   "recommended_level": 31,
   "width": 36,
   "height": 24,
@@ -1875,33 +1875,33 @@
       "id": "chest_01",
       "x": 4,
       "y": 4,
-      "item_id": "acc_antidote_brooch",
-      "qty": 2,
-      "potch": 870
+      "item_id": "armor_cinder_plate",
+      "qty": 1,
+      "potch": 2500
     },
     {
       "id": "chest_02",
       "x": 19,
       "y": 20,
-      "item_id": "hammer_golden",
-      "qty": 2,
-      "potch": 870
+      "item_id": "shield_cinder_aegis",
+      "qty": 1,
+      "potch": 2600
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 19,
-      "item_id": "ing_trout",
+      "item_id": "item_silver_elixir",
       "qty": 2,
-      "potch": 870
+      "potch": 2600
     },
     {
       "id": "chest_04",
       "x": 32,
       "y": 8,
-      "item_id": "trade_steel",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "rune_counter",
+      "qty": 1,
+      "potch": 2700
     }
   ],
   "facilities": [

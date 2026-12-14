@@ -1534,25 +1534,25 @@
       "id": "chest_01",
       "x": 3,
       "y": 16,
-      "item_id": "armor_robe",
-      "qty": 2,
-      "potch": 435
+      "item_id": "armor_sunhaven_coat",
+      "qty": 1,
+      "potch": 500
     },
     {
       "id": "chest_02",
       "x": 28,
       "y": 16,
-      "item_id": "armor_half_plate",
-      "qty": 2,
-      "potch": 435
+      "item_id": "acc_power_glove",
+      "qty": 1,
+      "potch": 520
     },
     {
       "id": "chest_03",
       "x": 15,
       "y": 3,
-      "item_id": "armor_ranger_cloak",
-      "qty": 2,
-      "potch": 435
+      "item_id": "shield_buckler_silver",
+      "qty": 1,
+      "potch": 520
     }
   ],
   "facilities": [

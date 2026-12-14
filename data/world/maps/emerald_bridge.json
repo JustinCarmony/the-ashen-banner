@@ -1749,25 +1749,25 @@
       "id": "chest_01",
       "x": 4,
       "y": 18,
-      "item_id": "helm_pointy_hat",
-      "qty": 2,
-      "potch": 435
+      "item_id": "armor_taikyoku",
+      "qty": 1,
+      "potch": 1200
     },
     {
       "id": "chest_02",
       "x": 32,
       "y": 4,
-      "item_id": "armor_half_plate",
+      "item_id": "item_gale_scroll",
       "qty": 2,
-      "potch": 435
+      "potch": 1200
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 18,
-      "item_id": "helm_abbey_mitre",
-      "qty": 2,
-      "potch": 435
+      "item_id": "rune_fire",
+      "qty": 1,
+      "potch": 1250
     }
   ],
   "facilities": [],
@@ -1796,7 +1796,7 @@
       "x": 18,
       "y": 9,
       "title": "Emerald Bridge Treaty Plaque",
-      "inscription": "Tarnished verdigris copper plaque overlooking the river locks:\n\n\"The Emerald Span \u2014 Twin-Key Lockhouse of the Silver-Weir. Built by Orenthian masons and Vaelorian ironwrights in common brotherhood. One key rests in the Senate Hall; its twin rests in Ironcrown.\"\n\nDeep sword-gouges scar the copper plate where vanguard scouts clashed at dawn."
+      "inscription": "Tarnished verdigris copper plaque overlooking the river locks:\n\n\"The Emerald Span — Twin-Key Lockhouse of the Silver-Weir. Built by Orenthian masons and Vaelorian ironwrights in common brotherhood. One key rests in the Senate Hall; its twin rests in Ironcrown.\"\n\nDeep sword-gouges scar the copper plate where vanguard scouts clashed at dawn."
     }
   ]
 }

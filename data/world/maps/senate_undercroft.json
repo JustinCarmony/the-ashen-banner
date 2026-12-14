@@ -1862,33 +1862,33 @@
       "id": "chest_01",
       "x": 3,
       "y": 4,
-      "item_id": "armor_leather_jerkin",
-      "qty": 2,
-      "potch": 435
+      "item_id": "helm_wolf_hood",
+      "qty": 1,
+      "potch": 1100
     },
     {
       "id": "chest_02",
       "x": 32,
       "y": 4,
-      "item_id": "armor_leather_jerkin",
-      "qty": 2,
-      "potch": 435
+      "item_id": "rune_earth",
+      "qty": 1,
+      "potch": 1150
     },
     {
       "id": "chest_03",
       "x": 3,
       "y": 19,
-      "item_id": "armor_earth_robe",
-      "qty": 2,
-      "potch": 652
+      "item_id": "hammer_copper",
+      "qty": 1,
+      "potch": 1150
     },
     {
       "id": "chest_04",
       "x": 32,
       "y": 19,
-      "item_id": "armor_ashen_sovereign",
-      "qty": 2,
-      "potch": 652
+      "item_id": "shield_mirror",
+      "qty": 1,
+      "potch": 1200
     }
   ],
   "facilities": [

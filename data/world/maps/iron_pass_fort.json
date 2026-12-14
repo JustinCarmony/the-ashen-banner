@@ -1902,24 +1902,24 @@
       "x": 3,
       "y": 19,
       "item_id": "acc_storm_belt",
-      "qty": 2,
-      "potch": 870
+      "qty": 1,
+      "potch": 3200
     },
     {
       "id": "chest_02",
       "x": 32,
       "y": 19,
-      "item_id": "ing_honey",
-      "qty": 2,
-      "potch": 870
+      "item_id": "armor_master_garb",
+      "qty": 1,
+      "potch": 3400
     },
     {
       "id": "chest_03",
       "x": 13,
       "y": 3,
-      "item_id": "ing_honey",
+      "item_id": "item_rune_tonic",
       "qty": 2,
-      "potch": 870
+      "potch": 3400
     }
   ],
   "facilities": [
@@ -1936,7 +1936,7 @@
       "x": 15,
       "y": 13,
       "role": "townsfolk",
-      "chatter": "P-please don't hit me\u2014I'm not even Iron Vanguard, I bake rye loaves in Frostwatch!",
+      "chatter": "P-please don't hit me—I'm not even Iron Vanguard, I bake rye loaves in Frostwatch!",
       "dialogue_id": "npc_iron_pass_fort_01"
     },
     {

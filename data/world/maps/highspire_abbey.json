@@ -1792,25 +1792,25 @@
       "id": "chest_01",
       "x": 2,
       "y": 2,
-      "item_id": "acc_leather_boots",
-      "qty": 2,
-      "potch": 652
+      "item_id": "armor_abbey_vestment",
+      "qty": 1,
+      "potch": 1600
     },
     {
       "id": "chest_02",
       "x": 31,
       "y": 2,
-      "item_id": "armor_earth_robe",
-      "qty": 2,
-      "potch": 652
+      "item_id": "shield_abbey_ward",
+      "qty": 1,
+      "potch": 1650
     },
     {
       "id": "chest_03",
       "x": 31,
       "y": 21,
-      "item_id": "shield_alabaster",
-      "qty": 2,
-      "potch": 652
+      "item_id": "rune_shield",
+      "qty": 1,
+      "potch": 1700
     }
   ],
   "facilities": [
@@ -1840,7 +1840,7 @@
       "x": 15,
       "y": 11,
       "role": "townsfolk",
-      "chatter": "Please tread softly near the east cloister\u2014Orenthian and Vaelorian patients are sharing porridge by the window.",
+      "chatter": "Please tread softly near the east cloister—Orenthian and Vaelorian patients are sharing porridge by the window.",
       "dialogue_id": "npc_highspire_abbey_01"
     },
     {
@@ -1848,7 +1848,7 @@
       "x": 14,
       "y": 16,
       "role": "townsfolk",
-      "chatter": "The bronze bells ring for neither Orenthia nor Vaelor\u2014only for the living, the dead, and lost climbers.",
+      "chatter": "The bronze bells ring for neither Orenthia nor Vaelor—only for the living, the dead, and lost climbers.",
       "dialogue_id": "npc_highspire_abbey_02"
     },
     {
@@ -1867,7 +1867,7 @@
       "x": 15,
       "y": 7,
       "title": "Highspire Bell-Tower Chronicle",
-      "inscription": "Engraved on slate beneath the soaring abbey belfry:\n\n\"Cast in the Year of Three Snows, the Great Bronze Bells of Highspire toll thrice for the newborn, twice for lost mountain travelers, and once\u2014without faction or flag\u2014for every soldier laid beneath the clover.\"\n\n\"Lay down your steel at the cloister threshold; within these walls, Orenthian and Vaelorian alike share the same warm broth.\""
+      "inscription": "Engraved on slate beneath the soaring abbey belfry:\n\n\"Cast in the Year of Three Snows, the Great Bronze Bells of Highspire toll thrice for the newborn, twice for lost mountain travelers, and once—without faction or flag—for every soldier laid beneath the clover.\"\n\n\"Lay down your steel at the cloister threshold; within these walls, Orenthian and Vaelorian alike share the same warm broth.\""
     }
   ]
 }

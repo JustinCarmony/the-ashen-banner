@@ -619,7 +619,7 @@
       "requires_castle_tier": 1,
       "requires_flag": "flag_fortress_claimed",
       "requires_item": "trade_vase",
-      "summary": "Show Balthazar a genuine Celadon Porcelain Vase (traded in Orenthia or recovered on expeditions); amazed, he moves his appraisal desk to Fortress Alabaster."
+      "summary": "Show Balthazar a genuine Celadon Porcelain Vase (bought at any Regional Trade Post); amazed, he moves his appraisal desk to Fortress Alabaster."
     },
     {
       "star_id": "lysandre_bard",
@@ -785,7 +785,7 @@
       "requires_castle_tier": 1,
       "requires_flag": null,
       "requires_item": "trade_wine",
-      "summary": "Bring Barnaby a bottle of Highspire Vintage (sold at Sunhaven Harbor Exchange and Cinderpeak traders); he joins Fortress Alabaster's tavern."
+      "summary": "Bring Barnaby a bottle of Highspire Vintage (bought at any Regional Trade Post); he joins Fortress Alabaster's tavern."
     },
     {
       "star_id": "yves_bellringer",
@@ -812,7 +812,7 @@
       "requires_castle_tier": 2,
       "requires_flag": null,
       "requires_item": "sharp_steel_stone",
-      "summary": "Bring Mateo a Tempered Whetstone (sold at Cinderpeak Dwarven Foundry or the Fortress Master Forge); thrilled, he joins to sculpt Fortress Alabaster's courtyard monument."
+      "summary": "Bring Mateo a Tempered Whetstone (sold at Fortress Alabaster's Quartermaster from Castle Tier 2 or Cinderpeak Dwarven Foundry); thrilled, he joins to sculpt Fortress Alabaster's courtyard monument."
     },
     {
       "star_id": "clara_chart",
@@ -853,7 +853,7 @@
       "requires_castle_tier": 2,
       "requires_flag": null,
       "requires_item": "trade_dye",
-      "summary": "Bring Dorian a jar of Mirefen Peat-Dye (sold at Orenthia's trade hall or found in chests); he establishes the Castle Portrait Gallery."
+      "summary": "Bring Dorian a jar of Mirefen Peat-Dye (bought at any Regional Trade Post); he establishes the Castle Portrait Gallery."
     },
     {
       "star_id": "valen_blade",
@@ -1077,7 +1077,7 @@
       "requires_castle_tier": 3,
       "requires_flag": "flag_cinderpeak_freed",
       "requires_item": "trade_ore",
-      "summary": "Deliver Cinderpeak Raw Ore (sold by the Cinderpeak Ore Syndicate or hauled by caravans) to Vorn inside Ember Foundry Depths; he joins to upgrade Fortress Alabaster's master forge."
+      "summary": "Deliver Cinderpeak Raw Ore (bought at any Regional Trade Post) to Vorn inside Ember Foundry Depths; he joins to upgrade Fortress Alabaster's master forge."
     },
     {
       "star_id": "celeste_star",
@@ -1173,7 +1173,7 @@
       "requires_castle_tier": 2,
       "requires_flag": null,
       "requires_item": "ing_honey",
-      "summary": "Bring Sybil a jar of Mountain Honey (sold at Highspire Abbey Reliquary or found along Iron Pass) to sweeten her willow-leaf brew; she opens Fortress Alabaster's lakeside Teahouse."
+      "summary": "Bring Sybil a jar of Mountain Honey (sold at Highspire Abbey Reliquary) to sweeten her willow-leaf brew; she opens Fortress Alabaster's lakeside Teahouse."
     },
     {
       "star_id": "garth_fist",

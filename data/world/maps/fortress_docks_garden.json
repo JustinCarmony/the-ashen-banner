@@ -1,6 +1,6 @@
 {
   "id": "fortress_docks_garden",
-  "name": "Fortress Alabaster \u2014 Docks & Garden",
+  "name": "Fortress Alabaster — Docks & Garden",
   "region": "Fortress Alabaster",
   "map_type": "castle",
   "biome": "castle",
@@ -1792,17 +1792,17 @@
       "id": "chest_01",
       "x": 29,
       "y": 21,
-      "item_id": "armor_ashen_sovereign",
-      "qty": 2,
-      "potch": 652
+      "item_id": "acc_water_amulet",
+      "qty": 1,
+      "potch": 1300
     },
     {
       "id": "chest_02",
       "x": 13,
       "y": 4,
-      "item_id": "helm_wolf_hood",
+      "item_id": "item_earth_scroll",
       "qty": 2,
-      "potch": 435
+      "potch": 1300
     }
   ],
   "facilities": [
@@ -1843,7 +1843,7 @@
       "x": 13,
       "y": 19,
       "role": "guard",
-      "chatter": "Best anchorage on the Silver-Weir! I've been helping Vesper haul flour sacks and timber up from the piers\u2014anything to keep Fortress Alabaster stocked.",
+      "chatter": "Best anchorage on the Silver-Weir! I've been helping Vesper haul flour sacks and timber up from the piers—anything to keep Fortress Alabaster stocked.",
       "sprite_id": "brennan"
     },
     {

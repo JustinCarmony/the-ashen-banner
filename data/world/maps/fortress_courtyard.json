@@ -1,6 +1,6 @@
 {
   "id": "fortress_courtyard",
-  "name": "Fortress Alabaster \u2014 Courtyard",
+  "name": "Fortress Alabaster — Courtyard",
   "region": "Fortress Alabaster",
   "map_type": "castle",
   "biome": "castle",
@@ -1805,17 +1805,17 @@
       "id": "chest_01",
       "x": 4,
       "y": 19,
-      "item_id": "armor_ranger_cloak",
-      "qty": 2,
-      "potch": 435
+      "item_id": "armor_chainmail",
+      "qty": 1,
+      "potch": 580
     },
     {
       "id": "chest_02",
       "x": 29,
       "y": 19,
-      "item_id": "armor_crimson_cape",
+      "item_id": "item_tidal_scroll",
       "qty": 2,
-      "potch": 435
+      "potch": 580
     }
   ],
   "facilities": [

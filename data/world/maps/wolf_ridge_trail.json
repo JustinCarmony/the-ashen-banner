@@ -1875,33 +1875,33 @@
       "id": "chest_01",
       "x": 15,
       "y": 21,
-      "item_id": "acc_sun_medal",
-      "qty": 2,
-      "potch": 870
+      "item_id": "shield_glacier",
+      "qty": 1,
+      "potch": 3800
     },
     {
       "id": "chest_02",
       "x": 3,
       "y": 11,
-      "item_id": "acc_blood_scarf",
-      "qty": 2,
-      "potch": 870
+      "item_id": "helm_alabaster_helm",
+      "qty": 1,
+      "potch": 3900
     },
     {
       "id": "chest_03",
       "x": 33,
       "y": 13,
-      "item_id": "ing_soy",
-      "qty": 2,
-      "potch": 870
+      "item_id": "rune_double_beat",
+      "qty": 1,
+      "potch": 4000
     },
     {
       "id": "chest_04",
       "x": 33,
       "y": 3,
-      "item_id": "trade_vase",
+      "item_id": "item_ashen_nectar",
       "qty": 2,
-      "potch": 1087
+      "potch": 4100
     }
   ],
   "facilities": [

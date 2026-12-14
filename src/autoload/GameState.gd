@@ -86,6 +86,16 @@ func recruit_star(star_id: String, notify: bool = true) -> bool:
 	if recruited_stars.has(star_id):
 		return false
 	recruited_stars[star_id] = true
+	if star_id != "balthazar_appraise":
+		var rec_node_v: Variant = DataRegistry.star_recruitment.get(star_id, null)
+		if typeof(rec_node_v) == TYPE_DICTIONARY:
+			var rec_node: Dictionary = rec_node_v as Dictionary
+			if str(rec_node.get("method", "")) == "item_delivery":
+				var req_item_v: Variant = rec_node.get("requires_item", null)
+				if req_item_v != null:
+					var req_item: String = str(req_item_v)
+					if req_item != "" and has_item(req_item):
+						remove_item(req_item, 1)
 	_ensure_roster_entry(star_id)
 	var count := recruited_stars.size()
 	_check_castle_tier_upgrade()

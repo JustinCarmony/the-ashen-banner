@@ -1875,33 +1875,33 @@
       "id": "chest_01",
       "x": 10,
       "y": 20,
-      "item_id": "helm_alabaster_helm",
-      "qty": 2,
-      "potch": 435
+      "item_id": "acc_speed_ring",
+      "qty": 1,
+      "potch": 850
     },
     {
       "id": "chest_02",
       "x": 31,
       "y": 5,
-      "item_id": "helm_steel_helm",
-      "qty": 2,
-      "potch": 435
+      "item_id": "rune_wind",
+      "qty": 1,
+      "potch": 900
     },
     {
       "id": "chest_03",
       "x": 8,
       "y": 3,
-      "item_id": "shield_buckler_silver",
-      "qty": 2,
-      "potch": 652
+      "item_id": "shield_steel_tower",
+      "qty": 1,
+      "potch": 900
     },
     {
       "id": "chest_04",
       "x": 5,
       "y": 15,
-      "item_id": "helm_sovereign_crown",
+      "item_id": "item_revival_herb",
       "qty": 2,
-      "potch": 435
+      "potch": 880
     }
   ],
   "facilities": [

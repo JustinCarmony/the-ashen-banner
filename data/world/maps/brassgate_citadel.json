@@ -1901,25 +1901,25 @@
       "id": "chest_01",
       "x": 3,
       "y": 19,
-      "item_id": "shield_steel_tower",
-      "qty": 2,
-      "potch": 652
+      "item_id": "helm_brassgate_helm",
+      "qty": 1,
+      "potch": 1950
     },
     {
       "id": "chest_02",
       "x": 32,
       "y": 19,
-      "item_id": "shield_wooden",
-      "qty": 2,
-      "potch": 652
+      "item_id": "shield_brassgate",
+      "qty": 1,
+      "potch": 2000
     },
     {
       "id": "chest_03",
       "x": 24,
       "y": 3,
-      "item_id": "acc_speed_ring",
-      "qty": 2,
-      "potch": 652
+      "item_id": "armor_crimson_cape",
+      "qty": 1,
+      "potch": 2000
     }
   ],
   "facilities": [

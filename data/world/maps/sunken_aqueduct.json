@@ -1863,32 +1863,32 @@
       "x": 3,
       "y": 20,
       "item_id": "helm_pointy_hat",
-      "qty": 2,
-      "potch": 435
+      "qty": 1,
+      "potch": 520
     },
     {
       "id": "chest_02",
       "x": 3,
       "y": 3,
       "item_id": "helm_iron_cap",
-      "qty": 2,
-      "potch": 435
+      "qty": 1,
+      "potch": 520
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 20,
-      "item_id": "helm_alabaster_helm",
-      "qty": 2,
-      "potch": 435
+      "item_id": "hammer_iron",
+      "qty": 1,
+      "potch": 550
     },
     {
       "id": "chest_04",
       "x": 32,
       "y": 3,
-      "item_id": "armor_master_garb",
+      "item_id": "item_revival_herb",
       "qty": 2,
-      "potch": 652
+      "potch": 560
     }
   ],
   "facilities": [

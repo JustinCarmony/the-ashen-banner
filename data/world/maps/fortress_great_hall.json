@@ -1,6 +1,6 @@
 {
   "id": "fortress_great_hall",
-  "name": "Fortress Alabaster \u2014 Great Hall",
+  "name": "Fortress Alabaster — Great Hall",
   "region": "Fortress Alabaster",
   "map_type": "castle",
   "biome": "castle",
@@ -1534,17 +1534,17 @@
       "id": "chest_01",
       "x": 4,
       "y": 4,
-      "item_id": "helm_brassgate_helm",
-      "qty": 2,
-      "potch": 435
+      "item_id": "helm_steel_helm",
+      "qty": 1,
+      "potch": 600
     },
     {
       "id": "chest_02",
       "x": 27,
       "y": 4,
-      "item_id": "acc_guard_ring",
+      "item_id": "item_mega_medicine",
       "qty": 2,
-      "potch": 652
+      "potch": 600
     }
   ],
   "facilities": [

@@ -1862,33 +1862,33 @@
       "id": "chest_01",
       "x": 4,
       "y": 20,
-      "item_id": "shield_abbey_ward",
-      "qty": 2,
-      "potch": 652
+      "item_id": "helm_shadow_mask",
+      "qty": 1,
+      "potch": 1750
     },
     {
       "id": "chest_02",
       "x": 4,
       "y": 3,
-      "item_id": "armor_dragon_armor",
-      "qty": 2,
-      "potch": 652
+      "item_id": "armor_half_plate",
+      "qty": 1,
+      "potch": 1800
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 20,
-      "item_id": "shield_glacier",
-      "qty": 2,
-      "potch": 652
+      "item_id": "acc_sun_medal",
+      "qty": 1,
+      "potch": 1850
     },
     {
       "id": "chest_04",
       "x": 12,
       "y": 3,
-      "item_id": "hammer_copper",
-      "qty": 2,
-      "potch": 870
+      "item_id": "hammer_silver",
+      "qty": 1,
+      "potch": 1900
     }
   ],
   "facilities": [

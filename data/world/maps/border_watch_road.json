@@ -1749,17 +1749,17 @@
       "id": "chest_01",
       "x": 3,
       "y": 3,
-      "item_id": "item_throat_lozenge",
-      "qty": 2,
-      "potch": 217
+      "item_id": "acc_leather_boots",
+      "qty": 1,
+      "potch": 280
     },
     {
       "id": "chest_02",
       "x": 30,
       "y": 18,
-      "item_id": "item_ashen_nectar",
+      "item_id": "item_medicine",
       "qty": 2,
-      "potch": 217
+      "potch": 300
     },
     {
       "id": "chest_03",
@@ -1767,7 +1767,7 @@
       "y": 3,
       "item_id": "item_escape_talisman",
       "qty": 2,
-      "potch": 217
+      "potch": 320
     }
   ],
   "facilities": [

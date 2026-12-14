@@ -1661,9 +1661,9 @@
       "id": "chest_01",
       "x": 2,
       "y": 9,
-      "item_id": "item_antidote",
-      "qty": 2,
-      "potch": 217
+      "item_id": "acc_guard_ring",
+      "qty": 1,
+      "potch": 440
     },
     {
       "id": "chest_02",
@@ -1671,7 +1671,7 @@
       "y": 6,
       "item_id": "item_panacea",
       "qty": 2,
-      "potch": 217
+      "potch": 450
     }
   ],
   "facilities": [

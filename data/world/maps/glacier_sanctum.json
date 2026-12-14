@@ -4,7 +4,7 @@
   "region": "Vaelorian North",
   "map_type": "dungeon",
   "biome": "snow",
-  "bgm": "bgm_dungeon_ruins",
+  "bgm": "bgm_highland_frost",
   "recommended_level": 44,
   "width": 36,
   "height": 26,
@@ -2014,41 +2014,41 @@
       "id": "chest_01",
       "x": 3,
       "y": 5,
-      "item_id": "trade_vase",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "helm_wind_garland",
+      "qty": 1,
+      "potch": 4200
     },
     {
       "id": "chest_02",
       "x": 3,
       "y": 21,
-      "item_id": "ing_frostberry",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "shield_earth",
+      "qty": 1,
+      "potch": 4300
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 5,
-      "item_id": "key_ashen_banner",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "armor_shadow_shroud",
+      "qty": 1,
+      "potch": 4400
     },
     {
       "id": "chest_04",
       "x": 32,
       "y": 13,
-      "item_id": "trade_steel",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "rune_cyclone",
+      "qty": 1,
+      "potch": 4500
     },
     {
       "id": "chest_05",
       "x": 13,
       "y": 6,
-      "item_id": "trade_dye",
+      "item_id": "item_phoenix_feather",
       "qty": 2,
-      "potch": 1087
+      "potch": 4500
     }
   ],
   "facilities": [

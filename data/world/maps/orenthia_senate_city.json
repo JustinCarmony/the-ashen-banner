@@ -2157,25 +2157,25 @@
       "id": "chest_01",
       "x": 2,
       "y": 2,
-      "item_id": "helm_brassgate_helm",
-      "qty": 2,
-      "potch": 435
+      "item_id": "acc_magic_ring",
+      "qty": 1,
+      "potch": 1000
     },
     {
       "id": "chest_02",
       "x": 35,
       "y": 2,
-      "item_id": "helm_cinder_crest",
-      "qty": 2,
-      "potch": 435
+      "item_id": "armor_scale_mail",
+      "qty": 1,
+      "potch": 1050
     },
     {
       "id": "chest_03",
       "x": 35,
       "y": 23,
-      "item_id": "armor_half_plate",
+      "item_id": "item_thunder_scroll",
       "qty": 2,
-      "potch": 435
+      "potch": 1000
     }
   ],
   "facilities": [
@@ -2226,7 +2226,7 @@
       "x": 10,
       "y": 16,
       "role": "townsfolk",
-      "chatter": "Psst\u2014slip this broadsheet inside your collar before the Senate inquisitors turn the corner!",
+      "chatter": "Psst—slip this broadsheet inside your collar before the Senate inquisitors turn the corner!",
       "dialogue_id": "npc_orenthia_senate_city_02"
     },
     {
@@ -2252,7 +2252,7 @@
       "x": 18,
       "y": 8,
       "title": "Orenthia Senate Steps",
-      "inscription": "Gilded marble stele flanking the Grand Senate processional:\n\n\"Here convene the Six City-States of Orenthia\u2014Sunhaven, Cedarvale, Greenhollow, Mirefen, Highspire, and Orenthia Prime\u2014bound by silver ledger and mutual defense. May commerce temper steel, and may the river locks serve all who hunger.\"\n\nA thin line of soot smudges the final clause\u2014left thirty years ago, when the locks were ordered shut during Vaelor's Great Winter."
+      "inscription": "Gilded marble stele flanking the Grand Senate processional:\n\n\"Here convene the Six City-States of Orenthia—Sunhaven, Cedarvale, Greenhollow, Mirefen, Highspire, and Orenthia Prime—bound by silver ledger and mutual defense. May commerce temper steel, and may the river locks serve all who hunger.\"\n\nA thin line of soot smudges the final clause—left thirty years ago, when the locks were ordered shut during Vaelor's Great Winter."
     }
   ]
 }

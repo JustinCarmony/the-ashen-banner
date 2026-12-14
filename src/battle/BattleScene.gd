@@ -2478,7 +2478,7 @@ func _show_main_commands(ally: Dictionary) -> void:
 		UITheme.style_button(repeat_btn, Color(0.46, 0.86, 1.0, 1.0))
 	btns.append(repeat_btn)
 	btns.append(_add_cmd_btn(row3, "All-Out", func() -> void:
-		_queued_commands = engine.build_auto_commands("attack")
+		_queued_commands = engine.build_auto_commands("all_out")
 		_run_round()
 	))
 	if _queued_commands.size() > 0:
@@ -2727,14 +2727,19 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 	var btns: Array[Button] = []
 	var effect_str: String = str(payload.get("effect", ""))
 	var target_mode_str: String = str(payload.get("target", ""))
-	var is_ally_target: bool = action_type == "item" or (action_type == "rune" and (target_mode_str == "single_ally" or effect_str in ["heal", "revive", "revive_and_heal", "heal_and_cleanse", "full_heal_and_regen"]))
+	var allows_dead: bool = effect_str.contains("revive") or bool(payload.get("revive", false))
+	var is_ally_target: bool = false
+	if action_type == "item":
+		is_ally_target = not (target_mode_str in ["single_enemy", "row_enemy", "all_enemies"] or effect_str == "spell_damage")
+	elif action_type == "rune":
+		is_ally_target = (target_mode_str == "single_ally" or effect_str in ["heal", "revive", "revive_and_heal", "heal_and_cleanse", "full_heal_and_regen"])
 	if is_ally_target:
 		_hide_enemy_intel()
 	var pool: Array[Dictionary] = engine.allies if is_ally_target else engine.enemies
 	var valid_count: int = 0
 	var first_enemy_target: Dictionary = {}
 	for t in pool:
-		if not bool(t["alive"]) and not effect_str.contains("revive"):
+		if not bool(t["alive"]) and not allows_dead:
 			continue
 		if action_type == "attack" and not engine.can_target_melee(ally, t):
 			continue
@@ -2742,7 +2747,8 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 		var tgt_dict: Dictionary = t
 		var tgt_uid: String = str(t["uid"])
 		var row_tag: String = str(t["row"]).left(1).to_upper()
-		var btn_label: String = "[%s] %s  (HP %d/%d)" % [row_tag, str(t["name"]), int(t["hp"]), int(t["max_hp"])]
+		var ko_suffix: String = " [KO]" if not bool(t["alive"]) else ""
+		var btn_label: String = "[%s] %s%s  (HP %d/%d)" % [row_tag, str(t["name"]), ko_suffix, int(t["hp"]), int(t["max_hp"])]
 		var is_weak_match: bool = false
 		if not is_ally_target:
 			if first_enemy_target.is_empty():
@@ -2750,7 +2756,7 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 			var weak_text: String = _format_weaknesses(t)
 			if weak_text != "":
 				btn_label += "  •  %s" % weak_text
-			if action_type == "rune":
+			if action_type == "rune" or (action_type == "item" and effect_str == "spell_damage"):
 				var spell_elem: String = str(payload.get("element", "")).to_lower()
 				var scout_t: Dictionary = engine.get_enemy_scout_summary(t)
 				var raw_w: Variant = scout_t.get("weaknesses", [])
@@ -2951,14 +2957,38 @@ func _show_item_picker(ally: Dictionary) -> void:
 		var it: Dictionary = DataRegistry.items.get(iid, {})
 		if str(it.get("category", "")) != "consumable":
 			continue
+		if not bool(it.get("usable_in_battle", true)):
+			continue
 		var qty: int = int(GameState.inventory[iid])
 		if qty <= 0:
 			continue
 		item_count += 1
 		var it_desc: String = str(it.get("description", it.get("desc", ""))).strip_edges()
 		var it_label: String = "%s x%d — %s" % [str(it.get("name", iid)), qty, it_desc] if it_desc != "" else "%s x%d" % [str(it.get("name", iid)), qty]
+		var eff_raw: Variant = it.get("effect", {})
+		var eff_d: Dictionary = eff_raw as Dictionary if typeof(eff_raw) == TYPE_DICTIONARY else {}
+		var eff_type: String = str(eff_d.get("type", ""))
+		var eff_target: String = str(eff_d.get("target", "single_ally"))
+		var is_revive_it: bool = bool(it.get("revive", false)) or eff_type.contains("revive")
+		var is_auto_target_it: bool = (
+			eff_target in ["all_allies", "all_enemies", "party", "self"]
+			or eff_type in ["revive_all", "flee_battle", "magic_barrier"]
+		)
+		var item_payload: Dictionary = {
+			"id": iid,
+			"effect": eff_type,
+			"target": eff_target,
+			"element": str(eff_d.get("element", "")),
+			"revive": is_revive_it,
+		}
 		var it_btn: Button = _add_cmd_btn(_cmd_list, it_label, func() -> void:
-			_show_target_picker(ally, "item", {"id": iid}, func() -> void: _show_item_picker(ally))
+			if is_auto_target_it:
+				var auto_tuid: String = str(ally["uid"]) if eff_target == "self" else ""
+				_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "item", "item_id": iid, "target_uid": auto_tuid})
+				_selected_ally_idx += 1
+				_advance_to_next_ally()
+			else:
+				_show_target_picker(ally, "item", item_payload, func() -> void: _show_item_picker(ally))
 		)
 		_configure_picker_button(it_btn, it_desc)
 		btns.append(it_btn)

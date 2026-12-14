@@ -132,17 +132,17 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Beside the ivy-draped stone toll arch of Emerald Bridge, Barnaby Plum wraps both plump arms around the recovered oak cask of vintage cider Kaelen just pried from road brigands, patting its iron hoops with misty-eyed devotion."
+          "text": "Beside the ivy-draped stone toll arch of Emerald Bridge, Barnaby Plum wraps both plump hands around the wax-sealed bottle of Highspire Vintage Kaelen just delivered, holding its ruby glass to the light with misty-eyed devotion."
         },
         {
           "speaker_id": "barnaby_plum",
           "speaker": "Barnaby Plum",
-          "text": "[i]He presses one ear reverently to the damp oak staves, listening to the slow amber slosh inside before letting out a tremulous sigh.[/i] My precious Autumn Gold! Not a stave sprung, not a spoonful bruised in the mud! Three seasons I buried my choicest Greenhollow hillside ciders under leaf-mulch so Vaelor's thirsty quartermasters couldn't guzzle them dry!"
+          "text": "[i]He tilts the bottle reverently, watching the slow garnet legs trace the glass before letting out a tremulous sigh.[/i] Genuine Highspire Vintage! Not a hair of cork-rot, not a drop bruised on the road! Three seasons I worried Vaelor's thirsty quartermasters had drunk the last good cellar bottles dry!"
         },
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "[i]Rowan trots over beaming, sniffing the faint spiced-apple aroma clinging to the wax bung.[/i] Barnaby Plum! By the hearth-pan, pull that stopper and let me breathe that orchard harvest! Kaelen, you stand before the finest vintner on the southern terraces—and the sharpest palate judge in all the Riverlands!"
+          "text": "[i]Rowan trots over beaming, catching the faint spiced-berry aroma clinging to the wax seal.[/i] Barnaby Plum! By the hearth-pan, pull that stopper and let me breathe that Highspire harvest! Kaelen, you stand before the finest vintner on the southern terraces—and the sharpest palate judge in all the Riverlands!"
         },
         {
           "speaker_id": "barnaby_plum",
@@ -152,12 +152,12 @@
         {
           "speaker_id": "barnaby_plum",
           "speaker": "Barnaby Plum",
-          "text": "[i]He pats the cask affectionately, glancing down the scarred highway with quiet sorrow.[/i] With marauders prowling Emerald Bridge, leaving aged barrels out here begs for tragedy. Besides, Rowan whispers that Fortress Alabaster boasts cool limestone vaults—and kitchen cook-offs crying out for an incorruptible judge with an educated nose!"
+          "text": "[i]He cradles the bottle of Highspire Vintage affectionately, glancing down the scarred highway with quiet sorrow.[/i] With marauders prowling Emerald Bridge, leaving my remaining casks out here begs for tragedy. Besides, Rowan whispers that Fortress Alabaster boasts cool limestone vaults—and kitchen cook-offs crying out for an incorruptible judge with an educated nose!"
         },
         {
           "speaker_id": "barnaby_plum",
           "speaker": "Barnaby Plum",
-          "text": "[i]He taps the oak barrelhead briskly with both palms, eyes twinkling.[/i] Let me roll my casks into Fortress Alabaster's tavern cellar, Commander Vance. When weary soldiers limp home from the passes, they deserve an honest Greenhollow harvest worthy of their spine. Shall we uncork a toast?",
+          "text": "[i]He taps his travel crate briskly with both palms, eyes twinkling.[/i] Let me roll my casks and this Highspire Vintage into Fortress Alabaster's tavern cellar, Commander Vance. When weary soldiers limp home from the passes, they deserve an honest pour worthy of their spine. Shall we uncork a toast?",
           "choices": [
             {
               "text": "Stock our limestone cellars, Barnaby—save the finest vintage for peace.",
@@ -166,7 +166,7 @@
               "sfx": "sfx_star_recruited"
             },
             {
-              "text": "Keep Autumn Gold shaded under the arch; we'll bring a handcart soon."
+              "text": "Keep that Highspire Vintage shaded under the arch; we'll bring a handcart soon."
             }
           ]
         },
@@ -254,12 +254,12 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Pale limestone dust frosts Mateo Carvajal's dark eyebrows along the quarry road overlooking Emerald Bridge. The moment Kaelen lays the Cedarvale-forged silver-tempered chisel across his scarred palm, his tired eyes blaze alive."
+          "text": "Pale limestone dust frosts Mateo Carvajal's dark eyebrows along the quarry road overlooking Emerald Bridge. The moment Kaelen lays the Tempered Whetstone across his scarred palm, his tired eyes blaze alive."
         },
         {
           "speaker_id": "mateo_chisel",
           "speaker": "Mateo Carvajal",
-          "text": "[i]He tests the beveled steel lightly against his thumbnail, grinning in pure awe.[/i] Ah—feel the balance along that tang! Honest Cedarvale silver-temper! Cheap quarry iron chips the instant it kisses pale river limestone, yet [i]this[/i] edge will carve willow-leaves thin enough to drink sunrise!"
+          "text": "[i]He draws his dull carving chisel lightly across the fine-grained Tempered Whetstone, grinning in pure awe as bright silver sparks whisper off the bevel.[/i] Ah—feel the bite along that grit! A true Tempered Whetstone! Cheap quarry sandstone rounds a blade the instant it kisses pale river limestone, yet honed on [i]this[/i] stone my chisels will carve willow-leaves thin enough to drink sunrise!"
         },
         {
           "speaker_id": "liora",
@@ -274,7 +274,7 @@
         {
           "speaker_id": "mateo_chisel",
           "speaker": "Mateo Carvajal",
-          "text": "Hold on... you're the lad who tracked this chisel all the way from Cedarvale! Listen to me, Kaelen Vance: an army of fugitives turning into one hundred and eight Stars deserves more than ink on parchment—it deserves living limestone!"
+          "text": "Hold on... you're the lad who tracked down a genuine Tempered Whetstone just to save a mason's chisels! Listen to me, Kaelen Vance: an army of fugitives turning into one hundred and eight Stars deserves more than ink on parchment—it deserves living limestone!"
         },
         {
           "speaker_id": "mateo_chisel",
@@ -437,12 +437,12 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Perched on a three-legged campstool along the shingle bank of Silver-Weir Ferry Crossing, Dorian Ochre eases the wax cork from the vial of shimmering Highspire starlight ink Kaelen just delivered, holding the glass to the morning glare in breathless awe."
+          "text": "Perched on a three-legged campstool along the shingle bank of Silver-Weir Ferry Crossing, Dorian Ochre eases the wax stopper from the stoneware jar of Mirefen Peat-Dye Kaelen just delivered, holding the rich pigment to the morning glare in breathless awe."
         },
         {
           "speaker_id": "dorian_paint",
           "speaker": "Dorian Ochre",
-          "text": "[i]He tilts the tiny phial slowly, watching luminous silver motes swirl through deep indigo.[/i] Extraordinary... Look how the cobalt depth turns living silver the moment it meets river mist! Do you have any notion how many canvases I ruined trying to catch Fortress Alabaster's white cliffs at sunrise with ordinary crushed walnut pigment?!"
+          "text": "[i]He dips a fine bristle into the jar, watching velvety peat-indigo bloom across his wet palette.[/i] Extraordinary... Look how genuine Mirefen Peat-Dye turns luminous slate-blue the moment it meets river mist! Do you have any notion how many canvases I ruined trying to catch Fortress Alabaster's white cliffs at sunrise with ordinary crushed walnut pigment?!"
         },
         {
           "speaker_id": "liora",
@@ -457,7 +457,7 @@
         {
           "speaker_id": "dorian_paint",
           "speaker": "Dorian Ochre",
-          "text": "[i]He frames Kaelen briefly between two paint-stained thumbs and forefingers, smiling warmly.[/i] You braved mountain roads just to bring true Highspire starlight ink to a wandering watercolorist... Kaelen Vance, your posture carries the exact same quiet light as that white fortress rising out of river haze."
+          "text": "[i]He frames Kaelen briefly between two paint-stained thumbs and forefingers, smiling warmly.[/i] You braved trade routes and war roads just to bring true Mirefen Peat-Dye to a wandering watercolorist... Kaelen Vance, your posture carries the exact same quiet light as that white fortress rising out of river haze."
         },
         {
           "speaker_id": "dorian_paint",
@@ -1840,12 +1840,12 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Beside the glass-calm lotus basin of Willow Shrine, slender ribbons of jasmine and silver-willow steam curl upward from a hand-thrown stoneware teapot. Sybil Camellia closes her eyes over the fresh spring willow buds Maren Clover helped Kaelen carry across the valley."
+          "text": "Beside the glass-calm lotus basin of Willow Shrine, slender ribbons of jasmine and silver-willow steam curl upward from a hand-thrown stoneware teapot. Sybil Camellia closes her eyes over the amber jar of Mountain Honey Kaelen brought down from the high passes, Maren Clover beaming at her shoulder."
         },
         {
           "speaker_id": "sybil_tea",
           "speaker": "Sybil Camellia",
-          "text": "[i]She rolls one pale downy leaf between thumb and forefinger, her voice calm as drifting petals.[/i] Ah... first-dew silver-willow buds, dried over applewood without scorching a single tip. Maren Clover truly keeps spring in her fingertips—and you have rare patience to carry fragile leaves unbroken down war-rutted roads, Commander Vance."
+          "text": "[i]She lifts a wooden dipper trailing ribbons of golden Mountain Honey over the steaming willow-leaf brew, her voice calm as drifting petals.[/i] Ah... true highland Mountain Honey, wildflower-bright without a trace of smoke. My silver-willow steep was missing this exact gentle sweetness—and you have rare patience to carry an unbroken clay jar down war-rutted roads, Commander Vance."
         },
         {
           "speaker_id": "maren_clover",

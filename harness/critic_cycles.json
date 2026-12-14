@@ -509,6 +509,26 @@
       "findings": 6,
       "fixed": 6,
       "summary": "Wave 53-54 (Phase 2): Live 148-check interactive Godot simulation caught & resolved fatal NG+ Clear Data crash on pinned side quests (EpilogueScene.save_ng_plus_clear_data & GameState.has_flag bool(String) safety), added QuestGraphEngine.describe_missing_star_requirements() wired into Nyx Caseboard / PauseMenu 108 Stars / locked-NPC chatter, matched all 7 item_delivery summaries to exact shop items, upgraded Elena innate_rune to active rune_lightning (4 spells), and added BattleScene passive-rune display -> 18/18 CI gates PASS, 0 stderr errors, 0->0 orphans."
+    },
+    {
+      "cycle": 52,
+      "ts": 1797273316,
+      "domain": "deep_combat_mechanics_and_rune_fidelity",
+      "reviewer": "Neon Deep Combat Auditor + CombatEngine/BattleScene/Blacksmith Fixer",
+      "score": 9.9,
+      "findings": 16,
+      "fixed": 16,
+      "summary": "Wave 55-56 (Phase 2): Fixed all 8 P0 + 8 P1 CombatEngine data-to-engine discrepancies: enemy/boss heal/buff/status skill schemas & enemy single_ally heal targeting, Defend & damage_taken_mult vs skills, 12 ignored rune passives (rune_waking, rune_spark chaining, rune_shield guard bonus, rune_alert immunities, rune_fire/thunder_sealing, rune_champion encounter warding, status/poison/death resist), counter_barrier/shield_hp(220/280)/sleep/unbalanced/blind/confuse, elemental weapon tempers & 17 armor stats.resist + Blacksmith double-count STR fix, dead-ally revival targeting + Starlight Phial MP restore + Covenant Ash + 5 battle scrolls + Smoke Bomb + Burn Salve, offensive-only Boss Ultimate selector across all 20 bosses, Unite bonus_effects Array & element multipliers, Heal First AI, boss phase skill/weight/def_mult/Soren 0.45, stat-mod stacking expiry, boss DoT cap, Cleanse-safe will_used, and single-dip rune_fury -> 41,102/41,102 DeepRunner, 17/17 combat probe, 148/148 interactive sim, 2,640 Monte Carlo PASS."
+    },
+    {
+      "cycle": 53,
+      "ts": 1797273316,
+      "domain": "loot_curve_map_bgms_and_macos_packaging",
+      "reviewer": "Neon 34-Map Loot/BGM Auditor + macOS Bundle Auditor + Data/Packaging Fixers",
+      "score": 9.9,
+      "findings": 14,
+      "fixed": 14,
+      "summary": "Wave 55-56 (Phase 2): Re-curated 105/109 regular chests across 34 maps monotonically across Acts I-IV (avg 841P -> 3,637P -> 9,187P -> 14,380P; removed all 10 duplicate 0P key_item chests & early BiS leaks; ordered Blacksmith Hammers Iron->Copper->Silver->Golden qty:1), wired 5 custom map BGMs (bgm_cinderpeak_forge, bgm_willow_shrine_memory, bgm_highland_frost, bgm_imperial_palace), added sharp_steel_stone to Tier-2 castle shop, aligned 5 item-delivery dialogues + live item consumption in GameState.recruit_star, added MapScene portal step-bounce guard, and trimmed macOS .pck from 78.15 MiB to 75.75 MiB with CFBundleSignature=???? -> 18/18 CI gates PASS, 0/0/0/0 opening-hour audit."
     }
   ]
 }

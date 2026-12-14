@@ -1,6 +1,6 @@
 {
   "id": "fortress_market_wing",
-  "name": "Fortress Alabaster \u2014 Market Wing",
+  "name": "Fortress Alabaster — Market Wing",
   "region": "Fortress Alabaster",
   "map_type": "castle",
   "biome": "castle",
@@ -1863,16 +1863,16 @@
       "x": 4,
       "y": 20,
       "item_id": "helm_silver_circlet",
-      "qty": 2,
-      "potch": 435
+      "qty": 1,
+      "potch": 950
     },
     {
       "id": "chest_02",
       "x": 32,
       "y": 3,
-      "item_id": "armor_windspun",
-      "qty": 2,
-      "potch": 652
+      "item_id": "sharp_steel_stone",
+      "qty": 1,
+      "potch": 980
     }
   ],
   "facilities": [

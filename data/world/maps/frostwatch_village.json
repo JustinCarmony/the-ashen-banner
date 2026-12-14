@@ -1805,25 +1805,25 @@
       "id": "chest_01",
       "x": 2,
       "y": 2,
-      "item_id": "hammer_silver",
-      "qty": 2,
-      "potch": 870
+      "item_id": "helm_frost_crown",
+      "qty": 1,
+      "potch": 3500
     },
     {
       "id": "chest_02",
       "x": 31,
       "y": 2,
-      "item_id": "hammer_iron",
-      "qty": 2,
-      "potch": 870
+      "item_id": "acc_frost_brooch",
+      "qty": 1,
+      "potch": 3600
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 19,
-      "item_id": "acc_storm_belt",
+      "item_id": "item_dawn_scroll",
       "qty": 2,
-      "potch": 870
+      "potch": 3700
     }
   ],
   "facilities": [
@@ -1867,7 +1867,7 @@
       "x": 14,
       "y": 15,
       "role": "townsfolk",
-      "chatter": "Sit by my stove a minute, boy\u2014no guest freezes on my doorstep, southern banner or not.",
+      "chatter": "Sit by my stove a minute, boy—no guest freezes on my doorstep, southern banner or not.",
       "dialogue_id": "npc_frostwatch_village_02"
     },
     {
@@ -1886,7 +1886,7 @@
       "x": 16,
       "y": 9,
       "title": "Frostwatch Great Winter Ledger",
-      "inscription": "Tall frost-rimmed stone ledger embedded in the communal granary wall:\n\n\"In Memory of the Great Winter Famine \u2014 Four Hundred and Twelve Souls of Frostwatch who perished when the southern grain barges never came. Let every full harvest since be weighed first for the widow, the orphan, and the cold traveler.\"\n\nDried frostberries and pine sprigs have been tucked gently into the carved grooves."
+      "inscription": "Tall frost-rimmed stone ledger embedded in the communal granary wall:\n\n\"In Memory of the Great Winter Famine — Four Hundred and Twelve Souls of Frostwatch who perished when the southern grain barges never came. Let every full harvest since be weighed first for the widow, the orphan, and the cold traveler.\"\n\nDried frostberries and pine sprigs have been tucked gently into the carved grooves."
     }
   ]
 }

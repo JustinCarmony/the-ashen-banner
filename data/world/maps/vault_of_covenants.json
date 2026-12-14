@@ -4,7 +4,7 @@
   "region": "Vaelorian North",
   "map_type": "dungeon",
   "biome": "ruins",
-  "bgm": "bgm_final_boss",
+  "bgm": "bgm_imperial_palace",
   "recommended_level": 52,
   "width": 36,
   "height": 26,
@@ -2014,41 +2014,41 @@
       "id": "chest_01",
       "x": 4,
       "y": 11,
-      "item_id": "key_ashen_banner",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "armor_dragon_armor",
+      "qty": 1,
+      "potch": 5600
     },
     {
       "id": "chest_02",
       "x": 4,
       "y": 14,
-      "item_id": "key_ashen_banner",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "helm_sovereign_crown",
+      "qty": 1,
+      "potch": 5800
     },
     {
       "id": "chest_03",
       "x": 31,
       "y": 11,
-      "item_id": "key_ashen_banner",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "shield_covenant",
+      "qty": 1,
+      "potch": 5800
     },
     {
       "id": "chest_04",
       "x": 31,
       "y": 14,
-      "item_id": "trade_furs",
-      "qty": 2,
-      "potch": 1087
+      "item_id": "armor_ashen_sovereign",
+      "qty": 1,
+      "potch": 6000
     },
     {
       "id": "chest_05",
       "x": 11,
       "y": 5,
-      "item_id": "key_willow_token",
+      "item_id": "item_sacred_ash",
       "qty": 2,
-      "potch": 1087
+      "potch": 6000
     }
   ],
   "facilities": [

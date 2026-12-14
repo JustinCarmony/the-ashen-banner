@@ -1635,17 +1635,17 @@
       "id": "chest_01",
       "x": 4,
       "y": 15,
-      "item_id": "armor_frost_mail",
-      "qty": 2,
-      "potch": 652
+      "item_id": "acc_antidote_brooch",
+      "qty": 1,
+      "potch": 1350
     },
     {
       "id": "chest_02",
       "x": 28,
       "y": 15,
-      "item_id": "armor_frost_mail",
-      "qty": 2,
-      "potch": 652
+      "item_id": "item_panacea",
+      "qty": 3,
+      "potch": 1350
     }
   ],
   "facilities": [
@@ -1683,7 +1683,7 @@
       "x": 19,
       "y": 11,
       "role": "ranger",
-      "chatter": "In Mirefen, you never snuff the boardwalk lanterns\u2014even during a siege. Follow the amber light or the bog swallows you whole.",
+      "chatter": "In Mirefen, you never snuff the boardwalk lanterns—even during a siege. Follow the amber light or the bog swallows you whole.",
       "dialogue_id": "npc_mirefen_outpost_02"
     },
     {

@@ -686,6 +686,11 @@
           "min_castle_tier": 1
         },
         {
+          "item_id": "sharp_steel_stone",
+          "stock": -1,
+          "min_castle_tier": 2
+        },
+        {
           "item_id": "ing_trout",
           "stock": -1,
           "min_castle_tier": 1

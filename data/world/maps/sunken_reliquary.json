@@ -1862,17 +1862,17 @@
       "id": "chest_01",
       "x": 3,
       "y": 3,
-      "item_id": "helm_bandana",
-      "qty": 2,
-      "potch": 217
+      "item_id": "helm_leather_cap",
+      "qty": 1,
+      "potch": 350
     },
     {
       "id": "chest_02",
       "x": 32,
       "y": 3,
-      "item_id": "helm_pointy_hat",
-      "qty": 2,
-      "potch": 435
+      "item_id": "armor_leather_jerkin",
+      "qty": 1,
+      "potch": 380
     },
     {
       "id": "chest_03",
@@ -1880,15 +1880,15 @@
       "y": 20,
       "item_id": "item_smelling_salts",
       "qty": 2,
-      "potch": 217
+      "potch": 350
     },
     {
       "id": "chest_04",
       "x": 32,
       "y": 20,
-      "item_id": "helm_sovereign_crown",
-      "qty": 2,
-      "potch": 435
+      "item_id": "shield_iron",
+      "qty": 1,
+      "potch": 420
     }
   ],
   "facilities": [

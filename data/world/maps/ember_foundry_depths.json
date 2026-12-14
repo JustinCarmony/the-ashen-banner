@@ -4,7 +4,7 @@
   "region": "Brassgate Forge-Marches",
   "map_type": "dungeon",
   "biome": "mountain",
-  "bgm": "bgm_dungeon_cavern",
+  "bgm": "bgm_cinderpeak_forge",
   "recommended_level": 33,
   "width": 36,
   "height": 26,
@@ -2015,40 +2015,40 @@
       "x": 3,
       "y": 11,
       "item_id": "acc_blood_scarf",
-      "qty": 2,
-      "potch": 870
+      "qty": 1,
+      "potch": 2800
     },
     {
       "id": "chest_02",
       "x": 3,
       "y": 14,
-      "item_id": "ing_venison",
-      "qty": 2,
-      "potch": 870
+      "item_id": "armor_starlight_robe",
+      "qty": 1,
+      "potch": 2900
     },
     {
       "id": "chest_03",
       "x": 32,
       "y": 11,
       "item_id": "sharp_ember_alloy",
-      "qty": 2,
-      "potch": 870
+      "qty": 1,
+      "potch": 3000
     },
     {
       "id": "chest_04",
       "x": 32,
       "y": 14,
-      "item_id": "acc_frost_brooch",
-      "qty": 2,
-      "potch": 870
+      "item_id": "hammer_golden",
+      "qty": 1,
+      "potch": 3100
     },
     {
       "id": "chest_05",
       "x": 11,
       "y": 3,
-      "item_id": "key_cinder_passkey",
+      "item_id": "item_phoenix_feather",
       "qty": 2,
-      "potch": 1087
+      "potch": 3100
     }
   ],
   "facilities": [

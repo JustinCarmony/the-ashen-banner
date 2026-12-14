@@ -1083,8 +1083,8 @@ func _open_blacksmith() -> void:
 		var next_tier_title: String = castle_engine.get_weapon_tier_title(wlv + 1) if wlv < GameState.MAX_WEAPON_LEVEL else cur_tier_title
 		var temper_info: Dictionary = castle_engine.get_weapon_temper_info(sid)
 		var temper_id: String = str(temper_info.get("id", ""))
-		var temper_bonuses: Dictionary = castle_engine.get_weapon_temper_bonuses(sid)
-		var cur_atk: int = int(calc.get("str", 1)) + int(temper_bonuses.get("str", 0))
+		# GameState.get_character_stats(sid) already includes weapon temper STR bonuses.
+		var cur_atk: int = int(calc.get("str", 1))
 		var next_atk: int = cur_atk + atk_delta
 
 		var card_border: Color = (temper_info.get("color", UITheme.BORDER_GOLD) as Color) if not temper_info.is_empty() else UITheme.BORDER_GOLD
@@ -4508,8 +4508,8 @@ func _get_audio_manifest_tracks() -> Array[Dictionary]:
 		dir.list_dir_begin()
 		var fname: String = dir.get_next()
 		while fname != "":
-			if not dir.current_is_dir() and fname.ends_with(".ogg"):
-				var tid: String = fname.trim_suffix(".ogg")
+			if not dir.current_is_dir() and (fname.ends_with(".ogg") or fname.ends_with(".ogg.import")):
+				var tid: String = fname.trim_suffix(".ogg.import").trim_suffix(".ogg")
 				if not seen.has(tid):
 					seen[tid] = true
 					_audio_manifest_tracks.append({
