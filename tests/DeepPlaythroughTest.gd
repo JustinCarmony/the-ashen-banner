@@ -23,7 +23,9 @@ extends RefCounted
 ## Banner & Crown 3x3 Tabletop Card Mini-Game (24 Cards, 6 Tavern Rivals, Deterministic N/E/S/W & Double/Triple Flips, 6/6 Simulated Matches, Save/Load, 0 Orphan Leaks) & All 12 Cross-Star Trio/Quartet Fortress Banters (Both Choice Branches),
 ## Wave 27 Auto-Battle Tactical AI Modes (Balanced / All-Out / Conserve MP / Heal First + Save/Load), Cartographer Clara Meridian's 7-Region Political Atlas (34 Maps, 108 Stars, 24 Side Quests, 11 Dungeon Puzzles + CastleFacilityUI 0 Leaks), & 8 Bespoke 64x64 PS1 UI Pixel Emblems,
 ## Wave 28 Live PS1 UI Emblems (CastleFacilityUI / TabletopCardGame / FishingMiniGame), Suikoden II Chinchirorin Crown-Dice (All 6 Hand Tiers, 3 Escalating Rivals, Strict int/bool Flag Safety), 40/40 Music Hall Composer Liner Notes & Jukebox, & Fortress Alabaster Dawn/Noon/Dusk Atmosphere + Save-Crystal Restoration Pulse (0 Orphan Leaks),
-## Wave 31 Live Weakness Scouting (4 Scout Stars, Per-Battle Affinity Discovery, 0 String Flags), 3-Phase Lv 60 Covenant Dragon & Enriched Unite Banners, 228 Fortress Alabaster Living Ambient Barks (108 Stars x 2 + 12 Act Heralds + Live MapScene Mount/Clear), & 8 Bespoke 64x64 Elemental Seal Pixel Icons (0 Orphan Leaks).
+## Wave 31 Live Weakness Scouting (4 Scout Stars, Per-Battle Affinity Discovery, 0 String Flags), 3-Phase Lv 60 Covenant Dragon & Enriched Unite Banners, 228 Fortress Alabaster Living Ambient Barks (108 Stars x 2 + 12 Act Heralds + Live MapScene Mount/Clear), & 8 Bespoke 64x64 Elemental Seal Pixel Icons (0 Orphan Leaks),
+## Wave 32 UITheme Elemental Seal Registry & Live BattleScene / CastleFacilityUI Pixel Seals (0 Orphan Leaks),
+## Wave 33 AudioManager Dual-Deck Crossfades & Stinger Ducking, DuelScene Stance-Clash Callout Banners (All 5 Outcomes + Live duel_07 Soren Mount), & DialogueBox Text Speed / Auto-Advance + Slot 11 Save/Load Persistence (0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -114,6 +116,7 @@ func run_all() -> Dictionary:
 	_test_suite_32_wave28_emblems_dice_jukebox_atmosphere()
 	_test_suite_33_wave31_scouting_barks_seals_dragon()
 	_test_suite_34_wave32_elemental_seals_ui()
+	_test_suite_35_wave33_audio_duel_dialogue_ux()
 
 	return {
 		"passed": passed,
@@ -10894,3 +10897,417 @@ func _test_suite_34_wave32_elemental_seals_ui() -> void:
 	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_assert(suite_orphans_end == suite_orphans_start, "Suite 34 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
 	print("  -> Verified Wave 32 UITheme Elemental Seal Registry (8 canonical keys, 26 aliases, 64x64 textures, nearest-filtered TextureRects), Live BattleScene Enemy Intel Strip pixel seals (scouted + repeat refresh cleanup + deduplication), and Live CastleFacilityUI Rune Master / Blacksmith Tempers / Bestiary pixel seals (0 orphan leaks).")
+
+
+# ==============================================================================
+# 35. WAVE 33 AUDIO DUAL-DECK CROSSFADES, DUEL CALLOUT BANNERS & DIALOGUE UX
+# ==============================================================================
+func _test_suite_35_wave33_audio_duel_dialogue_ux() -> void:
+	var sname: String = "35_Wave33_Audio_Duel_Dialogue_UX"
+	print("\n[Suite 35] Wave 33 AudioManager Dual-Deck Crossfades & Ducking, DuelScene Clash Callout Banners, & DialogueBox Speed/Auto UX...")
+
+	var stree: SceneTree = Engine.get_main_loop() as SceneTree
+	var tree_root: Window = stree.root if stree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var suite_orphans_start: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	# --------------------------------------------------------------------------
+	# 35A. AudioManager Dual-Deck Crossfades, BGM Aliases & Stinger Ducking
+	# --------------------------------------------------------------------------
+	var orphans_before_audio: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var orig_master_db: float = AudioManager.master_volume_db
+	var orig_bgm_db: float = AudioManager.bgm_volume_db
+	var orig_sfx_db: float = AudioManager.sfx_volume_db
+	var orig_muted: bool = AudioManager.muted
+
+	var bgm_a_player: AudioStreamPlayer = AudioManager.get("_bgm_a") as AudioStreamPlayer
+	var bgm_fade_player: AudioStreamPlayer = AudioManager.get("_bgm_fade_player") as AudioStreamPlayer
+	var bgm_b_player: AudioStreamPlayer = AudioManager.get("_bgm_b") as AudioStreamPlayer
+	var active_bgm_player: AudioStreamPlayer = AudioManager.get("_active_bgm") as AudioStreamPlayer
+	_assert(bgm_a_player != null and is_instance_valid(bgm_a_player), "AudioManager exposes valid primary _bgm_a AudioStreamPlayer", sname)
+	_assert(bgm_fade_player != null and is_instance_valid(bgm_fade_player), "AudioManager exposes valid secondary _bgm_fade_player AudioStreamPlayer", sname)
+	_assert(bgm_fade_player != null and bgm_fade_player.get_parent() == AudioManager, "_bgm_fade_player is a direct child node of AudioManager", sname)
+	_assert(bgm_a_player != null and bgm_a_player.get_parent() == AudioManager, "_bgm_a is a direct child node of AudioManager", sname)
+	_assert(bgm_b_player == bgm_fade_player and bgm_a_player != bgm_fade_player, "AudioManager dual decks are distinct (_bgm_b == _bgm_fade_player != _bgm_a)", sname)
+	_assert(active_bgm_player != null and (active_bgm_player == bgm_a_player or active_bgm_player == bgm_fade_player), "AudioManager._active_bgm points to one of the two BGM decks", sname)
+	_assert(AudioManager.has_method("play_bgm") and AudioManager.has_method("duck_bgm_briefly") and AudioManager.has_method("stop_bgm"), "AudioManager exposes play_bgm, duck_bgm_briefly, and stop_bgm", sname)
+	_assert(AudioManager.DEFAULT_BGM_CROSSFADE_SEC > 0.0, "AudioManager.DEFAULT_BGM_CROSSFADE_SEC is positive (got %.2f)" % AudioManager.DEFAULT_BGM_CROSSFADE_SEC, sname)
+
+	# Verify duel_07 and war_08 BGM cues resolve cleanly through BGM_ALIASES
+	var duel07_data: Dictionary = DataRegistry.duels.get("duel_07", {}) as Dictionary
+	var duel07_raw_bgm: String = str(duel07_data.get("bgm", ""))
+	var war08_data: Dictionary = DataRegistry.war_battles.get("war_08", {}) as Dictionary
+	var war08_raw_bgm: String = str(war08_data.get("bgm", ""))
+	_assert(duel07_raw_bgm == "bgm_final_duel", "duel_07 specifies bgm == 'bgm_final_duel' (got '%s')" % duel07_raw_bgm, sname)
+	_assert(war08_raw_bgm == "bgm_war_final", "war_08 specifies bgm == 'bgm_war_final' (got '%s')" % war08_raw_bgm, sname)
+
+	AudioManager.stop_bgm()
+	# Graceful fallback test for optional/unbundled cue 'bgm_fortress_alabaster' (must not crash or leak)
+	AudioManager.play_bgm("bgm_fortress_alabaster", 0.65)
+	_assert(AudioManager.current_bgm_id == "bgm_fortress_alabaster", "AudioManager.play_bgm('bgm_fortress_alabaster', 0.65) updates current_bgm_id cleanly", sname)
+	AudioManager.duck_bgm_briefly(1.0, -7.0)
+	_assert(AudioManager.current_bgm_id == "bgm_fortress_alabaster", "duck_bgm_briefly(1.0, -7.0) preserves current_bgm_id cleanly", sname)
+
+	# Full 40-track canonical BGM sweep from data/audio/manifest.json
+	var manifest_raw: String = FileAccess.get_file_as_string("res://data/audio/manifest.json")
+	var manifest_json: JSON = JSON.new()
+	var manifest_ok: bool = (manifest_json.parse(manifest_raw) == OK) and (typeof(manifest_json.data) == TYPE_DICTIONARY)
+	_assert(manifest_ok, "data/audio/manifest.json parses cleanly via JSON.new()", sname)
+	if manifest_ok:
+		var manifest_dict: Dictionary = manifest_json.data as Dictionary
+		var bgm_map_v: Variant = manifest_dict.get("bgm", {})
+		var bgm_map: Dictionary = bgm_map_v as Dictionary if typeof(bgm_map_v) == TYPE_DICTIONARY else {}
+		var bgm_keys: Array = bgm_map.keys()
+		bgm_keys.sort()
+		_assert(bgm_keys.size() == 40, "data/audio/manifest.json defines all 40 canonical BGM tracks (got %d)" % bgm_keys.size(), sname)
+		for bk_v in bgm_keys:
+			var bk: String = str(bk_v)
+			var b_ogg: String = "res://assets/audio/bgm/%s.ogg" % bk
+			_assert(FileAccess.file_exists(b_ogg) and ResourceLoader.exists(b_ogg), "Canonical manifest BGM '%s' exists on disk & ResourceLoader" % bk, sname)
+			AudioManager.play_bgm(bk, 0.35)
+			_assert(AudioManager.current_bgm_id == bk, "Crossfading to canonical manifest BGM '%s' sets current_bgm_id == '%s'" % [bk, bk], sname)
+			AudioManager.duck_bgm_briefly(0.8, -7.0)
+			_assert(AudioManager.current_bgm_id == bk, "duck_bgm_briefly() during '%s' keeps current_bgm_id intact" % bk, sname)
+
+	# Crossfade sweep across Fortress tiers, duel_07, war_08, & all BGM_ALIASES
+	var crossfade_cases: Array[Array] = [
+		["bgm_castle_t1", "bgm_castle_t1", 0.65],
+		["bgm_castle_t4", "bgm_castle_t4", 0.65],
+		[duel07_raw_bgm, "bgm_final_boss", 0.30],
+		[war08_raw_bgm, "bgm_war_desperate", 0.45],
+		["bgm_boss_final", "bgm_final_boss", 0.50],
+		["bgm_duel_theme", "bgm_duel_oath", 0.35],
+		["bgm_duel_rivals", "bgm_duel_oath", 0.0],
+		["bgm_duel_honor", "bgm_duel_oath", 0.25],
+		["bgm_boss_malakor", "bgm_malakor_theme", 0.65],
+		["bgm_war_battle", "bgm_war_drums", 0.50],
+		["bgm_boss_normal", "bgm_battle_boss", 0.40],
+		["bgm_boss_raid", "bgm_battle_raid_vanguard", 0.40],
+		["bgm_title", "bgm_title", 0.65],
+	]
+	for cf_case in crossfade_cases:
+		var req_id: String = str(cf_case[0])
+		var exp_id: String = str(cf_case[1])
+		var fade_s: float = float(cf_case[2])
+		var ogg_path: String = "res://assets/audio/bgm/%s.ogg" % exp_id
+		_assert(FileAccess.file_exists(ogg_path) and ResourceLoader.exists(ogg_path), "Crossfade target '%s' -> '%s' exists on disk & ResourceLoader" % [req_id, exp_id], sname)
+		AudioManager.play_bgm(req_id, fade_s)
+		_assert(AudioManager.current_bgm_id == exp_id, "AudioManager.play_bgm('%s', %.2f) sets current_bgm_id == '%s' (got '%s')" % [req_id, fade_s, exp_id, AudioManager.current_bgm_id], sname)
+		# Idempotent repeat call on same track must keep current_bgm_id stable
+		AudioManager.play_bgm(req_id, fade_s)
+		_assert(AudioManager.current_bgm_id == exp_id, "Repeat AudioManager.play_bgm('%s') is idempotent" % req_id, sname)
+
+	# Empty track guard must not clear active BGM id
+	AudioManager.play_bgm("")
+	_assert(AudioManager.current_bgm_id == "bgm_title", "AudioManager.play_bgm('') preserves current_bgm_id ('%s')" % AudioManager.current_bgm_id, sname)
+
+	# Stinger ducking calls (canonical + edge bounds) must succeed cleanly with finite offsets
+	AudioManager.play_bgm("bgm_castle_t4", 0.65)
+	AudioManager.duck_bgm_briefly(1.0, -7.0)
+	AudioManager.duck_bgm_briefly(1.2, -7.0)
+	AudioManager.duck_bgm_briefly(0.05, -99.0)
+	AudioManager.duck_bgm_briefly(12.0, 6.0)
+	var duck_off: float = float(AudioManager.get("_duck_offset_db"))
+	_assert(not is_nan(duck_off) and not is_inf(duck_off), "AudioManager._duck_offset_db remains finite after duck_bgm_briefly() calls", sname)
+	_assert(AudioManager.current_bgm_id == "bgm_castle_t4", "duck_bgm_briefly() does not alter current_bgm_id", sname)
+
+	# Volume adjustments, clamping, and mute safety
+	AudioManager.set_master_volume_db(-3.5)
+	AudioManager.set_bgm_volume_db(-8.0)
+	AudioManager.set_sfx_volume_db(-5.5)
+	_assert(is_equal_approx(AudioManager.master_volume_db, -3.5), "set_master_volume_db(-3.5) updates master_volume_db", sname)
+	_assert(is_equal_approx(AudioManager.bgm_volume_db, -8.0), "set_bgm_volume_db(-8.0) updates bgm_volume_db", sname)
+	_assert(is_equal_approx(AudioManager.sfx_volume_db, -5.5), "set_sfx_volume_db(-5.5) updates sfx_volume_db", sname)
+	AudioManager.set_bgm_volume_db(-99.0)
+	_assert(is_equal_approx(AudioManager.bgm_volume_db, AudioManager.MIN_VOLUME_DB), "set_bgm_volume_db(-99.0) clamps to MIN_VOLUME_DB", sname)
+	AudioManager.set_bgm_volume_db(42.0)
+	_assert(is_equal_approx(AudioManager.bgm_volume_db, AudioManager.MAX_VOLUME_DB), "set_bgm_volume_db(42.0) clamps to MAX_VOLUME_DB", sname)
+	AudioManager.set_muted(true)
+	_assert(AudioManager.muted, "set_muted(true) mutes AudioManager cleanly", sname)
+	AudioManager.play_bgm("bgm_boss_final", 0.5)
+	_assert(AudioManager.current_bgm_id == "bgm_final_boss", "Muted play_bgm('bgm_boss_final') still resolves current_bgm_id to 'bgm_final_boss'", sname)
+	AudioManager.duck_bgm_briefly(1.0, -7.0)
+	AudioManager.set_muted(false)
+	_assert(not AudioManager.muted, "set_muted(false) restores unmuted state", sname)
+
+	# Restore original volume settings & verify clean stop_bgm()
+	AudioManager.set_master_volume_db(orig_master_db)
+	AudioManager.set_bgm_volume_db(orig_bgm_db)
+	AudioManager.set_sfx_volume_db(orig_sfx_db)
+	AudioManager.set_muted(orig_muted)
+	AudioManager.stop_bgm()
+	_assert(AudioManager.current_bgm_id == "", "AudioManager.stop_bgm() clears current_bgm_id", sname)
+	_assert(is_equal_approx(float(AudioManager.get("_crossfade_in_offset_db")), 0.0), "AudioManager.stop_bgm() resets _crossfade_in_offset_db to 0.0", sname)
+	_assert(is_equal_approx(float(AudioManager.get("_duck_offset_db")), 0.0), "AudioManager.stop_bgm() resets _duck_offset_db to 0.0", sname)
+	_assert(bgm_a_player != null and not bgm_a_player.playing, "AudioManager.stop_bgm() stops _bgm_a", sname)
+	_assert(bgm_fade_player != null and not bgm_fade_player.playing, "AudioManager.stop_bgm() stops _bgm_fade_player", sname)
+	var orphans_after_audio: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_audio == orphans_before_audio, "AudioManager crossfade/ducking/volume audit leaves 0 orphan leaks (before=%d, after=%d)" % [orphans_before_audio, orphans_after_audio], sname)
+
+	# --------------------------------------------------------------------------
+	# 35B. DuelScene Stance-Clash Callout Banners (All 5 Outcomes + Live duel_07)
+	# --------------------------------------------------------------------------
+	var duel_script: GDScript = load("res://src/battle/DuelScene.gd") as GDScript
+	_assert(duel_script != null, "DuelScene.gd loads cleanly for static callout banner unit tests", sname)
+	if duel_script != null:
+		var callout_cases: Array[Array] = [
+			["attack", "wild", false, "STEEL COUNTER"],
+			["wild", "attack", false, "STEEL COUNTER"],
+			["defend", "attack", false, "IRON PARRY"],
+			["attack", "defend", false, "IRON PARRY"],
+			["wild", "defend", false, "GUARD BREAKER"],
+			["defend", "wild", false, "GUARD BREAKER"],
+			["attack", "attack", false, "BLADE LOCK"],
+			["defend", "defend", false, "BLADE LOCK"],
+			["wild", "wild", false, "BLADE LOCK"],
+			["defend", "attack", true, "MERCY UNDER THE WILLOW"],
+			["defend", "wild", true, "MERCY UNDER THE WILLOW"],
+			["defend", "defend", true, "MERCY UNDER THE WILLOW"],
+		]
+		for cc in callout_cases:
+			var p_st: String = str(cc[0])
+			var e_st: String = str(cc[1])
+			var is_mercy: bool = bool(cc[2])
+			var exp_sub: String = str(cc[3])
+			var info_v: Variant = duel_script.call("get_clash_callout_info", p_st, e_st, is_mercy)
+			var text_v: Variant = duel_script.call("get_clash_callout_text", p_st, e_st, is_mercy)
+			_assert(typeof(info_v) == TYPE_DICTIONARY, "get_clash_callout_info('%s','%s',%s) returns Dictionary" % [p_st, e_st, str(is_mercy)], sname)
+			if typeof(info_v) == TYPE_DICTIONARY:
+				var info: Dictionary = info_v as Dictionary
+				var info_txt: String = str(info.get("text", ""))
+				var direct_txt: String = str(text_v)
+				_assert(info_txt.contains(exp_sub), "Callout (%s vs %s, mercy=%s) contains '%s' (got '%s')" % [p_st, e_st, str(is_mercy), exp_sub, info_txt], sname)
+				_assert(direct_txt == info_txt, "get_clash_callout_text('%s','%s',%s) matches get_clash_callout_info()['text']" % [p_st, e_st, str(is_mercy)], sname)
+				_assert(typeof(info.get("accent")) == TYPE_COLOR and typeof(info.get("bg")) == TYPE_COLOR, "Callout (%s vs %s, mercy=%s) provides Color accent & bg" % [p_st, e_st, str(is_mercy)], sname)
+				if typeof(info.get("accent")) == TYPE_COLOR and typeof(info.get("bg")) == TYPE_COLOR:
+					var acc_c: Color = info["accent"] as Color
+					var bg_c: Color = info["bg"] as Color
+					_assert(acc_c.a > 0.5 and bg_c.a > 0.5, "Callout (%s vs %s, mercy=%s) accent & bg colors are visible (alpha > 0.5)" % [p_st, e_st, str(is_mercy)], sname)
+
+		# Player-won vs enemy-won accents should visually distinguish who won the exchange
+		var sc_p: Dictionary = duel_script.call("get_clash_callout_info", "attack", "wild", false) as Dictionary
+		var sc_e: Dictionary = duel_script.call("get_clash_callout_info", "wild", "attack", false) as Dictionary
+		var ip_p: Dictionary = duel_script.call("get_clash_callout_info", "defend", "attack", false) as Dictionary
+		var ip_e: Dictionary = duel_script.call("get_clash_callout_info", "attack", "defend", false) as Dictionary
+		var gb_p: Dictionary = duel_script.call("get_clash_callout_info", "wild", "defend", false) as Dictionary
+		var gb_e: Dictionary = duel_script.call("get_clash_callout_info", "defend", "wild", false) as Dictionary
+		_assert((sc_p["accent"] as Color) != (sc_e["accent"] as Color), "STEEL COUNTER distinguishes player-win vs enemy-win accent colors", sname)
+		_assert((ip_p["accent"] as Color) != (ip_e["accent"] as Color), "IRON PARRY distinguishes player-win vs enemy-win accent colors", sname)
+		_assert((gb_p["accent"] as Color) != (gb_e["accent"] as Color), "GUARD BREAKER distinguishes player-win vs enemy-win accent colors", sname)
+
+	# Mount live DuelScene.tscn on duel_07 (Soren) with all 108 Stars recruited
+	GameState.new_game()
+	GameState.award_xp("kaelen", 65000)
+	GameState.recalculate_character_stats("kaelen", true)
+	for s_v in DataRegistry.stars_ordered:
+		var s_d: Dictionary = s_v as Dictionary
+		GameState.recruit_star(str(s_d.get("id", "")), false)
+	_assert(GameState.is_all_108_stars_recruited(), "All 108 Stars recruited before live duel_07 callout banner test", sname)
+
+	var duel_packed: PackedScene = load("res://src/battle/DuelScene.tscn") as PackedScene
+	_assert(duel_packed != null, "DuelScene.tscn loads cleanly for live duel_07 callout audit", sname)
+	if duel_packed != null:
+		var orphans_before_duel: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {
+			"duel_id": "duel_07",
+			"return_map": "fortress_courtyard",
+		}
+		var d_inst: Control = duel_packed.instantiate() as Control
+		_assert(d_inst != null, "DuelScene.tscn instantiates cleanly on duel_07 (Soren)", sname)
+		if d_inst != null:
+			if tree_root != null:
+				tree_root.add_child(d_inst)
+			d_inst.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+			var d_eng: DuelEngine = d_inst.get("engine") as DuelEngine
+			var banner_node: Node = d_inst.get_node_or_null("RoundClashCalloutBanner")
+			var banner_panel: PanelContainer = banner_node as PanelContainer
+			var banner_ref: PanelContainer = d_inst.get("_clash_banner_panel") as PanelContainer
+			var banner_lbl: Label = d_inst.get("_clash_banner_lbl") as Label
+
+			_assert(d_eng != null and d_eng.duel_id == "duel_07", "Mounted DuelScene loaded duel_07 (got '%s')" % (d_eng.duel_id if d_eng != null else ""), sname)
+			_assert(d_eng != null and str(d_eng.duel_data.get("opponent_id", "")) == "soren", "Mounted duel_07 opponent_id == 'soren'", sname)
+			_assert(banner_panel != null and banner_panel == banner_ref, "RoundClashCalloutBanner PanelContainer exists inside DuelScene", sname)
+			_assert(banner_lbl != null and banner_lbl.get_parent() == banner_panel, "RoundClashCalloutBanner owns _clash_banner_lbl Label", sname)
+
+			if banner_panel != null and banner_lbl != null:
+				_assert(not banner_panel.visible, "RoundClashCalloutBanner starts hidden during opening prelude", sname)
+				var b_rect: Rect2 = banner_panel.get_global_rect()
+				_assert(
+					b_rect.position.x >= 0.0 and b_rect.end.x <= 1280.0
+					and b_rect.position.y >= 0.0 and b_rect.end.y <= 720.0,
+					"RoundClashCalloutBanner fits strictly inside 1280x720 (rect=%s)" % str(b_rect),
+					sname
+				)
+				_assert(b_rect.size.x >= 200.0 and b_rect.size.y >= 32.0, "RoundClashCalloutBanner has readable dimensions (%.1fx%.1f)" % [b_rect.size.x, b_rect.size.y], sname)
+
+				# Enter fighting state and execute a real stance exchange (Round 1: Defend)
+				d_inst.call("_enter_fighting_state")
+				_assert(not banner_panel.visible, "RoundClashCalloutBanner stays hidden when entering fighting state", sname)
+
+				d_inst.call("_choose_stance", "defend")
+				_assert(banner_panel.visible, "Executing Round 1 stance exchange reveals RoundClashCalloutBanner", sname)
+				var r1_txt: String = banner_lbl.text
+				var r1_valid: bool = r1_txt.contains("IRON PARRY") or r1_txt.contains("GUARD BREAKER") or r1_txt.contains("BLADE LOCK")
+				_assert(r1_valid, "Round 1 Defend clash displays a valid callout banner (got '%s')" % r1_txt, sname)
+				_assert(d_eng != null and d_eng.consecutive_mercy_defends == 1, "Round 1 Defend increments duel_07 consecutive_mercy_defends to 1", sname)
+
+				# Complete the 3-Defend Mercy sequence on duel_07 (Soren)
+				d_inst.call("_choose_stance", "defend")
+				d_inst.call("_choose_stance", "defend")
+				_assert(d_eng != null and d_eng.outcome == "mercy_true_ending", "duel_07 3-Defend exchange reaches mercy_true_ending (got '%s')" % (d_eng.outcome if d_eng != null else ""), sname)
+				_assert(banner_panel.visible and banner_lbl.text.contains("MERCY UNDER THE WILLOW"), "duel_07 3-Defend Mercy displays 'MERCY UNDER THE WILLOW' callout (got '%s')" % banner_lbl.text, sname)
+
+				# Verify _show_clash_callout renders all 5 outcomes cleanly on the live widget
+				var live_banner_checks: Array[Array] = [
+					["attack", "wild", false, "STEEL COUNTER"],
+					["defend", "attack", false, "IRON PARRY"],
+					["wild", "defend", false, "GUARD BREAKER"],
+					["attack", "attack", false, "BLADE LOCK"],
+					["defend", "attack", true, "MERCY UNDER THE WILLOW"],
+				]
+				for lbc in live_banner_checks:
+					d_inst.call("_show_clash_callout", str(lbc[0]), str(lbc[1]), bool(lbc[2]))
+					_assert(banner_panel.visible and banner_lbl.text.contains(str(lbc[3])), "Live _show_clash_callout(%s,%s,%s) shows '%s'" % [str(lbc[0]), str(lbc[1]), str(lbc[2]), str(lbc[3])], sname)
+
+			if tree_root != null and d_inst.get_parent() == tree_root:
+				tree_root.remove_child(d_inst)
+			d_inst.free()
+
+		var orphans_after_duel: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_duel == orphans_before_duel, "Mounted duel_07 DuelScene frees cleanly with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_duel, orphans_after_duel], sname)
+
+	# --------------------------------------------------------------------------
+	# 35C. DialogueBox Text Speed, Auto-Advance & Slot 11 Save/Load Round-Trip
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	_assert(DialogueBox.get_text_speed_mode() == DialogueBox.TEXT_SPEED_CLASSIC, "Fresh GameState defaults DialogueBox.get_text_speed_mode() to Classic (0)", sname)
+	_assert(DialogueBox.get_text_speed_label(0) == "Classic", "DialogueBox.get_text_speed_label(0) == 'Classic'", sname)
+	_assert(DialogueBox.get_text_speed_label(1) == "Fast", "DialogueBox.get_text_speed_label(1) == 'Fast'", sname)
+	_assert(DialogueBox.get_text_speed_label(2) == "Instant", "DialogueBox.get_text_speed_label(2) == 'Instant'", sname)
+	_assert(DialogueBox.get_text_speed_label() == "Classic", "DialogueBox.get_text_speed_label() with default arg reflects Classic", sname)
+
+	# Out-of-range clamping checks (both direct arg & flag value)
+	_assert(DialogueBox.get_text_speed_label(3) == "Instant", "DialogueBox.get_text_speed_label(3) clamps to 'Instant'", sname)
+	_assert(DialogueBox.get_text_speed_label(99) == "Instant", "DialogueBox.get_text_speed_label(99) clamps to 'Instant'", sname)
+	GameState.flags["dialogue_text_speed"] = -5
+	_assert(DialogueBox.get_text_speed_mode() == DialogueBox.TEXT_SPEED_CLASSIC, "Out-of-range negative flag (-5) clamps get_text_speed_mode() to 0 (Classic)", sname)
+	_assert(DialogueBox.get_text_speed_label() == "Classic", "Out-of-range negative flag (-5) renders label 'Classic'", sname)
+	GameState.flags["dialogue_text_speed"] = 42
+	_assert(DialogueBox.get_text_speed_mode() == DialogueBox.TEXT_SPEED_INSTANT, "Out-of-range high flag (42) clamps get_text_speed_mode() to 2 (Instant)", sname)
+	_assert(DialogueBox.get_text_speed_label() == "Instant", "Out-of-range high flag (42) renders label 'Instant'", sname)
+	GameState.flags.erase("dialogue_text_speed")
+	_assert(DialogueBox.get_text_speed_mode() == DialogueBox.TEXT_SPEED_CLASSIC, "Erasing dialogue_text_speed resets mode cleanly to 0 (Classic)", sname)
+
+	# Mount live DialogueBox for cycling 0->1->2->0, Auto-Advance, & Slot 11 Save/Load
+	var orphans_before_db: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var db: DialogueBox = DialogueBox.new()
+	if tree_root != null:
+		tree_root.add_child(db)
+
+	var played_ok: bool = db.play_scene("dlg_ch01_willow_pact")
+	_assert(played_ok and db.visible, "DialogueBox.play_scene('dlg_ch01_willow_pact') mounts and opens visibly", sname)
+
+	var speed_btn: Button = db.get("_speed_btn") as Button
+	var auto_btn: Button = db.get("_auto_btn") as Button
+	var log_btn: Button = db.get("_log_btn") as Button
+	var text_lbl: RichTextLabel = db.get("_text_lbl") as RichTextLabel
+	var prompt_lbl: Label = db.get("_prompt_lbl") as Label
+	_assert(speed_btn != null and speed_btn.name == "SpeedPillButton", "DialogueBox mounts SpeedPillButton", sname)
+	_assert(auto_btn != null and auto_btn.name == "AutoPillButton", "DialogueBox mounts AutoPillButton", sname)
+	_assert(log_btn != null and log_btn.text == "Log [L]", "DialogueBox mounts Log [L] button", sname)
+	_assert(speed_btn != null and speed_btn.text == "Speed: Classic", "Initial Speed pill shows 'Speed: Classic'", sname)
+	_assert(auto_btn != null and auto_btn.text == "Auto: OFF", "Initial Auto pill shows 'Auto: OFF'", sname)
+
+	# Cycle 0 -> 1 -> 2 -> 0 and assert strict TYPE_INT persistence (zero String flags!)
+	var c1: int = db.cycle_text_speed()
+	_assert(c1 == 1 and DialogueBox.get_text_speed_mode() == 1, "cycle_text_speed() #1 advances 0 -> 1 (Fast)", sname)
+	_assert(DialogueBox.get_text_speed_label() == "Fast" and speed_btn != null and speed_btn.text == "Speed: Fast", "Fast mode updates label & pill to 'Speed: Fast'", sname)
+	_assert(GameState.flags.has("dialogue_text_speed") and typeof(GameState.flags["dialogue_text_speed"]) == TYPE_INT and int(GameState.flags["dialogue_text_speed"]) == 1, "GameState.flags['dialogue_text_speed'] persists as strict TYPE_INT == 1", sname)
+
+	var c2: int = db.cycle_text_speed()
+	_assert(c2 == 2 and DialogueBox.get_text_speed_mode() == 2, "cycle_text_speed() #2 advances 1 -> 2 (Instant)", sname)
+	_assert(DialogueBox.get_text_speed_label() == "Instant" and speed_btn != null and speed_btn.text == "Speed: Instant", "Instant mode updates label & pill to 'Speed: Instant'", sname)
+	_assert(typeof(GameState.flags["dialogue_text_speed"]) == TYPE_INT and int(GameState.flags["dialogue_text_speed"]) == 2, "GameState.flags['dialogue_text_speed'] persists as strict TYPE_INT == 2", sname)
+	_assert(not bool(db.get("_typing")) and text_lbl != null and text_lbl.visible_characters == -1, "Switching to Instant speed completes typewriter immediately (visible_characters == -1)", sname)
+
+	var c3: int = db.cycle_text_speed()
+	_assert(c3 == 0 and DialogueBox.get_text_speed_mode() == 0, "cycle_text_speed() #3 wraps 2 -> 0 (Classic)", sname)
+	_assert(DialogueBox.get_text_speed_label() == "Classic" and speed_btn != null and speed_btn.text == "Speed: Classic", "Wrap-around updates label & pill back to 'Speed: Classic'", sname)
+	_assert(typeof(GameState.flags["dialogue_text_speed"]) == TYPE_INT and int(GameState.flags["dialogue_text_speed"]) == 0, "GameState.flags['dialogue_text_speed'] persists as strict TYPE_INT == 0", sname)
+
+	var has_string_flag_cycle: bool = false
+	for fk_v in GameState.flags.keys():
+		if typeof(GameState.flags[fk_v]) == TYPE_STRING:
+			has_string_flag_cycle = true
+	_assert(not has_string_flag_cycle, "Zero String flags exist in GameState.flags after DialogueBox text speed cycling", sname)
+
+	# Cinematic Auto-Advance toggle & visibility-hide cleanup
+	_assert(not db.is_auto_advance_enabled(), "is_auto_advance_enabled() starts false", sname)
+	db.call("_finish_typing")
+	var auto_on: bool = db.toggle_auto_advance()
+	_assert(auto_on and db.is_auto_advance_enabled(), "toggle_auto_advance() #1 enables auto-advance", sname)
+	_assert(auto_btn != null and auto_btn.text == "Auto: ON", "Auto pill updates to 'Auto: ON'", sname)
+	_assert(prompt_lbl != null and prompt_lbl.text.contains("Auto-advancing"), "Prompt label reflects Auto-advancing state when enabled", sname)
+
+	var auto_off: bool = db.toggle_auto_advance()
+	_assert(not auto_off and not db.is_auto_advance_enabled(), "toggle_auto_advance() #2 disables auto-advance", sname)
+	_assert(auto_btn != null and auto_btn.text == "Auto: OFF", "Auto pill updates back to 'Auto: OFF'", sname)
+	_assert(prompt_lbl != null and prompt_lbl.text.contains("SPACE / ENTER"), "Prompt label restores manual continue prompt when Auto is OFF", sname)
+
+	var auto_re_on: bool = db.toggle_auto_advance()
+	_assert(auto_re_on and db.is_auto_advance_enabled(), "Re-enabling auto-advance succeeds before hide test", sname)
+	# Conversation Log [L] overlay opens/closes cleanly while keeping Speed/Auto controls intact
+	db.open_backlog()
+	_assert(db.is_backlog_open(), "DialogueBox.open_backlog() opens Conversation Log cleanly", sname)
+	db.close_backlog()
+	_assert(not db.is_backlog_open(), "DialogueBox.close_backlog() closes Conversation Log cleanly", sname)
+	db.visible = false
+	_assert(not db.is_auto_advance_enabled() and auto_btn != null and auto_btn.text == "Auto: OFF", "Hiding DialogueBox automatically resets Auto-Advance to OFF", sname)
+
+	# SaveManager Slot 11 round-trip preserving dialogue_text_speed across all 3 modes (0, 1, 2)
+	var speed_save_slot: int = 11
+	var speed_labels: Array[String] = ["Classic", "Fast", "Instant"]
+	for mode_i: int in range(3):
+		GameState.new_game()
+		GameState.flags["dialogue_text_speed"] = mode_i
+		_assert(typeof(GameState.flags["dialogue_text_speed"]) == TYPE_INT, "Pre-save dialogue_text_speed (%d) is strict TYPE_INT" % mode_i, sname)
+		var saved_ok: bool = SaveManager.save_game(speed_save_slot)
+		_assert(saved_ok, "SaveManager.save_game(11) succeeds for dialogue_text_speed=%d (%s)" % [mode_i, speed_labels[mode_i]], sname)
+
+		GameState.new_game()
+		_assert(DialogueBox.get_text_speed_mode() == 0, "GameState.new_game() clears dialogue_text_speed to 0 before load", sname)
+
+		var loaded_ok: bool = SaveManager.load_game(speed_save_slot)
+		_assert(loaded_ok, "SaveManager.load_game(11) succeeds for dialogue_text_speed=%d (%s)" % [mode_i, speed_labels[mode_i]], sname)
+		_assert(GameState.flags.has("dialogue_text_speed"), "Loaded Slot 11 preserves dialogue_text_speed key for mode %d" % mode_i, sname)
+		var loaded_raw: Variant = GameState.flags.get("dialogue_text_speed", -1)
+		_assert(typeof(loaded_raw) == TYPE_INT or typeof(loaded_raw) == TYPE_FLOAT, "Loaded dialogue_text_speed (%d) is numeric (never String)" % mode_i, sname)
+		_assert(DialogueBox.get_text_speed_mode() == mode_i, "Loaded Slot 11 restores DialogueBox.get_text_speed_mode() == %d" % mode_i, sname)
+		_assert(DialogueBox.get_text_speed_label() == speed_labels[mode_i], "Loaded Slot 11 restores label '%s'" % speed_labels[mode_i], sname)
+
+		var replayed: bool = db.play_scene("dlg_ch01_willow_pact")
+		_assert(replayed and speed_btn != null and speed_btn.text == "Speed: " + speed_labels[mode_i], "DialogueBox refreshes Speed pill to 'Speed: %s' after Slot 11 load" % speed_labels[mode_i], sname)
+		db.visible = false
+
+		var has_str_after_load: bool = false
+		for lfk_v in GameState.flags.keys():
+			if typeof(GameState.flags[lfk_v]) == TYPE_STRING:
+				has_str_after_load = true
+		_assert(not has_str_after_load, "Zero String flags exist in GameState.flags after Slot 11 load (mode %d)" % mode_i, sname)
+
+	SaveManager.delete_save(speed_save_slot)
+
+	if tree_root != null and db.get_parent() == tree_root:
+		tree_root.remove_child(db)
+	db.free()
+	var orphans_after_db: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_db == orphans_before_db, "DialogueBox text speed & auto-advance audit frees cleanly with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_db, orphans_after_db], sname)
+
+	# Final Suite 35 cleanup & global 0-orphan-leak assertion
+	SceneRouter.pending_context = prev_pending_ctx
+	GameState.new_game()
+	AudioManager.stop_bgm()
+	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(suite_orphans_end == suite_orphans_start, "Suite 35 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
+	print("  -> Verified Wave 33 AudioManager Dual-Deck Crossfades & Stinger Ducking (_bgm_fade_player, 12 canonical/alias crossfades including duel_07/war_08/bgm_boss_final, duck_bgm_briefly, volume/mute safety), DuelScene Stance-Clash Callout Banners (all 5 outcomes across 12 stance pairs + live duel_07 Soren mount & 3-Defend Mercy), and DialogueBox Text Speed (Classic/Fast/Instant, clamping, 0->1->2->0 strict TYPE_INT, Slot 11 Save/Load round-trip) & Auto-Advance (0 orphan leaks).")

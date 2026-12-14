@@ -3034,32 +3034,66 @@ func _show_settings() -> void:
 	tact_vb.add_child(tact_desc_lbl)
 	_content.add_child(tactic_card)
 
-	# Text Speed Card
-	var txt_card := PanelContainer.new()
-	UITheme.style_panel(txt_card)
-	var tvb := VBoxContainer.new()
+	# Dialogue Text Speed Selector Card
+	var cur_speed: int = DialogueBox.get_text_speed_mode()
+	var speed_card: PanelContainer = PanelContainer.new()
+	speed_card.name = "DialogueSpeedCard"
+	UITheme.style_panel(speed_card)
+	var tvb: VBoxContainer = VBoxContainer.new()
 	tvb.add_theme_constant_override("separation", 8)
-	txt_card.add_child(tvb)
-	tvb.add_child(UITheme.make_label("Dialogue Text Speed (Current: %.1fx)" % GameState.text_speed, 16, UITheme.TEXT_GOLD))
-	var thb := HBoxContainer.new()
+	speed_card.add_child(tvb)
+	var speed_labels: Array[String] = [
+		"Classic",
+		"Fast (2.2×)",
+		"Instant",
+	]
+	var speed_descs: Array[String] = [
+		"Traditional PS1 typewriter cadence with crisp character voice blips.",
+		"Brisk narrative pacing at 2.2× typewriter cadence for swift reading.",
+		"Immediate full-line display with zero typewriter delay.",
+	]
+	var speed_accents: Array[Color] = [
+		Color(1.0, 0.90, 0.45, 1.0),
+		Color(0.46, 0.84, 1.0, 1.0),
+		Color(0.38, 0.94, 0.56, 1.0),
+	]
+	tvb.add_child(UITheme.make_label(
+		"💬 Dialogue Text Speed (Current: %s)" % speed_labels[cur_speed],
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var thb: HBoxContainer = HBoxContainer.new()
 	thb.add_theme_constant_override("separation", 8)
 	tvb.add_child(thb)
-	for pair in [["Slow (0.6x)", 0.6], ["Normal (1.0x)", 1.0], ["Fast (1.6x)", 1.6], ["Instant (3.0x)", 3.0]]:
-		var lbl: String = str(pair[0])
-		var spd_val: float = float(pair[1])
-		var b := Button.new()
-		b.text = lbl
-		var active: bool = absf(GameState.text_speed - spd_val) < 0.05
-		UITheme.style_button(b, Color(1.0, 0.90, 0.45) if active else UITheme.BORDER_GOLD)
-		if active:
-			b.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
-		b.pressed.connect(func():
-			GameState.text_speed = spd_val
-			AudioManager.play_sfx("sfx_confirm")
+	for s_idx: int in range(speed_labels.size()):
+		var s_name: String = speed_labels[s_idx]
+		var s_desc: String = speed_descs[s_idx]
+		var s_accent: Color = speed_accents[s_idx]
+		var s_active: bool = (cur_speed == s_idx)
+		var sb_btn: Button = Button.new()
+		sb_btn.name = "DialogueSpeedBtn_%d" % s_idx
+		sb_btn.text = ("✓ " if s_active else "") + s_name
+		sb_btn.tooltip_text = s_desc
+		sb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.style_button(sb_btn, s_accent if s_active else UITheme.BORDER_GOLD)
+		if s_active:
+			sb_btn.add_theme_color_override("font_color", s_accent.lightened(0.22))
+		var cap_speed: int = s_idx
+		sb_btn.pressed.connect(func() -> void:
+			GameState.flags[DialogueBox.TEXT_SPEED_FLAG_KEY] = cap_speed
+			GameState.text_speed = 1.0
+			AudioManager.play_sfx("sfx_cursor")
 			_show_settings()
 		)
-		thb.add_child(b)
-	_content.add_child(txt_card)
+		thb.add_child(sb_btn)
+	var speed_desc_lbl: Label = UITheme.make_label(
+		"%s  •  Also cycle live in cutscenes via the Speed pill." % speed_descs[cur_speed],
+		12,
+		UITheme.TEXT_MUTED
+	)
+	speed_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tvb.add_child(speed_desc_lbl)
+	_content.add_child(speed_card)
 
 	# Audio Settings Card
 	var aud_card := PanelContainer.new()

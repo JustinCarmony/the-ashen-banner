@@ -1,7 +1,7 @@
 extends Node
 ## Live Godot Headless Multi-Resolution UI Layout Geometry Auditor for "The Ashen Banner".
 ## Mounts every major interactive scene, modal overlay, pause tab, and castle facility
-## inside 1280x720 (37 views) and flagship views inside 1920x1080 (12 views -> 49 total),
+## inside 1280x720 (38 views) and flagship views inside 1920x1080 (13 views -> 51 total),
 ## pumps 3 process frames so Godot computes real Control layout rects, and verifies:
 ##   1. Visible non-scrollable top-level Panel/PanelContainer frames are >= 16x16 and within active viewport (+/-4px).
 ##   2. Visible scrollable Panel/PanelContainer frames inside ScrollContainers never collapse to 0px width.
@@ -404,6 +404,96 @@ func _audit_script_overlay_single(
 	_record_view_report(stats, before_o, after_o)
 
 
+func _audit_dialogue_box_view(label: String) -> void:
+	var root: Window = get_tree().root
+	_prepare_rich_state(false)
+	await _flush_frames(2)
+	var before_o: int = _orphan_count()
+
+	var db: DialogueBox = DialogueBox.new()
+	var stats: Dictionary = {
+		"label": label,
+		"controls": 0,
+		"panels": 0,
+		"buttons": 0,
+		"textures": 0,
+		"issues": [],
+	}
+	root.add_child(db)
+	await _flush_frames(1)
+
+	var started: bool = db.play_scene("dlg_ch01_willow_pact")
+	if started:
+		for _step: int in range(5):
+			db.call("_advance", -1)
+		db.call("_finish_typing")
+
+	stats = await _audit_mounted_view(label, db)
+	var issues: Array = stats["issues"] as Array
+
+	if not started:
+		issues.append("DIALOGUE_START_FAILED: play_scene('dlg_ch01_willow_pact') returned false")
+	if not db.visible:
+		issues.append("DIALOGUE_NOT_VISIBLE: DialogueBox CanvasLayer is hidden")
+
+	var left_card: PanelContainer = db.get("_left_card") as PanelContainer
+	var right_card: PanelContainer = db.get("_right_card") as PanelContainer
+	var left_portrait: TextureRect = db.get("_left_portrait") as TextureRect
+	var right_portrait: TextureRect = db.get("_right_portrait") as TextureRect
+	var panel_ctrl: PanelContainer = db.get("_panel") as PanelContainer
+	var speed_btn: Button = db.get("_speed_btn") as Button
+	var auto_btn: Button = db.get("_auto_btn") as Button
+	var log_btn: Button = db.get("_log_btn") as Button
+	var text_lbl: RichTextLabel = db.get("_text_lbl") as RichTextLabel
+	var choices_box: VBoxContainer = db.get("_choices_box") as VBoxContainer
+
+	if left_card == null or not left_card.visible or left_portrait == null or left_portrait.texture == null:
+		issues.append("MISSING_LEFT_PORTRAIT: dual-speaker left portrait frame or texture not visible")
+	if right_card == null or not right_card.visible or right_portrait == null or right_portrait.texture == null:
+		issues.append("MISSING_RIGHT_PORTRAIT: dual-speaker right portrait frame or texture not visible")
+	if panel_ctrl == null or not panel_ctrl.visible:
+		issues.append("MISSING_DIALOGUE_PANEL: bottom dialogue panel not visible")
+	if speed_btn == null or not speed_btn.visible or not speed_btn.text.begins_with("Speed:"):
+		issues.append("MISSING_SPEED_PILL: Speed pill button missing or hidden")
+	if auto_btn == null or not auto_btn.visible or not auto_btn.text.begins_with("Auto:"):
+		issues.append("MISSING_AUTO_PILL: Auto pill button missing or hidden")
+	if log_btn == null or not log_btn.visible or log_btn.text != "Log [L]":
+		issues.append("MISSING_LOG_PILL: Log [L] pill button missing or hidden")
+	if text_lbl == null or not text_lbl.visible or text_lbl.text.strip_edges().is_empty():
+		issues.append("MISSING_TEXT_BOX: Dialogue RichTextLabel missing, hidden, or empty")
+	else:
+		var t_rect: Rect2 = text_lbl.get_global_rect()
+		if t_rect.size.x < MIN_PANEL_DIM or t_rect.size.y < MIN_PANEL_DIM:
+			issues.append("COLLAPSED_TEXT_BOX: %s" % _rect_str(t_rect))
+		elif (
+			t_rect.position.x < -BOUNDS_TOLERANCE
+			or t_rect.end.x > _active_viewport_w + BOUNDS_TOLERANCE
+			or t_rect.position.y < -BOUNDS_TOLERANCE
+			or t_rect.end.y > _active_viewport_h + BOUNDS_TOLERANCE
+		):
+			issues.append("TEXT_BOX_OOB: %s (viewport %.0fx%.0f)" % [_rect_str(t_rect), _active_viewport_w, _active_viewport_h])
+
+	var visible_choice_btns: int = 0
+	if choices_box != null and choices_box.visible:
+		for ch_node: Node in choices_box.get_children():
+			if ch_node is Button and not ch_node.is_queued_for_deletion():
+				var cbtn: Button = ch_node as Button
+				if cbtn.visible and not cbtn.disabled:
+					visible_choice_btns += 1
+	if visible_choice_btns < 2:
+		issues.append("MISSING_CHOICE_BUTTONS: expected >= 2 visible choice buttons, got %d" % visible_choice_btns)
+
+	db.visible = false
+	_free_instance(db)
+	AudioManager.stop_bgm()
+
+	await _flush_frames(2)
+	var after_o: int = _orphan_count()
+	if after_o != before_o:
+		print_orphan_nodes()
+	_record_view_report(stats, before_o, after_o)
+
+
 func _run_audit() -> void:
 	var vp_size: Vector2i = _ensure_viewport_size()
 	print("=====================================================================================================")
@@ -657,8 +747,11 @@ func _run_audit() -> void:
 					fac.visible = false
 		)
 
+	# 11b. DialogueBox.gd — Dual-Speaker + Speed / Auto / Log [L] Pills + Branching Choices @ 1280x720
+	await _audit_dialogue_box_view("DialogueBox [Dual-Speaker + Speed/Auto Pills @ 1280x720]")
+
 	# =========================================================================
-	# PASS 2: 1920x1080 Widescreen / MacBook Pro Retina (12 Flagship Views)
+	# PASS 2: 1920x1080 Widescreen / MacBook Pro Retina (13 Flagship Views)
 	# =========================================================================
 	var wide_size: Vector2i = _set_viewport_size(int(WIDESCREEN_W), int(WIDESCREEN_H))
 	await _flush_frames(2)
@@ -779,6 +872,9 @@ func _run_audit() -> void:
 				if fac != null:
 					fac.visible = false
 		)
+
+	# 24. DialogueBox.gd — Dual-Speaker + Speed / Auto / Log [L] Pills + Branching Choices @ 1920x1080
+	await _audit_dialogue_box_view("DialogueBox [Dual-Speaker + Speed/Auto Pills @ 1920x1080]")
 
 	# Cleanly restore viewport/root size back to 1280x720
 	var restored_size: Vector2i = _set_viewport_size(int(VIEWPORT_W), int(VIEWPORT_H))

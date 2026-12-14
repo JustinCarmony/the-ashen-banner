@@ -319,9 +319,9 @@ func _build_ui() -> void:
 
 	_wire_menu_focus_chain()
 
-	var ver: Label = UITheme.make_label("v1.0.0  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows/D-Pad Move • Space/Enter/A Confirm • Esc/M/Start Menu • F1 Guide", 13, Color(0.88, 0.84, 0.76, 0.88))
+	var ver: Label = UITheme.make_label("v1.0.0 Complete Edition  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows Move • Space/Enter Confirm • Esc Menu • [M] Map • [F1] Guide", 12, Color(0.92, 0.87, 0.76, 0.92))
 	ver.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	ver.offset_top = -28
+	ver.offset_top = -26
 	ver.offset_bottom = -6
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(ver)
@@ -726,26 +726,26 @@ func close_controls_panel() -> void:
 		_btn_guide.call_deferred("grab_focus")
 
 
-func _add_controls_row(parent: VBoxContainer, key_text: String, desc_text: String) -> void:
+func _add_controls_row(parent: VBoxContainer, key_text: String, desc_text: String, compact: bool = false) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8 if compact else 10)
 	parent.add_child(row)
 
 	var pill: PanelContainer = PanelContainer.new()
 	var pill_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.13, 0.21, 0.96), UITheme.BORDER_GOLD, 5, 1)
-	pill_sb.content_margin_left = 8
-	pill_sb.content_margin_right = 8
-	pill_sb.content_margin_top = 3
-	pill_sb.content_margin_bottom = 3
+	pill_sb.content_margin_left = 7 if compact else 8
+	pill_sb.content_margin_right = 7 if compact else 8
+	pill_sb.content_margin_top = 2 if compact else 3
+	pill_sb.content_margin_bottom = 2 if compact else 3
 	pill.add_theme_stylebox_override("panel", pill_sb)
-	pill.custom_minimum_size = Vector2(168, 0)
+	pill.custom_minimum_size = Vector2(158 if compact else 168, 0)
 	row.add_child(pill)
 
-	var klbl: Label = UITheme.make_label(key_text, 12, UITheme.TEXT_GOLD)
+	var klbl: Label = UITheme.make_label(key_text, 11 if compact else 12, UITheme.TEXT_GOLD)
 	klbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pill.add_child(klbl)
 
-	var dlbl: Label = UITheme.make_label(desc_text, 13, UITheme.TEXT_CREAM)
+	var dlbl: Label = UITheme.make_label(desc_text, 12 if compact else 13, UITheme.TEXT_CREAM)
 	dlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dlbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -771,20 +771,20 @@ func open_controls_panel() -> void:
 	_controls_overlay.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(880, 520)
+	panel.custom_minimum_size = Vector2(960, 480)
 	var card_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.10, 0.08, 0.13, 0.98), UITheme.BORDER_GOLD, 10, 3)
-	card_sb.content_margin_left = 26
-	card_sb.content_margin_right = 26
-	card_sb.content_margin_top = 18
-	card_sb.content_margin_bottom = 16
+	card_sb.content_margin_left = 22
+	card_sb.content_margin_right = 22
+	card_sb.content_margin_top = 14
+	card_sb.content_margin_bottom = 14
 	panel.add_theme_stylebox_override("panel", card_sb)
 	center.add_child(panel)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
-	root_vb.add_theme_constant_override("separation", 10)
+	root_vb.add_theme_constant_override("separation", 8)
 	panel.add_child(root_vb)
 
-	var title_lbl: Label = UITheme.make_label("❖  CONTROLS & ADVENTURER'S GUIDE  ❖", 22, UITheme.TEXT_GOLD)
+	var title_lbl: Label = UITheme.make_label("❖  CONTROLS & ADVENTURER'S GUIDE  ❖", 20, UITheme.TEXT_GOLD)
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root_vb.add_child(title_lbl)
 
@@ -799,31 +799,33 @@ func open_controls_panel() -> void:
 
 	var cols_hb: HBoxContainer = HBoxContainer.new()
 	cols_hb.size_flags_vertical = SIZE_EXPAND_FILL
-	cols_hb.add_theme_constant_override("separation", 14)
+	cols_hb.add_theme_constant_override("separation", 12)
 	root_vb.add_child(cols_hb)
 
 	var left_card: PanelContainer = PanelContainer.new()
 	left_card.size_flags_horizontal = SIZE_EXPAND_FILL
 	var col_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.13, 0.11, 0.18, 0.94), Color(0.68, 0.55, 0.28, 0.85), 8, 1)
-	col_sb.content_margin_left = 14
-	col_sb.content_margin_right = 14
-	col_sb.content_margin_top = 12
-	col_sb.content_margin_bottom = 12
+	col_sb.content_margin_left = 12
+	col_sb.content_margin_right = 12
+	col_sb.content_margin_top = 10
+	col_sb.content_margin_bottom = 10
 	left_card.add_theme_stylebox_override("panel", col_sb)
 	cols_hb.add_child(left_card)
 
 	var lvb: VBoxContainer = VBoxContainer.new()
-	lvb.add_theme_constant_override("separation", 7)
+	lvb.add_theme_constant_override("separation", 5)
 	left_card.add_child(lvb)
-	lvb.add_child(UITheme.make_label("EXPLORATION & WORLD", 14, Color(0.98, 0.86, 0.48, 1.0)))
+	lvb.add_child(UITheme.make_label("EXPLORATION & WORLD", 13, Color(0.98, 0.86, 0.48, 1.0)))
 
-	_add_controls_row(lvb, "WASD / Arrows / D-Pad", "Move (Hold Shift to Sprint)")
-	_add_controls_row(lvb, "Space / Enter / A", "Interact, Talk & Confirm")
-	_add_controls_row(lvb, "Esc / B", "Pause Menu & Cancel / Back")
-	_add_controls_row(lvb, "M", "Illustrated World Map & Fast Travel")
-	_add_controls_row(lvb, "H", "Chapter Hearthside Campfire Talk")
-	_add_controls_row(lvb, "F", "Silver-Weir Fishing at Docks")
-	_add_controls_row(lvb, "F1", "Toggle Controls & Guide")
+	_add_controls_row(lvb, "WASD / Arrows / D-Pad", "Move (Hold Shift to Sprint)", true)
+	_add_controls_row(lvb, "Space / Enter / A", "Interact, Talk & Confirm", true)
+	_add_controls_row(lvb, "Esc / B", "Pause Menu & Cancel / Back", true)
+	_add_controls_row(lvb, "[M]", "Illustrated World Map & Fast Travel", true)
+	_add_controls_row(lvb, "[N]", "Toggle Minimap", true)
+	_add_controls_row(lvb, "[V]", "Fortress Lighting (Dawn / Noon / Dusk)", true)
+	_add_controls_row(lvb, "[H]", "Chapter Hearthside Campfire Talk", true)
+	_add_controls_row(lvb, "[F]", "Silver-Weir Fishing at Docks", true)
+	_add_controls_row(lvb, "[F1]", "Toggle Controls & Guide", true)
 
 	var right_card: PanelContainer = PanelContainer.new()
 	right_card.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -831,33 +833,35 @@ func open_controls_panel() -> void:
 	cols_hb.add_child(right_card)
 
 	var rvb: VBoxContainer = VBoxContainer.new()
-	rvb.add_theme_constant_override("separation", 7)
+	rvb.add_theme_constant_override("separation", 5)
 	right_card.add_child(rvb)
-	rvb.add_child(UITheme.make_label("MENUS, DIALOGUE & BATTLE", 14, Color(0.56, 0.94, 1.0, 1.0)))
+	rvb.add_child(UITheme.make_label("MENUS, DIALOGUE & BATTLE", 13, Color(0.56, 0.94, 1.0, 1.0)))
 
-	_add_controls_row(rvb, "L", "Dialogue Backlog (In Cutscenes)")
-	_add_controls_row(rvb, "Q / E / L1 / R1", "Switch Menu & Facility Tabs")
-	_add_controls_row(rvb, "Tab", "Battle 2× Speed Toggle")
-	_add_controls_row(rvb, "R", "Battle Repeat Previous Turn")
-	_add_controls_row(rvb, "Mouse Click", "Select Pins, Tabs, Targets & Menus")
-	_add_controls_row(rvb, "Start / Select", "Gamepad Pause & Quick Navigation")
+	_add_controls_row(rvb, "[L]", "Dialogue Backlog & Speed / Auto-Advance pills", true)
+	_add_controls_row(rvb, "Q / E / L1 / R1", "Switch Menu & Facility Tabs", true)
+	_add_controls_row(rvb, "Tab", "Battle 2× Speed Toggle", true)
+	_add_controls_row(rvb, "[T]", "Auto-Battle Tactic (Balanced / All-Out / Conserve MP / Heal First)", true)
+	_add_controls_row(rvb, "[R]", "Battle Repeat Previous Turn", true)
+	_add_controls_row(rvb, "[Z]", "Tactical War Grid Undo Move", true)
+	_add_controls_row(rvb, "Mouse Click", "Select Pins, Tabs, Targets & Menus", true)
+	_add_controls_row(rvb, "Start / Select", "Gamepad Pause & Quick Navigation", true)
 
 	var tip_panel: PanelContainer = PanelContainer.new()
 	var tip_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.18, 0.14, 0.08, 0.96), UITheme.BORDER_GOLD, 8, 2)
-	tip_sb.content_margin_left = 16
-	tip_sb.content_margin_right = 16
-	tip_sb.content_margin_top = 10
-	tip_sb.content_margin_bottom = 10
+	tip_sb.content_margin_left = 14
+	tip_sb.content_margin_right = 14
+	tip_sb.content_margin_top = 8
+	tip_sb.content_margin_bottom = 8
 	tip_panel.add_theme_stylebox_override("panel", tip_sb)
 	root_vb.add_child(tip_panel)
 
 	var tip_vb: VBoxContainer = VBoxContainer.new()
-	tip_vb.add_theme_constant_override("separation", 3)
+	tip_vb.add_theme_constant_override("separation", 2)
 	tip_panel.add_child(tip_vb)
-	tip_vb.add_child(UITheme.make_label("★  ADVENTURER'S CHRONICLE TIP — THE 108 STARS OF DESTINY", 13, Color(1.0, 0.90, 0.48, 1.0)))
+	tip_vb.add_child(UITheme.make_label("★  ADVENTURER'S CHRONICLE TIP — THE 108 STARS OF DESTINY", 12, Color(1.0, 0.90, 0.48, 1.0)))
 	var tip_body: Label = UITheme.make_label(
 		"Recruit all 108 Stars of Destiny before Chapter 16 begins to unlock the True Ending! Check Cedric's Stone Tablet in Fortress Alabaster or open the Illustrated World Map [M] to spot towns, shrines, and side quests with allies awaiting your banner.",
-		13,
+		12,
 		Color(0.96, 0.92, 0.82, 0.98)
 	)
 	tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -867,7 +871,7 @@ func open_controls_panel() -> void:
 	root_vb.add_child(btn_center)
 	var close_btn: Button = Button.new()
 	close_btn.text = "Close Guide [F1 / Esc]"
-	close_btn.custom_minimum_size = Vector2(240, 0)
+	close_btn.custom_minimum_size = Vector2(240, 34)
 	UITheme.style_button(close_btn, UITheme.BORDER_GOLD)
 	close_btn.pressed.connect(close_controls_panel)
 	btn_center.add_child(close_btn)
