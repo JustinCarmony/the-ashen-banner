@@ -1395,7 +1395,7 @@
       -1,
       -1,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -1934,6 +1934,12 @@
       "facility_type": "rune_master",
       "label": "Sunhaven Rune Scribe",
       "x": 29,
+      "y": 13
+    },
+    {
+      "facility_type": "trade",
+      "label": "Sunhaven Harbor Trade Post",
+      "x": 15,
       "y": 13
     }
   ],

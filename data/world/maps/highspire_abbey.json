@@ -1825,7 +1825,7 @@
       "label": "Monastic Herbalist & Relics",
       "x": 26,
       "y": 9,
-      "shop_id": "shop_highspire"
+      "shop_id": "shop_highspire_sanctum"
     },
     {
       "facility_type": "rune_master",
@@ -1847,7 +1847,7 @@
       "x": 13,
       "y": 16,
       "role": "townsfolk",
-      "chatter": "Orion Starweaver says all 108 lights in the southern sky have awakened for the first time in a millennium."
+      "chatter": "Orion Blink says all 108 lights in the southern sky have awakened for the first time in a millennium."
     },
     {
       "name": "Novice Healer",

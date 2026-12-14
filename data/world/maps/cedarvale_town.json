@@ -1838,7 +1838,7 @@
       "label": "Cedarvale Timber & Goods",
       "x": 26,
       "y": 9,
-      "shop_id": "shop_cedarvale"
+      "shop_id": "shop_border_apothecary"
     },
     {
       "facility_type": "blacksmith",
@@ -1860,7 +1860,7 @@
       "x": 14,
       "y": 15,
       "role": "townsfolk",
-      "chatter": "Rowan Alder knows every hidden deer-track through Whispering Woods. Never enter the cedars without a guide."
+      "chatter": "Talia Wren knows every hidden deer-track through Whispering Woods. Never enter the cedars without a guide."
     },
     {
       "name": "Refugee Wagoner",

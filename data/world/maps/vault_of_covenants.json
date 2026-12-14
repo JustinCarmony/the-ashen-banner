@@ -1244,7 +1244,7 @@
       -1,
       23,
       -1,
-      -1,
+      29,
       -1,
       -1,
       -1,
@@ -2051,7 +2051,14 @@
       "potch": 1087
     }
   ],
-  "facilities": [],
+  "facilities": [
+    {
+      "facility_type": "inn",
+      "label": "Glowing Save & Restore Crystal",
+      "x": 16,
+      "y": 6
+    }
+  ],
   "npcs": [
     {
       "name": "Echo of the First Compact",

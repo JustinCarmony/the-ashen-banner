@@ -1550,7 +1550,7 @@
       -1,
       -1,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -1919,13 +1919,20 @@
       "y": 6,
       "npc_id": "fenris",
       "shop_id": "shop_castle_armor"
+    },
+    {
+      "facility_type": "trade",
+      "label": "Fortress Trade Post",
+      "x": 18,
+      "y": 17,
+      "npc_id": "garran_shop"
     }
   ],
   "npcs": [
     {
       "name": "Bazaar Merchant",
-      "x": 17,
-      "y": 17,
+      "x": 15,
+      "y": 18,
       "role": "merchant",
       "chatter": "Refugees from Cedarvale and Sunhaven are trading silk, iron, and cider under one roof. Feels like peace already."
     }

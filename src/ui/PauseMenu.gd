@@ -1908,6 +1908,33 @@ func _show_settings() -> void:
 	_refresh_nav_summary()
 	_title_lbl.text = "System Settings"
 
+	# Difficulty Mode Card
+	var diff_card := PanelContainer.new()
+	UITheme.style_panel(diff_card)
+	var dvb := VBoxContainer.new()
+	dvb.add_theme_constant_override("separation", 8)
+	diff_card.add_child(dvb)
+	dvb.add_child(UITheme.make_label("Combat Difficulty (Current: %s)" % GameState.difficulty.capitalize(), 16, UITheme.TEXT_GOLD))
+	var dhb := HBoxContainer.new()
+	dhb.add_theme_constant_override("separation", 8)
+	dvb.add_child(dhb)
+	for dpair in [["Story (0.72x)", "story"], ["Classic Suikoden (1.0x)", "classic"], ["Tactician Hard (1.28x)", "tactician"]]:
+		var dlbl: String = str(dpair[0])
+		var dcode: String = str(dpair[1])
+		var db := Button.new()
+		db.text = dlbl
+		var d_active: bool = (GameState.difficulty == dcode)
+		UITheme.style_button(db, Color(1.0, 0.90, 0.45) if d_active else UITheme.BORDER_GOLD)
+		if d_active:
+			db.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		db.pressed.connect(func():
+			GameState.difficulty = dcode
+			AudioManager.play_sfx("sfx_confirm")
+			_show_settings()
+		)
+		dhb.add_child(db)
+	_content.add_child(diff_card)
+
 	# Text Speed Card
 	var txt_card := PanelContainer.new()
 	UITheme.style_panel(txt_card)

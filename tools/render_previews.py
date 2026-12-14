@@ -76,18 +76,22 @@ def render_battle_preview(backdrop: str = "bg_red_lantern_night", boss_id: str =
     boss_p = ART / "sprites" / "enemies" / f"{boss_id}.png"
     if boss_p.exists():
         b_im = Image.open(boss_p).convert("RGBA").resize((220, 220), Image.Resampling.NEAREST)
-        bg.alpha_composite(b_im, (210, 230))
+        bg.alpha_composite(b_im, (210, 275))
     party = ["kaelen", "garrick", "brennan", "liora", "talia", "mireille"]
     for i, sid in enumerate(party):
+        bh = ART / "sprites" / "battle_heroes" / f"{sid}.png"
         hp = ART / "sprites" / "heroes" / f"{sid}.png"
-        if not hp.exists():
+        if bh.exists():
+            fr = Image.open(bh).convert("RGBA").resize((104, 104), Image.Resampling.NEAREST)
+        elif hp.exists():
+            sh = Image.open(hp).convert("RGBA")
+            fr = sh.crop((0, 144, 48, 192)) if sh.height == 192 else sh.crop((0, 128, 32, 160))
+            fr = fr.resize((96, 96), Image.Resampling.NEAREST)
+        else:
             continue
-        sh = Image.open(hp).convert("RGBA")
-        fr = sh.crop((0, 144, 48, 192)) if sh.height == 192 else sh.crop((0, 128, 32, 160))
-        fr = fr.resize((96, 96), Image.Resampling.NEAREST)
         col = 0 if i < 3 else 1
         row = i % 3
-        bg.alpha_composite(fr, (810 + col * 155, 225 + row * 95))
+        bg.alpha_composite(fr, (780 + col * 165, 290 + row * 92))
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"battle_{boss_id}.png"
     bg.save(out, optimize=True)

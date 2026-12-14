@@ -1627,7 +1627,7 @@
       -1,
       -1,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -2190,20 +2190,26 @@
       "label": "Senate Plaza Emporium",
       "x": 30,
       "y": 9,
-      "shop_id": "shop_senate_items"
+      "shop_id": "shop_sunhaven_items"
     },
     {
       "facility_type": "shop",
       "label": "Six-Leagues Master Armory",
       "x": 22,
       "y": 15,
-      "shop_id": "shop_senate_armor"
+      "shop_id": "shop_orenthia_armor"
     },
     {
       "facility_type": "rune_master",
       "label": "Orenthia Rune Scribe",
       "x": 31,
       "y": 17
+    },
+    {
+      "facility_type": "trade",
+      "label": "Orenthia Silk & Trade Post",
+      "x": 15,
+      "y": 15
     }
   ],
   "npcs": [
@@ -2219,7 +2225,7 @@
       "x": 15,
       "y": 17,
       "role": "townsfolk",
-      "chatter": "Captain Seraphina Vale was the only officer who dared inspect Corvus's sealed undercroft vaults."
+      "chatter": "Captain Aeliana Voss and runologist Seraphina Dusk were the only ones who dared inspect Corvus's sealed undercroft vaults."
     },
     {
       "name": "Grain Speculator",

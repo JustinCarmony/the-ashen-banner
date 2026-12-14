@@ -625,7 +625,10 @@ func _perform_unite_attack(unite: Dictionary, target_uid: String) -> Array[Dicti
 		return evs
 
 	var uname := str(unite.get("name", "Unite Attack"))
-	var mult := float(unite.get("damage_multiplier", unite.get("multiplier", 1.8)))
+	var bond_mult: float = 1.0
+	for p_hero in participants:
+		bond_mult += GameState.get_bond_bonus(str(p_hero["id"]))
+	var mult := float(unite.get("damage_multiplier", unite.get("multiplier", 1.8))) * bond_mult
 	var tmode := str(unite.get("target_mode", unite.get("target", "single")))
 	var callout_txt := str(unite.get("dialogue", unite.get("callout", unite.get("flavor_dialogue", "Together!"))))
 	var targets: Array[Dictionary] = []

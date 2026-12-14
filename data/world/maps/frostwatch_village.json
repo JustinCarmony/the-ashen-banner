@@ -1322,7 +1322,7 @@
       -1,
       -1,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -1838,12 +1838,18 @@
       "label": "Northern Fur & Provisioner",
       "x": 26,
       "y": 9,
-      "shop_id": "shop_frostwatch"
+      "shop_id": "shop_frostwatch_quartermaster"
     },
     {
       "facility_type": "blacksmith",
       "label": "Frostwatch Smithy",
       "x": 6,
+      "y": 13
+    },
+    {
+      "facility_type": "trade",
+      "label": "Frostwatch Fur Trade Post",
+      "x": 14,
       "y": 13
     }
   ],

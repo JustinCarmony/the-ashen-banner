@@ -1294,7 +1294,7 @@
       -1,
       -1,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -1660,7 +1660,13 @@
       "label": "Wetlands Apothecary",
       "x": 23,
       "y": 9,
-      "shop_id": "shop_mirefen"
+      "shop_id": "shop_mirefen_peddler"
+    },
+    {
+      "facility_type": "trade",
+      "label": "Mirefen Dye & Trade Post",
+      "x": 22,
+      "y": 14
     }
   ],
   "npcs": [

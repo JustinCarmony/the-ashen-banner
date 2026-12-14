@@ -35,6 +35,28 @@ const FIREFLY_MAPS: Array[String] = [
 	"mirefen_outpost",
 	"mist_marsh_ruins",
 ]
+const ATMO_EMBER_MAPS: Array[String] = [
+	"red_lantern_camp",
+	"cinderpeak_mines",
+	"ember_foundry_depths",
+]
+const ATMO_GOLDEN_MAPS: Array[String] = [
+	"willow_shrine",
+	"fortress_docks_garden",
+]
+const ATMO_ALPINE_MAPS: Array[String] = [
+	"frostwatch_village",
+	"wolf_ridge_trail",
+	"glacier_sanctum",
+	"ironcrown_outskirts",
+]
+const ATMO_TWILIGHT_MAPS: Array[String] = [
+	"mirefen_outpost",
+	"mist_marsh_ruins",
+	"plague_catacombs",
+	"ironcrown_palace",
+	"vault_of_covenants",
+]
 
 const MAX_FOLLOWERS: int = 3
 const TRAIL_SAMPLE_DIST: float = 4.0
@@ -50,7 +72,13 @@ var collision_grid: Array = []   # [y][x] bool (true = blocked)
 var ground_grid: Array = []      # [y][x] int tile index
 
 var _tile_layer: Node2D
+var _fortress_decor_layer: Node2D
 var _entity_layer: Node2D
+var _current_biome: String = "meadow"
+var _tileset_texture: Texture2D = null
+var _water_shimmer_mat: ShaderMaterial = null
+var _atmosphere_layer: CanvasLayer = null
+var _atmosphere_rect: ColorRect = null
 var _player_node: Node2D
 var _player_sprite: Sprite2D
 var _camera: Camera2D
@@ -130,6 +158,67 @@ class QuestMarkerVisual extends Node2D:
 		# Crisp bright '!' exclamation mark inside diamond
 		draw_line(center + Vector2(0.0, -6.5), center + Vector2(0.0, 1.5), Color(0.92, 1.0, 1.0, 1.0), 3.0)
 		draw_circle(center + Vector2(0.0, 5.2), 1.9, Color(0.92, 1.0, 1.0, 1.0))
+
+
+class FortressDecorVisual extends Node2D:
+	var kind: String = "urn"
+	var phase: float = 0.0
+	var pulse_t: float = 0.0
+	var animate: bool = true
+
+	func _process(delta: float) -> void:
+		if not animate:
+			return
+		pulse_t += delta * 2.6
+		queue_redraw()
+
+	func _draw() -> void:
+		var pulse: float = 0.5 + 0.5 * sin(pulse_t + phase)
+		if kind == "urn":
+			# Soft ground shadow
+			draw_circle(Vector2(0.0, 13.0), 12.0, Color(0.05, 0.04, 0.08, 0.34))
+			# Alabaster pedestal base
+			draw_rect(Rect2(-10.0, 7.0, 20.0, 6.0), Color(0.84, 0.80, 0.72, 1.0), true)
+			draw_rect(Rect2(-10.0, 7.0, 20.0, 6.0), Color(0.45, 0.38, 0.28, 0.9), false, 1.2)
+			# Golden amphora urn body
+			var urn_pts: PackedVector2Array = PackedVector2Array([
+				Vector2(-7.0, 7.0),
+				Vector2(-10.0, -2.0),
+				Vector2(-7.0, -8.0),
+				Vector2(7.0, -8.0),
+				Vector2(10.0, -2.0),
+				Vector2(7.0, 7.0),
+			])
+			draw_colored_polygon(urn_pts, Color(0.86, 0.68, 0.24, 1.0))
+			draw_rect(Rect2(-8.0, -9.0, 16.0, 3.0), Color(0.98, 0.86, 0.44, 1.0), true)
+			draw_line(Vector2(-5.0, -5.0), Vector2(-5.0, 4.0), Color(1.0, 0.94, 0.65, 0.75), 2.0)
+			# Emerald foliage crown
+			draw_circle(Vector2(-7.0, -11.0), 5.5, Color(0.18, 0.54, 0.28, 1.0))
+			draw_circle(Vector2(7.0, -11.0), 5.5, Color(0.18, 0.54, 0.28, 1.0))
+			draw_circle(Vector2(0.0, -13.0), 6.5, Color(0.24, 0.64, 0.32, 1.0))
+			# Crimson & golden blossoms with subtle sunlit shimmer
+			draw_circle(Vector2(-6.0, -13.5), 3.2, Color(0.92, 0.24, 0.28, 1.0))
+			draw_circle(Vector2(6.0, -13.0), 3.2, Color(0.92, 0.24, 0.28, 1.0))
+			draw_circle(Vector2(0.0, -16.5), 3.6, Color(1.0, 0.84, 0.32, 1.0))
+			draw_circle(Vector2(-2.5, -11.0), 2.4, Color(1.0, 0.92, 0.62, 0.9 + 0.1 * pulse))
+			draw_circle(Vector2(3.0, -11.5), 2.4, Color(0.96, 0.38, 0.32, 0.95))
+		elif kind == "lantern_glow":
+			# Warm amber lantern glow halo layered gently over tile 20
+			var r_outer: float = 24.0 + 4.0 * pulse
+			var r_inner: float = 12.0 + 2.0 * pulse
+			draw_circle(Vector2(0.0, -4.0), r_outer, Color(1.0, 0.72, 0.28, 0.14 + 0.08 * pulse))
+			draw_circle(Vector2(0.0, -4.0), r_inner, Color(1.0, 0.88, 0.46, 0.20 + 0.10 * pulse))
+		elif kind == "boat_pennant":
+			# Tier 3/4 crimson & gold sovereign mast pennant on docked armada boats
+			var sway: float = sin(pulse_t * 1.4 + phase) * 2.5
+			draw_line(Vector2(0.0, 2.0), Vector2(0.0, -18.0), Color(0.54, 0.38, 0.22, 1.0), 2.2)
+			var flag_pts: PackedVector2Array = PackedVector2Array([
+				Vector2(1.0, -17.0),
+				Vector2(14.0, -13.5 + sway),
+				Vector2(1.0, -9.5),
+			])
+			draw_colored_polygon(flag_pts, Color(0.84, 0.18, 0.22, 0.96))
+			draw_line(Vector2(1.0, -17.0), Vector2(14.0, -13.5 + sway), Color(0.98, 0.84, 0.40, 0.95), 1.4)
 
 
 class MinimapCanvas extends Control:
@@ -262,6 +351,9 @@ func _ready() -> void:
 
 	_tile_layer = Node2D.new()
 	add_child(_tile_layer)
+	_fortress_decor_layer = Node2D.new()
+	_fortress_decor_layer.z_index = 2
+	add_child(_fortress_decor_layer)
 	_entity_layer = Node2D.new()
 	_entity_layer.y_sort_enabled = true
 	add_child(_entity_layer)
@@ -271,6 +363,7 @@ func _ready() -> void:
 	_rebuild_party_train()
 	_spawn_entities()
 	_spawn_biome_particles()
+	_build_biome_atmosphere()
 	_build_hud()
 
 	_connect_global_signals()
@@ -342,6 +435,7 @@ func _on_star_recruited(star_id: String, _total: int) -> void:
 func _on_castle_tier_upgraded(new_tier: int) -> void:
 	if map_id.begins_with("fortress_"):
 		AudioManager.play_bgm("bgm_castle_t%d" % clampi(new_tier, 1, 4), 0.6)
+		_rebuild_fortress_tier_decorations()
 	_refresh_hud()
 
 
@@ -432,8 +526,11 @@ func _build_map_visuals() -> void:
 	width = int(blueprint.get("width", 24))
 	height = int(blueprint.get("height", 16))
 	var biome: String = str(map_meta.get("biome", blueprint.get("biome", "meadow")))
+	_current_biome = biome
+	_water_shimmer_mat = null
 	var ts_path: String = "res://assets/art/tilesets/tileset_%s.png" % biome
 	var ts_tex: Texture2D = load(ts_path) as Texture2D if ResourceLoader.exists(ts_path) else null
+	_tileset_texture = ts_tex
 
 	collision_grid.clear()
 	ground_grid.clear()
@@ -464,6 +561,40 @@ func _build_map_visuals() -> void:
 		collision_grid.append(col_row)
 		ground_grid.append(g_row)
 
+	if map_id in FORTRESS_WINGS:
+		_rebuild_fortress_tier_decorations()
+
+
+func _get_water_shimmer_material() -> ShaderMaterial:
+	if _water_shimmer_mat != null:
+		return _water_shimmer_mat
+	var sh_path: String = "res://assets/shaders/water_shimmer.gdshader"
+	if not ResourceLoader.exists(sh_path):
+		return null
+	var sh: Shader = load(sh_path) as Shader
+	if sh == null:
+		return null
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("ripple_speed", 1.35)
+	mat.set_shader_parameter("ripple_amplitude", 0.006)
+	mat.set_shader_parameter("ripple_frequency", 22.0)
+	mat.set_shader_parameter("pixel_snap", 48.0)
+	if _current_biome == "marsh":
+		mat.set_shader_parameter("water_tint", Color(0.84, 0.96, 0.90, 1.0))
+		mat.set_shader_parameter("glint_color", Color(0.76, 0.95, 0.88, 0.85))
+		mat.set_shader_parameter("glint_strength", 0.16)
+	elif _current_biome == "snow":
+		mat.set_shader_parameter("water_tint", Color(0.90, 0.96, 1.0, 1.0))
+		mat.set_shader_parameter("glint_color", Color(0.94, 0.99, 1.0, 0.95))
+		mat.set_shader_parameter("glint_strength", 0.26)
+	else:
+		mat.set_shader_parameter("water_tint", Color(1.0, 1.0, 1.0, 1.0))
+		mat.set_shader_parameter("glint_color", Color(0.90, 0.97, 1.0, 1.0))
+		mat.set_shader_parameter("glint_strength", 0.24)
+	_water_shimmer_mat = mat
+	return _water_shimmer_mat
+
 
 func _place_tile_sprite(parent: Node2D, tex: Texture2D, tile_idx: int, tx: int, ty: int, z: int) -> void:
 	var cell: int = max(32, int(tex.get_width() / 8))
@@ -477,7 +608,237 @@ func _place_tile_sprite(parent: Node2D, tex: Texture2D, tile_idx: int, tx: int, 
 	sp.scale = Vector2(float(TILE_SIZE) / float(cell), float(TILE_SIZE) / float(cell))
 	sp.position = Vector2(tx * TILE_SIZE, ty * TILE_SIZE)
 	sp.z_index = z
+	if tile_idx == 4 and _current_biome != "mountain" and DisplayServer.get_name() != "headless":
+		var shimmer: ShaderMaterial = _get_water_shimmer_material()
+		if shimmer != null:
+			sp.material = shimmer
 	parent.add_child(sp)
+
+
+func _build_biome_atmosphere() -> void:
+	if _atmosphere_layer != null and is_instance_valid(_atmosphere_layer):
+		_atmosphere_layer.queue_free()
+	_atmosphere_layer = CanvasLayer.new()
+	_atmosphere_layer.layer = 10
+	add_child(_atmosphere_layer)
+
+	_atmosphere_rect = ColorRect.new()
+	_atmosphere_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_atmosphere_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_atmosphere_rect.color = Color(1.0, 1.0, 1.0, 1.0)
+	_atmosphere_layer.add_child(_atmosphere_rect)
+
+	# Headless-safe: never attach screen-reading shaders when running headless
+	if DisplayServer.get_name() == "headless":
+		_atmosphere_rect.visible = false
+		return
+
+	var sh_path: String = "res://assets/shaders/warm_atmosphere.gdshader"
+	if not ResourceLoader.exists(sh_path):
+		_atmosphere_rect.visible = false
+		return
+	var sh: Shader = load(sh_path) as Shader
+	if sh == null:
+		_atmosphere_rect.visible = false
+		return
+
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = sh
+	if map_id in ATMO_EMBER_MAPS:
+		# Warm amber lantern dusk
+		mat.set_shader_parameter("tint_color", Color(1.0, 0.84, 0.62, 0.28))
+		mat.set_shader_parameter("vignette_strength", 0.36)
+		mat.set_shader_parameter("vignette_radius", 0.52)
+		mat.set_shader_parameter("vignette_softness", 0.60)
+		mat.set_shader_parameter("vignette_color", Color(0.16, 0.07, 0.04, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.04)
+		mat.set_shader_parameter("dusk_gradient", 0.09)
+		mat.set_shader_parameter("lantern_pulse", 0.25)
+	elif map_id in ATMO_GOLDEN_MAPS:
+		# Golden afternoon glow
+		mat.set_shader_parameter("tint_color", Color(1.0, 0.94, 0.78, 0.24))
+		mat.set_shader_parameter("vignette_strength", 0.20)
+		mat.set_shader_parameter("vignette_radius", 0.60)
+		mat.set_shader_parameter("vignette_softness", 0.65)
+		mat.set_shader_parameter("vignette_color", Color(0.18, 0.13, 0.06, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.05)
+		mat.set_shader_parameter("dusk_gradient", 0.06)
+		mat.set_shader_parameter("lantern_pulse", 0.03)
+	elif map_id in ATMO_ALPINE_MAPS or _current_biome == "snow":
+		# Crisp cool alpine tint
+		mat.set_shader_parameter("tint_color", Color(0.84, 0.93, 1.0, 0.26))
+		mat.set_shader_parameter("vignette_strength", 0.28)
+		mat.set_shader_parameter("vignette_radius", 0.56)
+		mat.set_shader_parameter("vignette_softness", 0.62)
+		mat.set_shader_parameter("vignette_color", Color(0.06, 0.10, 0.18, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.015)
+		mat.set_shader_parameter("dusk_gradient", 0.07)
+		mat.set_shader_parameter("lantern_pulse", 0.01)
+	elif map_id in ATMO_TWILIGHT_MAPS:
+		# Dramatic twilight vignette
+		mat.set_shader_parameter("tint_color", Color(0.76, 0.78, 0.94, 0.30))
+		mat.set_shader_parameter("vignette_strength", 0.48)
+		mat.set_shader_parameter("vignette_radius", 0.44)
+		mat.set_shader_parameter("vignette_softness", 0.58)
+		mat.set_shader_parameter("vignette_color", Color(0.05, 0.04, 0.11, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.01)
+		mat.set_shader_parameter("dusk_gradient", 0.11)
+		mat.set_shader_parameter("lantern_pulse", 0.02)
+	else:
+		# Gentle nostalgic storybook warmth for towns, ports, and meadows
+		mat.set_shader_parameter("tint_color", Color(1.0, 0.96, 0.89, 0.12))
+		mat.set_shader_parameter("vignette_strength", 0.14)
+		mat.set_shader_parameter("vignette_radius", 0.62)
+		mat.set_shader_parameter("vignette_softness", 0.65)
+		mat.set_shader_parameter("vignette_color", Color(0.10, 0.08, 0.07, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.015)
+		mat.set_shader_parameter("dusk_gradient", 0.04)
+		mat.set_shader_parameter("lantern_pulse", 0.015)
+
+	_atmosphere_rect.material = mat
+	_atmosphere_rect.visible = true
+
+
+func _rebuild_fortress_tier_decorations() -> void:
+	if _fortress_decor_layer == null or not is_instance_valid(_fortress_decor_layer):
+		return
+	for child in _fortress_decor_layer.get_children():
+		child.queue_free()
+	if not (map_id in FORTRESS_WINGS):
+		return
+	var tier: int = clampi(GameState.castle_tier, 0, 4)
+	if tier <= 0:
+		return
+
+	var banners: Array[Vector2i] = []
+	var lanterns: Array[Vector2i] = []
+	var urns: Array[Vector2i] = []
+	var boats: Array[Vector2i] = []
+
+	if map_id == "fortress_courtyard":
+		if tier >= 1:
+			banners.append_array([Vector2i(15, 5), Vector2i(18, 5)])
+			lanterns.append_array([Vector2i(15, 19), Vector2i(18, 19)])
+			boats.append_array([Vector2i(12, 22)])
+		if tier >= 2:
+			banners.append_array([Vector2i(10, 4), Vector2i(23, 4), Vector2i(6, 2), Vector2i(27, 2)])
+			lanterns.append_array([Vector2i(14, 12), Vector2i(19, 12), Vector2i(14, 15), Vector2i(19, 15)])
+			urns.append_array([Vector2i(15, 6), Vector2i(18, 6)])
+			boats.append_array([Vector2i(21, 22)])
+		if tier >= 3:
+			banners.append_array([Vector2i(4, 2), Vector2i(29, 2), Vector2i(8, 4), Vector2i(25, 4)])
+			lanterns.append_array([Vector2i(14, 8), Vector2i(19, 8), Vector2i(14, 17), Vector2i(19, 17), Vector2i(9, 12), Vector2i(24, 15)])
+			urns.append_array([Vector2i(15, 9), Vector2i(18, 9), Vector2i(15, 16), Vector2i(18, 16)])
+			boats.append_array([Vector2i(8, 22), Vector2i(25, 22), Vector2i(0, 10), Vector2i(33, 10)])
+		if tier >= 4:
+			banners.append_array([Vector2i(12, 4), Vector2i(21, 4), Vector2i(15, 4), Vector2i(18, 4)])
+			lanterns.append_array([Vector2i(5, 12), Vector2i(28, 12), Vector2i(5, 15), Vector2i(28, 15), Vector2i(15, 20), Vector2i(18, 20)])
+			urns.append_array([Vector2i(12, 6), Vector2i(21, 6), Vector2i(12, 19), Vector2i(21, 19), Vector2i(15, 12), Vector2i(18, 12)])
+			boats.append_array([Vector2i(4, 22), Vector2i(29, 22), Vector2i(0, 17), Vector2i(33, 17), Vector2i(10, 1), Vector2i(23, 1)])
+	elif map_id == "fortress_great_hall":
+		if tier >= 1:
+			lanterns.append_array([Vector2i(13, 18), Vector2i(18, 18)])
+		if tier >= 2:
+			banners.append_array([Vector2i(5, 8), Vector2i(9, 8), Vector2i(22, 8), Vector2i(26, 8)])
+			lanterns.append_array([Vector2i(13, 14), Vector2i(18, 14)])
+			urns.append_array([Vector2i(11, 7), Vector2i(20, 7)])
+		if tier >= 3:
+			banners.append_array([Vector2i(5, 16), Vector2i(9, 16), Vector2i(22, 16), Vector2i(26, 16)])
+			lanterns.append_array([Vector2i(13, 10), Vector2i(18, 10), Vector2i(8, 4), Vector2i(23, 4)])
+			urns.append_array([Vector2i(13, 12), Vector2i(18, 12), Vector2i(13, 16), Vector2i(18, 16)])
+		if tier >= 4:
+			banners.append_array([Vector2i(4, 20), Vector2i(8, 20), Vector2i(12, 20), Vector2i(19, 20), Vector2i(23, 20), Vector2i(27, 20)])
+			lanterns.append_array([Vector2i(4, 6), Vector2i(27, 6), Vector2i(4, 18), Vector2i(27, 18)])
+			urns.append_array([Vector2i(9, 3), Vector2i(22, 3), Vector2i(11, 18), Vector2i(20, 18), Vector2i(13, 7), Vector2i(18, 7)])
+	elif map_id == "fortress_market_wing":
+		if tier >= 1:
+			lanterns.append_array([Vector2i(13, 10), Vector2i(22, 10)])
+		if tier >= 2:
+			banners.append_array([Vector2i(5, 9), Vector2i(10, 9), Vector2i(25, 9), Vector2i(30, 9)])
+			lanterns.append_array([Vector2i(13, 13), Vector2i(22, 13)])
+			urns.append_array([Vector2i(13, 7), Vector2i(22, 7)])
+		if tier >= 3:
+			banners.append_array([Vector2i(5, 14), Vector2i(10, 14), Vector2i(25, 14), Vector2i(30, 14)])
+			lanterns.append_array([Vector2i(6, 10), Vector2i(29, 10), Vector2i(6, 13), Vector2i(29, 13), Vector2i(13, 4), Vector2i(22, 4)])
+			urns.append_array([Vector2i(13, 16), Vector2i(22, 16), Vector2i(13, 19), Vector2i(22, 19)])
+		if tier >= 4:
+			banners.append_array([Vector2i(4, 1), Vector2i(9, 1), Vector2i(15, 1), Vector2i(20, 1), Vector2i(26, 1), Vector2i(31, 1)])
+			lanterns.append_array([Vector2i(10, 10), Vector2i(25, 10), Vector2i(10, 13), Vector2i(25, 13), Vector2i(13, 20), Vector2i(22, 20)])
+			urns.append_array([Vector2i(15, 3), Vector2i(20, 3), Vector2i(4, 10), Vector2i(31, 10), Vector2i(4, 13), Vector2i(31, 13)])
+	elif map_id == "fortress_docks_garden":
+		if tier >= 1:
+			lanterns.append_array([Vector2i(12, 10), Vector2i(12, 13)])
+			boats.append_array([Vector2i(2, 8)])
+		if tier >= 2:
+			banners.append_array([Vector2i(13, 1), Vector2i(17, 1), Vector2i(21, 1)])
+			lanterns.append_array([Vector2i(11, 7), Vector2i(11, 15)])
+			urns.append_array([Vector2i(15, 9), Vector2i(19, 9)])
+			boats.append_array([Vector2i(5, 15), Vector2i(2, 11)])
+		if tier >= 3:
+			banners.append_array([Vector2i(24, 1), Vector2i(28, 1), Vector2i(24, 8), Vector2i(29, 8)])
+			lanterns.append_array([Vector2i(22, 10), Vector2i(22, 13), Vector2i(15, 15), Vector2i(19, 15)])
+			urns.append_array([Vector2i(23, 15), Vector2i(29, 15), Vector2i(23, 19), Vector2i(29, 19)])
+			boats.append_array([Vector2i(4, 4), Vector2i(6, 5), Vector2i(4, 17), Vector2i(7, 20)])
+		if tier >= 4:
+			banners.append_array([Vector2i(11, 1), Vector2i(15, 1), Vector2i(19, 1), Vector2i(26, 1), Vector2i(30, 1)])
+			lanterns.append_array([Vector2i(27, 10), Vector2i(27, 13), Vector2i(16, 2), Vector2i(20, 2), Vector2i(24, 21), Vector2i(29, 21)])
+			urns.append_array([Vector2i(13, 6), Vector2i(19, 6), Vector2i(24, 13), Vector2i(29, 13), Vector2i(24, 17), Vector2i(29, 17)])
+			boats.append_array([Vector2i(2, 3), Vector2i(6, 2), Vector2i(2, 14), Vector2i(3, 19), Vector2i(9, 19), Vector2i(18, 21)])
+
+	var is_headless: bool = DisplayServer.get_name() == "headless"
+
+	# Place tier-unlocked Ashen Banner standards (non-blocking)
+	if _tileset_texture != null:
+		for pos in banners:
+			if pos.x >= 0 and pos.x < width and pos.y >= 0 and pos.y < height:
+				_place_tile_sprite(_fortress_decor_layer, _tileset_texture, 13, pos.x, pos.y, 1)
+
+	# Place glowing festival lanterns (tile 20 + warm lantern aura)
+	for i in range(lanterns.size()):
+		var pos: Vector2i = lanterns[i]
+		if pos.x < 0 or pos.x >= width or pos.y < 0 or pos.y >= height:
+			continue
+		if _tileset_texture != null:
+			_place_tile_sprite(_fortress_decor_layer, _tileset_texture, 20, pos.x, pos.y, 1)
+		if not is_headless:
+			var glow: FortressDecorVisual = FortressDecorVisual.new()
+			glow.kind = "lantern_glow"
+			glow.phase = float(i) * 0.85
+			glow.position = Vector2(float(pos.x) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5, float(pos.y) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5)
+			glow.z_index = 2
+			_fortress_decor_layer.add_child(glow)
+
+	# Place ornate golden flower urns (non-blocking custom pixel-crisp decor)
+	for i in range(urns.size()):
+		var pos: Vector2i = urns[i]
+		if pos.x < 0 or pos.x >= width or pos.y < 0 or pos.y >= height:
+			continue
+		var urn: FortressDecorVisual = FortressDecorVisual.new()
+		urn.kind = "urn"
+		urn.phase = float(i) * 0.65
+		urn.animate = not is_headless
+		urn.position = Vector2(float(pos.x) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5, float(pos.y) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5)
+		urn.z_index = 1
+		_fortress_decor_layer.add_child(urn)
+
+	# Place docked river boats & allied armada on water tiles (tile 28 + Tier 3/4 sovereign pennants)
+	for i in range(boats.size()):
+		var pos: Vector2i = boats[i]
+		if pos.x < 0 or pos.x >= width or pos.y < 0 or pos.y >= height:
+			continue
+		if pos.y < ground_grid.size():
+			var grow: Array = ground_grid[pos.y]
+			if pos.x >= grow.size() or int(grow[pos.x]) != 4:
+				continue
+		if _tileset_texture != null:
+			_place_tile_sprite(_fortress_decor_layer, _tileset_texture, 28, pos.x, pos.y, 1)
+		if tier >= 3 and not is_headless:
+			var pen: FortressDecorVisual = FortressDecorVisual.new()
+			pen.kind = "boat_pennant"
+			pen.phase = float(i) * 1.1
+			pen.position = Vector2(float(pos.x) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5, float(pos.y) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5)
+			pen.z_index = 2
+			_fortress_decor_layer.add_child(pen)
 
 
 func _setup_character_sprite(sp: Sprite2D, char_id: String, scale_48: float = 1.15, scale_32: float = 1.5) -> bool:

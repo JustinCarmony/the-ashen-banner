@@ -1288,7 +1288,7 @@
       -1,
       -1,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -1934,12 +1934,18 @@
       "label": "Forge-Clan Armory",
       "x": 27,
       "y": 14,
-      "shop_id": "shop_brassgate"
+      "shop_id": "shop_cinderpeak_foundry"
     },
     {
       "facility_type": "blacksmith",
       "label": "Brassgate Master Forge",
       "x": 13,
+      "y": 10
+    },
+    {
+      "facility_type": "trade",
+      "label": "Brassgate Ore Trade Post",
+      "x": 22,
       "y": 10
     }
   ],
@@ -1949,7 +1955,7 @@
       "x": 15,
       "y": 13,
       "role": "townsfolk",
-      "chatter": "Torin Ironhand's hammer echoes through every blade we ship to Fortress Alabaster!"
+      "chatter": "Torin Ironbrow's hammer echoes through every blade we ship to Fortress Alabaster!"
     },
     {
       "name": "Ore Cart Driver",

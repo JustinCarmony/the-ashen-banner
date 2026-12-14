@@ -74,26 +74,26 @@ The playable world spans **34 interconnected maps** across eight regional zones,
 ### The 18 Core Stars of Destiny
 These 18 heroes anchor the main storyline, war council, and major Unite Attacks (joining across Acts 0–II alongside 90 additional recruitable Stars to complete the 108):
 
-| ID | Name | Role & Fighting Style | Core Arc |
+| ID | Name | Canonical Title & Fighting Style | Core Arc |
 |---|---|---|---|
-| `kaelen` | **Kaelen Vance** | Protagonist / Twin Tonfas (`S`) / Seal of Ember | Adopted orphan of Greenhollow and reluctant commander of the Ashen Banner. Learns that leadership is bearing others' grief without hardening into stone. |
-| `elena` | **Elena Maris** | Chief Strategist / Tactician Fan (`M`) | Disgraced former Orenthian naval scholar whose brilliant river tactics turn a refugee band into an army. Matches wits with Soren across eight campaigns. |
-| `liora` | **Liora Vance** | Adoptive Sister / Quarterstaff & Martial Arts (`S`) | Fierce, warmhearted anchor of Kaelen and Soren's childhood. Her near-fatal wound in Act III (`ch15`) becomes the emotional fulcrum of the True 108-Star Ending. |
-| `garrick` | **Garrick Stone** | Veteran Mercenary / Greatsword (`S`) | Gruff frontier sellsword who pulls Kaelen from the river after Red Lantern Gorge and becomes his stalwart older-brother mentor. |
-| `talia` | **Talia Reid** | Border Sharpshooter / Longbow (`L`) | Keen-eyed Greenhollow hunter and Garrick's longtime partner; distrusts nobles until Kaelen earns her loyalty. |
-| `brennan` | **Captain Brennan Holt** | Corsair Admiral / Cutlass & Pistol (`M`) | Swaggering captain of Corsair Cove who challenges Kaelen in `duel_02` before pledging the Silver-Weir river fleet to Fortress Alabaster. |
-| `mireille` | **Mireille Laurent** | Quartermaster & Diplomat / Rapier (`S`) | Sunhaven merchant-guild dissident who turns Fortress Alabaster's logistics, trade wings, and supply lines into a thriving sanctuary. |
-| `torin` | **Torin Ironhand** | Master Blacksmith / War Hammer (`S`) | Dwarven-trained forge-master from Cinderpeak who sharpens the army's weapons up to Level 16 and anchors Brassgate's alliance. |
-| `seraphina` | **Seraphina Vale** | Paladin Captain / Halberd (`M`) | Principled officer of the Orenthian Civic Guard who defects from Lord Corvus's corrupt Senate to uphold the League's true oath. |
-| `vesper` | **Vesper Locke** | Spymaster & Courier / Twin Daggers (`S`) | Charming information broker of Sunhaven who runs intelligence networks, unlocks secret paths, and exposes Corvus's ledgers. |
-| `cedric` | **Cedric Thorne** | Archivist & Battlemage / Rune Staff (`L`) | Dry-witted scholar of ancient covenants who tends the Stone Tablet of Embers and deciphers the history of the Twin Seals. |
-| `nyx` | **Nyx Ashveil** | Marsh Ranger / Throwing Knives (`L`) | Quiet Mirefen tracker who survived an early Vaelorian border raid and guides the army through the mist-bound wetlands. |
-| `rowan` | **Rowan Alder** | Warden of Whispering Woods / Spear (`M`) | Protector of Cedarvale's ancient groves; defends refugees fleeing Malakor's scorched-earth campaign. |
-| `dante` | **Dante Crest** | Duelist & Fencing Master / Estoc (`S`) | Aristocratic Orenthian swordmaster disillusioned by Senate cowardice; trains Kaelen in reading duel tells. |
-| `isolde` | **Isolde Morn** | Highspire Abbess-Healer / Censer Rod (`L`) | Compassionate physician-priestess who fights the alchemical blight in Highspire Abbey and oversees Fortress Alabaster's infirmary. |
-| `orion` | **Orion Starweaver** | Astronomer-Seer / Astrolabe Orb (`L`) | Blind-in-one-eye stargazer who reads the 108 Constellations and guides the party to the Glacier Sanctum. |
-| `fenris` | **Fenris Stormbrow** | Highland Berserker / Twin Axes (`S`) | Boisterous clan champion of the northern foothills; his loyalty secures Brassgate and opens the road to Frostwatch. |
-| `aeliana` | **Aeliana Frost** | Exiled Vaelorian Rune-Scholar / Crystal Blade (`M`) | Former imperial archivist who fled Malakor's purges; bridges Orenthian and Vaelorian hearts and unlocks the lore of the Vault of Covenants. |
+| `kaelen` | **Kaelen Vance** | *Bearer of the Hearth-Ember* — Vanguard / Ashwood Twin Tonfas (`S`) / Seal of Ember | Adopted son of the late Greenhollow militia captain and reluctant commander of the Ashen Banner. Learns that leadership is bearing others' grief without hardening into stone. |
+| `elena` | **Elena Maris** | *Architect of the Silver River* — Chief Strategist / Compass-Headed Cane (`M`) | Former youngest tactical lecturer at the Orenthian Senate War College until Lord Corvus expelled her for exposing supply embezzlement. Matches wits with Soren across eight campaigns. |
+| `liora` | **Liora Vance** | *Spear of Greenhollow* — Adoptive Sister & Quartermaster / Willow-Shaft Halberd (`M`) | Fierce, warmhearted anchor of Kaelen and Soren's childhood who keeps Fortress Alabaster fed and whole. Her near-fatal wound in Act III (`ch15`) becomes the emotional fulcrum of the True 108-Star Ending. |
+| `garrick` | **Garrick Thorne** | *The Iron-Scarred Lion* — Veteran Mercenary & Trainer / Ashen Cleaver Greatsword (`S`) | Broad-shouldered mercenary captain who served beside Kaelen's foster father twenty years ago and refused Lord Corvus's gold; drills farmboys into disciplined soldiers without losing his gallows humor. |
+| `talia` | **Talia Wren** | *Feather of the Whispering Pines* — Border Tracker & Scout Master / Cedar-Horn Longbow (`L`) | Forester and border tracker raised in the tall pines near Cedarvale who can read a regiment's strength from hoofprints in wet clay; bonds deeply with Garrick and Fenris. |
+| `brennan` | **Brennan Oakhart** | *Shield of the Millbridge* — Vanguard & Fortress Guard / Oakbound Warmaul (`S`) | Gentle giant of a millwright's son from Greenhollow who enlisted in the Red Lantern brigade to spare his younger brothers; faces Kaelen in `duel_02` before pledging his strength to Fortress Alabaster. |
+| `mireille` | **Mireille Halstead** | *Silver-Willow Apothecary* — Field Apothecary & Healer / Apothecary's Willow Censer (`L`) | Older sister to Soren Halstead and trained field apothecary of Highspire Abbey's river infirmary; tends wounded on both sides of the Silver-Weir and joins Kaelen to pull her brother back from the abyss. |
+| `torin` | **Torin Ironbrow** | *Master of the Ember Anvil* — Master Blacksmith / Cinderpeak Sledge (`S`) | Stubborn master bladesmith exiled from Cinderpeak's guild hall after refusing to forge siege rams for Prince Malakor's slave-miners; sharpens all 108 Stars' weapons up to Level 16. |
+| `seraphina` | **Seraphina Dusk** | *Keeper of the Fractured Seals* — Runologist & Rune Master / Codex of Quiet Stars (`L`) | Enigmatic runologist who spent a decade excavating the Sunken Reliquary; attaches and inscribes Runes for the entire army while studying whether the Shattered Covenant can ever be mended. |
+| `vesper` | **Vesper Vane** | *Captain of the Silver-Weir* — River-Boat Captain & Ferryman / Tidebreaker Cutlass (`S`) | Dashing river-boat captain who ran blockades between Sunhaven and Corsair Cove; owes his life to Kaelen's father and ferries the Liberation Army across the Silver-Weir River. |
+| `cedric` | **Cedric Hale** | *Warden of the East Pike* — Border Garrison Lancer / Riverguard Partisan (`M`) | Former junior sergeant of the Orenthian border garrison who disobeyed orders to burn a neutral village; formal, meticulous, and devoted to writing letters home to his mother in Sunhaven every Sunday. |
+| `nyx` | **Nyx Veil** | *The Whispering Magnifier* — Private Investigator & Detective / Twin Stiletto Pens (`M`) | Unflappable private investigator from Orenthia's canal quarter who tracks missing persons, forged treaties, and rumors of unrecruited Stars from Fortress Alabaster's Detective Desk. |
+| `rowan` | **Rowan Emberkettle** | *Sovereign of the Hearth-Pan* — Master Chef / Cast-Iron Cleaver (`S`) | Boisterous travelling chef who believes wars are won by hot broth as much as steel; transforms Fortress Alabaster's mess hall into a legendary culinary showdown arena. |
+| `dante` | **Dante Sterling** | *The Six-Sided Gentleman* — Gambler & Dice Master / Ivory-Hilt Throwing Knives (`L`) | Silk-vested former Orenthian banker who lost his title exposing crooked war-bond speculators and runs Fortress Alabaster's lively Crown-Dice tavern parlor. |
+| `isolde` | **Isolde Frost** | *Glacier-Axe Valkyrie* — Frostwatch Shieldmaiden / Rimefang Bearded Axe (`S`) | Tall shieldmaiden of the Frostwatch Highland clans sent south to verify whether Orenthia's rebellion had backbone enough to stand against Vaelor; blunt, honorable, and fiercely protective of the weak. |
+| `orion` | **Orion Blink** | *The Absentminded Wayfarer* — Space-Folding Mage & Teleporter / Star-Mirror Rod (`L`) | Chronically lost space-folding mage whose Blinking Mirror grants the Liberation Army instant fast-travel across Orenthia and Vaelor. |
+| `fenris` | **Fenris Ashenpaw** | *Silverfang of Wolf Ridge* — Highland Wolf-Kin Tracker / Ashen Knuckle-Claws (`S`) | Proud, swift-footed wolf-kin tracker of the Highland Silverfang pack whose mountain village was raided by Prince Malakor's outriders; bonds with Talia and silently guards Fortress Alabaster's gardens by moonlight. |
+| `aeliana` | **Aeliana Voss** | *Crimson Dragoon of the Senate* — Former Senate Guard Lancer / Voss-Crest Glaive (`M`) | Eldest daughter of House Voss, stripped of her Senate guard commission after publicly accusing Lord Corvus of selling Orenthian border forts to Vaelor; drills Fortress Alabaster's lancers alongside Garrick. |
 
 ### The Five Key Antagonists
 - **Soren Halstead (`soren`)** — *The Reluctant Sovereign*: Kaelen's sworn brother and bearer of the Seal of Crown. Haunted by the Red Lantern massacre and Vaelor's famine history, Soren concludes that weak democracies and sadistic princes will bleed both nations dry forever. He infiltrates Vaelor, topples Malakor's faction from within, and assumes the Iron Throne—willing to become a tyrant for one generation so no child ever leaps from a burning cliff again.
@@ -147,7 +147,7 @@ These 18 heroes anchor the main storyline, war council, and major Unite Attacks 
 - **36 Heavenly Stars (Vanguard & Pillars)**: Major story companions, generals, strategists, and faction leaders who shape the campaign's spine.
 - **72 Earthly Stars (The Living World)**: Cooks, blacksmiths, dice sharks, botanists, musicians, archivists, ferrymen, runaway imperial conscripts, eccentric inventors, and borderland farmers.
 - **Fair Recruitment Design**: At least 60+ Stars are directly playable in 6-hero combat; non-combat Stars enrich Fortress Alabaster services, unlock passive war-battle buffs, run minigames, and appear in army brigades. Every Star is organically discoverable via towns, dungeons, castle upgrades, or side-quests, with **no hidden unfair lockouts** before the clearly telegraphed Point of No Return (`ch16_eve_of_ironcrown`).
-- **The Stone Tablet of Embers**: Stands in `fortress_great_hall`, inscribed automatically as each Star joins—giving players a clear constellation tracker, recruitment hints (via Vesper Locke's spy desk), and an unforgettable credits roll-call.
+- **The Stone Tablet of Embers**: Stands in `fortress_great_hall`, inscribed automatically as each Star joins—giving players a clear constellation tracker, recruitment hints (via Detective Nyx Veil's investigation desk), and an unforgettable credits roll-call.
 
 ---
 
@@ -171,7 +171,7 @@ These 18 heroes anchor the main storyline, war council, and major Unite Attacks 
 - **Tier 1 (`ch04`)**: Ruined keep reclaimed — Inn, Storage Vault, War Council Room, Stone Tablet of Embers, Blacksmith (Lv 1–6).
 - **Tier 2 (`ch06`)**: Market Wing opens — Item/Armor/Rune Shops, Appraisal Desk, Tavern & Chinchiro-style Dice Minigame, Blacksmith (Lv 7–10).
 - **Tier 3 (`ch09`)**: Docks & Garden bloom — River Ferry Network, Culinary Cook-Off Arena (`bgm_cooking_showdown`), Bathhouse, Orchard & Fishing Pier, Blacksmith (Lv 11–13).
-- **Tier 4 (`ch12`)**: The White Bastion — Full festival plaza, Teleport Mirror fast-travel, Grand Library & Music Hall, Master Forge (Lv 14–16), Spymaster Star-Hint Desk.
+- **Tier 4 (`ch12`)**: The White Bastion — Full festival plaza, Teleport Mirror fast-travel, Grand Library & Music Hall, Master Forge (Lv 14–16), Detective Nyx Veil's Star-Hint Desk.
 
 ---
 

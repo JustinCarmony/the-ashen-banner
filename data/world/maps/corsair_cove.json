@@ -1567,7 +1567,7 @@
       "label": "Corsair Smuggler's Fence",
       "x": 23,
       "y": 7,
-      "shop_id": "shop_corsair_cove"
+      "shop_id": "shop_sunhaven_armor"
     }
   ],
   "npcs": [
@@ -1576,7 +1576,7 @@
       "x": 13,
       "y": 10,
       "role": "corsair",
-      "chatter": "Captain Brennan answers to no Senate taxman and no Vaelorian prince. Best bring steel if you want his fleet!"
+      "chatter": "Admiral Calista Solano answers to no Senate taxman and no Vaelorian prince. Best bring steel if you want her fleet!"
     }
   ]
 }

@@ -93,8 +93,16 @@ func get_detective_hints(limit: int = 5) -> Array[Dictionary]:
 	return hints
 
 
+func get_current_cooking_rival() -> Dictionary:
+	if DataRegistry.cooking_rivals.is_empty():
+		return {"rank": 1, "name": "Wandering Sous-Chef", "title": "River Cook", "target_score_min": 195, "target_score_max": 235, "reward_potch": 1000, "intro_taunt": "Show me what Fortress Alabaster eats!", "victory_quote": "By the hearth... you out-cooked me!", "defeat_quote": "Come back when your broth has soul!"}
+	var idx: int = clampi(GameState.cooking_wins, 0, DataRegistry.cooking_rivals.size() - 1)
+	return DataRegistry.cooking_rivals[idx]
+
+
 func run_cooking_showdown(appetizer_id: String, main_id: String, dessert_id: String) -> Dictionary:
-	## 3-round Iron Chef Cooking Showdown scored by 3 random Star Judges (calibrated to cooking_recipes.json 0-300 scale)!
+	## 3-round Iron Chef Cooking Showdown against the 6-Rival Culinary Ladder scored by 3 random Star Judges!
+	var rival: Dictionary = get_current_cooking_rival()
 	var judges: Array = DataRegistry.cooking_judges.duplicate(true)
 	var chosen_judges: Array = []
 	for _i in range(min(3, judges.size())):
@@ -104,7 +112,9 @@ func run_cooking_showdown(appetizer_id: String, main_id: String, dessert_id: Str
 
 	var dish_ids := [appetizer_id, main_id, dessert_id]
 	var player_score := 0
-	var rival_score := rng.randi_range(195, 255)
+	var r_min: int = int(rival.get("target_score_min", 195))
+	var r_max: int = int(rival.get("target_score_max", 245))
+	var rival_score := rng.randi_range(r_min, r_max)
 	var judge_notes: Array[String] = []
 
 	for j in chosen_judges:
@@ -114,7 +124,7 @@ func run_cooking_showdown(appetizer_id: String, main_id: String, dessert_id: Str
 		for did in dish_ids:
 			var rec := _find_recipe(did)
 			var base_s: int = int(rec.get("base_score", 70))
-			var pts: int = int(round(float(base_s) / 3.0)) # ~20..32 per course (~60..96 per judge)
+			var pts: int = int(round(float(base_s) / 3.0))
 			var tags: Array = rec.get("flavor_tags", [rec.get("flavor", "savory")])
 			for tag in tags:
 				if likes.has(tag):
@@ -140,12 +150,15 @@ func run_cooking_showdown(appetizer_id: String, main_id: String, dessert_id: Str
 	var reward_potch := 0
 	if won:
 		GameState.cooking_wins += 1
-		reward_potch = 800 + GameState.cooking_wins * 250
+		reward_potch = int(rival.get("reward_potch", 800 + GameState.cooking_wins * 250))
 		GameState.add_potch(reward_potch)
 	return {
 		"won": won,
 		"player_score": player_score,
 		"rival_score": rival_score,
+		"rival_name": str(rival.get("name", "Rival Chef")),
+		"rival_quote": str(rival.get("victory_quote" if won else "defeat_quote", "")),
+		"reward_title": str(rival.get("reward_title", "")) if won else "",
 		"reward_potch": reward_potch,
 		"judge_notes": judge_notes,
 	}

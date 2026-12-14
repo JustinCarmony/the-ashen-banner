@@ -59,11 +59,26 @@ func _ready() -> void:
 
 	AudioManager.play_bgm(bgm, 0.35)
 	engine.start_battle(GameState.party_formation, enemy_ids, is_boss)
+	_apply_difficulty_scaling()
 	_build_ui(backdrop)
 	_refresh_sprites()
 	_refresh_party_hud()
 	_refresh_turn_order()
 	_begin_command_phase()
+
+
+func _apply_difficulty_scaling() -> void:
+	if GameState.difficulty == "classic":
+		return
+	var mult: float = GameState.get_difficulty_enemy_mult()
+	if is_equal_approx(mult, 1.0):
+		return
+	for e in engine.enemies:
+		var scaled_hp: int = maxi(10, int(round(float(int(e["max_hp"])) * mult)))
+		e["max_hp"] = scaled_hp
+		e["hp"] = scaled_hp
+		e["str"] = maxi(1, int(round(float(int(e["str"])) * mult)))
+		e["mag"] = maxi(1, int(round(float(int(e["mag"])) * mult)))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -119,7 +134,10 @@ func _build_ui(backdrop: String) -> void:
 	_log_lbl.scroll_following = true
 	_log_lbl.add_theme_font_size_override("normal_font_size", 15)
 	_log_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
-	_log_lbl.text = "Battle joined! Select commands for your 6-member formation."
+	if GameState.difficulty != "classic":
+		_log_lbl.text = "Battle joined! [%s Mode] Select commands for your 6-member formation." % GameState.difficulty.capitalize()
+	else:
+		_log_lbl.text = "Battle joined! Select commands for your 6-member formation."
 	top_panel.add_child(_log_lbl)
 
 	# Top Right: Turn Order Preview Bar
@@ -322,10 +340,10 @@ func _refresh_sprites() -> void:
 		var col: int = 0 if str(e["row"]) == "back" else 1
 		var row: int = i % 3
 		var base_x: float = 155.0 + float(col) * 195.0
-		var base_y: float = (135.0 if is_boss else 148.0) + float(row) * 98.0
+		var base_y: float = (225.0 if is_boss else 245.0) + float(row) * 82.0
 		if is_boss and engine.enemies.size() == 1:
 			base_x = 245.0
-			base_y = 185.0
+			base_y = 245.0
 
 		var box: VBoxContainer = VBoxContainer.new()
 		box.position = Vector2(base_x, base_y)
@@ -359,6 +377,12 @@ func _refresh_sprites() -> void:
 		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(hp_lbl)
 
+		var weak_text: String = _format_weaknesses(e)
+		if weak_text != "":
+			var weak_lbl: Label = _make_outlined_label(weak_text, 11, Color(1.0, 0.78, 0.32, 1.0), 3)
+			weak_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(weak_lbl)
+
 		_arena.add_child(box)
 		_enemy_nodes[uid] = {
 			"box": box,
@@ -380,7 +404,7 @@ func _refresh_sprites() -> void:
 		var col: int = 0 if str(a["row"]) == "front" else 1
 		var row: int = int(a["slot"]) % 3
 		var box: VBoxContainer = VBoxContainer.new()
-		box.position = Vector2(805.0 + float(col) * 175.0, 148.0 + float(row) * 96.0)
+		box.position = Vector2(805.0 + float(col) * 175.0, 250.0 + float(row) * 80.0)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 1)
 
@@ -389,12 +413,14 @@ func _refresh_sprites() -> void:
 		cursor_lbl.modulate.a = 0.0
 		box.add_child(cursor_lbl)
 
+		var has_battle_sprite: bool = _has_dedicated_battle_sprite(str(a["id"]))
+		var ally_sz: int = 88 if has_battle_sprite else 78
 		var sprite_wrap: Control = Control.new()
-		sprite_wrap.custom_minimum_size = Vector2(78, 78)
+		sprite_wrap.custom_minimum_size = Vector2(ally_sz, ally_sz)
 		box.add_child(sprite_wrap)
 
-		var shadow: Panel = _make_ground_shadow(56.0, 12.0)
-		shadow.position = Vector2(11.0, 66.0)
+		var shadow: Panel = _make_ground_shadow(float(ally_sz) * 0.72, 12.0)
+		shadow.position = Vector2(float(ally_sz) * 0.14, float(ally_sz) - 12.0)
 		sprite_wrap.add_child(shadow)
 
 		var tex_rect: TextureRect = TextureRect.new()
@@ -433,11 +459,30 @@ func _refresh_sprites() -> void:
 		}
 
 
+func _load_texture_safe(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res_tex: Texture2D = load(path)
+		if res_tex != null:
+			return res_tex
+	if FileAccess.file_exists(path):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func _has_dedicated_battle_sprite(star_id: String) -> bool:
+	var battle_path: String = "res://assets/art/sprites/battle_heroes/%s.png" % star_id
+	return ResourceLoader.exists(battle_path) or FileAccess.file_exists(battle_path)
+
+
 func _load_hero_battle_texture(star_id: String) -> Texture2D:
+	var battle_path: String = "res://assets/art/sprites/battle_heroes/%s.png" % star_id
+	var btex: Texture2D = _load_texture_safe(battle_path)
+	if btex != null:
+		return btex
 	var sp_path: String = "res://assets/art/sprites/heroes/%s.png" % star_id
-	if not ResourceLoader.exists(sp_path):
-		return null
-	var tex: Texture2D = load(sp_path)
+	var tex: Texture2D = _load_texture_safe(sp_path)
 	if tex == null:
 		return null
 	var atlas: AtlasTexture = AtlasTexture.new()
@@ -448,6 +493,23 @@ func _load_hero_battle_texture(star_id: String) -> Texture2D:
 	else:
 		atlas.region = Rect2(0, 128, 32, 32)
 	return atlas
+
+
+func _format_weaknesses(enemy: Dictionary) -> String:
+	var raw_w: Variant = enemy.get("weaknesses", [])
+	if typeof(raw_w) != TYPE_ARRAY:
+		return ""
+	var arr: Array = raw_w
+	if arr.is_empty():
+		return ""
+	var names: Array[String] = []
+	for w_var in arr:
+		var w_str: String = str(w_var).strip_edges()
+		if w_str != "":
+			names.append(w_str.capitalize())
+	if names.is_empty():
+		return ""
+	return "Weak: %s" % ", ".join(names)
 
 
 func _refresh_party_hud() -> void:
@@ -723,7 +785,20 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 		valid_count += 1
 		var tgt_uid: String = str(t["uid"])
 		var row_tag: String = str(t["row"]).left(1).to_upper()
-		btns.append(_add_cmd_btn(_cmd_list, "[%s] %s  (HP %d/%d)" % [row_tag, str(t["name"]), int(t["hp"]), int(t["max_hp"])], func() -> void:
+		var btn_label: String = "[%s] %s  (HP %d/%d)" % [row_tag, str(t["name"]), int(t["hp"]), int(t["max_hp"])]
+		var is_weak_match: bool = false
+		if not is_ally_target:
+			var weak_text: String = _format_weaknesses(t)
+			if weak_text != "":
+				btn_label += "  •  %s" % weak_text
+			if action_type == "rune":
+				var spell_elem: String = str(payload.get("element", "")).to_lower()
+				var raw_w: Variant = t.get("weaknesses", [])
+				if spell_elem != "" and typeof(raw_w) == TYPE_ARRAY:
+					var w_arr: Array = raw_w
+					if w_arr.has(spell_elem):
+						is_weak_match = true
+		var tgt_btn: Button = _add_cmd_btn(_cmd_list, btn_label, func() -> void:
 			var cmd: Dictionary = {"actor_uid": str(ally["uid"]), "type": action_type, "target_uid": tgt_uid}
 			if action_type == "rune":
 				cmd["spell"] = payload
@@ -734,7 +809,10 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 			_queued_commands.append(cmd)
 			_selected_ally_idx += 1
 			_advance_to_next_ally()
-		))
+		)
+		if is_weak_match:
+			UITheme.style_button(tgt_btn, Color(1.0, 0.78, 0.32, 1.0))
+		btns.append(tgt_btn)
 	if valid_count == 0:
 		_cmd_list.add_child(UITheme.make_label("No targets in melee range from Back Row (use Rune or Defend).", 13, UITheme.TEXT_MUTED))
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))

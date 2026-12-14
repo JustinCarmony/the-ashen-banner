@@ -76,6 +76,18 @@ func _build_ui() -> void:
 	btn_new.pressed.connect(_on_new_game)
 	vb.add_child(btn_new)
 
+	var btn_diff := Button.new()
+	btn_diff.text = _diff_label()
+	UITheme.style_button(btn_diff)
+	btn_diff.pressed.connect(func():
+		AudioManager.play_sfx("sfx_cursor")
+		var modes: Array[String] = ["story", "classic", "tactician"]
+		var idx: int = modes.find(GameState.difficulty)
+		GameState.difficulty = modes[(idx + 1) % modes.size()]
+		btn_diff.text = _diff_label()
+	)
+	vb.add_child(btn_diff)
+
 	var btn_cont := Button.new()
 	btn_cont.text = "Continue Journey (Load Save)"
 	UITheme.style_button(btn_cont)
@@ -84,7 +96,7 @@ func _build_ui() -> void:
 	vb.add_child(btn_cont)
 
 	var btn_sound := Button.new()
-	btn_sound.text = "Music Hall (34-Track Orchestral Sound Test)"
+	btn_sound.text = "Music Hall (40-Track Orchestral Sound Test)"
 	UITheme.style_button(btn_sound)
 	btn_sound.pressed.connect(_open_sound_panel)
 	vb.add_child(btn_sound)
@@ -105,9 +117,18 @@ func _build_ui() -> void:
 	btn_new.grab_focus()
 
 
+func _diff_label() -> String:
+	match GameState.difficulty:
+		"story": return "Difficulty: Story Mode (Relaxed 0.72x Enemy Power)"
+		"tactician": return "Difficulty: Tactician Hard (1.28x Enemy Power)"
+		_: return "Difficulty: Classic Suikoden (1.0x Balanced)"
+
+
 func _on_new_game() -> void:
 	AudioManager.play_sfx("sfx_confirm")
+	var chosen_diff: String = GameState.difficulty
 	GameState.new_game()
+	GameState.difficulty = chosen_diff
 	SceneRouter.goto_map(GameState.current_map, "start")
 
 
@@ -176,7 +197,7 @@ func _open_sound_panel() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	_sound_panel.add_child(vb)
-	vb.add_child(UITheme.make_label("Fortress Alabaster Music Hall — 34 Orchestral Themes", 20, UITheme.TEXT_GOLD))
+	vb.add_child(UITheme.make_label("Fortress Alabaster Music Hall — 40 Orchestral Themes", 20, UITheme.TEXT_GOLD))
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
@@ -188,20 +209,14 @@ func _open_sound_panel() -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	scroll.add_child(grid)
 
-	var tracks := [
-		"bgm_title", "bgm_prologue_lanterns", "bgm_overworld", "bgm_overworld_war",
-		"bgm_castle_t1", "bgm_castle_t2", "bgm_castle_t3", "bgm_castle_t4",
-		"bgm_town_peaceful", "bgm_port_sunhaven", "bgm_senate_city", "bgm_highland_frost",
-		"bgm_abbey_choir", "bgm_tavern_dice", "bgm_cooking_showdown", "bgm_dungeon_ruins",
-		"bgm_dungeon_cavern", "bgm_dungeon_marsh", "bgm_imperial_palace", "bgm_battle_normal",
-		"bgm_battle_boss", "bgm_battle_raid_vanguard", "bgm_duel_oath", "bgm_war_drums",
-		"bgm_war_desperate", "bgm_theme_soren", "bgm_theme_liora", "bgm_tragedy",
-		"bgm_hope_reunion", "bgm_final_boss", "bgm_victory", "bgm_gameover",
-		"bgm_true_ending", "bgm_epilogue_108"
-	]
-	for tid in tracks:
+	var manifest_txt: String = FileAccess.get_file_as_string("res://data/audio/manifest.json") if FileAccess.file_exists("res://data/audio/manifest.json") else "{}"
+	var manifest_doc = JSON.parse_string(manifest_txt)
+	var bgm_entries: Array = manifest_doc.get("bgm", []) if typeof(manifest_doc) == TYPE_DICTIONARY else []
+	for entry_var in bgm_entries:
+		var entry: Dictionary = entry_var
+		var tid: String = str(entry.get("id", ""))
 		var b := Button.new()
-		b.text = tid.replace("bgm_", "").replace("_", " ").capitalize()
+		b.text = "%s (%s, %d BPM)" % [str(entry.get("title", tid)), str(entry.get("key", "")), int(entry.get("bpm", 100))]
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(b)
 		b.pressed.connect(func(): AudioManager.play_bgm(tid, 0.35))

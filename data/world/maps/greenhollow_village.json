@@ -1327,7 +1327,7 @@
       -1,
       -1,
       -1,
-      -1,
+      24,
       -1,
       -1,
       -1,
@@ -1822,10 +1822,17 @@
     },
     {
       "facility_type": "shop",
-      "label": "Orchard General Store",
+      "label": "Silver-Weir Apothecary",
       "x": 26,
       "y": 9,
-      "shop_id": "shop_greenhollow"
+      "shop_id": "shop_border_apothecary"
+    },
+    {
+      "facility_type": "shop",
+      "label": "Willowbridge Outfitter",
+      "x": 19,
+      "y": 13,
+      "shop_id": "shop_border_armory"
     }
   ],
   "npcs": [

@@ -48,6 +48,7 @@ T_CLIFF = 14
 T_STAIRS = 15     # Walkable stairs
 T_TREE = 16
 T_WILLOW = 17     # Weeping willow / pine tree
+T_PINE = T_WILLOW # Alias for alpine pine / crystalline ice spire / volcanic spire
 T_CHEST = 18      # Walkable closed chest prop
 T_CHEST_OPEN = 19
 T_LANTERN = 20    # Walkable red lantern post
@@ -448,6 +449,72 @@ class MapCanvas:
                 if self.ground[yy][xx] in (T_GROUND, T_DETAIL) and self.props[yy][xx] == -1:
                     if self.rng.random() < density:
                         self.props[yy][xx] = tree
+
+    def carve_ellipse(
+        self,
+        cx: float,
+        cy: float,
+        rx: float,
+        ry: float,
+        ground: int = T_GROUND,
+        detail: int | None = None,
+        detail_chance: float = 0.30,
+        clear_prop: bool = True,
+        jag: float = 0.0,
+    ) -> None:
+        """Paint an organic elliptical clearing, island, or volcanic pool."""
+        x0 = max(1, int(math.floor(cx - rx - 1)))
+        x1 = min(self.width - 2, int(math.ceil(cx + rx + 1)))
+        y0 = max(1, int(math.floor(cy - ry - 1)))
+        y1 = min(self.height - 2, int(math.ceil(cy + ry + 1)))
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                dx = (xx - cx) / max(0.5, rx)
+                dy = (yy - cy) / max(0.5, ry)
+                dist = dx * dx + dy * dy
+                threshold = 1.0 + (math.sin(xx * 1.7 + yy * 2.3) * jag if jag > 0 else 0.0)
+                if dist <= threshold:
+                    if detail is not None and self.rng.random() < detail_chance:
+                        self.ground[yy][xx] = detail
+                    else:
+                        self.ground[yy][xx] = ground
+                    if clear_prop:
+                        self.props[yy][xx] = -1
+
+    def draw_organic_path(
+        self,
+        waypoints: list[tuple[int, int]],
+        tile: int = T_PATH,
+        width: int = 2,
+        clear_verge: int = 0,
+        bridge_water: bool = True,
+    ) -> None:
+        """Carve a winding multi-waypoint path; auto-bridges water and optionally clears tree verges."""
+        if len(waypoints) < 2:
+            return
+        for (x1, y1), (x2, y2) in zip(waypoints, waypoints[1:]):
+            steps = max(abs(x2 - x1), abs(y2 - y1), 1) * 2
+            for s in range(steps + 1):
+                t = s / steps
+                px = int(round(x1 + (x2 - x1) * t))
+                py = int(round(y1 + (y2 - y1) * t))
+                if clear_verge > 0:
+                    for vy in range(-clear_verge, width + clear_verge):
+                        for vx in range(-clear_verge, width + clear_verge):
+                            nx, ny = px + vx, py + vy
+                            if self.in_interior(nx, ny) and self.ground[ny][nx] != T_WATER:
+                                if self.props[ny][nx] in (T_TREE, T_WILLOW):
+                                    self.props[ny][nx] = -1
+                for dy in range(width):
+                    for dx in range(width):
+                        nx, ny = px + dx, py + dy
+                        if self.in_interior(nx, ny):
+                            if bridge_water and self.ground[ny][nx] in (T_WATER, T_BRIDGE):
+                                self.ground[ny][nx] = T_BRIDGE
+                            else:
+                                self.ground[ny][nx] = tile
+                            if self.props[ny][nx] in SOLID_TILES:
+                                self.props[ny][nx] = -1
 
     def _find_free_walkable_near(self, x: int, y: int, avoid_portals: bool = True) -> tuple[int, int]:
         x = max(1, min(self.width - 2, x))
@@ -889,10 +956,11 @@ def build_fortress_courtyard(meta: dict[str, Any], loot: dict) -> MapCanvas:
     # Stone fountain off-center north-west of plaza so center spawn is open
     c.set_prop(13, 9, T_FOUNTAIN)
 
-    # Flowering willows & training yard campfire
-    for wx, wy in ((5, 8), (5, 16), (28, 8), (28, 16), (8, 18)):
+    # Flowering willows & Garrick's Training Yard ring
+    for wx, wy in ((5, 8), (5, 16), (28, 8), (28, 16), (6, 18)):
         c.set_prop(wx, wy, T_WILLOW)
-    c.set_prop(8, 14, T_FIRE)
+    c.fill_rect(7, 15, 5, 4, ground=T_PLAZA, prop=-1)
+    c.set_prop(8, 15, T_FIRE)
 
     # East Guest Quarter / Inn Building
     c.draw_building(23, 8, 6, 4, roof=T_ROOF, wall=T_TIMBER, door_dx=2, banner=True)
@@ -920,7 +988,7 @@ def build_fortress_courtyard(meta: dict[str, Any], loot: dict) -> MapCanvas:
 
     c.set_default_spawn(17, 14)
 
-    # Required Facilities: Tablet of 108 Stars, Inn, Recruiting Banner
+    # Required Facilities: Tablet of 108 Stars, Inn, Garrick's Training Yard & Arena
     c.add_facility(
         "tablet",
         "Stone Tablet of 108 Stars",
@@ -934,19 +1002,18 @@ def build_fortress_courtyard(meta: dict[str, Any], loot: dict) -> MapCanvas:
         25, 12,
         npc_id="isolde",
     )
+    c.add_facility(
+        "arena",
+        "Garrick's Training Yard & Arena",
+        10, 16,
+        npc_id="garrick",
+    )
     c.add_npc(
         "Ashen Banner Herald",
         19, 10,
         "Look upon the Ashen Banner, Commander! Every day new souls cross the Silver-Weir to stand with us.",
         sprite_id="mireille",
         role="recruiter",
-    )
-    c.add_npc(
-        "Garrick Stone",
-        10, 14,
-        "Drilling fresh border recruits by the watchfire. Keep their boots dry and their spears sharp—Malakor won't wait.",
-        sprite_id="garrick",
-        role="drillmaster",
     )
 
     c.add_chest(4, 19, tier_override=2)
@@ -1001,9 +1068,16 @@ def build_fortress_great_hall(meta: dict[str, Any], loot: dict) -> MapCanvas:
     c.add_facility(
         "tablet",
         "Stone Tablet of Embers",
-        24, 12,
+        24, 10,
         npc_id="cedric",
         prop_at=T_TABLET,
+    )
+    c.add_facility(
+        "gallery",
+        "Castle Library & Codex",
+        24, 14,
+        npc_id="julian_quill",
+        prop_behind=T_TABLE,
     )
     c.add_facility(
         "inn",
@@ -1120,10 +1194,17 @@ def build_fortress_market_wing(meta: dict[str, Any], loot: dict) -> MapCanvas:
         shop_id="shop_castle_armor",
         prop_behind=T_STALL,
     )
+    c.add_facility(
+        "trade",
+        "Fortress Trade Post",
+        18, 17,
+        npc_id="garran_shop",
+        prop_behind=T_STALL,
+    )
 
     c.add_npc(
         "Bazaar Merchant",
-        17, 17,
+        15, 18,
         "Refugees from Cedarvale and Sunhaven are trading silk, iron, and cider under one roof. Feels like peace already.",
         role="merchant",
     )
@@ -1172,6 +1253,7 @@ def build_fortress_docks_garden(meta: dict[str, Any], loot: dict) -> MapCanvas:
 
     # Southeast Willow Shrine Garden & Steaming Bathhouse Pool
     c.dither_ground(21, 13, 10, 9, T_GROUND, T_DETAIL, 0.40)
+    c.fill_rect(25, 15, 4, 1, ground=T_WOOD, prop=-1)   # Cedar bathhouse deck
     c.fill_rect(25, 16, 4, 3, ground=T_WATER, prop=-1)  # Hot spring bathhouse pool
     c.set_prop(23, 14, T_WILLOW)
     c.set_prop(30, 14, T_WILLOW)
@@ -1200,6 +1282,12 @@ def build_fortress_docks_garden(meta: dict[str, Any], loot: dict) -> MapCanvas:
         26, 5,
         npc_id="nyx",
     )
+    c.add_facility(
+        "bathhouse",
+        "Orlov's Cedar Bathhouse",
+        26, 15,
+        npc_id="orlov_bath",
+    )
 
     # Iconic Castle Docks & Garden NPCs
     c.add_npc(
@@ -1217,16 +1305,16 @@ def build_fortress_docks_garden(meta: dict[str, Any], loot: dict) -> MapCanvas:
         role="teleporter",
     )
     c.add_npc(
-        "Captain Brennan Holt",
+        "Brennan Oakhart",
         13, 19,
-        "Best anchorage on the Silver-Weir! Give me three more barges and we'll blockade Iron Pass ourselves.",
+        "Best anchorage on the Silver-Weir! I've been helping Vesper haul flour sacks and timber up from the piers—anything to keep Fortress Alabaster stocked.",
         sprite_id="brennan",
-        role="admiral",
+        role="guard",
     )
     c.add_npc(
         "Willow Garden Keeper",
-        24, 15,
-        "We planted slips from Greenhollow's old willow beside the warm spring. Even soldiers need quiet water.",
+        24, 20,
+        "We planted slips from Greenhollow's old willow beside Master Orlov's warm spring. Even soldiers need quiet water.",
         sprite_id="aeliana",
         role="gardener",
     )
@@ -1356,8 +1444,10 @@ def build_town_or_city(
     river_y: int = 18,
     has_blacksmith: bool = False,
     has_rune: bool = False,
+    has_trade: bool = False,
+    trade_label: str = "Regional Trade Post",
     two_shops: bool = False,
-    shop_ids: tuple[str, str] = ("shop_town", "shop_armor"),
+    shop_ids: tuple[str, str] = ("shop_border_apothecary", "shop_border_armory"),
     inn_name: str = "Town Inn",
     shop_names: tuple[str, str] = ("General Provisions", "Town Armory"),
     npcs: list[tuple[str, str, str]] | None = None,
@@ -1454,6 +1544,8 @@ def build_town_or_city(
         c.add_facility("blacksmith", f"{meta['name'].split()[0]} Smithy", b3_front[0], b3_y - 1, prop_behind=T_ANVIL)
     if has_rune:
         c.add_facility("rune_master", f"{meta['name'].split()[0]} Rune Scribe", b4_front[0], b3_y - 1, prop_at=T_RUNE)
+    if has_trade:
+        c.add_facility("trade", trade_label, sq_x + 1, sq_y + sq_h - 1, prop_behind=T_STALL)
 
     # Town NPCs with grounded wartime gossip
     npc_spots = [
@@ -1474,122 +1566,882 @@ def build_town_or_city(
     return c
 
 
-def build_dungeon(
-    meta: dict[str, Any],
-    loot: dict,
-    size: tuple[int, int],
-    *,
-    wall_tile: int = T_WALL,
-    floor_tile: int = T_PLAZA,
-    hazard_tile: int | None = T_WATER,
-    num_chests: int = 4,
-    boss_name: str = "Sanctum Chamber",
-    is_forest: bool = False,
-    portal_positions: dict[str, tuple[int, int, tuple[int, int], int]] | None = None,
-) -> MapCanvas:
-    """Atmospheric multi-chamber dungeon with corridors, bridges over water/lava, braziers,
-    boss chamber, and 3-5 tiered treasure chests."""
-    w, h = size
-    if is_forest:
-        c = MapCanvas(meta, w, h, T_GROUND, loot)
-        c.dither_ground(0, 0, w, h, T_GROUND, T_DETAIL, 0.30)
-        # Fill forest canopy with solid trees, then carve organic glades and winding trails
-        for y in range(h):
-            for x in range(w):
-                c.props[y][x] = T_TREE if (x + y) % 3 != 0 else T_WILLOW
-    else:
-        c = MapCanvas(meta, w, h, wall_tile, loot)
+# =============================================================================
+# 10 BESPOKE ARCHITECTURAL DUNGEON & TRAIL BUILDERS
+# =============================================================================
 
-    # Carve 5 distinct interconnected chambers: Entry(SW), West Alcove(NW), Central Hall, East Vault(SE), Boss Sanctum(NE)
-    chambers = [
-        (3, h - 8, 8, 5),              # SW Entry
-        (3, 3, 8, 6),                  # NW Treasure Wing
-        (w // 2 - 4, h // 2 - 3, 9, 7),  # Central Nexus
-        (w - 11, h - 8, 8, 5),         # SE Guard / Vault Room
-        (w - 12, 3, 9, 7),             # NE Boss Sanctum
+def build_sunken_reliquary(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Concentric flooded temple rings surrounding a central Twin-Seals stone island
+    connected by 4 cardinal bridges + 4 corner reliquary alcoves with rune pedestals & chests."""
+    c = MapCanvas(meta, 36, 24, T_WALL, loot)
+    c.border(T_WALL, as_prop=False, thickness=1)
+
+    # Outer concentric temple cloister ring (dithered mossy sandstone & flagstone walkways)
+    c.dither_ground(2, 2, 32, 20, T_GROUND, T_DETAIL, 0.35)
+    c.fill_rect(3, 3, 30, 18, ground=T_PATH, prop=-1)
+
+    # Massive concentric turquoise flooded moat ring
+    c.fill_rect(6, 5, 24, 14, ground=T_WATER, prop=-1)
+
+    # 4 Corner Reliquary Alcoves protruding cleanly at NW, NE, SW, SE
+    alcoves = [
+        (2, 2, 7, 5),    # NW Reliquary
+        (27, 2, 7, 5),   # NE Reliquary
+        (2, 17, 7, 5),   # SW Reliquary
+        (27, 17, 7, 5),  # SE Reliquary
     ]
-    for idx, (rx, ry, rw, rh) in enumerate(chambers):
-        fl = T_GROUND if is_forest else floor_tile
-        c.fill_rect(rx, ry, rw, rh, ground=fl, prop=-1)
-        if is_forest:
-            c.dither_ground(rx, ry, rw, rh, T_GROUND, T_DETAIL, 0.35)
-        # Brazier / lantern lighting in corners
-        for bx, by in ((rx + 1, ry + 1), (rx + rw - 2, ry + rh - 2)):
-            c.set_prop(bx, by, T_LANTERN if is_forest else T_FIRE)
+    for ax, ay, aw, ah in alcoves:
+        c.fill_rect(ax, ay, aw, ah, ground=T_PLAZA, prop=-1)
+        c.set_prop(ax + aw // 2, ay + ah // 2, T_RUNE)
+    # Ancient fluted marble columns & braziers framing the 4 alcoves
+    for px, py in (
+        (8, 2), (2, 6), (27, 2), (33, 6),
+        (2, 17), (8, 21), (33, 17), (27, 21),
+    ):
+        c.set_prop(px, py, T_TREE)
+    for fx, fy in ((7, 5), (28, 5), (7, 18), (28, 18)):
+        c.set_prop(fx, fy, T_FIRE)
 
-    # Boss Sanctum ceremonial detailing
-    bx, by, bw, bh = chambers[4]
-    if not is_forest:
-        c.fill_rect(bx + 2, by + 2, bw - 4, bh - 4, ground=T_CARPET, prop=-1)
-    c.set_prop(bx + bw // 2, by + 1, T_RUNE)
-    c.set_prop(bx + 1, by + 2, T_RUNE)
-    c.set_prop(bx + bw - 2, by + 2, T_RUNE)
+    # Central Octagonal Twin-Seals Stone Island Sanctuary inside the concentric moat
+    c.fill_rect(12, 8, 12, 8, ground=T_PLAZA, prop=-1)
+    c.fill_rect(11, 9, 14, 6, ground=T_PLAZA, prop=-1)
+    # Ceremonial crimson Twin-Seals Sanctuary cross & dais
+    c.fill_rect(15, 10, 6, 4, ground=T_CARPET, prop=-1)
+    c.fill_rect(17, 9, 2, 6, ground=T_CARPET, prop=-1)
+    # Twin Seal monoliths, marble columns, and sanctuary braziers
+    c.set_prop(16, 10, T_RUNE)
+    c.set_prop(19, 10, T_RUNE)
+    c.set_prop(18, 9, T_TABLET)
+    for cx, cy in ((12, 8), (23, 8), (12, 15), (23, 15)):
+        c.set_prop(cx, cy, T_TREE)
+    for fx, fy in ((14, 9), (21, 9), (14, 14), (21, 14)):
+        c.set_prop(fx, fy, T_FIRE)
 
-    # Winding corridors connecting all 5 chambers
-    centers = [(rx + rw // 2, ry + rh // 2) for (rx, ry, rw, rh) in chambers]
-    corridor_tile = T_PATH if is_forest else T_PLAZA
-    # SW -> Central -> NE (main spine)
-    c.draw_road(centers[0][0], centers[0][1], centers[2][0], centers[2][1], tile=corridor_tile, width=2, horiz_first=True)
-    c.draw_road(centers[2][0], centers[2][1], centers[4][0], centers[4][1], tile=corridor_tile, width=2, horiz_first=False)
-    # Central -> NW and Central -> SE (looping side wings)
-    c.draw_road(centers[2][0], centers[2][1], centers[1][0], centers[1][1], tile=corridor_tile, width=2, horiz_first=False)
-    c.draw_road(centers[2][0], centers[2][1], centers[3][0], centers[3][1], tile=corridor_tile, width=2, horiz_first=True)
-    # Extra back-passage loop NW -> SW & SE -> NE for classic dungeon exploration feel
-    c.draw_road(centers[0][0], centers[0][1], centers[1][0], centers[1][1], tile=corridor_tile, width=1, horiz_first=False)
-    c.draw_road(centers[3][0], centers[3][1], centers[4][0], centers[4][1], tile=corridor_tile, width=1, horiz_first=False)
+    # 4 Cardinal Bridges spanning the concentric flooded moat ring
+    c.draw_bridge(17, 5, 2, 3, tile=T_BRIDGE)   # North bridge
+    c.draw_bridge(17, 16, 2, 3, tile=T_BRIDGE)  # South bridge
+    c.draw_bridge(6, 11, 5, 2, tile=T_BRIDGE)   # West bridge
+    c.draw_bridge(25, 11, 5, 2, tile=T_BRIDGE)  # East bridge
+    for lx, ly in ((16, 4), (19, 4), (16, 19), (19, 19), (5, 10), (5, 13), (30, 10), (30, 13)):
+        c.set_prop(lx, ly, T_LANTERN)
 
-    # Optional underground river / lava chasm cleanly separating central hall from east chambers!
-    if hazard_tile == T_WATER:
-        canal_x = w // 2 + 5
-        if w <= 34:
-            canal_x = w // 2 + 4
-        for y in range(2, h - 2):
-            for dx in (0, 1):
-                xx = canal_x + dx
-                if c.in_interior(xx, y) and xx < chambers[4][0]:
-                    if c.ground[y][xx] in (corridor_tile, T_PLAZA, T_PATH, T_GROUND, T_DETAIL):
-                        c.ground[y][xx] = T_BRIDGE
-                        c.props[y][xx] = -1
-                    else:
-                        c.ground[y][xx] = T_WATER
-                        c.props[y][xx] = -1
-
-    # Portals
+    # Portal to Border Watch Road on west vestibule
     conns = conn_by_target(meta)
-    default_p = [
-        (centers[0][0], h - 3, (0, -1), T_STAIRS if not is_forest else T_PATH),
-        (centers[4][0], 3, (0, 1), T_STAIRS if not is_forest else T_PATH),
-    ]
-    used = 0
-    for tid, conn in conns.items():
-        if portal_positions and tid in portal_positions:
-            px, py, idir, gtile = portal_positions[tid]
-        else:
-            px, py, idir, gtile = default_p[used % len(default_p)]
-            used += 1
-        c.draw_road(px, py, centers[2][0], centers[2][1], tile=corridor_tile, width=2)
-        c.add_portal(px, py, conn, inward_dir=idir, ground_tile=gtile, place_sign=True)
+    c.add_portal(2, 11, conns["border_watch_road"], inward_dir=(1, 0), ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(4, 11)
 
-    c.set_default_spawn(centers[0][0], centers[0][1])
+    # Pre-Boss Glowing Save & Restore Crystal at west sanctuary island threshold
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        13, 11,
+        prop_at=T_RUNE,
+    )
 
-    # Place 3-5 Dungeon Treasure Chests in side chambers & alcoves!
-    chest_spots = [
-        (chambers[1][0] + 1, chambers[1][1] + 1),                  # NW wing deep corner
-        (chambers[3][0] + chambers[3][2] - 2, chambers[3][1] + 3), # SE vault
-        (chambers[4][0] + 1, chambers[4][1] + 1),                  # Boss Sanctum reward
-        (chambers[2][0] + 1, chambers[2][1] + chambers[2][3] - 2), # Central alcove
-        (chambers[1][0] + chambers[1][2] - 2, chambers[1][1] + 4), # NW secondary cache
-    ]
-    for i in range(max(3, min(5, num_chests))):
-        cx, cy = chest_spots[i]
-        boost = 1 if i == 2 and c._tier < 5 else 0
-        c.add_chest(cx, cy, tier_override=min(5, c._tier + boost))
+    # 4 Corner Reliquary Alcove Chests
+    c.add_chest(3, 3, tier_override=c._tier)
+    c.add_chest(32, 3, tier_override=min(5, c._tier + 1))
+    c.add_chest(3, 20, tier_override=c._tier)
+    c.add_chest(32, 20, tier_override=min(5, c._tier + 1))
 
-    # Atmospheric lore marker / explorer NPC near entry or sanctum
     c.add_npc(
-        f"{boss_name} Inscription",
-        centers[2][0] + 2, centers[2][1],
-        f"Weathered markings warn of fierce guardians guarding the heart of {meta['name']}. Keep your Runes charged.",
+        "Twin Seals Reliquary Inscription",
+        19, 13,
+        "Ember and Crown once rested side by side upon this flooded isle. Only those who cross the four rings wake the Covenant.",
+        role="lore",
+    )
+    return c
+
+
+def build_sunken_aqueduct(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Twin parallel north-south underground water canals crossed by 3 staggered
+    stone-and-timber sluice bridges linking east/west cistern chambers."""
+    c = MapCanvas(meta, 36, 24, T_WALL, loot)
+    c.border(T_WALL, as_prop=False, thickness=1)
+
+    # Twin Parallel North-South Underground Water Canals (4 tiles wide each!)
+    c.fill_rect(10, 2, 4, 20, ground=T_WATER, prop=-1)
+    c.fill_rect(22, 2, 4, 20, ground=T_WATER, prop=-1)
+
+    # Central Aqueduct Colonnade Promenade between the twin canals
+    c.fill_rect(14, 2, 8, 20, ground=T_PLAZA, prop=-1)
+    c.fill_rect(17, 2, 2, 20, ground=T_PATH, prop=-1)
+    # Arched aqueduct drainage niches along top north wall
+    for ax in (15, 18, 20):
+        c.set_ground(ax, 1, T_TIMBER)
+    # Marble columns & lanterns lining the central promenade
+    for y in (4, 8, 12, 16, 20):
+        c.set_prop(15, y, T_TREE)
+        c.set_prop(20, y, T_TREE)
+    c.set_prop(16, 10, T_FOUNTAIN)
+    c.set_prop(19, 6, T_LANTERN)
+    c.set_prop(16, 18, T_LANTERN)
+
+    # West Cistern Wing: SW Intake Cistern + West Sluice Gallery + NW Smuggler Vault
+    c.fill_rect(2, 15, 8, 7, ground=T_PLAZA, prop=-1)
+    c.dither_ground(3, 16, 6, 5, T_GROUND, T_DETAIL, 0.40)
+    c.fill_rect(4, 9, 4, 7, ground=T_PATH, prop=-1)
+    c.fill_rect(2, 2, 8, 7, ground=T_PLAZA, prop=-1)
+    c.fill_rect(3, 3, 6, 5, ground=T_WOOD, prop=-1)
+    for fx, fy in ((8, 16), (8, 20), (8, 3), (8, 7), (5, 12)):
+        c.set_prop(fx, fy, T_FIRE)
+
+    # East Cistern Wing: SE Drainage Cistern + East Sluice Gallery + NE Cistern Hydra Sanctum
+    c.fill_rect(26, 15, 8, 7, ground=T_PLAZA, prop=-1)
+    c.dither_ground(27, 16, 6, 5, T_GROUND, T_DETAIL, 0.40)
+    c.fill_rect(28, 10, 4, 6, ground=T_PATH, prop=-1)
+    c.fill_rect(26, 11, 3, 2, ground=T_PLAZA, prop=-1)   # Bridge 2 east landing vestibule
+    c.fill_rect(26, 2, 8, 8, ground=T_PLAZA, prop=-1)
+    # NE Cistern Hydra Boss Sanctum crimson dais & rune seals
+    c.fill_rect(28, 3, 4, 5, ground=T_CARPET, prop=-1)
+    c.set_prop(29, 3, T_RUNE)
+    c.set_prop(31, 3, T_RUNE)
+    c.set_prop(27, 4, T_FIRE)
+    c.set_prop(32, 7, T_FIRE)
+    c.set_prop(27, 19, T_LANTERN)
+
+    # 3 Staggered Stone-and-Timber Sluice Bridges crossing the twin canals
+    c.draw_bridge(10, 17, 4, 2, tile=T_BRIDGE)  # Bridge 1 (South-West sluice)
+    c.draw_bridge(22, 11, 4, 2, tile=T_BRIDGE)  # Bridge 2 (Mid-East sluice)
+    c.draw_bridge(10, 5, 4, 2, tile=T_BRIDGE)   # Bridge 3 (North-West sluice)
+
+    # Portal to Sunhaven Port at south central aqueduct grate
+    conns = conn_by_target(meta)
+    c.add_portal(18, 21, conns["sunhaven_port"], inward_dir=(0, -1), ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(18, 19)
+
+    # Pre-Boss Glowing Save & Restore Crystal at NE Cistern Hydra Sanctum threshold
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        27, 9,
+        prop_at=T_RUNE,
+    )
+
+    # 4 Cistern Vault Chests
+    c.add_chest(3, 20, tier_override=c._tier)
+    c.add_chest(3, 3, tier_override=c._tier)
+    c.add_chest(32, 20, tier_override=c._tier)
+    c.add_chest(32, 3, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "Cistern Hydra Inscription",
+        17, 13,
+        "Sluice-gates divert Sunhaven's tide down these twin aqueduct canals. Cross the three staggered spans to reach the northeastern cistern.",
+        role="lore",
+    )
+    return c
+
+
+def build_whispering_woods(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Organic winding emerald forest glades carved through dense cedar & willow groves,
+    meandering woodland trails, a forest stream & log bridges, and a sacred clearing."""
+    c = MapCanvas(meta, 36, 24, T_GROUND, loot)
+    c.dither_ground(0, 0, 36, 24, T_GROUND, T_DETAIL, 0.36)
+
+    # Dense organic cedar & weeping willow canopy covering the entire woods
+    for y in range(24):
+        for x in range(36):
+            wave = math.sin(x * 0.55) + math.cos(y * 0.65)
+            c.props[y][x] = T_WILLOW if wave > 0.35 else T_TREE
+
+    # Carve 6 organic elliptical emerald glades through the canopy
+    glades = [
+        (30.0, 18.0, 4.8, 3.6),  # East Entry Glade (from Cedarvale)
+        (18.0, 12.0, 5.5, 4.4),  # Central Sacred Elder Cedar Clearing
+        (6.5,  5.5,  4.8, 3.6),  # NW Trailhead Glade (to Orenthia Senate City)
+        (29.0, 6.0,  4.6, 3.4),  # NE Ranger Camp Glade
+        (11.5, 19.0, 4.6, 3.0),  # South Moss Hollow
+        (5.5,  15.0, 3.8, 3.0),  # West Hidden Woodland Glade
+    ]
+    for gx, gy, rx, ry in glades:
+        c.carve_ellipse(gx, gy, rx, ry, ground=T_GROUND, detail=T_DETAIL, detail_chance=0.38, jag=0.14)
+
+    # Sparkling meandering woodland forest stream curving north-to-south
+    for y in range(0, 24):
+        xc = int(round(23.5 + math.sin(y * 0.32) * 2.1))
+        for dx in (-1, 0):
+            xx = xc + dx
+            if c.in_bounds(xx, y):
+                c.ground[y][xx] = T_WATER
+                c.props[y][xx] = -1
+        # Soft mossy grass stream banks clear of dense trunks
+        for bx in (xc - 2, xc + 1):
+            if c.in_interior(bx, y) and c.ground[y][bx] != T_WATER and c.rng.random() < 0.65:
+                c.props[y][bx] = -1
+
+    # Meandering S-curved woodland trails (auto-placing log bridges over the forest stream!)
+    c.draw_organic_path(
+        [(33, 18), (29, 17), (26, 15), (22, 14), (18, 12)],
+        tile=T_PATH, width=2, clear_verge=1, bridge_water=True,
+    )
+    c.draw_organic_path(
+        [(18, 12), (14, 10), (10, 8), (6, 5), (2, 5)],
+        tile=T_PATH, width=2, clear_verge=1, bridge_water=True,
+    )
+    c.draw_organic_path(
+        [(18, 12), (21, 9), (24, 6), (29, 6)],
+        tile=T_PATH, width=2, clear_verge=1, bridge_water=True,
+    )
+    c.draw_organic_path(
+        [(18, 12), (15, 15), (12, 18), (7, 16), (5, 15)],
+        tile=T_PATH, width=2, clear_verge=1, bridge_water=True,
+    )
+
+    # Central Sacred Elder Cedar Clearing stone circle & woodland shrine
+    c.carve_ellipse(18.0, 11.5, 3.2, 2.4, ground=T_PLAZA, clear_prop=True)
+    c.set_prop(18, 9, T_TABLET)
+    c.set_prop(16, 9, T_RUNE)
+    c.set_prop(20, 9, T_RUNE)
+    for lx, ly in ((14, 12), (21, 12), (28, 17), (9, 6), (27, 6), (13, 18)):
+        if c.is_walkable(lx, ly):
+            c.set_prop(lx, ly, T_LANTERN)
+    # Ranger camp watchfire in NE glade
+    c.set_prop(29, 6, T_FIRE)
+
+    # Portals to Cedarvale Town (east) & Orenthia Senate City (northwest)
+    conns = conn_by_target(meta)
+    c.add_portal(34, 18, conns["cedarvale_town"],       inward_dir=(-1, 0), ground_tile=T_PATH, place_sign=True)
+    c.add_portal(2,  5,  conns["orenthia_senate_city"], inward_dir=(1, 0),  ground_tile=T_PATH, place_sign=True)
+    c.set_default_spawn(31, 18)
+
+    # Pre-Boss Glowing Save & Restore Crystal at the Sacred Clearing
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        15, 11,
+        prop_at=T_RUNE,
+    )
+
+    # 4 Woodland Clearing Chests
+    c.add_chest(10, 20, tier_override=c._tier)
+    c.add_chest(31, 5, tier_override=c._tier)
+    c.add_chest(8, 3, tier_override=min(5, c._tier + 1))
+    c.add_chest(5, 15, tier_override=c._tier)
+
+    c.add_npc(
+        "Elder Cedar Glade Inscription",
+        20, 13,
+        "Rangers of Cedarvale tie red lanterns to the ancient willows so travelers hear the brook before the mist swallows the trail.",
+        role="lore",
+    )
+    return c
+
+
+def build_senate_undercroft(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Symmetrical imperial cloister with colonnaded marble halls, crimson carpet
+    tribunal chamber, side archive vaults, and iron-gated treasury rooms."""
+    c = MapCanvas(meta, 36, 24, T_WALL, loot)
+    c.border(T_WALL, as_prop=False, thickness=1)
+
+    # Grand Symmetrical Central Colonnaded Marble Hall
+    c.fill_rect(11, 2, 14, 20, ground=T_PLAZA, prop=-1)
+    # Imperial Crimson Carpet Processional Aisle & Northern Tribunal Chamber
+    c.fill_rect(17, 6, 2, 15, ground=T_CARPET, prop=-1)
+    c.fill_rect(13, 3, 10, 4, ground=T_CARPET, prop=-1)
+    # Imperial banners along the north tribunal wall
+    for bx in (12, 15, 18, 20, 23):
+        c.set_ground(bx, 1, T_BANNER)
+    # Tribunal inquisitor desks, rune seal, and braziers
+    c.set_prop(14, 4, T_TABLE)
+    c.set_prop(21, 4, T_TABLE)
+    c.set_prop(18, 3, T_RUNE)
+    c.set_prop(13, 3, T_FIRE)
+    c.set_prop(22, 3, T_FIRE)
+    c.set_prop(13, 7, T_FIRE)
+    c.set_prop(22, 7, T_FIRE)
+
+    # Symmetrical Marble Colonnades lining the central hall (T_TREE = fluted column in ruins biome!)
+    for y in (10, 13, 16, 19):
+        c.set_prop(13, y, T_TREE)
+        c.set_prop(22, y, T_TREE)
+    for y in (11, 17):
+        c.set_prop(14, y, T_LANTERN)
+        c.set_prop(21, y, T_LANTERN)
+
+    # NW & NE Side Archive Vaults (warm wood floors & ledger tables)
+    c.fill_rect(2, 3, 8, 8, ground=T_WOOD, prop=-1)
+    c.fill_rect(26, 3, 8, 8, ground=T_WOOD, prop=-1)
+    for tx, ty in ((5, 5), (7, 5), (5, 8), (28, 5), (30, 5), (30, 8)):
+        c.set_prop(tx, ty, T_TABLE)
+    for wx in (4, 7, 28, 31):
+        c.set_ground(wx, 2, T_TIMBER)
+
+    # SW & SE Iron-Gated Treasury Rooms (marble & crimson rugs behind arched doors)
+    c.fill_rect(2, 13, 8, 8, ground=T_PLAZA, prop=-1)
+    c.fill_rect(4, 15, 4, 4, ground=T_CARPET, prop=-1)
+    c.fill_rect(26, 13, 8, 8, ground=T_PLAZA, prop=-1)
+    c.fill_rect(28, 15, 4, 4, ground=T_CARPET, prop=-1)
+    c.set_ground(5, 12, T_BANNER)
+    c.set_ground(30, 12, T_BANNER)
+    for fx, fy in ((8, 14), (8, 19), (27, 14), (27, 19)):
+        c.set_prop(fx, fy, T_FIRE)
+
+    # Symmetrical Arched Stone Gateways linking central colonnade <-> vaults & side cloister loops
+    for gx, gy in (
+        (10, 6), (10, 7), (25, 6), (25, 7),      # Archive vault arches
+        (10, 16), (10, 17), (25, 16), (25, 17),  # Iron-gated treasury arches
+        (6, 11), (6, 12), (29, 11), (29, 12),    # West & East cloister passages
+    ):
+        c.set_ground(gx, gy, T_DOOR if gy in (6, 16, 11) else T_PLAZA)
+        c.set_prop(gx, gy, -1)
+
+    # Southern grand stairwell portal back to Orenthia Senate City
+    conns = conn_by_target(meta)
+    c.add_portal(18, 21, conns["orenthia_senate_city"], inward_dir=(0, -1), ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(18, 19)
+
+    # Pre-Boss Glowing Save & Restore Crystal at Tribunal Chamber threshold
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        15, 8,
+        prop_at=T_RUNE,
+    )
+
+    # 4 Archive & Treasury Vault Chests
+    c.add_chest(3, 4, tier_override=c._tier)
+    c.add_chest(32, 4, tier_override=c._tier)
+    c.add_chest(3, 19, tier_override=min(5, c._tier + 1))
+    c.add_chest(32, 19, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "Corvus Ledger Vault Inscription",
+        20, 12,
+        "Sealed tax charters of the Six Leagues lie locked behind these marble colonnades. Lord Corvus's tribunal waits at the northern dais.",
+        role="lore",
+    )
+    return c
+
+
+def build_mist_marsh_ruins(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Sunken island stepping-stone archipelago — vast misty marsh water broken by
+    5 mossy ruin islands connected by narrow zig-zag wooden boardwalks & marsh lanterns."""
+    c = MapCanvas(meta, 36, 24, T_WATER, loot)
+    c.border(T_WATER, as_prop=False, thickness=1)
+
+    # 5 Organic Mossy Ruin Islands rising from the vast teal marsh
+    islands = [
+        (6.0,  5.0,  4.2, 3.0),  # 1. NW Landing Islet
+        (7.0,  18.5, 4.4, 3.2),  # 2. SW Sunken Ruin Atoll
+        (18.0, 12.0, 4.4, 3.2),  # 3. Central Covenant Causeway Isle
+        (28.5, 5.5,  4.4, 3.0),  # 4. NE Lantern Marsh Isle
+        (28.5, 18.0, 5.0, 3.8),  # 5. SE Fen Leviathan Ruin Sanctum
+    ]
+    for ix, iy, rx, ry in islands:
+        c.carve_ellipse(ix, iy, rx, ry, ground=T_GROUND, detail=T_DETAIL, detail_chance=0.42, jag=0.16)
+
+    # Mossy stonework ruin remnants on the islands
+    c.fill_rect(5, 17, 4, 3, ground=T_PLAZA, prop=-1)
+    c.fill_rect(16, 10, 5, 4, ground=T_PLAZA, prop=-1)
+    c.set_prop(18, 10, T_TABLET)
+    c.fill_rect(27, 4, 3, 3, ground=T_PATH, prop=-1)
+    # SE Fen Leviathan Ruin Sanctum altar
+    c.fill_rect(26, 16, 6, 4, ground=T_PLAZA, prop=-1)
+    c.fill_rect(27, 17, 4, 2, ground=T_CARPET, prop=-1)
+    c.set_prop(29, 16, T_RUNE)
+    c.set_prop(27, 19, T_RUNE)
+    c.set_prop(31, 19, T_RUNE)
+    c.set_prop(26, 19, T_FIRE)
+    c.set_prop(31, 16, T_FIRE)
+
+    # Narrow Zig-Zag Wooden Boardwalks (T_BRIDGE) stitching all 5 islands across the marsh
+    zig_zags = [
+        [(6, 7), (6, 11), (11, 11), (11, 16), (9, 17)],      # Island 1 -> Island 2
+        [(9, 5), (13, 5), (13, 9), (16, 10)],                # Island 1 -> Island 3
+        [(10, 18), (17, 18), (17, 14)],                      # Island 2 -> Island 3
+        [(21, 10), (23, 10), (23, 6), (26, 6)],              # Island 3 -> Island 4
+        [(29, 8), (29, 11), (26, 11), (26, 15)],             # Island 4 -> Island 5
+        [(21, 13), (24, 13), (24, 16), (26, 16)],            # Island 3 -> Island 5
+    ]
+    for path in zig_zags:
+        c.draw_organic_path(path, tile=T_BRIDGE, width=2, bridge_water=True)
+
+    # Dead cypress trunks & mossy stumps framing island shores
+    for tx, ty in ((3, 6), (4, 16), (10, 20), (15, 13), (21, 11), (26, 3), (32, 6), (32, 16)):
+        if c.in_interior(tx, ty) and c.ground[ty][tx] in (T_GROUND, T_DETAIL):
+            c.set_prop(tx, ty, T_TREE if (tx + ty) % 2 == 0 else T_WILLOW)
+    # Glowing marsh lanterns at boardwalk elbows
+    for lx, ly in ((6, 11), (11, 11), (13, 5), (17, 18), (23, 6), (29, 11), (24, 13)):
+        c.set_prop(lx, ly, T_LANTERN)
+    # Reed skiffs floating in open marsh water
+    for bx, by in ((11, 3), (3, 12), (20, 20), (33, 11), (18, 4)):
+        if c.ground[by][bx] == T_WATER:
+            c.set_prop(bx, by, T_BOAT)
+
+    # Portal to Mirefen Outpost on NW Landing Islet
+    conns = conn_by_target(meta)
+    c.add_portal(3, 3, conns["mirefen_outpost"], inward_dir=(1, 1), ground_tile=T_BRIDGE, place_sign=True)
+    c.set_default_spawn(6, 5)
+
+    # Pre-Boss Glowing Save & Restore Crystal at SE Sanctum boardwalk arrival
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        25, 16,
+        prop_at=T_RUNE,
+    )
+
+    # 4 Archipelago Ruin Chests
+    c.add_chest(5, 19, tier_override=c._tier)
+    c.add_chest(16, 11, tier_override=c._tier)
+    c.add_chest(30, 4, tier_override=c._tier)
+    c.add_chest(31, 19, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "Fen Leviathan Basin Inscription",
+        19, 13,
+        "Follow the glowing marsh lanterns along the sunken boardwalks—one false step into the teal bog wakes what sleeps beneath the ruins.",
+        role="lore",
+    )
+    return c
+
+
+def build_plague_catacombs(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Winding gothic abbey labyrinth crypt with north-south ossuary galleries,
+    candlelit side chapels, red-carpet reliquary nave, and sunken stone stairwells."""
+    c = MapCanvas(meta, 36, 24, T_WALL, loot)
+    c.border(T_WALL, as_prop=False, thickness=1)
+
+    # Central Gothic Reliquary Nave & Sunken Entry Stairwell (South -> North)
+    c.fill_rect(14, 19, 8, 3, ground=T_PLAZA, prop=-1)
+    c.set_ground(15, 20, T_STAIRS)
+    c.set_ground(20, 20, T_STAIRS)
+    c.fill_rect(15, 7, 6, 12, ground=T_PLAZA, prop=-1)
+    # Blood-crimson Reliquary Nave runner
+    c.fill_rect(17, 3, 2, 16, ground=T_CARPET, prop=-1)
+    # Carved ossuary steles (T_WILLOW in ruins) & candlelit braziers lining the nave
+    for y in (9, 13, 17):
+        c.set_prop(15, y, T_WILLOW)
+        c.set_prop(20, y, T_WILLOW)
+    for y in (11, 15):
+        c.set_prop(16, y, T_FIRE)
+        c.set_prop(19, y, T_FIRE)
+
+    # Northern Blight Ossuary High Altar Apse
+    c.fill_rect(11, 2, 14, 5, ground=T_PLAZA, prop=-1)
+    c.fill_rect(13, 3, 10, 3, ground=T_CARPET, prop=-1)
+    for bx in (12, 16, 19, 23):
+        c.set_ground(bx, 1, T_BANNER)
+    c.set_prop(18, 3, T_RUNE)
+    c.set_prop(14, 3, T_FIRE)
+    c.set_prop(21, 3, T_FIRE)
+
+    # West Wing Winding Ossuary Labyrinth & Candlelit Side Chapels
+    c.fill_rect(8, 14, 7, 5, ground=T_PLAZA, prop=-1)    # SW Candlelit Side Chapel
+    c.fill_rect(10, 15, 3, 3, ground=T_CARPET, prop=-1)
+    c.set_prop(9, 15, T_FIRE)
+    c.set_prop(13, 17, T_FIRE)
+    c.fill_rect(3, 17, 5, 4, ground=T_DETAIL, prop=-1)   # SW Ossuary Crypt Alcove
+    c.fill_rect(3, 3, 2, 16, ground=T_PATH, prop=-1)     # Outer West N-S Ossuary Gallery
+    c.fill_rect(5, 9, 6, 3, ground=T_DETAIL, prop=-1)    # Mid-West Ossuary Niche
+    c.set_prop(7, 10, T_WILLOW)
+    c.set_prop(9, 10, T_LANTERN)
+    c.fill_rect(3, 2, 7, 5, ground=T_WOOD, prop=-1)      # NW Reliquary Chapel
+    c.fill_rect(5, 3, 3, 3, ground=T_CARPET, prop=-1)
+    c.set_prop(8, 3, T_FIRE)
+    # Sunken stairwell passage linking NW Chapel -> Northern High Altar
+    c.fill_rect(9, 4, 3, 2, ground=T_PLAZA, prop=-1)
+    c.set_ground(10, 4, T_STAIRS)
+
+    # East Wing Winding Ossuary Labyrinth & Candlelit Side Chapels
+    c.fill_rect(21, 9, 7, 5, ground=T_PLAZA, prop=-1)    # Mid-East Candlelit Side Chapel
+    c.fill_rect(23, 10, 3, 3, ground=T_CARPET, prop=-1)
+    c.set_prop(22, 10, T_FIRE)
+    c.set_prop(26, 12, T_FIRE)
+    c.fill_rect(28, 11, 5, 2, ground=T_PATH, prop=-1)    # East cross-crypt passage
+    c.fill_rect(31, 3, 2, 17, ground=T_PATH, prop=-1)    # Outer East N-S Ossuary Gallery
+    c.fill_rect(25, 16, 8, 5, ground=T_DETAIL, prop=-1)  # SE Sunken Crypt Vault
+    c.set_ground(28, 17, T_STAIRS)
+    c.set_prop(27, 19, T_TABLET)
+    c.set_prop(26, 17, T_FIRE)
+    c.fill_rect(25, 3, 6, 4, ground=T_PLAZA, prop=-1)    # NE Ossuary Alcove
+    c.set_prop(27, 4, T_LANTERN)
+    # Sunken stairwell passage linking NE Alcove -> Northern High Altar
+    c.fill_rect(24, 4, 2, 2, ground=T_PLAZA, prop=-1)
+    c.set_ground(24, 4, T_STAIRS)
+
+    # Portal ascending back to Highspire Abbey
+    conns = conn_by_target(meta)
+    c.add_portal(18, 21, conns["highspire_abbey"], inward_dir=(0, -1), ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(18, 19)
+
+    # Pre-Boss Glowing Save & Restore Crystal at Northern Blight Ossuary threshold
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        15, 6,
+        prop_at=T_RUNE,
+    )
+
+    # 4 Gothic Catacomb Chests
+    c.add_chest(4, 20, tier_override=c._tier)
+    c.add_chest(4, 3, tier_override=c._tier)
+    c.add_chest(32, 20, tier_override=c._tier)
+    c.add_chest(12, 3, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "Blight Ossuary Inscription",
+        19, 13,
+        "Abbey monks sealed these labyrinthine ossuary galleries when the alchemical blight first seeped down the sunken stairwells.",
+        role="lore",
+    )
+    return c
+
+
+def build_cinderpeak_mines(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Branching dwarven mine shafts winding around jagged volcanic lava lakes,
+    crossed by sturdy timber mine-bridges, with forge anvils & ore-vault dead-ends."""
+    c = MapCanvas(meta, 36, 24, T_WALL, loot)
+    c.border(T_CLIFF, as_prop=False, thickness=1)
+
+    # Subtle volcanic rock ridges in corners
+    c.fill_rect(1, 1, 3, 3, ground=T_CLIFF, prop=-1)
+    c.fill_rect(32, 20, 3, 3, ground=T_CLIFF, prop=-1)
+
+    # 3 Jagged Molten Volcanic Lava Lakes (T_WATER = glowing molten lava in mountain biome!)
+    c.carve_ellipse(11.5, 13.5, 4.4, 3.6, ground=T_WATER, jag=0.22)  # West-Central Lava Lake
+    c.carve_ellipse(19.0, 6.0,  5.2, 3.4, ground=T_WATER, jag=0.24)  # North-Central Magma Rift
+    c.carve_ellipse(26.5, 16.5, 4.6, 3.4, ground=T_WATER, jag=0.22)  # Southeast Magma Basin
+
+    # SW Mine Entry Shafthead
+    c.fill_rect(2, 17, 6, 5, ground=T_PLAZA, prop=-1)
+    c.set_prop(6, 18, T_ANVIL)
+    c.set_prop(3, 18, T_LANTERN)
+
+    # Central Ore-Sorting Cavern (between the three lava lakes)
+    c.fill_rect(16, 10, 6, 5, ground=T_PLAZA, prop=-1)
+    c.set_prop(17, 11, T_ANVIL)
+    c.set_prop(20, 11, T_FIRE)
+
+    # NW Dwarven Ore-Vault Dead-End
+    c.fill_rect(3, 3, 8, 5, ground=T_PATH, prop=-1)
+    c.set_prop(6, 4, T_ANVIL)
+    c.set_prop(9, 4, T_FIRE)
+
+    # South Forge Alcove Dead-End
+    c.fill_rect(15, 18, 6, 4, ground=T_PLAZA, prop=-1)
+    c.set_prop(16, 19, T_ANVIL)
+    c.set_prop(18, 19, T_FIRE)
+
+    # SE Mithril Ore-Vault Dead-End
+    c.fill_rect(30, 15, 4, 6, ground=T_PATH, prop=-1)
+    c.set_prop(31, 16, T_ANVIL)
+    c.set_prop(31, 18, T_FIRE)
+
+    # NE Ember-Foundry Elevator Descent Platform
+    c.fill_rect(26, 2, 8, 8, ground=T_PLAZA, prop=-1)
+    c.fill_rect(28, 3, 4, 4, ground=T_CARPET, prop=-1)
+    c.set_prop(27, 4, T_FIRE)
+    c.set_prop(32, 6, T_ANVIL)
+
+    # Branching Dwarven Mine Shafts (T_PATH) & Sturdy Timber Mine-Bridges (T_BRIDGE) over lava
+    c.draw_organic_path([(5, 19), (5, 13), (8, 13), (16, 13)], tile=T_PATH, width=2, bridge_water=True)
+    c.draw_organic_path([(5, 13), (5, 6), (9, 6)], tile=T_PATH, width=2, bridge_water=True)
+    c.draw_organic_path([(10, 6), (17, 6), (18, 10)], tile=T_PATH, width=2, bridge_water=True)
+    c.draw_organic_path([(6, 20), (16, 20)], tile=T_PATH, width=2, bridge_water=True)
+    c.draw_organic_path([(20, 13), (23, 15), (30, 16)], tile=T_PATH, width=2, bridge_water=True)
+    c.draw_organic_path([(20, 11), (22, 7), (27, 6)], tile=T_PATH, width=2, bridge_water=True)
+
+    # Volcanic obsidian spires (T_PINE = magma-veined rock peak in mountain biome!) on cavern rims
+    for sx, sy in ((8, 9), (14, 17), (23, 11), (26, 20), (13, 3), (24, 3)):
+        if c.in_interior(sx, sy) and c.ground[sy][sx] in (T_WALL, T_CLIFF):
+            c.set_ground(sx, sy, T_GROUND)
+            c.set_prop(sx, sy, T_PINE)
+
+    # Portals to Brassgate Citadel (SW) & Ember Foundry Depths (NE)
+    conns = conn_by_target(meta)
+    c.add_portal(3,  20, conns["brassgate_citadel"],    inward_dir=(1, -1), ground_tile=T_STAIRS, place_sign=True)
+    c.add_portal(31, 4,  conns["ember_foundry_depths"], inward_dir=(-1, 1), ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(5, 19)
+
+    # Pre-Boss Glowing Save & Restore Crystal at NE Foundry Descent platform
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        27, 7,
+        prop_at=T_RUNE,
+    )
+
+    # 4 Branching Mine & Ore-Vault Chests
+    c.add_chest(4, 4, tier_override=c._tier)
+    c.add_chest(19, 20, tier_override=c._tier)
+    c.add_chest(32, 19, tier_override=c._tier)
+    c.add_chest(32, 8, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "Ember-Crystal Shaft Inscription",
+        19, 13,
+        "Dwarven timber spans endure the magma lakes only if you keep to the braced drifts. The Ember Foundry lift awaits in the northeast.",
+        role="lore",
+    )
+    return c
+
+
+def build_ember_foundry_depths(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Colossal octagonal/circular Great Forge central arena ringed by molten lava
+    channels, 4 spoke walkways, glowing braziers, and the Colossus Foundry dais."""
+    c = MapCanvas(meta, 36, 26, T_WATER, loot)
+    c.border(T_CLIFF, as_prop=False, thickness=2)
+
+    # 4 Volcanic Caldera Bastion Platforms at the cardinal compass points
+    c.fill_rect(13, 21, 10, 3, ground=T_PLAZA, prop=-1)  # South Entry Foundry Pier
+    c.fill_rect(2, 9, 6, 8, ground=T_PLAZA, prop=-1)     # West Crucible Smelter Terrace
+    c.fill_rect(28, 9, 6, 8, ground=T_PLAZA, prop=-1)    # East Ingot Vault Terrace
+    c.fill_rect(10, 2, 16, 5, ground=T_PLAZA, prop=-1)   # North Colossus Foundry Dais
+
+    # North Colossus Foundry Dais detailing
+    c.fill_rect(13, 3, 10, 3, ground=T_CARPET, prop=-1)
+    for bx in (12, 16, 19, 23):
+        c.set_ground(bx, 1, T_BANNER)
+    c.set_prop(18, 3, T_RUNE)
+    c.set_prop(14, 3, T_RUNE)
+    c.set_prop(21, 3, T_RUNE)
+    c.set_prop(11, 5, T_ANVIL)
+    c.set_prop(24, 5, T_ANVIL)
+    c.set_prop(13, 6, T_FIRE)
+    c.set_prop(22, 6, T_FIRE)
+
+    # West & East Forge Terrace anvils & braziers
+    for ax, ay in ((5, 10), (5, 15), (30, 10), (30, 15)):
+        c.set_prop(ax, ay, T_ANVIL)
+    for fx, fy in ((6, 12), (6, 14), (29, 12), (29, 14), (14, 22), (21, 22)):
+        c.set_prop(fx, fy, T_FIRE)
+
+    # Colossal Octagonal Great Forge Central Arena ringed by glowing molten lava!
+    for y in range(7, 20):
+        for x in range(11, 25):
+            dx = abs(x - 17.5)
+            dy = abs(y - 13.0)
+            if dx <= 6.5 and dy <= 5.5 and (dx + dy) <= 9.5:
+                if dx <= 4.5 and dy <= 3.5 and (dx + dy) <= 6.5:
+                    c.ground[y][x] = T_PATH
+                else:
+                    c.ground[y][x] = T_PLAZA
+                c.props[y][x] = -1
+    # Central Great Forge Crucible Hearth
+    c.fill_rect(16, 12, 4, 3, ground=T_CARPET, prop=-1)
+    c.set_prop(15, 13, T_ANVIL)
+    c.set_prop(20, 13, T_ANVIL)
+    for fx, fy in ((14, 10), (21, 10), (14, 16), (21, 16)):
+        c.set_prop(fx, fy, T_FIRE)
+
+    # 4 Cardinal Spoke Walkways spanning the molten lava ring
+    c.draw_bridge(16, 18, 4, 3, tile=T_BRIDGE)  # South spoke
+    c.draw_bridge(16, 7, 4, 2, tile=T_BRIDGE)   # North spoke
+    c.draw_bridge(8, 12, 4, 3, tile=T_BRIDGE)   # West spoke
+    c.draw_bridge(24, 12, 4, 3, tile=T_BRIDGE)  # East spoke
+
+    # 4 Volcanic obsidian spire islets in the diagonal lava caldera corners
+    for vx, vy in ((6, 5), (29, 5), (6, 20), (29, 20)):
+        c.set_ground(vx, vy, T_GROUND)
+        c.set_prop(vx, vy, T_PINE)
+
+    # Portal ascending back to Cinderpeak Mines
+    conns = conn_by_target(meta)
+    c.add_portal(18, 23, conns["cinderpeak_mines"], inward_dir=(0, -1), ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(18, 21)
+
+    # Pre-Boss Glowing Save & Restore Crystal at Colossus Foundry Dais threshold
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        15, 6,
+        prop_at=T_RUNE,
+    )
+
+    # 5 Foundry Relic Chests across West/East Terraces & North Dais
+    c.add_chest(3, 11, tier_override=c._tier)
+    c.add_chest(3, 14, tier_override=c._tier)
+    c.add_chest(32, 11, tier_override=c._tier)
+    c.add_chest(32, 14, tier_override=c._tier)
+    c.add_chest(11, 3, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "Volcanic Crucible Inscription",
+        17, 15,
+        "Four basalt spokes converge on the Great Forge of the mountain clans. Beyond the northern spoke stands the Colossus Foundry dais.",
+        role="lore",
+    )
+    return c
+
+
+def build_wolf_ridge_trail(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Dramatic snowy alpine switchback pass snaking east-west across frozen highland
+    gorges, pine clusters, wooden snow-bridges, and watchfire shelters."""
+    c = MapCanvas(meta, 36, 24, T_GROUND, loot)
+    # Gleaming white alpine snow across the entire pass!
+    c.dither_ground(0, 0, 36, 24, T_GROUND, T_DETAIL, 0.42)
+    c.border(T_TREE, as_prop=True, thickness=1, under_ground=T_GROUND)
+
+    # Two dramatic sapphire frozen highland gorges slashing east-west across the pass
+    c.draw_river_horizontal(16, thickness=3, wave=1, x0=1, x1=35)
+    c.draw_river_horizontal(8,  thickness=3, wave=1, x0=1, x1=35)
+
+    # Bold Z-shaped snowy alpine switchback trail snaking SE -> W -> Mid-E -> Summit-W
+    # 1. South Ridge Trail (East -> West)
+    c.draw_organic_path([(32, 20), (24, 20), (14, 20), (6, 20)], tile=T_PATH, width=2)
+    # 2. West Wooden Snow-Bridge climbing over Lower Frozen Gorge
+    c.draw_bridge(5, 14, 4, 5, tile=T_BRIDGE)
+    # 3. Middle Ridge Switchback Trail (West -> East)
+    c.draw_organic_path([(6, 12), (16, 12), (24, 12), (29, 12)], tile=T_PATH, width=2)
+    # 4. East Wooden Snow-Bridge climbing over Upper Frozen Gorge
+    c.draw_bridge(28, 6, 4, 5, tile=T_BRIDGE)
+    # 5. Upper Summit Ridge Trail (East -> West to Glacier Sanctum Gate)
+    c.draw_organic_path([(29, 4), (20, 4), (11, 4), (3, 4)], tile=T_PATH, width=2)
+
+    # Southern Watchfire Shelter
+    c.fill_rect(18, 18, 5, 3, ground=T_WOOD, prop=-1)
+    c.set_prop(20, 19, T_FIRE)
+    c.set_prop(18, 19, T_LANTERN)
+    c.set_prop(22, 19, T_SIGN)
+
+    # Central Cassian's Ridge Watchfire Plateau
+    c.fill_rect(15, 10, 7, 4, ground=T_PLAZA, prop=-1)
+    c.set_prop(16, 11, T_FIRE)
+    c.set_prop(20, 11, T_FIRE)
+    c.set_prop(18, 10, T_BANNER)
+
+    # Upper Summit Watchfire Shelter & Frosted Gate Pillars
+    c.fill_rect(15, 2, 5, 3, ground=T_WOOD, prop=-1)
+    c.set_prop(17, 3, T_FIRE)
+    c.set_prop(15, 3, T_LANTERN)
+    c.set_ground(2, 2, T_WALL)
+    c.set_ground(2, 6, T_WALL)
+    c.set_prop(4, 2, T_FIRE)
+    c.set_prop(4, 6, T_FIRE)
+
+    # Keep switchback chests & snow bluffs clear before scattering alpine pine groves
+    keep_clear = {
+        (15, 21), (16, 21), (3, 11), (4, 11), (33, 13), (32, 13),
+        (33, 3), (32, 3), (31, 4), (10, 4), (32, 20), (31, 20), (29, 20), (3, 4), (4, 4),
+    }
+    # Lush frosted snow-pine & ice-crystal pine clusters across the 3 snowy shelves
+    c.draw_grove(2, 18, 12, 4, tree=T_TREE, density=0.38, keep_clear=keep_clear)
+    c.draw_grove(23, 18, 7, 4, tree=T_PINE, density=0.38, keep_clear=keep_clear)
+    c.draw_grove(2, 10, 12, 4, tree=T_PINE, density=0.32, keep_clear=keep_clear)
+    c.draw_grove(22, 10, 6, 4, tree=T_TREE, density=0.35, keep_clear=keep_clear)
+    c.draw_grove(6, 2, 8, 4, tree=T_PINE, density=0.35, keep_clear=keep_clear)
+    c.draw_grove(20, 2, 7, 4, tree=T_TREE, density=0.35, keep_clear=keep_clear)
+    # Subtle snow-drift trails to the bluff caches
+    c.draw_organic_path([(6, 12), (3, 11)], tile=T_PATH, width=1)
+    c.draw_organic_path([(29, 12), (33, 13)], tile=T_PATH, width=1)
+    c.draw_organic_path([(29, 4), (33, 3)], tile=T_PATH, width=1)
+
+    # Portals to Frostwatch Village (SE) & Glacier Sanctum (NW)
+    conns = conn_by_target(meta)
+    c.add_portal(32, 20, conns["frostwatch_village"], inward_dir=(-1, 0), ground_tile=T_PATH, place_sign=True)
+    c.add_portal(3,  4,  conns["glacier_sanctum"],    inward_dir=(1, 0),  ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(29, 20)
+
+    # Pre-Boss Glowing Save & Restore Crystal on the upper summit ridge
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        10, 4,
+        prop_at=T_RUNE,
+    )
+
+    # 4 Snowy Alpine Pass Chests
+    c.add_chest(15, 21, tier_override=c._tier)
+    c.add_chest(3, 11, tier_override=c._tier)
+    c.add_chest(33, 13, tier_override=c._tier)
+    c.add_chest(33, 3, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "Cassian's Ridge Plateau Inscription",
+        19, 13,
+        "Hold fast to the switchback watchfires when the northern gale rises. Across the upper snow-bridge lies the crystalline Glacier Sanctum.",
+        role="lore",
+    )
+    return c
+
+
+def build_glacier_sanctum(meta: dict[str, Any], loot: dict) -> MapCanvas:
+    """Crystalline ice-cavern cathedral with symmetric glacial rivers, frozen pillars,
+    grand central sapphire-ice nave, and the Glacier Archon's northern altar."""
+    c = MapCanvas(meta, 36, 26, T_GROUND, loot)
+    # Gleaming white glacial snow & frost floor throughout the ice cavern
+    c.dither_ground(0, 0, 36, 26, T_GROUND, T_DETAIL, 0.45)
+    c.border(T_WALL, as_prop=False, thickness=1)
+
+    # Symmetric Sapphire Glacial Rivers & Northern Glacial Spring Halo
+    c.fill_rect(9, 2, 18, 2, ground=T_WATER, prop=-1)    # Northern glacial spring halo
+    c.fill_rect(9, 4, 3, 20, ground=T_WATER, prop=-1)    # West glacial river
+    c.fill_rect(24, 4, 3, 20, ground=T_WATER, prop=-1)   # East glacial river
+    # Symmetric mid-cathedral crystalline glacial pools widening outward
+    c.fill_rect(8, 11, 4, 5, ground=T_WATER, prop=-1)
+    c.fill_rect(24, 11, 4, 5, ground=T_WATER, prop=-1)
+
+    # Grand Central Sapphire-Ice Cathedral Nave
+    c.fill_rect(12, 4, 12, 20, ground=T_PLAZA, prop=-1)
+    # Crimson cathedral aisle leading to the Glacier Archon's northern altar
+    c.fill_rect(17, 6, 2, 15, ground=T_CARPET, prop=-1)
+
+    # Glacier Archon's Northern Altar Dais
+    c.fill_rect(14, 4, 8, 3, ground=T_CARPET, prop=-1)
+    c.set_prop(18, 4, T_TABLET)
+    for rx, ry in ((13, 4), (22, 4), (15, 4), (20, 4)):
+        c.set_prop(rx, ry, T_RUNE)
+    c.set_ground(14, 1, T_BANNER)
+    c.set_ground(21, 1, T_BANNER)
+    c.set_prop(14, 7, T_FIRE)
+    c.set_prop(21, 7, T_FIRE)
+
+    # Symmetrical Frozen Crystal Pillars (T_PINE = sapphire ice crystal spire in snow biome!)
+    for y in (9, 13, 17, 21):
+        c.set_ground(13, y, T_GROUND)
+        c.set_prop(13, y, T_PINE)
+        c.set_ground(22, y, T_GROUND)
+        c.set_prop(22, y, T_PINE)
+    for y in (11, 15, 19):
+        c.set_prop(14, y, T_RUNE)
+        c.set_prop(21, y, T_RUNE)
+
+    # Symmetric West & East Outer Ice-Cavern Cloister Galleries
+    c.fill_rect(2, 3, 6, 20, ground=T_GROUND, prop=-1)
+    c.dither_ground(2, 3, 6, 20, T_GROUND, T_DETAIL, 0.45)
+    c.fill_rect(4, 4, 2, 18, ground=T_PATH, prop=-1)
+    c.fill_rect(28, 3, 6, 20, ground=T_GROUND, prop=-1)
+    c.dither_ground(28, 3, 6, 20, T_GROUND, T_DETAIL, 0.45)
+    c.fill_rect(30, 4, 2, 18, ground=T_PATH, prop=-1)
+    # Frozen crystal pillars & frosted cavern buttresses lining the side ice galleries
+    for y in (3, 9, 15, 22):
+        c.set_prop(2, y, T_PINE)
+        c.set_prop(33, y, T_PINE)
+    for fx, fy in ((6, 6), (6, 20), (29, 6), (29, 20)):
+        c.set_prop(fx, fy, T_FIRE)
+
+    # 4 Symmetrical Bridges crossing the Twin Glacial Rivers into the Grand Nave
+    c.draw_bridge(8, 7, 4, 2, tile=T_BRIDGE)    # NW ice-bridge
+    c.draw_bridge(8, 18, 4, 2, tile=T_BRIDGE)   # SW ice-bridge
+    c.draw_bridge(24, 7, 4, 2, tile=T_BRIDGE)   # NE ice-bridge
+    c.draw_bridge(24, 18, 4, 2, tile=T_BRIDGE)  # SE ice-bridge
+
+    # Portal back to Wolf Ridge Trail in SE vestibule
+    conns = conn_by_target(meta)
+    c.add_portal(32, 22, conns["wolf_ridge_trail"], inward_dir=(-1, -1), ground_tile=T_STAIRS, place_sign=True)
+    c.set_default_spawn(18, 21)
+
+    # Pre-Boss Glowing Save & Restore Crystal at the Glacier Archon's Altar steps
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        15, 8,
+        prop_at=T_RUNE,
+    )
+
+    # 5 Crystalline Cathedral Chests
+    c.add_chest(3, 5, tier_override=c._tier)
+    c.add_chest(3, 21, tier_override=c._tier)
+    c.add_chest(32, 5, tier_override=c._tier)
+    c.add_chest(32, 13, tier_override=c._tier)
+    c.add_chest(13, 6, tier_override=min(5, c._tier + 1))
+
+    c.add_npc(
+        "First Schism Sanctum Inscription",
+        16, 14,
+        "Between the twin glacial rivers stands the cathedral of the First Schism. The Glacier Archon guards the frozen annals to the north.",
         role="lore",
     )
     return c
@@ -1666,7 +2518,7 @@ def build_sunhaven_docks(meta: dict[str, Any], loot: dict) -> MapCanvas:
     c.add_portal(27, 18, conns["silverweir_ferry_crossing"], inward_dir=(0, -1), ground_tile=T_BRIDGE, place_sign=True)
 
     c.set_default_spawn(17, 8)
-    c.add_facility("shop", "Quayside Salt & Provisions", 12, 6, shop_id="shop_sunhaven_docks", prop_behind=T_STALL)
+    c.add_facility("shop", "Quayside Salt & Provisions", 12, 6, shop_id="shop_sunhaven_items", prop_behind=T_STALL)
     c.add_npc(
         "Harbor Dockmaster",
         16, 12,
@@ -1756,11 +2608,11 @@ def build_corsair_cove(meta: dict[str, Any], loot: dict) -> MapCanvas:
     c.set_default_spawn(16, 11)
 
     c.add_facility("inn", "Tattered Sail Tavern", 7, 7)
-    c.add_facility("shop", "Corsair Smuggler's Fence", 23, 7, shop_id="shop_corsair_cove", prop_behind=T_STALL)
+    c.add_facility("shop", "Corsair Smuggler's Fence", 23, 7, shop_id="shop_sunhaven_armor", prop_behind=T_STALL)
     c.add_npc(
         "Corsair Bosun",
         13, 10,
-        "Captain Brennan answers to no Senate taxman and no Vaelorian prince. Best bring steel if you want his fleet!",
+        "Admiral Calista Solano answers to no Senate taxman and no Vaelorian prince. Best bring steel if you want her fleet!",
         role="corsair",
     )
     c.add_chest(3, 16)
@@ -1844,7 +2696,8 @@ def build_mirefen_outpost(meta: dict[str, Any], loot: dict) -> MapCanvas:
 
     c.set_default_spawn(15, 11)
     c.add_facility("inn", "Mirefen Stilt-Inn", 8, 10)
-    c.add_facility("shop", "Wetlands Apothecary", 23, 9, shop_id="shop_mirefen", prop_behind=T_STALL)
+    c.add_facility("shop", "Wetlands Apothecary", 23, 9, shop_id="shop_mirefen_peddler", prop_behind=T_STALL)
+    c.add_facility("trade", "Mirefen Dye & Trade Post", 22, 14, prop_behind=T_STALL)
     c.add_npc(
         "Marsh Tracker",
         19, 12,
@@ -1868,7 +2721,9 @@ def build_fortress_citadel(
     *,
     has_smith: bool = False,
     has_shop: bool = False,
-    shop_id: str = "shop_brassgate",
+    has_trade: bool = False,
+    trade_label: str = "Regional Trade Post",
+    shop_id: str = "shop_cinderpeak_foundry",
     portal_positions: dict[str, tuple[int, int, tuple[int, int], int]],
     npcs: list[tuple[str, str, str]],
 ) -> MapCanvas:
@@ -1912,6 +2767,8 @@ def build_fortress_citadel(
         c.add_facility("shop", "Forge-Clan Armory", 27, 14, shop_id=shop_id, prop_behind=T_STALL)
     if has_smith:
         c.add_facility("blacksmith", "Brassgate Master Forge", 13, 10, prop_behind=T_ANVIL)
+    if has_trade:
+        c.add_facility("trade", trade_label, 22, 10, prop_behind=T_STALL)
 
     spots = [(15, 13), (21, 13), (12, 15), (24, 15)]
     for idx, (nm, ch, sp) in enumerate(npcs):
@@ -2064,6 +2921,14 @@ def build_vault_of_covenants(meta: dict[str, Any], loot: dict) -> MapCanvas:
     c.add_portal(18, 23, conns["ironcrown_palace"], inward_dir=(0, -1), ground_tile=T_STAIRS, place_sign=True)
     c.set_default_spawn(18, 20)
 
+    # Pre-Boss Glowing Save & Restore Crystal at the Shattered Covenant Altar threshold
+    c.add_facility(
+        "inn",
+        "Glowing Save & Restore Crystal",
+        16, 6,
+        prop_at=T_RUNE,
+    )
+
     c.add_npc(
         "Echo of the First Compact",
         18, 13,
@@ -2125,9 +2990,10 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
         return build_town_or_city(
             meta, loot, (34, 24),
             has_river=True, river_y=18,
-            shop_ids=("shop_greenhollow", "shop_greenhollow"),
+            two_shops=True,
+            shop_ids=("shop_border_apothecary", "shop_border_armory"),
             inn_name="Greenhollow Mill Inn",
-            shop_names=("Orchard General Store", ""),
+            shop_names=("Silver-Weir Apothecary", "Willowbridge Outfitter"),
             orchard_tree=T_TREE,
             portal_positions={
                 "willow_shrine": (30, 3, (-1, 1), T_PATH),
@@ -2145,7 +3011,8 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
         return build_town_or_city(
             meta, loot, (36, 24),
             has_river=True, river_y=19,
-            has_rune=True, two_shops=True,
+            has_rune=True, has_trade=True, two_shops=True,
+            trade_label="Sunhaven Harbor Trade Post",
             shop_ids=("shop_sunhaven_items", "shop_sunhaven_armor"),
             inn_name="Terracotta Harbor Inn",
             shop_names=("Sunhaven Spice & Herb Guild", "Sunhaven Coastal Armory"),
@@ -2166,7 +3033,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
         return build_town_or_city(
             meta, loot, (34, 24),
             has_river=False, has_blacksmith=True,
-            shop_ids=("shop_cedarvale", "shop_cedarvale"),
+            shop_ids=("shop_border_apothecary", "shop_border_armory"),
             inn_name="Autumn Cider Inn",
             shop_names=("Cedarvale Timber & Goods", ""),
             orchard_tree=T_WILLOW,
@@ -2178,7 +3045,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
             },
             npcs=[
                 ("Cider Brewer", "Pressed fifty casks for the autumn fair, and now we're loading them onto supply wagons for the Ashen Banner.", ""),
-                ("Woodland Carpenter", "Rowan Alder knows every hidden deer-track through Whispering Woods. Never enter the cedars without a guide.", ""),
+                ("Woodland Carpenter", "Talia Wren knows every hidden deer-track through Whispering Woods. Never enter the cedars without a guide.", ""),
                 ("Refugee Wagoner", "Prince Malakor's red dragoons burned three farmsteads east of the bridge. Doesn't feel like a soldier's war anymore.", ""),
             ],
         ).to_blueprint()
@@ -2186,8 +3053,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
     if mid == "orenthia_senate_city":
         return build_town_or_city(
             meta, loot, (38, 26),
-            has_river=False, has_rune=True, two_shops=True, grand_style=True,
-            shop_ids=("shop_senate_items", "shop_senate_armor"),
+            has_river=False, has_rune=True, has_trade=True, two_shops=True, grand_style=True,
+            trade_label="Orenthia Silk & Trade Post",
+            shop_ids=("shop_sunhaven_items", "shop_orenthia_armor"),
             inn_name="Grand Marble Inn",
             shop_names=("Senate Plaza Emporium", "Six-Leagues Master Armory"),
             portal_positions={
@@ -2198,7 +3066,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
             },
             npcs=[
                 ("Senate Clerk", "Six city-states, six speeches, and not a single relief column voted through while Lord Corvus chairs the committee.", ""),
-                ("Civic Guard Veteran", "Captain Seraphina Vale was the only officer who dared inspect Corvus's sealed undercroft vaults.", ""),
+                ("Civic Guard Veteran", "Captain Aeliana Voss and runologist Seraphina Dusk were the only ones who dared inspect Corvus's sealed undercroft vaults.", ""),
                 ("Grain Speculator", "Thirty years ago the locks closed to protect our credit. Now Vaelor's sons are marching down with iron receipts.", ""),
                 ("Pamphleteer", "Read it yourself! Someone inside the Rotunda signed travel writs for Vaelorian agents before Red Lantern burned!", ""),
             ],
@@ -2208,7 +3076,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
         return build_town_or_city(
             meta, loot, (34, 24),
             has_river=False, has_rune=True, grand_style=True,
-            shop_ids=("shop_highspire", "shop_highspire"),
+            shop_ids=("shop_highspire_sanctum", "shop_highspire_sanctum"),
             inn_name="Highspire Pilgrim Infirmary",
             shop_names=("Monastic Herbalist & Relics", ""),
             orchard_tree=T_WILLOW,
@@ -2219,7 +3087,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
             },
             npcs=[
                 ("Bell-Ringer Monk", "The bronze bells ring for neither Orenthia nor Vaelor—only for the wounded climbing the ridge.", ""),
-                ("Abbey Astronomer", "Orion Starweaver says all 108 lights in the southern sky have awakened for the first time in a millennium.", ""),
+                ("Abbey Astronomer", "Orion Blink says all 108 lights in the southern sky have awakened for the first time in a millennium.", ""),
                 ("Novice Healer", "Ever since masked men slipped into the catacombs beneath the chapel, a bitter green mist rises from the crypts.", ""),
             ],
         ).to_blueprint()
@@ -2227,8 +3095,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
     if mid == "frostwatch_village":
         return build_town_or_city(
             meta, loot, (34, 24),
-            has_river=True, river_y=18, has_blacksmith=True,
-            shop_ids=("shop_frostwatch", "shop_frostwatch"),
+            has_river=True, river_y=18, has_blacksmith=True, has_trade=True,
+            trade_label="Frostwatch Fur Trade Post",
+            shop_ids=("shop_frostwatch_quartermaster", "shop_frostwatch_quartermaster"),
             inn_name="Frostwatch Hearthhouse",
             shop_names=("Northern Fur & Provisioner", ""),
             orchard_tree=T_WILLOW,
@@ -2249,7 +3118,9 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
     if mid == "brassgate_citadel":
         return build_fortress_citadel(
             meta, loot,
-            has_smith=True, has_shop=True, shop_id="shop_brassgate",
+            has_smith=True, has_shop=True, has_trade=True,
+            trade_label="Brassgate Ore Trade Post",
+            shop_id="shop_cinderpeak_foundry",
             portal_positions={
                 "world_overworld": (17, 21, (0, -1), T_PATH),
                 "highspire_abbey": (32, 20, (-1, -1), T_PATH),
@@ -2257,7 +3128,7 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
                 "iron_pass_fort": (2, 12, (1, 0), T_PATH),
             },
             npcs=[
-                ("Forge-Clan Captain", "Torin Ironhand's hammer echoes through every blade we ship to Fortress Alabaster!", ""),
+                ("Forge-Clan Captain", "Torin Ironbrow's hammer echoes through every blade we ship to Fortress Alabaster!", ""),
                 ("Ore Cart Driver", "Watch your step in Cinderpeak Mines—the deeper shafts open right onto the volcanic Ember Foundry.", ""),
                 ("Bastion Watchman", "Soren's banners appeared on the western ridge at sunrise. Even our veterans respect his discipline.", ""),
             ],
@@ -2279,74 +3150,23 @@ def compile_map(meta: dict[str, Any], loot: dict) -> dict[str, Any]:
             ],
         ).to_blueprint()
 
-    # Bespoke Dungeons (each with 3-5 chests, distinct biome & architecture)
-    dungeon_specs: dict[str, dict[str, Any]] = {
-        "sunken_reliquary": {
-            "size": (34, 24), "wall_tile": T_WALL, "floor_tile": T_PLAZA,
-            "hazard_tile": T_WATER, "num_chests": 4, "boss_name": "Twin Seals Reliquary",
-            "portal_positions": {"border_watch_road": (3, 18, (1, 0), T_STAIRS)},
-        },
-        "sunken_aqueduct": {
-            "size": (34, 24), "wall_tile": T_WALL, "floor_tile": T_PLAZA,
-            "hazard_tile": T_WATER, "num_chests": 4, "boss_name": "Cistern Hydra",
-            "portal_positions": {"sunhaven_port": (16, 21, (0, -1), T_STAIRS)},
-        },
-        "whispering_woods": {
-            "size": (36, 24), "wall_tile": T_TREE, "floor_tile": T_GROUND,
-            "hazard_tile": T_WATER, "num_chests": 4, "boss_name": "Elder Cedar Glade",
-            "is_forest": True,
-            "portal_positions": {
-                "cedarvale_town": (33, 18, (-1, 0), T_PATH),
-                "orenthia_senate_city": (4, 4, (1, 1), T_PATH),
-            },
-        },
-        "senate_undercroft": {
-            "size": (34, 24), "wall_tile": T_WALL, "floor_tile": T_PLAZA,
-            "hazard_tile": None, "num_chests": 4, "boss_name": "Corvus Ledger Vault",
-            "portal_positions": {"orenthia_senate_city": (16, 21, (0, -1), T_STAIRS)},
-        },
-        "mist_marsh_ruins": {
-            "size": (36, 24), "wall_tile": T_CLIFF, "floor_tile": T_PLAZA,
-            "hazard_tile": T_WATER, "num_chests": 4, "boss_name": "Fen Leviathan Basin",
-            "portal_positions": {"mirefen_outpost": (4, 4, (1, 1), T_BRIDGE)},
-        },
-        "plague_catacombs": {
-            "size": (34, 24), "wall_tile": T_WALL, "floor_tile": T_PLAZA,
-            "hazard_tile": T_WATER, "num_chests": 4, "boss_name": "Blight Ossuary",
-            "portal_positions": {"highspire_abbey": (16, 21, (0, -1), T_STAIRS)},
-        },
-        "cinderpeak_mines": {
-            "size": (36, 24), "wall_tile": T_CLIFF, "floor_tile": T_PATH,
-            "hazard_tile": T_WATER, "num_chests": 4, "boss_name": "Ember-Crystal Shaft",
-            "portal_positions": {
-                "brassgate_citadel": (4, 20, (1, -1), T_STAIRS),
-                "ember_foundry_depths": (31, 4, (-1, 1), T_STAIRS),
-            },
-        },
-        "ember_foundry_depths": {
-            "size": (36, 26), "wall_tile": T_CLIFF, "floor_tile": T_PLAZA,
-            "hazard_tile": T_WATER, "num_chests": 5, "boss_name": "Volcanic Crucible",
-            "portal_positions": {"cinderpeak_mines": (17, 23, (0, -1), T_STAIRS)},
-        },
-        "wolf_ridge_trail": {
-            "size": (36, 24), "wall_tile": T_CLIFF, "floor_tile": T_PATH,
-            "hazard_tile": T_WATER, "num_chests": 4, "boss_name": "Cassian's Ridge Plateau",
-            "portal_positions": {
-                "frostwatch_village": (31, 20, (-1, -1), T_PATH),
-                "glacier_sanctum": (4, 4, (1, 1), T_STAIRS),
-            },
-        },
-        "glacier_sanctum": {
-            "size": (36, 26), "wall_tile": T_WALL, "floor_tile": T_PLAZA,
-            "hazard_tile": T_WATER, "num_chests": 5, "boss_name": "First Schism Sanctum",
-            "portal_positions": {"wolf_ridge_trail": (31, 22, (-1, -1), T_STAIRS)},
-        },
+    # 10 Bespoke Architectural Dungeons & Trails (zero shared template silhouettes!)
+    bespoke_dungeons = {
+        "sunken_reliquary": build_sunken_reliquary,
+        "sunken_aqueduct": build_sunken_aqueduct,
+        "whispering_woods": build_whispering_woods,
+        "senate_undercroft": build_senate_undercroft,
+        "mist_marsh_ruins": build_mist_marsh_ruins,
+        "plague_catacombs": build_plague_catacombs,
+        "cinderpeak_mines": build_cinderpeak_mines,
+        "ember_foundry_depths": build_ember_foundry_depths,
+        "wolf_ridge_trail": build_wolf_ridge_trail,
+        "glacier_sanctum": build_glacier_sanctum,
     }
-    if mid in dungeon_specs:
-        return build_dungeon(meta, loot, **dungeon_specs[mid]).to_blueprint()
+    if mid in bespoke_dungeons:
+        return bespoke_dungeons[mid](meta, loot).to_blueprint()
 
-    # Generic safe fallback (should never be hit since all 34 maps are explicitly handled)
-    return build_dungeon(meta, loot, (32, 22), num_chests=3).to_blueprint()
+    raise ValueError(f"No bespoke map builder defined for map '{mid}'")
 
 
 # =============================================================================
@@ -2412,7 +3232,16 @@ def verify_all() -> int:
     }
 
     fortress_facilities_found: set[str] = set()
+    trade_post_maps_found: set[str] = set()
+    dungeon_crystal_maps_found: set[str] = set()
     compiled_adj: dict[str, set[str]] = {mid: set() for mid in map_ids}
+    valid_shop_ids: set[str] = set()
+    if SHOPS_PATH.exists():
+        try:
+            shops_doc = json.loads(SHOPS_PATH.read_text(encoding="utf-8"))
+            valid_shop_ids = {str(s.get("id", "")) for s in shops_doc.get("shops", []) if s.get("id")}
+        except Exception:
+            valid_shop_ids = set()
 
     for meta in maps:
         mid = meta["id"]
@@ -2526,6 +3355,14 @@ def verify_all() -> int:
             ftype = str(fac.get("facility_type", ""))
             if mid.startswith("fortress_"):
                 fortress_facilities_found.add(ftype)
+            if ftype == "trade":
+                trade_post_maps_found.add(mid)
+            if ftype == "inn" and int(props[ft[1]][ft[0]]) == T_RUNE:
+                dungeon_crystal_maps_found.add(mid)
+            if ftype == "shop" and valid_shop_ids:
+                sid = str(fac.get("shop_id", ""))
+                if sid and sid not in valid_shop_ids:
+                    errors.append(f"[{mid}] Shop facility references unknown shop_id '{sid}'")
             if ft in seen_coords:
                 errors.append(f"[{mid}] Entity overlap at {ft}: facility '{ftype}' vs {seen_coords[ft]}")
             seen_coords[ft] = f"facility:{ftype}"
@@ -2549,10 +3386,30 @@ def verify_all() -> int:
         stats["maps_verified"] += 1
 
     # 7. Verify all Fortress Alabaster required facilities exist across the 4 fortress maps
-    required_castle_facs = {"tablet", "inn", "war_room", "blacksmith", "rune_master", "cooking", "dice", "shop", "detective"}
+    required_castle_facs = {
+        "tablet", "inn", "war_room", "blacksmith", "rune_master", "cooking",
+        "dice", "shop", "detective", "arena", "gallery", "trade", "bathhouse",
+    }
     missing_facs = sorted(required_castle_facs - fortress_facilities_found)
     if missing_facs:
         errors.append(f"Fortress Alabaster missing required facility types: {missing_facs}")
+
+    required_trade_hubs = {
+        "fortress_market_wing", "sunhaven_port", "orenthia_senate_city",
+        "brassgate_citadel", "frostwatch_village", "mirefen_outpost",
+    }
+    missing_trade_hubs = sorted(required_trade_hubs - trade_post_maps_found)
+    if missing_trade_hubs:
+        errors.append(f"Missing regional 'trade' facility stalls on: {missing_trade_hubs}")
+
+    required_dungeon_crystals = {
+        "sunken_reliquary", "sunken_aqueduct", "whispering_woods", "senate_undercroft",
+        "mist_marsh_ruins", "plague_catacombs", "cinderpeak_mines", "ember_foundry_depths",
+        "glacier_sanctum", "vault_of_covenants",
+    }
+    missing_crystals = sorted(required_dungeon_crystals - dungeon_crystal_maps_found)
+    if missing_crystals:
+        errors.append(f"Missing pre-boss Glowing Save & Restore Crystal (prop=29, inn) on: {missing_crystals}")
 
     # 8. Global world-graph reachability from start_map via compiled portals
     start_map = world.get("start_map", "red_lantern_camp")
@@ -2572,6 +3429,8 @@ def verify_all() -> int:
         "status": "PASS" if not errors else "FAIL",
         **stats,
         "fortress_facilities_present": sorted(fortress_facilities_found),
+        "trade_post_maps": sorted(trade_post_maps_found),
+        "dungeon_save_crystal_maps": sorted(dungeon_crystal_maps_found),
         "global_maps_reachable_from_start": len(vis_maps),
         "errors_count": len(errors),
         "errors": errors[:25],

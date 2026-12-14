@@ -1124,7 +1124,7 @@
       -1,
       -1,
       -1,
-      -1,
+      21,
       -1,
       29,
       -1,
@@ -1192,7 +1192,7 @@
       -1,
       -1,
       -1,
-      21,
+      -1,
       -1,
       -1,
       -1,
@@ -1226,7 +1226,7 @@
       -1,
       -1,
       -1,
-      -1,
+      25,
       -1,
       -1,
       -1,
@@ -1559,8 +1559,15 @@
       "facility_type": "tablet",
       "label": "Stone Tablet of Embers",
       "x": 24,
-      "y": 12,
+      "y": 10,
       "npc_id": "cedric"
+    },
+    {
+      "facility_type": "gallery",
+      "label": "Castle Library & Codex",
+      "x": 24,
+      "y": 14,
+      "npc_id": "julian_quill"
     },
     {
       "facility_type": "inn",

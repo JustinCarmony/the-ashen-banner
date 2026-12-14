@@ -34,6 +34,7 @@ var soren_mercy_defends: int = 0
 var ending_unlocked: String = ""
 var text_speed: float = 1.0
 var battle_auto_mode: String = "off" # off | smart | attack
+var difficulty: String = "classic"   # story | classic | tactician
 
 
 func _process(delta: float) -> void:
@@ -334,6 +335,22 @@ func is_all_108_stars_recruited() -> bool:
 	return recruited_stars.size() >= 108
 
 
+func get_difficulty_enemy_mult() -> float:
+	match difficulty:
+		"story":
+			return 0.72
+		"tactician":
+			return 1.28
+		_:
+			return 1.0
+
+
+func get_bond_bonus(star_id: String) -> float:
+	if star_id != "" and has_flag("flag_bond_" + star_id + "_max"):
+		return 0.15
+	return 0.0
+
+
 func serialize() -> Dictionary:
 	return {
 		"version": "1.0",
@@ -358,6 +375,7 @@ func serialize() -> Dictionary:
 		"dice_winnings": dice_winnings,
 		"soren_mercy_defends": soren_mercy_defends,
 		"ending_unlocked": ending_unlocked,
+		"difficulty": difficulty,
 	}
 
 
@@ -388,3 +406,8 @@ func deserialize(data: Dictionary) -> void:
 	dice_winnings = int(data.get("dice_winnings", 0))
 	soren_mercy_defends = int(data.get("soren_mercy_defends", 0))
 	ending_unlocked = str(data.get("ending_unlocked", ""))
+	var loaded_diff: String = str(data.get("difficulty", "classic"))
+	if loaded_diff in ["story", "classic", "tactician"]:
+		difficulty = loaded_diff
+	else:
+		difficulty = "classic"

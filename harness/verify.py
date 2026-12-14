@@ -35,6 +35,7 @@ def main() -> int:
         ("L0_build_dag", "python3 harness/graph_runner.py validate"),
         ("L1_game_graphs", "python3 harness/verify_game_graphs.py --check all"),
         ("L1b_narrative_integrity", "python3 harness/verify_narrative.py"),
+        ("L1c_quests_unites_reachability", "python3 harness/verify_reachability.py"),
     ]
     if (ROOT / "tests" / "TestRunner.tscn").exists():
         steps.append(("L2_godot_unit_and_playthrough", "godot --headless --path . res://tests/TestRunner.tscn -- --suite all"))

@@ -592,7 +592,7 @@
       "name": "Glacier Sanctum",
       "region": "Vaelorian North",
       "map_type": "dungeon",
-      "biome": "ruins",
+      "biome": "snow",
       "bgm": "bgm_dungeon_ruins",
       "backdrop": "bg_frostwatch_glacier",
       "encounter_zone": "zone_glacier_sanctum",

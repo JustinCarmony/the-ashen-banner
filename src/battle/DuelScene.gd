@@ -224,7 +224,9 @@ func _build_fighter_sprites() -> void:
 	_p_sprite_box.add_child(p_shadow)
 
 	_p_sprite = TextureRect.new()
-	_p_sprite.texture = _load_hero_duel_texture("kaelen", true)
+	var p_tex_info: Dictionary = _load_hero_duel_sprite("kaelen", true)
+	_p_sprite.texture = p_tex_info["texture"]
+	_p_sprite.flip_h = bool(p_tex_info["flip_h"])
 	_p_sprite.position = Vector2(8.0, 8.0)
 	_p_sprite.size = Vector2(168.0, 168.0)
 	_p_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -641,11 +643,38 @@ func _load_opponent_portrait(opp_id: String) -> Texture2D:
 	return DataRegistry.get_portrait_texture(opp_id)
 
 
+func _load_texture_safe(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res_tex: Texture2D = load(path)
+		if res_tex != null:
+			return res_tex
+	if FileAccess.file_exists(path):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func _load_hero_duel_sprite(star_id: String, face_right: bool) -> Dictionary:
+	var battle_path: String = "res://assets/art/sprites/battle_heroes/%s.png" % star_id
+	var btex: Texture2D = _load_texture_safe(battle_path)
+	if btex != null:
+		# Dedicated 64x64 battle sprites face left; flip horizontally when facing right.
+		return {
+			"texture": btex,
+			"flip_h": face_right,
+			"is_boss_sprite": false,
+		}
+	return {
+		"texture": _load_hero_duel_texture(star_id, face_right),
+		"flip_h": false,
+		"is_boss_sprite": false,
+	}
+
+
 func _load_hero_duel_texture(star_id: String, face_right: bool) -> Texture2D:
 	var sp_path: String = "res://assets/art/sprites/heroes/%s.png" % star_id
-	if not ResourceLoader.exists(sp_path):
-		return null
-	var tex: Texture2D = load(sp_path)
+	var tex: Texture2D = _load_texture_safe(sp_path)
 	if tex == null:
 		return null
 	var atlas: AtlasTexture = AtlasTexture.new()
@@ -659,25 +688,30 @@ func _load_hero_duel_texture(star_id: String, face_right: bool) -> Texture2D:
 
 
 func _load_opponent_sprite(opp_id: String) -> Dictionary:
+	var battle_path: String = "res://assets/art/sprites/battle_heroes/%s.png" % opp_id
+	var btex: Texture2D = _load_texture_safe(battle_path)
+	if btex != null:
+		return {
+			"texture": btex,
+			"flip_h": false,
+			"is_boss_sprite": false,
+		}
 	var hero_path: String = "res://assets/art/sprites/heroes/%s.png" % opp_id
-	if ResourceLoader.exists(hero_path):
+	if ResourceLoader.exists(hero_path) or FileAccess.file_exists(hero_path):
 		return {
 			"texture": _load_hero_duel_texture(opp_id, false),
 			"flip_h": false,
 			"is_boss_sprite": false,
 		}
 	var enemy_path: String = "res://assets/art/sprites/enemies/%s.png" % opp_id
-	if ResourceLoader.exists(enemy_path):
+	var etex: Texture2D = _load_texture_safe(enemy_path)
+	if etex != null:
 		return {
-			"texture": load(enemy_path),
+			"texture": etex,
 			"flip_h": true,
 			"is_boss_sprite": true,
 		}
-	return {
-		"texture": _load_hero_duel_texture("soren", false),
-		"flip_h": false,
-		"is_boss_sprite": false,
-	}
+	return _load_hero_duel_sprite("soren", false)
 
 
 func _flash_screen(col: Color, duration: float) -> void:
