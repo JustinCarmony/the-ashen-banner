@@ -37,7 +37,7 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "My herbs and prayers can hold the physical wound closed, Kaelen, and I will not leave her side for a single breath. Yet that bolt was quenched in the same ancient malice that haunts the Twin Seals. It is drinking her warmth from within."
+          "text": "Sister Magdalena and Mireille's herbs can hold the physical wound closed, Kaelen—and my Frostwatch axe will not leave her doorway for a single breath. Yet that bolt was quenched in the same ancient malice that haunts the Twin Seals. It is drinking her warmth from within."
         },
         {
           "speaker_id": "isolde",
@@ -143,12 +143,12 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Climbing back toward the Great Hall, Kaelen passes beneath the Stone Tablet of Embers. Captain Brennan Oakhart, Torin Ironbrow, Seraphina Dusk, and Aeliana Voss stand quietly before the softly glowing limestone monolith."
+          "text": "Climbing back toward the Great Hall, Kaelen passes beneath the Stone Tablet of Embers. Brennan Oakhart, Torin Ironbrow, Seraphina Dusk, and Aeliana Voss stand quietly before the softly glowing limestone monolith."
         },
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Evenin', Commander. Was just tellin' Torin here—in fifteen years sailing the Silver-Weir, I never saw a river fleet look half as proud as our boats moored below these walls tonight. Every corsair from the Cove is sober and sharpened. Imagine that!"
+          "text": "Evenin', Commander. Was just tellin' Torin here—back when my dad and I patched millwheels in Greenhollow, I never dreamed I'd help shore up docks for a whole river fleet. Even Admiral Calista's corsairs are sober and sharpened tonight. Imagine that!"
         },
         {
           "speaker_id": "torin",
@@ -158,7 +158,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "My Civic Guard knights have finished reading the joint oath with Aeliana's Vaelorian exiles. Orenthian blue and northern grey standing shoulder to shoulder. Who would have believed it a year ago?"
+          "text": "I finished inscribing protective wards on every vanguard banner—and Aeliana's Orenthian dragoons just read the joint oath beside Roderick's northern defectors. Orenthian blue and northern grey standing shoulder to shoulder. Who would have believed it a year ago?"
         },
         {
           "speaker_id": "aeliana",
@@ -339,17 +339,17 @@
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "When the wax cools on the peace charter, I am locking myself inside the Grand Library for three uninterrupted winters to translate the Glacier Sanctum rubbings—with a kettle always hot and not a single crossbow bolt whistling past my inkwell."
+          "text": "When the wax cools on the peace charter, I am walking straight back to Sunhaven to take my mother out for hot tea—and then applying for the Civic Watch so not a single dock-merchant ever bullies an honest boatman again."
         },
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Cedarvale's north ridge will need ten thousand cedar saplings before the rains wash the ash downhill. A cedar takes thirty years to throw honest shade, Cedric, which means I'll be a crooked old greybeard still lugging wooden water-pails up those slopes."
+          "text": "I'm marching straight back to Cedarvale's square with two copper soup-cauldrons and my Cast-Iron Cleaver! Folks can't rebuild their roofs on cold turnips, Cedric—and I've got a cookbook of a hundred and eight Silver-Weir suppers waiting to be finished!"
         },
         {
           "speaker_id": "nyx",
           "speaker": "Nyx Veil",
-          "text": "[i]Nyx pokes a stray ember back into the coals with a twig, smiling faintly at the floor.[/i] Then I'll carry half the pails, Rowan. Mirefen's planks are mended, and to be honest... I've grown dangerously fond of dry socks."
+          "text": "[i]Nyx taps her brass monocle chain against her leather casebook with a sly smile.[/i] Save me a corner booth beside your soup-kettle, Rowan. I'm opening a proper Bureau of Inquiry in Orenthia's canal quarter—and honestly, I've grown dangerously fond of dry boots and warm broth."
         },
         {
           "speaker_id": "vesper",
@@ -359,17 +359,17 @@
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "A fencing hall beside the docks, open to guild-children and river orphans alike—no coin asked, wooden foils only. Too many boys along this border learned how to die holding a spear before anyone ever showed them how to carry themselves in peace."
+          "text": "An honest maritime insurance house beside Sunhaven's docks—fair rates for small fishing skiffs and river orphans alike, zero crooked war-bond speculators allowed through the door. Though I won't promise not to keep one quiet Crown-and-Cup table in the back room."
         },
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! And I'm throwing the loudest highland feast Brassgate has heard in a hundred winters! Whole spit-roasted boar, honey-mead by the hogshead, and a friendly wrestling ring—and aye, Vaelorian farm-lads get first crack at the belt once they lay down their pikes!"
+          "text": "I will lead the Silverfang pack back to the high sunlit slopes of Wolf Ridge. No imperial outriders on the passes, no smoke in the pines—just clean wind, honest hunting, and an open trail whenever southern friends climb north."
         },
         {
           "speaker_id": "aeliana",
           "speaker": "Aeliana Voss",
-          "text": "Be careful what you promise, Fenris. Northern barley-threshers have shoulders like winter oxen—you'll be staring up at the tavern rafters before the first keg is tapped."
+          "text": "Hold a quiet trail open for me and my sister Helena, Fenris. Once I decline House Voss's hereditary Senate seat and put the Peacekeeper Dragoons in order, I'll gladly trade marble corridors for mountain wind."
         },
         {
           "speaker_id": "kaelen",
@@ -379,12 +379,12 @@
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "Stay a moment after the others turn in, Kaelen. Come look closely at how the Tablet's ember-light catches the brass rings of my astrolabe."
+          "text": "Stay a moment after the others turn in, Kaelen. Come look closely at how the Tablet's ember-light catches the beveled rim of my Blinking Mirror."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "One by one, the others rise, patting Kaelen's shoulder or bumping his fist with murmured goodnights, leaving Kaelen and the one-eyed stargazer alone beside the softly humming stone."
+          "text": "One by one, the others rise, patting Kaelen's shoulder or bumping his fist with murmured goodnights, leaving Kaelen and the blue-haired wayfarer alone beside the softly humming stone."
         },
         {
           "speaker_id": "orion",
@@ -399,7 +399,7 @@
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "Yes—and because guilt makes proud boys hunger for a clean ending. Every instinct war has hammered into your bones will scream at you to answer steel with steel. Yet hear an old stargazer's final counsel: a blade can shatter a crown and finish a campaign, Kaelen, but it can never unmake a curse."
+          "text": "Yes—and because guilt makes proud boys hunger for a clean ending. Every instinct war has hammered into your bones will scream at you to answer steel with steel. Yet hear a chronically lost wayfarer's one serious piece of counsel: a blade can shatter a crown and finish a campaign, Kaelen, but it can never unmake a curse."
         },
         {
           "speaker_id": "orion",
@@ -430,7 +430,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Dawn breaks like hammered copper across the frozen plains of northern Vaelor. From horizon to horizon, the full coalition of the Ashen Banner unfolds in gleaming columns—Orenthian river-lancers, Brassgate forge-pikes, Mirefen rangers, Highspire healers, and Captain Brennan's iron-prowed gunboats crashing through the ice floes of the upper Silver-Weir.",
+          "text": "Dawn breaks like hammered copper across the frozen plains of northern Vaelor. From horizon to horizon, the full coalition of the Ashen Banner unfolds in gleaming columns—Orenthian river-lancers, Brassgate forge-pikes, Mirefen rangers, Highspire healers, and Admiral Calista's iron-prowed gunboats crashing through the ice floes of the upper Silver-Weir.",
           "bgm": "bgm_war_desperate",
           "cg": "cg_siege_ironcrown"
         },
@@ -447,7 +447,7 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Ice-breakers are through the river chain! Give the signal, Commander, and my broadsides will knock the teeth right out of their western battery towers!"
+          "text": "The oak ice-prows we fitted onto Calista's boats broke straight through the river chain! Give the signal, Commander—my warmaul vanguard is locked shoulder-to-shoulder at the western causeway, ready to crack their battery gates!"
         },
         {
           "speaker_id": "torin",
@@ -507,7 +507,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "FOR THE ASHEN BANNER! FOR LIORA! BREAK THE INNER WALLS!"
+          "text": "For the Ashen Banner—for Liora! Silverfang claws through the inner walls!"
         },
         {
           "speaker_id": "dante",
@@ -532,7 +532,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "The storm breaks! Across frozen moats and shattered drawbridges, the coalition collides with Ironcrown's final imperial legions. Hour after grueling hour, Elena's feints and Brennan's river fire peel back the obsidian rings—until the Ashen Banner rises above the grand staircase of Ironcrown Palace.",
+          "text": "The storm breaks! Across frozen moats and shattered drawbridges, the coalition collides with Ironcrown's final imperial legions. Hour after grueling hour, Elena's feints and Brennan's relentless vanguard hammer peel back the obsidian rings—until the Ashen Banner rises above the grand staircase of Ironcrown Palace.",
           "clear_cg": true
         },
         {
@@ -595,7 +595,7 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "...She's hanging on at Fortress Alabaster. Barely. The Seal-bolt they aimed at me took her instead—and Isolde says only breaking the Twin Seals' curse can thaw what's freezing her chest."
+          "text": "...She's hanging on at Fortress Alabaster. Barely. The Seal-bolt they aimed at me took her instead—and Mireille and Isolde say only breaking the Twin Seals' curse can thaw what's freezing her chest."
         },
         {
           "speaker_id": "narrator",
@@ -640,7 +640,7 @@
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "Every chronicle I rescued from the Senate vaults stops at this very threshold. Step carefully, Kaelen—down those stones lies the hinge where the First Schism snapped the valley in two."
+          "text": "Every northern dispatch and Seal rubbing Seraphina cataloged stops at this very threshold. Keep your guard high, Kaelen—down those stones lies the hinge where the First Schism snapped the valley in two."
         },
         {
           "speaker_id": "orion",
@@ -927,7 +927,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Through the rustling willow boughs drifts the faint, unforgettable memory of Orion's quiet voice beside the astrolabe and Liora's whisper in the snow: [i]'Don't hate him, Kael... Only a shield held steady without hatred can break a thousand years of blood...'[/i]"
+          "text": "Through the rustling willow boughs drifts the faint, unforgettable memory of Orion's quiet voice beside the Blinking Mirror and Liora's whisper in the snow: [i]'Don't hate him, Kael... Only a shield held steady without hatred can break a thousand years of blood...'[/i]"
         },
         {
           "speaker_id": "kaelen",
@@ -1012,12 +1012,12 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "And the Civic Guard has formally retired the Youth Border Brigade conscription rolls. No sixteen-year-old child will ever be posted to a canyon bridge as bait for corrupt senators again."
+          "text": "And I have sealed the Vault of Covenants behind seven wards of quiet granite—leaving my annotated codex in Fortress Alabaster's library so no ambitious lord ever mistakes a True Seal for a crown again."
         },
         {
           "speaker_id": "aeliana",
           "speaker": "Aeliana Voss",
-          "text": "In Ironcrown, the imperial council has sealed the stairwell beneath the obsidian throne forever. In place of the old war archives, we are opening the First Basin Library—written in both Orenthian and Vaelorian tongues."
+          "text": "In Orenthia, I declined House Voss's hereditary Senate seat to command the Republic's reformed Peacekeeper Dragoons—and our very first decree retired the Youth Border Brigade conscription rolls forever."
         },
         {
           "speaker_id": "garrick",
@@ -1037,27 +1037,27 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "And my Corsair Cove fleet is officially licensed as the Silver-Weir River Mail and Ferry Guild! Respectable work—though don't tell the old harbor master in Sunhaven or he'll faint straight into the tide."
+          "text": "And I'm heading back to Greenhollow with Torin's spare ironwork to rebuild all three watermills bigger and stronger than before—already carved a tiny wooden star into the first oak rafter beam! Just... don't look too close at the crooked ones."
         },
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "The bells of Highspire Abbey rang clear across the highlands this morning—not for mourning, not for alarm, simply to welcome the first blossoms on the hillsides."
+          "text": "And as Chieftain of Frostwatch's Southern Watch, I signed our first permanent winter grain-and-pelts compact with the Riverlands this morning—highland steel guarding open roads, never bolted locks."
         },
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Three thousand young cedars took root along the scorched slopes above Cedarvale before the spring rains. Nyx and I walked the whole ridge yesterday—green needles already poking through the charcoal."
+          "text": "And the first printing of 'One Hundred and Eight Suppers of the Silver-Weir' sold out in Cedarvale before breakfast! Half the border towns are already trading Vaelorian rye-broth for Sunhaven saffron stew—best peace treaty I ever tasted!"
         },
         {
           "speaker_id": "nyx",
           "speaker": "Nyx Veil",
-          "text": "Even Mirefen's mist smells sweeter this spring. Funny how light the air gets when you don't have to watch the reeds for enemy patrol boats."
+          "text": "My new Riverlands Bureau of Inquiry in Orenthia's canal quarter already has twelve cases on the desk—mostly stolen heirlooms and diplomatic squabbles instead of war-bond traitors. Honestly, peace is terrible for suspense and marvelous for my boots."
         },
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "My new fencing hall in Sunhaven opened its doors to forty students three mornings ago—half Orenthian dock-kids, half Vaelorian apprentices whose fathers sailed down with the iron barges. Not a single brawl broke out... well, not an unplanned one."
+          "text": "My new maritime insurance house in Sunhaven underwrote forty honest river-skiffs three mornings ago—half Orenthian fishers, half Vaelorian iron-barges. Not a single crooked ledger in sight... though I still slip into the back parlor when I miss the rattle of bone dice."
         },
         {
           "speaker_id": "vesper",
@@ -1067,7 +1067,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! Hear that, Cassian? Next autumn we're holding a proper highland festival right at Iron Pass Fort—tug-of-war across the border stone, winner buys the honey-mead!"
+          "text": "The Silverfang pack returns to Wolf Ridge before the autumn frost, Cassian. When the wind turns south, listen for our salute—and bring your northern lumberjacks to Iron Pass if they still dare test a mountain rope-pull."
         },
         {
           "speaker_id": "cassian",
@@ -1077,12 +1077,12 @@
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "The Stone Tablet of Embers still stands at the heart of Fortress Alabaster's Great Hall. Someday, centuries from now, travelers will run their fingers over those carved names and wonder how so many ordinary souls stood together against the dark."
+          "text": "As newly appointed Captain of the Sunhaven Civic Watch, I can report that even the Corsair Cove cutters paid their harbor dues on the bell this morning. Yet the Stone Tablet of Embers in Fortress Alabaster will outlast all our rolls—reminding travelers how ordinary souls stood together against the dark."
         },
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "The stars do not forget, Cedric. Nor does the river. Even when banners are folded and swords are hung above the hearth, the promises kept along the Silver-Weir shine on."
+          "text": "The stars do not forget, Cedric—nor does the river. Even once I set off to count the steps between every tea house in the realm—assuming I don't sneeze myself into the wrong province—the promises kept along the Silver-Weir shine on."
         },
         {
           "speaker_id": "narrator",

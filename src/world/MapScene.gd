@@ -4212,13 +4212,34 @@ func _build_hud() -> void:
 	_refresh_hud()
 
 
+func _prune_recruited_star_npcs() -> void:
+	var removed_any: bool = false
+	for i in range(_npcs.size() - 1, -1, -1):
+		var npc: Dictionary = _npcs[i]
+		if bool(npc.get("is_recruitable_star", false)):
+			var sid: String = str(npc.get("star_id", ""))
+			if sid != "" and GameState.recruited_stars.has(sid):
+				if npc.has("node") and is_instance_valid(npc["node"]):
+					var old_node: Node = npc["node"]
+					old_node.queue_free()
+				_npcs.remove_at(i)
+				removed_any = true
+	if removed_any:
+		if _ambient_glow_layer != null and is_instance_valid(_ambient_glow_layer):
+			_ambient_glow_layer.queue_redraw()
+		if _depth_overlay != null and is_instance_valid(_depth_overlay):
+			_depth_overlay.queue_redraw()
+
+
 func _on_side_quest_advanced(_quest_id: String, _result: Dictionary) -> void:
+	_prune_recruited_star_npcs()
 	_spawn_side_quest_markers()
 	_refresh_hud()
 
 
 func _on_sub_overlay_closed() -> void:
 	_ui_locked = false
+	_prune_recruited_star_npcs()
 	_rebuild_party_train()
 	_spawn_side_quest_markers()
 	_refresh_hud()
@@ -5273,6 +5294,7 @@ func _try_interact() -> void:
 			var res: Dictionary = SideQuestEngine.advance_stage(qid)
 			_suppress_next_sq_toast = false
 			if bool(res.get("ok", false)):
+				_prune_recruited_star_npcs()
 				_spawn_side_quest_markers()
 				_refresh_hud()
 				_open_side_quest_modal(res, qm)
@@ -5291,6 +5313,9 @@ func _try_interact() -> void:
 			var dlg_id: String = str(npc.get("dialogue_id", ""))
 			if bool(npc.get("is_recruitable_star", false)) and npc.has("star_id"):
 				var sid: String = str(npc["star_id"])
+				if GameState.recruited_stars.has(sid):
+					_prune_recruited_star_npcs()
+					return
 				if not QuestGraphEngine.is_star_recruitable_now(sid):
 					var sdef: Dictionary = DataRegistry.stars.get(sid, {})
 					var rnode: Dictionary = DataRegistry.star_recruitment.get(sid, {})

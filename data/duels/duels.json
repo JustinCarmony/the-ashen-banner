@@ -52,10 +52,10 @@
       "id": "duel_02",
       "act": 1,
       "chapter_id": "ch03_sunhaven_betrayal",
-      "title": "Wager of Corsair Cove",
+      "title": "Trial of Corsair Cove",
       "opponent_id": "brennan",
-      "opponent_name": "Captain Brennan Oakhart",
-      "opponent_title": "Corsair Lord of the Silver-Weir",
+      "opponent_name": "Brennan Oakhart",
+      "opponent_title": "Shield of the Millbridge",
       "portrait": "portrait_brennan.png",
       "backdrop": "bg_sunhaven_port",
       "bgm": "bgm_duel_theme",
@@ -66,33 +66,33 @@
         "friendly_honor_duel": true,
         "recruits_star_on_win": "brennan"
       },
-      "opening_dialogue": "Brennan Oakhart: 'You want my river cutters, lad? Step onto the wet timber and show my crew your spine won't snap in a gale!'",
-      "victory_dialogue": "Brennan Oakhart: 'Ha! By the Silver-Weir tides, you've got iron in those wrists! Haul the mainsail, lads—the fleet sails under his banner!'",
-      "defeat_dialogue": "Brennan Oakhart: 'Still a touch green for my deck, kid—catch your breath and square off with me again!'",
+      "opening_dialogue": "Brennan Oakhart: 'Sorry to make a spectacle of it, Kaelen—Admiral Calista's boatmen need to see you hold a pier under heavy timber. Raise your tonfas like Greenhollow drill yard!'",
+      "victory_dialogue": "Brennan Oakhart: 'Phew! You didn't budge a single boot-length, Kaelen! Hear those dockhands cheering? Every fast cutter in the cove will carry our refugees upriver—and my warmaul stands beside you!'",
+      "defeat_dialogue": "Brennan Oakhart: 'Whoa—easy there, Kaelen! Sorry, I swung a touch heavy! Catch your breath on the pilings and let's square off again!'",
       "tells": {
         "attack": [
-          "Plant your boots, lad—here comes a proper boarding swing!",
-          "Let's test those ashwood tonfas against a salt-pitted cutlass!",
-          "I'll strike clean and fair—watch your port flank!",
-          "Mind the wet planks, kid—coming straight down the center!",
-          "Take a brisk taste of Silver-Weir steel!",
-          "Fair wind, sharp cutlass—brace for my slash!"
+          "Plant your boots, Kaelen—here comes a straight timber swing!",
+          "Let's test those ashwood tonfas against my Oakbound Warmaul!",
+          "I'll strike clean and square—watch your left flank!",
+          "Mind the wet planks—my maul's coming straight down the center!",
+          "Just like Red Lantern drill yard—brace for my hammer blow!",
+          "Iron-bound oak coming forward—meet my swing cleanly!"
         ],
         "defend": [
-          "Show me what they drilled into your brigade—your move, lad!",
-          "I'll weather your squall first; go on, swing away!",
-          "Anchors dropped! Let's see you crack my guard!",
-          "Show me if you've got a captain's reach—come at me!",
-          "Heh, reading my shoulders? Go on, take the first swing!",
-          "Steady at the helm... I'll wait right here for your strike."
+          "Show the boatmen what we drilled at Greenhollow—your move, Kaelen!",
+          "I'll brace behind my warmaul haft; go on, take your swing!",
+          "Boots planted like millbridge stone! Let's see you crack my guard!",
+          "Don't hold back on my account—step in and strike first!",
+          "Heh, reading my shoulders already? Go ahead, throw your best blow!",
+          "Steady stance on the planks... I'll wait right here for your attack."
         ],
         "wild": [
-          "BROADSIDE COMING THROUGH! FULL WEIGHT BEHIND THIS SWING!",
-          "SINK OR SWIM, KID—I'M COMING AT FULL GALE FORCE!",
-          "HAHAHA! THROWING EVERYTHING INTO THIS ONE—WATCH THE PILINGS SHAKE!",
-          "NO HOLDING BACK—I'M CHARGING LIKE A FLOOD-TIDE!",
-          "COMING FULL SPEED—STAND FAST OR GET SWEPT OVERBOARD!",
-          "ALL HANDS CLEAR THE DECK—HERE COMES THE THUNDER!"
+          "MILLBRIDGE OAK COMING THROUGH! FULL WEIGHT BEHIND THIS SWING!",
+          "HOLD THE PIER, KAELEN—I'M BRINGING EVERYTHING MY WARMAUL'S GOT!",
+          "HERE IT COMES! THROWING ALL MY STRENGTH INTO THIS ONE—WATCH THE PILINGS SHAKE!",
+          "NO HOLDING BACK—I'M CHARGING LIKE A SPRING FLOOD-TIDE!",
+          "BOTH HANDS ON THE HAFT—STAND FAST OR GET KNOCKED CLEAR OFF THE BOARDS!",
+          "CLEAR THE TIMBER—HERE COMES MY FULL MILLWRIGHT'S HAMMER-BLOW!"
         ]
       }
     },
@@ -101,7 +101,7 @@
       "act": 2,
       "chapter_id": "ch07_bell_of_highspire",
       "title": "Cloister of Candlelight",
-      "opponent_id": "boss_catacomb_plague_lord",
+      "opponent_id": "en_vanguard_captain",
       "opponent_name": "Lord Varek the Blood Knight",
       "opponent_title": "Malakor's Crimson Executioner",
       "portrait": "portrait_malakor.png",
@@ -166,7 +166,7 @@
       "defeat_dialogue": "Soren: 'You're still pulling your strikes because it's me, Kaelen... Wake up before this war buries us both.'",
       "tells": {
         "attack": [
-          "Your left shoulder still dips when you pivot, Kaelen—watch!",
+          "Your left shoulder still dips when you pivot, Kaelen—here comes my thrust!",
           "Just like our willow-grove drills—here I come!",
           "Don't blink—I'm driving straight at your center guard.",
           "Meet my steel, brother—I'm stepping into range!",
@@ -262,7 +262,7 @@
       "defeat_dialogue": "General Cassian Falk: 'You fight with rare heart, lad, yet northern iron does not bend lightly. Rise, and live to fight wiser.'",
       "tells": {
         "attack": [
-          "Forty winters of halberd drill behind this thrust—guard yourself!",
+          "Two decades of halberd drill behind this thrust—guard yourself!",
           "A clean northern lunge, Commander—meet it squarely!",
           "Keep your boots on the frost; here comes my halberd!",
           "I strike without hatred—only sworn duty!",

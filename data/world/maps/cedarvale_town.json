@@ -1861,7 +1861,7 @@
       "x": 10,
       "y": 14,
       "role": "townsfolk",
-      "chatter": "Rowan and Talia know every hidden deer-track through Whispering Woods. Never enter the cedars without a guide.",
+      "chatter": "Talia knows every hidden deer-track through Whispering Woods, and Chef Rowan knows every wild herb-patch along the cedar trails. Never enter the woods without a guide.",
       "dialogue_id": "npc_cedarvale_town_02"
     },
     {

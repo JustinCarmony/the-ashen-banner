@@ -1178,8 +1178,9 @@ func _show_formation_picker(slot_idx: int) -> void:
 				existing_slot = idx
 				break
 
+		var on_dispatch: bool = GameState.has_flag("dispatch_star_busy_" + sid)
 		var card := PanelContainer.new()
-		var border_col: Color = Color(0.98, 0.85, 0.42) if existing_slot == slot_idx else (Color(0.45, 0.78, 0.95) if existing_slot >= 0 else UITheme.BORDER_GOLD)
+		var border_col: Color = Color(0.98, 0.85, 0.42) if existing_slot == slot_idx else (Color(0.56, 0.44, 0.28, 0.85) if on_dispatch else (Color(0.45, 0.78, 0.95) if existing_slot >= 0 else UITheme.BORDER_GOLD))
 		UITheme.style_panel(card, border_col)
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 10)
@@ -1193,7 +1194,9 @@ func _show_formation_picker(slot_idx: int) -> void:
 		hb.add_child(vb)
 
 		var tag: String = ""
-		if existing_slot == slot_idx:
+		if on_dispatch:
+			tag = "  [ON DISPATCH]"
+		elif existing_slot == slot_idx:
 			tag = "  [CURRENT]"
 		elif existing_slot >= 0:
 			tag = "  [IN %s]" % _slot_label(existing_slot).to_upper()
@@ -1206,7 +1209,7 @@ func _show_formation_picker(slot_idx: int) -> void:
 				str(sdef.get("title", "")),
 				tag,
 			],
-			15, UITheme.TEXT_GOLD if existing_slot >= 0 else UITheme.TEXT_CREAM
+			15, UITheme.TEXT_MUTED if on_dispatch else (UITheme.TEXT_GOLD if existing_slot >= 0 else UITheme.TEXT_CREAM)
 		))
 		vb.add_child(UITheme.make_label(
 			"HP %d/%d  |  STR %d  DEF %d  MAG %d  SPD %d  |  Wpn Lv.%d" % [
@@ -1218,17 +1221,24 @@ func _show_formation_picker(slot_idx: int) -> void:
 		))
 
 		var choose_b := Button.new()
-		if existing_slot == slot_idx:
+		if on_dispatch:
+			choose_b.text = "On Dispatch"
+			choose_b.disabled = true
+			choose_b.tooltip_text = "This Star is currently away on a Caravan Dispatch mission."
+		elif existing_slot == slot_idx:
 			choose_b.text = "Selected"
 			choose_b.disabled = true
 		elif existing_slot >= 0:
 			choose_b.text = "Swap In"
 		else:
 			choose_b.text = "Assign"
-		UITheme.style_button(choose_b)
+		UITheme.style_button(choose_b, Color(0.42, 0.36, 0.28, 0.85) if on_dispatch else UITheme.BORDER_GOLD)
 		var picked_sid: String = sid
 		var old_slot: int = existing_slot
 		choose_b.pressed.connect(func():
+			if GameState.has_flag("dispatch_star_busy_" + picked_sid):
+				AudioManager.play_sfx("sfx_error")
+				return
 			AudioManager.play_sfx("sfx_confirm")
 			_assign_or_swap_formation(slot_idx, picked_sid, old_slot)
 			_show_party()
@@ -1241,6 +1251,8 @@ func _show_formation_picker(slot_idx: int) -> void:
 
 
 func _assign_or_swap_formation(target_slot: int, picked_sid: String, old_slot: int) -> void:
+	if picked_sid != "" and GameState.has_flag("dispatch_star_busy_" + picked_sid):
+		return
 	var displaced_sid: String = GameState.party_formation[target_slot]
 	if old_slot >= 0 and old_slot != target_slot and displaced_sid != "":
 		# Clean swap between two party slots!

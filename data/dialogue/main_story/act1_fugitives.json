@@ -648,7 +648,7 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "bgm": "bgm_port_sunhaven",
-          "text": "Morning sunlight spills across the terracotta roofs of Sunhaven Port—and catches fresh parchment nailed to every harbor piling: charcoal sketches of Kaelen Vance and Soren Halstead beneath the crimson viper seal of Senator Lord Corvus."
+          "text": "Morning sunlight spills across the terracotta roofs of Sunhaven Port—and catches fresh parchment nailed to every harbor piling: charcoal sketches of Kaelen Vance and Soren Halstead beneath the crimson viper seal of Lord Corvus."
         },
         {
           "speaker_id": "vesper",
@@ -703,22 +703,22 @@
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "You must be Liora—and Kaelen! Soren wrote about you two in every single letter until the ink ran off the margins. Now hurry: we slip past the hydra-cistern into the sea caves, where Captain Brennan Oakhart owes my clinic an old favor."
+          "text": "You must be Liora—and Kaelen! Soren wrote about you two in every single letter until the ink ran off the margins. Now hurry: we slip past the hydra-cistern into the sea caves of Corsair Cove, where Brennan Oakhart—a Greenhollow millwright from your brigade—has been helping Admiral Calista's boatmen shelter our refugees."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "Emerging from the dripping sea-arch into lantern-lit Corsair Cove, they find a crescent harbor bristling with sleek river cutters—and a broad-shouldered pirate admiral lounging atop a rum cask, flicking a silver coin."
+          "text": "Emerging from the dripping sea-arch into lantern-lit Corsair Cove, they find a crescent harbor bristling with Admiral Calista's sleek river cutters—and broad-shouldered Brennan Oakhart perched on an oak piling, hastily tucking away a whittled wooden gull beside his massive Oakbound Warmaul."
         },
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Well, blow my topgallant! Mireille Halstead hauling half a rebellion through my back door—and bringing the two famous border-rats with Corvus's bounty nailed to their backsides!"
+          "text": "[i]Brennan's broad ears flush crimson as he scrambles off the piling and catches his warmaul before it tips.[/i] Kaelen?! Liora?! By the millwheel—you're both alive! When Red Lantern burned and the bridge gave way, I swore the gorge had taken half our brigade!"
         },
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Now listen plain, kid with the glowing palm. I got no love for Orenthia's Senate, and I sure as salt got no love for Vaelorian war-barges choking my river. But my crew bleeds for captains with iron in their spine, not pretty speeches."
+          "text": "Listen—Admiral Calista's river crews heard about Corvus's bounty, and they're not keen on sailing into imperial war-barges for pretty speeches. They want to see if the lad with the glowing palm can hold a pier without buckling—so they asked me to weigh your resolve right here on the wet planks."
         },
         {
           "speaker_id": "garrick",
@@ -728,12 +728,12 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Hah! The big sellsword knows river law! Kaelen Vance—you stood your ground against my cutlass on these wet planks and never blinked once when I offered to trade you to Corvus for ten thousand potch. A boy who won't bend to gold or steel? That's a captain my corsairs can sail behind!"
+          "text": "[i]Brennan rubs the back of his neck with a sheepish, proud grin, resting his heavy Oakbound Warmaul over one shoulder.[/i] Forgive the bruising, Kaelen—I had to hit hard enough to satisfy the dockhands! Standing steady against a millwright's maul without flinching? Every river crew in this cove just swore to haul our refugees past the blockade!"
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Then hoist sail, Admiral Oakhart. My spotters just signaled from the river mouth—the Vaelorian vanguard has taken the northern shore of Silver-Weir Ferry Crossing, and Corvus's mercenaries are marching down the southern road to crush us in a vice.",
+          "text": "Then get those cutters moving, Brennan—tell the harbor masters we cast off now. My spotters just signaled from the river mouth: the Vaelorian vanguard has taken the northern shore of Silver-Weir Ferry Crossing, and Corvus's mercenaries are marching down the southern road to crush us in a vice.",
           "choices": [
             {
               "text": "Get the Sunhaven families aboard first—we'll hold the pier!"
@@ -752,17 +752,17 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Damnation—the tide's running low! Two of our refugee barges grounded on the middle shoal! Push off now and we clear the blockade; wait twenty heartbeats and their archers turn those decks into slaughterhouses!"
+          "text": "Hold steady—the tide's running low! Two of the refugee barges grounded on the middle shoal! If we leave 'em stranded, their archers will cut the decks to ribbons—and my millwright knees aren't built for watching neighbors drown!"
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "One chance—a counter-feint along the eastern ferry ropes to draw their forward pickets off the sandbar while Brennan's cutters haul the barges free. Kaelen, you hold command of our vanguard company. This isn't a street brawl anymore—this is an army engagement."
+          "text": "One chance—a counter-feint along the eastern ferry ropes to draw their forward pickets off the sandbar while Brennan holds the timber pier and the corsair cutters haul the barges free. Kaelen, you hold command of our vanguard company. This isn't a street brawl anymore—this is an army engagement."
         },
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "As archers notch fire-arrows and Brennan's crew strain on the wet hawsers, Soren stands alone at the stone pier's edge—staring straight into the northern mist where Vaelor's black-and-silver standards advance in unbroken, silent ranks."
+          "text": "As archers notch fire-arrows and Brennan braces the hawser capstan while the harbor boatmen strain on the wet lines, Soren stands alone at the stone pier's edge—staring straight into the northern mist where Vaelor's black-and-silver standards advance in unbroken, silent ranks."
         },
         {
           "speaker_id": "soren",
@@ -773,7 +773,7 @@
         {
           "speaker_id": "mireille",
           "speaker": "Mireille Halstead",
-          "text": "Soren? Step onto the barge! Brennan's casting off the stern line. Why are you unfastening Grandfather's compass?!"
+          "text": "Soren? Step onto the barge! Brennan's holding the gangplank steady for you. Why are you unfastening Grandfather's compass?!"
         },
         {
           "speaker_id": "soren",
@@ -874,17 +874,17 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "bgm": "bgm_port_sunhaven",
-          "text": "Lanterns swing from tarred rigging above the wet timber pier of Corsair Cove. Dozens of grinning river pirates ring the deck as Captain Brennan Oakhart boots an empty rum cask aside and draws a salt-pitted cutlass."
+          "text": "Lanterns swing from tarred rigging above the wet timber pier of Corsair Cove. Dozens of skeptical river smugglers and boatmen ring the deck as Brennan Oakhart steps forward, rolling up his wool sleeves and lifting his heavy, iron-bound Oakbound Warmaul."
         },
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Now hold your horses, Elena Maris—your wits are sharper than a whaler's harpoon, and Vesper Vane's always good for a tall tale in my cove. But sailors don't steer into imperial fire-barges for fine speeches alone."
+          "text": "Easy, Elena Maris—your charts make plenty of sense to me, and Vesper Vane's already talked half the cove hoarse. Trouble is, Admiral Calista's boatmen won't steer their cutters into imperial fire-barges for fine speeches alone."
         },
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "My lads want to see who's holding the helm! So step onto the wet boards, Kaelen Vance. Just your ashwood sticks against my cutlass—no runes, no tricks, and no hiding behind your big sellsword."
+          "text": "They're watching to see whether our commander can hold a bridge when the timber shakes. So step onto the wet boards, Kaelen—just your ashwood tonfas against my warmaul, fair and square like Greenhollow drill yard. No runes, and no letting the big sellsword step in."
         },
         {
           "speaker_id": "garrick",
@@ -894,7 +894,7 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Hah! Then he already knows how to swim if I knock him off my dock! Show me what's in your wrists, lad—earn my respect, and every fast cutter on the Silver-Weir flies your colors!"
+          "text": "[i]Brennan offers a shy, determined nod and plants his boots wide on the planks.[/i] I'll pull my weight right at the edge, Garrick—promise! Show the cove what's in your wrists, Kaelen. Hold your ground, and every fast cutter at these pilings carries our people upriver!"
         }
       ]
     },
@@ -911,7 +911,7 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "bgm": "bgm_tragedy",
-          "text": "Midnight rain drums hard against the overturned hulls of Brennan's river skiffs dragged into the reeds north of Sunhaven. Nobody speaks for a long time. Under the dry shadow of the planks, Liora sits hugging her knees with Soren's damp wool scarf knotted tight around both wrists."
+          "text": "Midnight rain drums hard against the overturned hulls of the harbor skiffs dragged into the reeds north of Sunhaven. Nobody speaks for a long time. Under the dry shadow of the planks, Liora sits hugging her knees with Soren's damp wool scarf knotted tight around both wrists."
         },
         {
           "speaker_id": "liora",
@@ -946,7 +946,7 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Here—pass the tin mug round before the river damp gets into your ribs. My rum's strong enough to strip pine pitch, and tonight we could all use a little pitch-stripping."
+          "text": "[i]Brennan quietly passes a warm tin mug under the timber eaves, his calloused hands steady.[/i] Here—hot barley tea with a splash of ginger from Mireille's satchel. Drink before the river damp settles in your ribs, Liora. We'll find him... I swear it."
         },
         {
           "speaker_id": "elena",
@@ -980,22 +980,22 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Look at those deep-water pilings under the western cliff! Give my carpenters ten cedar beams and a cask of pine tar, and we'll moor twenty river cutters clean out of sight of every Senate patrol!"
+          "text": "Look at those deep-water pilings under the western cliff! Give me ten seasoned cedar beams, a mallet, and a cask of pine tar, and I can shore up a quay sturdy enough to moor Admiral Calista's cutters and every refugee barge out of sight of Senate patrols!"
         },
         {
           "speaker_id": "torin",
           "speaker": "Torin Ironbrow",
-          "text": "Pine tar?! Bah! You river rats glue boats together with tree-spit and bad prayers! Give me proper Cinderpeak rivets and bolted iron stanchions, and not even a Vaelorian ram-barge will scratch that quay!"
+          "text": "Pine tar?! Bah! You millwright boys glue jetties together with tree-spit and bad prayers! Give me proper Cinderpeak rivets and bolted iron stanchions, and not even a Vaelorian ram-barge will scratch that quay!"
         },
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "You bolt five tons of highland iron onto a timber jetty and it'll sink straight into the catfish mud before noon, beard-brain!"
+          "text": "[i]Brennan's ears redden, though he stubbornly taps a wet timber brace with his knuckle.[/i] Begging your pardon, Master Torin, but if you bolt five tons of highland iron onto river-soaked oak pilings, the whole jetty sinks straight into the catfish mud before noon!"
         },
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Easy, both of you—and watch your step on the causeway arches, friends. A century of river ivy has pried half the mortar loose. I've walked Whispering Woods for fifteen summers, and even the deer won't cross onto Fortress Alabaster after sundown."
+          "text": "[i]Rowan chuckles, patting the heavy Cast-Iron Cleaver at his hip and a bundle of wild rosemary tucked under his arm.[/i] Easy, you two—and mind the causeway arches! Decades of river ivy have pried half the mortar loose. I've foraged wild thyme through Whispering Woods for fifteen summers, and even the deer won't cross here after sundown."
         },
         {
           "speaker_id": "torin",
@@ -1030,7 +1030,7 @@
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "My forest wardens will watch the western shoreline while you clear the inner court. A cedar grove survives winter only when its roots weave together underground, and right now this valley needs deeper roots than the Senate can offer."
+          "text": "My hearth-wagons and Cedarvale volunteers will keep hot broth simmering along the western shore while you clear the inner court! An army marches on a full belly, Kaelen—and right now this valley needs a warm table far more than another Senate tax-edict!"
         },
         {
           "speaker_id": "narrator",
@@ -1071,7 +1071,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "[i]Elena meets Kaelen's eyes.[/i] I have served men who hungered for crowns, and I am sick to death of burying the people they climbed over. These families did not cross the Silver-Weir for my maps or Brennan's cutters. They crossed because they saw a boy refuse to leave his neighbors behind. Will you stand as Commander of the Ashen Banner?",
+          "text": "[i]Elena meets Kaelen's eyes.[/i] I have served men who hungered for crowns, and I am sick to death of burying the people they climbed over. These families did not cross the Silver-Weir for my maps or the corsair cutters. They crossed because they saw a boy refuse to leave his neighbors behind. Will you stand as Commander of the Ashen Banner?",
           "choices": [
             {
               "text": "I'm no lord or general—but if they need a shield, I'll stand at the front.",
@@ -1158,7 +1158,7 @@
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Look beside the courtyard fountain, Liora. I brought a young weeping willow cutting from the river bend below Greenhollow. Give it clean silt and two springs, and you'll have willow shade right outside the Great Hall."
+          "text": "[i]Rowan wipes flour from his apron and gestures toward the courtyard fountain.[/i] Look beside the herb beds I started, Liora. I tucked a young weeping willow cutting from the river bend below Greenhollow into my spice crate. Give it clean silt and two springs, and you'll have willow shade right outside the mess hall."
         },
         {
           "speaker_id": "liora",
@@ -1205,7 +1205,7 @@
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
           "require_flag": "flag_choice_ch04_campfire_toast",
-          "text": "Hah! Hear, hear! To the Ashen Banner—may our timber stay dry, our stew stay hot, and every corrupt senator choke on his own ledger!"
+          "text": "[i]Brennan lifts his tin mug with a shy, beaming grin.[/i] Hear, hear! To the Ashen Banner—may our mill-timbers stay dry, Rowan's stew stay hot, and every Greenhollow neighbor sleep under a roof that holds!"
         },
         {
           "speaker_id": "narrator",

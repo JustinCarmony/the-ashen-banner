@@ -6,6 +6,7 @@ extends Control
 
 var engine: CombatEngine = CombatEngine.new()
 var _initial_ctx: Dictionary = {}
+var _is_exhibition: bool = false
 var _return_map: String = "fortress_courtyard"
 var _busy: bool = false
 var _in_end_screen: bool = false
@@ -529,7 +530,14 @@ func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
 	_initial_ctx = SceneRouter.pending_context.duplicate(true)
 	var ctx: Dictionary = _initial_ctx
-	_return_map = str(ctx.get("return_map", GameState.current_map))
+	_is_exhibition = bool(ctx.get("exhibition", false)) or bool(ctx.get("sparring", false))
+	var default_ret: String = "fortress_courtyard" if _is_exhibition else GameState.current_map
+	_return_map = str(ctx.get("return_map", default_ret))
+	if not _is_exhibition and str(ctx.get("scene_id", "")) != "":
+		GameState.flags.erase("flag_night_raid_completed")
+		GameState.flags.erase("flag_malakor_defeated")
+		GameState.flags.erase("flag_duel_05_won")
+		GameState.flags.erase("flag_malakor_raid_won")
 	var squads: Array = ctx.get("squads", _build_default_three_squads())
 	var boss_ids: Array = ctx.get("boss_ids", ["boss_malakor_vanguard"])
 	AudioManager.play_bgm("bgm_battle_raid_vanguard", 0.3)
@@ -539,7 +547,7 @@ func _ready() -> void:
 
 	for i in range(engine.raid_squads.size()):
 		var sq: Array = engine.raid_squads[i]
-		_squad_alive_cache[i] = sq.size()
+		_squad_alive_cache[i] = _count_squad_members(sq)
 	_triggered_phases[0] = true
 
 	_build_ui()
@@ -860,15 +868,33 @@ func _digit_key_to_slot(kc: Key) -> int:
 			return -1
 
 
+func _get_end_screen_buttons() -> Array[Button]:
+	var out: Array[Button] = []
+	if _actions != null and is_instance_valid(_actions):
+		for c in _actions.get_children():
+			if c is Button:
+				out.append(c as Button)
+	return out
+
+
 func _handle_raid_input(event: InputEvent) -> bool:
 	if _in_end_screen:
 		if _busy or _end_triggered:
 			return false
+		var end_btns: Array[Button] = _get_end_screen_buttons()
 		if event is InputEventKey:
 			var kev_end: InputEventKey = event as InputEventKey
 			if not kev_end.pressed or kev_end.echo or kev_end.ctrl_pressed or kev_end.meta_pressed or kev_end.alt_pressed:
 				return false
 			var kc_end: Key = kev_end.keycode if kev_end.keycode != KEY_NONE else kev_end.physical_keycode
+			if kc_end == KEY_LEFT or kc_end == KEY_A or kc_end == KEY_UP or kc_end == KEY_W:
+				if end_btns.size() > 1:
+					_step_focus_list(end_btns, -1)
+					return true
+			if kc_end == KEY_RIGHT or kc_end == KEY_D or kc_end == KEY_DOWN or kc_end == KEY_S:
+				if end_btns.size() > 1:
+					_step_focus_list(end_btns, 1)
+					return true
 			if kc_end == KEY_ENTER or kc_end == KEY_KP_ENTER or kc_end == KEY_SPACE:
 				var vp_end: Viewport = get_viewport()
 				var foc_end: Control = vp_end.gui_get_focus_owner() if vp_end != null else null
@@ -879,6 +905,14 @@ func _handle_raid_input(event: InputEvent) -> bool:
 					_end_action_btn.pressed.emit()
 					return true
 			return false
+		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up") or event.is_action_pressed("move_left") or event.is_action_pressed("move_up"):
+			if end_btns.size() > 1:
+				_step_focus_list(end_btns, -1)
+				return true
+		if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down") or event.is_action_pressed("move_right") or event.is_action_pressed("move_down"):
+			if end_btns.size() > 1:
+				_step_focus_list(end_btns, 1)
+				return true
 		if _is_confirm_action(event):
 			var vp_end2: Viewport = get_viewport()
 			var foc_end2: Control = vp_end2.gui_get_focus_owner() if vp_end2 != null else null
@@ -975,25 +1009,130 @@ func _handle_raid_input(event: InputEvent) -> bool:
 	return false
 
 
+func _count_squad_members(sq: Array) -> int:
+	var count: int = 0
+	for sid_v in sq:
+		if str(sid_v).strip_edges() != "":
+			count += 1
+	return count
+
+
+func _pop_pool_first(pool: Array[String]) -> String:
+	if pool.is_empty():
+		return ""
+	var sid: String = pool[0]
+	pool.remove_at(0)
+	return sid
+
+
+func _fill_squad_slots_smart(slots: Array[String], s_pool: Array[String], m_pool: Array[String], l_pool: Array[String]) -> void:
+	# First pass: place S/M into Front Row (0..2) and L/M into Back Row (3..5)
+	for fi in range(3):
+		if slots[fi] == "":
+			if not s_pool.is_empty():
+				slots[fi] = _pop_pool_first(s_pool)
+			elif not m_pool.is_empty():
+				slots[fi] = _pop_pool_first(m_pool)
+	for bi in range(3, 6):
+		if slots[bi] == "":
+			if not l_pool.is_empty():
+				slots[bi] = _pop_pool_first(l_pool)
+			elif not m_pool.is_empty():
+				slots[bi] = _pop_pool_first(m_pool)
+	# Second pass: overflow only into remaining open slots if pools still have units
+	for fi in range(3):
+		if slots[fi] == "" and not l_pool.is_empty():
+			# Only place L-range into Front Row if Back Row is already full
+			var back_full: bool = slots[3] != "" and slots[4] != "" and slots[5] != ""
+			if back_full:
+				slots[fi] = _pop_pool_first(l_pool)
+	for bi in range(3, 6):
+		if slots[bi] == "" and not s_pool.is_empty():
+			var front_full: bool = slots[0] != "" and slots[1] != "" and slots[2] != ""
+			if front_full:
+				slots[bi] = _pop_pool_first(s_pool)
+
+
+func _compact_squad_trailing_empty(slots: Array[String]) -> Array:
+	var last_non_empty: int = -1
+	for i in range(slots.size()):
+		if slots[i] != "":
+			last_non_empty = i
+	if last_non_empty < 0:
+		return []
+	var out_sq: Array = []
+	for i in range(last_non_empty + 1):
+		out_sq.append(slots[i])
+	return out_sq
+
+
 func _build_default_three_squads() -> Array:
-	var playable: Array[String] = []
+	var used: Dictionary = {}
+	var sq1: Array[String] = ["", "", "", "", "", ""]
+
+	# 1. Seed Squad 1 directly from GameState.party_formation (preserving player's Front/Back row choices)
+	var form_size: int = mini(6, GameState.party_formation.size())
+	for slot_i in range(form_size):
+		var sid: String = str(GameState.party_formation[slot_i]).strip_edges()
+		if sid == "" or used.has(sid):
+			continue
+		if not GameState.recruited_stars.has(sid):
+			continue
+		if not bool(DataRegistry.stars.get(sid, {}).get("playable_in_battle", true)):
+			continue
+		sq1[slot_i] = sid
+		used[sid] = true
+
+	# 2. Gather remaining recruited playable stars, sorted by level descending
+	var remaining: Array[Dictionary] = []
+	var order_idx: int = 0
 	for sid_var in GameState.recruited_stars.keys():
-		var sid: String = str(sid_var)
-		if bool(DataRegistry.stars.get(sid, {}).get("playable_in_battle", true)):
-			playable.append(sid)
-	var sq: Array = [[], [], []]
-	var max_n: int = mini(18, playable.size())
-	for i in range(max_n):
-		var bucket: int = int(i / 6)
-		var arr: Array = sq[bucket]
-		arr.append(playable[i])
-	if (sq[0] as Array).is_empty():
-		sq[0] = GameState.get_active_party_ids()
+		var sid: String = str(sid_var).strip_edges()
+		order_idx += 1
+		if sid == "" or used.has(sid):
+			continue
+		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+		if not bool(sdef.get("playable_in_battle", true)):
+			continue
+		var st_lv: int = int(GameState.roster_state.get(sid, {}).get("level", 1))
+		var wrng: String = str(sdef.get("weapon_range", "S")).strip_edges().to_upper()
+		remaining.append({"id": sid, "level": st_lv, "range": wrng, "order": order_idx})
+
+	remaining.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["level"]) != int(b["level"]):
+			return int(a["level"]) > int(b["level"])
+		return int(a["order"]) < int(b["order"])
+	)
+
+	var s_pool: Array[String] = []
+	var m_pool: Array[String] = []
+	var l_pool: Array[String] = []
+	for entry in remaining:
+		var sid: String = str(entry["id"])
+		var wrng: String = str(entry["range"])
+		if wrng == "L":
+			l_pool.append(sid)
+		elif wrng == "M":
+			m_pool.append(sid)
+		else:
+			s_pool.append(sid)
+
+	# 3. Fill any open slots in Squad 1, then build Squad 2 & Squad 3 with S->Front, L->Back, M->Flexible
+	_fill_squad_slots_smart(sq1, s_pool, m_pool, l_pool)
+	var sq2: Array[String] = ["", "", "", "", "", ""]
+	_fill_squad_slots_smart(sq2, s_pool, m_pool, l_pool)
+	var sq3: Array[String] = ["", "", "", "", "", ""]
+	_fill_squad_slots_smart(sq3, s_pool, m_pool, l_pool)
+
 	var out: Array = []
-	for s_var in sq:
-		var s: Array = s_var
-		if s.size() > 0:
-			out.append(s)
+	for raw_sq in [sq1, sq2, sq3]:
+		var trimmed: Array = _compact_squad_trailing_empty(raw_sq)
+		if _count_squad_members(trimmed) > 0:
+			out.append(trimmed)
+	if out.is_empty():
+		var active_ids: Array[String] = GameState.get_active_party_ids()
+		if not active_ids.is_empty():
+			out.append(active_ids)
 	return out
 
 
@@ -1739,23 +1878,36 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 		var boss: Dictionary = _get_primary_boss()
 		var boss_uid: String = str(boss.get("uid", ""))
 		var req_stars: Array = unite_dict.get("required_stars", [])
+		var req_star_set: Dictionary = {}
+		for rs_v in req_stars:
+			var rs_s: String = str(rs_v).strip_edges()
+			if rs_s != "":
+				req_star_set[rs_s] = true
 		var lead_uid: String = ""
-		if req_stars.size() > 0:
-			var first_star: String = str(req_stars[0])
-			for a in engine.allies:
-				if str(a["id"]) == first_star and bool(a["alive"]):
-					lead_uid = str(a["uid"])
-					break
+		var partner_uids: Dictionary = {}
+		for a in engine.allies:
+			if bool(a["alive"]) and req_star_set.has(str(a["id"])):
+				var a_uid: String = str(a["uid"])
+				if lead_uid == "":
+					lead_uid = a_uid
+				else:
+					partner_uids[a_uid] = true
 		if lead_uid == "" and engine.allies.size() > 0:
 			lead_uid = str(engine.allies[0]["uid"])
+		var filtered_cmds: Array[Dictionary] = []
 		var replaced: bool = false
-		for i in range(cmds.size()):
-			if str(cmds[i].get("actor_uid", "")) == lead_uid:
-				cmds[i] = {"actor_uid": lead_uid, "type": "unite", "unite": unite_dict, "target_uid": boss_uid}
+		for c_dict in cmds:
+			var c_uid: String = str(c_dict.get("actor_uid", ""))
+			if partner_uids.has(c_uid):
+				continue
+			if c_uid == lead_uid:
+				filtered_cmds.append({"actor_uid": lead_uid, "type": "unite", "unite": unite_dict, "target_uid": boss_uid})
 				replaced = true
-				break
+			else:
+				filtered_cmds.append(c_dict)
 		if not replaced and lead_uid != "":
-			cmds.push_front({"actor_uid": lead_uid, "type": "unite", "unite": unite_dict, "target_uid": boss_uid})
+			filtered_cmds.push_front({"actor_uid": lead_uid, "type": "unite", "unite": unite_dict, "target_uid": boss_uid})
+		cmds = filtered_cmds
 
 	var events: Array[Dictionary] = engine.execute_round(cmds)
 
@@ -1775,22 +1927,35 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 		_hide_battle_banner()
 		_in_end_screen = true
 		_end_triggered = false
-		engine.apply_rewards_and_sync_state()
-		GameState.set_flag("flag_malakor_raid_won", true)
 		AudioManager.play_bgm("bgm_victory", 0.25)
 		_actions.visible = true
 		_clear_button_bar_safe(_actions)
 		_main_action_buttons.clear()
 		var cont: Button = Button.new()
-		cont.text = "Malakor's Vanguard Shattered! Advance to Final Duel →"
 		cont.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(cont, UITheme.BORDER_GOLD)
-		cont.pressed.connect(func() -> void:
-			if _end_triggered:
-				return
-			_end_triggered = true
-			SceneRouter.goto_duel("duel_05", _return_map)
-		)
+		if _is_exhibition:
+			cont.text = "Sparring Raid Complete! Return to Fortress →"
+			var spar_ret: String = str(_initial_ctx.get("return_map", "fortress_courtyard"))
+			cont.pressed.connect(func() -> void:
+				if _end_triggered:
+					return
+				_end_triggered = true
+				GameState.heal_party_full()
+				SceneRouter.goto_map(spar_ret, "return")
+			)
+		else:
+			engine.apply_rewards_and_sync_state()
+			GameState.set_flag("flag_malakor_raid_won", true)
+			GameState.set_flag("flag_night_raid_completed", true)
+			GameState.flags.erase("flag_night_raid_retreated")
+			cont.text = "Malakor's Vanguard Shattered! Advance to Final Duel →"
+			cont.pressed.connect(func() -> void:
+				if _end_triggered:
+					return
+				_end_triggered = true
+				SceneRouter.goto_duel("duel_05", _return_map)
+			)
 		_actions.add_child(cont)
 		_end_action_btn = cont
 		cont.call_deferred("grab_focus")
@@ -1798,6 +1963,11 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 		_hide_battle_banner()
 		_in_end_screen = true
 		_end_triggered = false
+		if not _is_exhibition:
+			GameState.flags.erase("flag_night_raid_completed")
+			GameState.flags.erase("flag_malakor_defeated")
+			GameState.flags.erase("flag_duel_05_won")
+			GameState.flags.erase("flag_malakor_raid_won")
 		AudioManager.play_bgm("bgm_gameover", 0.25)
 		_actions.visible = true
 		_clear_button_bar_safe(_actions)
@@ -1815,7 +1985,7 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 		)
 		_actions.add_child(retry)
 		var retreat: Button = Button.new()
-		retreat.text = "↩ Return to Camp"
+		retreat.text = "↩ Return to Fortress"
 		retreat.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(retreat, UITheme.BORDER_CRIMSON)
 		retreat.pressed.connect(func() -> void:
@@ -1823,8 +1993,15 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 				return
 			_end_triggered = true
 			GameState.heal_party_full()
-			GameState.flags.erase("played_scene_dlg_ch11_night_raid_vanguard")
-			SceneRouter.goto_map(_return_map, "default")
+			if _is_exhibition:
+				SceneRouter.goto_map(str(_initial_ctx.get("return_map", "fortress_courtyard")), "return")
+			else:
+				GameState.flags.erase("flag_night_raid_completed")
+				GameState.flags.erase("flag_malakor_defeated")
+				GameState.flags.erase("flag_duel_05_won")
+				GameState.flags.erase("flag_malakor_raid_won")
+				GameState.set_flag("flag_night_raid_retreated", true)
+				SceneRouter.goto_map("fortress_courtyard", "default")
 		)
 		_actions.add_child(retreat)
 		var defeat_btns: Array[Button] = [retry, retreat]
@@ -2689,7 +2866,7 @@ func _refresh_squad_tabs() -> void:
 	var total_tabs: int = maxi(3, engine.raid_squads.size())
 	for idx in range(total_tabs):
 		var exists: bool = idx < engine.raid_squads.size()
-		var total_members: int = (engine.raid_squads[idx] as Array).size() if exists else 0
+		var total_members: int = _count_squad_members(engine.raid_squads[idx] as Array) if exists else 0
 		var alive_cnt: int = int(_squad_alive_cache.get(idx, total_members)) if exists else 0
 		var is_active: bool = exists and idx == engine.current_raid_squad
 		var is_past: bool = exists and idx < engine.current_raid_squad
@@ -2743,12 +2920,20 @@ func _refresh_hero_cards() -> void:
 	_hero_cards.clear()
 
 	# Arrange 2 columns x 3 rows: Left = Front (slots 0,1,2), Right = Back (slots 3,4,5)
+	var front_allies: Array[Dictionary] = []
+	var back_allies: Array[Dictionary] = []
+	for a in engine.allies:
+		if int(a.get("slot", 0)) < 3:
+			front_allies.append(a)
+		else:
+			back_allies.append(a)
 	var ordered: Array[Dictionary] = []
-	for r in range(3):
-		if r < engine.allies.size():
-			ordered.append(engine.allies[r])
-		if r + 3 < engine.allies.size():
-			ordered.append(engine.allies[r + 3])
+	var max_rows: int = maxi(front_allies.size(), back_allies.size())
+	for r in range(max_rows):
+		if r < front_allies.size():
+			ordered.append(front_allies[r])
+		if r < back_allies.size():
+			ordered.append(back_allies[r])
 
 	for card_idx in range(ordered.size()):
 		var a: Dictionary = ordered[card_idx]

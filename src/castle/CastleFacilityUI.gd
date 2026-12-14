@@ -250,6 +250,7 @@ var _music_auto_timer: float = 0.0
 var _cook_app: String = ""
 var _cook_main: String = ""
 var _cook_des: String = ""
+var _cook_rival_box: VBoxContainer = null
 var _cook_result_box: VBoxContainer = null
 var _cook_reveal_token: int = 0
 var _cook_skip_reveal: bool = false
@@ -283,6 +284,7 @@ var _crafting_feedback: String = ""
 var _crafting_feedback_color: Color = UITheme.HP_GREEN
 var _rune_master_feedback: String = ""
 var _rune_master_feedback_color: Color = UITheme.TEXT_GOLD
+var _rune_target_slot_by_star: Dictionary = {}
 var _dispatch_filter: String = "all" # all | ready | active | available | cleared
 var _dispatch_picking_mission: String = ""
 var _dispatch_draft_squad: Array[String] = []
@@ -634,6 +636,7 @@ func _close() -> void:
 
 func _clear() -> void:
 	_cook_reveal_token += 1
+	_cook_rival_box = null
 	_cook_result_box = null
 	_in_library = false
 	_library_tab_buttons.clear()
@@ -798,7 +801,7 @@ func _open_inn() -> void:
 	b.pressed.connect(func() -> void:
 		var cost: int = 0 if GameState.current_map.begins_with("fortress_") else 50
 		if GameState.add_potch(-cost):
-			GameState.heal_party_full()
+			var temp_hp: int = GameState.apply_rest_morale_bonus()
 			SaveManager.save_game(0, true)
 			AudioManager.play_sfx("sfx_magic_heal")
 			var cf_id: String = _get_current_chapter_campfire_id()
@@ -807,7 +810,8 @@ func _open_inn() -> void:
 				campfire_scene_requested.emit(cf_id)
 				return
 			_title.text = "Inn & Rest Quarters  •  %d Potch" % GameState.potch
-			_body.add_child(UITheme.make_label("✓ All allies restored to peak strength! Chronicle autosaved.", 16, UITheme.HP_GREEN))
+			var bonus_txt: String = " (+%d Fortress Morale Temp HP!)" % temp_hp if temp_hp > 0 else ""
+			_body.add_child(UITheme.make_label("✓ All allies restored to peak strength!%s Chronicle autosaved." % bonus_txt, 16, UITheme.HP_GREEN))
 	)
 	_body.add_child(b)
 
@@ -1406,10 +1410,118 @@ func _open_rune_master() -> void:
 		var sname: String = str(sdef.get("name", sid))
 		var runes_v: Variant = st.get("runes", {})
 		var runes_dict: Dictionary = runes_v as Dictionary if typeof(runes_v) == TYPE_DICTIONARY else {}
-		var hero_runes_lbl: Label = UITheme.make_label("%s — %s" % [sname, _format_hero_runes_line(runes_dict)], 14, UITheme.TEXT_GOLD)
+		var slots_def_v: Variant = sdef.get("rune_slots", {})
+		var slots_def: Dictionary = slots_def_v as Dictionary if typeof(slots_def_v) == TYPE_DICTIONARY else {}
+
+		# Resolve active target slot: respect player selection if editable, else auto-pick first empty unlocked slot
+		var chosen_slot: String = str(_rune_target_slot_by_star.get(sid, ""))
+		var chosen_valid: bool = false
+		if chosen_slot in ["head", "right_hand", "left_hand"]:
+			if bool(slots_def.get(chosen_slot, false)):
+				var existing_in_chosen: String = str(runes_dict.get(chosen_slot, ""))
+				if not (existing_in_chosen in ["rune_seal_ember", "rune_seal_crown"]):
+					chosen_valid = true
+		if not chosen_valid:
+			chosen_slot = castle_engine.get_auto_rune_slot(sid)
+			_rune_target_slot_by_star[sid] = chosen_slot
+
+		var hero_card: PanelContainer = PanelContainer.new()
+		hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var hc_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.09, 0.08, 0.14, 0.94), Color(0.54, 0.44, 0.28, 0.85), 6, 1)
+		hc_sb.content_margin_left = 8
+		hc_sb.content_margin_right = 8
+		hc_sb.content_margin_top = 6
+		hc_sb.content_margin_bottom = 6
+		hero_card.add_theme_stylebox_override("panel", hc_sb)
+		var hero_vb: VBoxContainer = VBoxContainer.new()
+		hero_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hero_vb.add_theme_constant_override("separation", 5)
+		hero_card.add_child(hero_vb)
+
+		var target_pretty: String = chosen_slot.replace("_", " ").capitalize() if chosen_slot != "" else "No Editable Slot"
+		var hero_runes_lbl: Label = UITheme.make_label("%s  •  Target Slot: %s  (%s)" % [sname, target_pretty, _format_hero_runes_line(runes_dict)], 13, UITheme.TEXT_GOLD)
 		hero_runes_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hero_runes_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_body.add_child(hero_runes_lbl)
+		hero_vb.add_child(hero_runes_lbl)
+
+		# Interactive Slot Selector Pills (Head / Right Hand / Left Hand) + Detach Action
+		var slot_bar: HBoxContainer = HBoxContainer.new()
+		slot_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_bar.add_theme_constant_override("separation", 6)
+		hero_vb.add_child(slot_bar)
+
+		var slot_order: Array[String] = ["head", "right_hand", "left_hand"]
+		var slot_titles: Dictionary = {"head": "Head", "right_hand": "R-Hand", "left_hand": "L-Hand"}
+		for sk in slot_order:
+			var is_unlocked: bool = bool(slots_def.get(sk, false))
+			var cur_rid: String = str(runes_dict.get(sk, ""))
+			var is_true_seal: bool = cur_rid in ["rune_seal_ember", "rune_seal_crown"]
+			var cur_rname: String = "Empty"
+			if cur_rid != "":
+				var cur_rdef_v: Variant = DataRegistry.runes.get(cur_rid, {})
+				if typeof(cur_rdef_v) == TYPE_DICTIONARY and not (cur_rdef_v as Dictionary).is_empty():
+					cur_rname = str((cur_rdef_v as Dictionary).get("name", cur_rid))
+				else:
+					cur_rname = cur_rid.replace("rune_", "").replace("_", " ").capitalize()
+			var sb_btn: Button = Button.new()
+			sb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sb_btn.clip_text = true
+			sb_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			var is_sel: bool = (sk == chosen_slot)
+			var stitle: String = str(slot_titles.get(sk, sk))
+			if not is_unlocked:
+				sb_btn.text = "%s: Sealed" % stitle
+				sb_btn.disabled = true
+				UITheme.style_button(sb_btn, Color(0.32, 0.30, 0.38, 0.75))
+			elif is_true_seal:
+				sb_btn.text = "%s: [SEAL] %s" % [stitle, cur_rname]
+				sb_btn.disabled = true
+				UITheme.style_button(sb_btn, Color(0.86, 0.68, 0.24, 0.90))
+			else:
+				var sel_mark: String = "★ " if is_sel else ""
+				sb_btn.text = "%s%s: %s" % [sel_mark, stitle, cur_rname]
+				UITheme.style_button(sb_btn, UITheme.BORDER_GOLD if is_sel else Color(0.42, 0.50, 0.66, 0.92))
+				var cap_sid_s: String = sid
+				var cap_sk: String = sk
+				sb_btn.pressed.connect(func() -> void:
+					AudioManager.play_sfx("sfx_cursor")
+					_rune_target_slot_by_star[cap_sid_s] = cap_sk
+					_open_rune_master()
+				)
+			sb_btn.add_theme_font_size_override("font_size", 12)
+			slot_bar.add_child(sb_btn)
+
+		var detach_btn: Button = Button.new()
+		detach_btn.custom_minimum_size = Vector2(106, 0)
+		detach_btn.clip_text = true
+		detach_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var selected_cur_rid: String = str(runes_dict.get(chosen_slot, "")) if chosen_slot != "" else ""
+		var can_detach: bool = (chosen_slot != "" and selected_cur_rid != "" and not (selected_cur_rid in ["rune_seal_ember", "rune_seal_crown"]))
+		detach_btn.text = "× Detach"
+		detach_btn.disabled = not can_detach
+		UITheme.style_button(detach_btn, UITheme.BORDER_CRIMSON if can_detach else Color(0.32, 0.30, 0.38, 0.75))
+		detach_btn.add_theme_font_size_override("font_size", 12)
+		if can_detach:
+			var cap_sid_d: String = sid
+			var cap_slot_d: String = chosen_slot
+			var cap_sname_d: String = sname
+			detach_btn.pressed.connect(func() -> void:
+				var dres: Dictionary = castle_engine.detach_rune(cap_sid_d, cap_slot_d)
+				if bool(dres.get("ok", false)):
+					AudioManager.play_sfx("sfx_cancel")
+					var rem_id: String = str(dres.get("removed_rune_id", ""))
+					var rem_def_v: Variant = DataRegistry.runes.get(rem_id, {})
+					var rem_name: String = str((rem_def_v as Dictionary).get("name", rem_id)) if typeof(rem_def_v) == TYPE_DICTIONARY else rem_id
+					_rune_master_feedback = "Detached %s from %s (%s)." % [rem_name, cap_sname_d, cap_slot_d.replace("_", " ").capitalize()]
+					_rune_master_feedback_color = UITheme.TEXT_GOLD
+				else:
+					AudioManager.play_sfx("sfx_error")
+					_rune_master_feedback = str(dres.get("reason", "Could not detach rune."))
+					_rune_master_feedback_color = UITheme.HP_DANGER
+				_open_rune_master()
+			)
+		slot_bar.add_child(detach_btn)
+
 		var grid: GridContainer = GridContainer.new()
 		grid.columns = 4
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1445,22 +1557,27 @@ func _open_rune_master() -> void:
 					rc_hb.add_child(elem_crest)
 			var b: Button = Button.new()
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.clip_text = true
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			b.text = ("✦ " + rname) if is_synth_owned else rname
+			b.disabled = (chosen_slot == "")
 			UITheme.style_button(b, Color(0.68, 0.50, 0.98, 1.0) if is_synth_owned else UITheme.BORDER_GOLD)
-			b.add_theme_font_size_override("font_size", 14)
+			b.add_theme_font_size_override("font_size", 13)
 			var cap_sid_r: String = sid
 			var cap_rid: String = rid
 			var cap_rname: String = rname
 			var cap_sname: String = sname
+			var cap_slot_r: String = chosen_slot
 			b.pressed.connect(func() -> void:
-				var res: Dictionary = castle_engine.attach_rune(cap_sid_r, "left_hand", cap_rid)
-				if not bool(res.get("ok", false)):
-					res = castle_engine.attach_rune(cap_sid_r, "head", cap_rid)
-				if not bool(res.get("ok", false)):
-					res = castle_engine.attach_rune(cap_sid_r, "right_hand", cap_rid)
+				var target_s: String = cap_slot_r if cap_slot_r != "" else castle_engine.get_auto_rune_slot(cap_sid_r)
+				var res: Dictionary = castle_engine.attach_rune(cap_sid_r, target_s, cap_rid)
 				if bool(res.get("ok", false)):
 					AudioManager.play_sfx("sfx_rune_cast")
-					_rune_master_feedback = "✦ Attached %s to %s (%s)." % [cap_rname, cap_sname, str(res.get("slot", "left_hand")).replace("_", " ").capitalize()]
+					var used_slot: String = str(res.get("slot", target_s))
+					var next_auto: String = castle_engine.get_auto_rune_slot(cap_sid_r)
+					if next_auto != "":
+						_rune_target_slot_by_star[cap_sid_r] = next_auto
+					_rune_master_feedback = "✦ Attached %s to %s (%s)." % [cap_rname, cap_sname, used_slot.replace("_", " ").capitalize()]
 					_rune_master_feedback_color = UITheme.HP_GREEN
 					_open_rune_master()
 				else:
@@ -1471,7 +1588,8 @@ func _open_rune_master() -> void:
 			)
 			rc_hb.add_child(b)
 			grid.add_child(rune_card)
-		_body.add_child(grid)
+		hero_vb.add_child(grid)
+		_body.add_child(hero_card)
 
 
 func _get_star_region_name(map_id: String) -> String:
@@ -1899,6 +2017,11 @@ func _run_cooking_reveal_sequence(res: Dictionary, cook_btn: Button) -> void:
 		ticker_lbl.text = "Total Score: %d pts" % running
 		AudioManager.play_sfx("sfx_judge_bell")
 		_append_cooking_scoreboard(_cook_result_box, res)
+		_populate_cooking_rival_header()
+		if is_instance_valid(cook_btn):
+			var next_r_fast: Dictionary = castle_engine.get_current_cooking_rival()
+			cook_btn.text = "✦ FIRE THE SKILLETS — Challenge %s! ✦" % str(next_r_fast.get("name", "Next Challenger"))
+			cook_btn.disabled = false
 		return
 
 	cook_btn.disabled = true
@@ -1925,13 +2048,18 @@ func _run_cooking_reveal_sequence(res: Dictionary, cook_btn: Button) -> void:
 	ticker_lbl.text = "Total Score: %d pts" % int(res.get("player_score", running_live))
 	AudioManager.play_sfx("sfx_level_up" if bool(res.get("won", false)) else "sfx_judge_bell")
 	_append_cooking_scoreboard(_cook_result_box, res)
+	_populate_cooking_rival_header()
 	if is_instance_valid(cook_btn):
+		var next_r_live: Dictionary = castle_engine.get_current_cooking_rival()
+		cook_btn.text = "✦ FIRE THE SKILLETS — Challenge %s! ✦" % str(next_r_live.get("name", "Next Challenger"))
 		cook_btn.disabled = false
 
 
-func _open_cooking() -> void:
-	_clear()
-	AudioManager.play_bgm("bgm_cooking_showdown", 0.35)
+func _populate_cooking_rival_header() -> void:
+	if _cook_rival_box == null or not is_instance_valid(_cook_rival_box):
+		return
+	for ch in _cook_rival_box.get_children():
+		ch.queue_free()
 	var rival: Dictionary = castle_engine.get_current_cooking_rival()
 	var rival_rank: int = int(rival.get("rank", 1))
 	var defeated_capped: int = mini(GameState.cooking_wins, 6)
@@ -1947,7 +2075,7 @@ func _open_cooking() -> void:
 			15,
 			UITheme.TEXT_GOLD
 		))
-		_body.add_child(gm_card)
+		_cook_rival_box.add_child(gm_card)
 
 	# Rival Challenger Dossier Card (Portrait/Crest Badge, Title, Signature Dish, Progression)
 	var r_card: PanelContainer = PanelContainer.new()
@@ -2027,7 +2155,17 @@ func _open_cooking() -> void:
 	var r_taunt: Label = UITheme.make_label("\"%s\"" % str(rival.get("intro_taunt", "Let's cook!")), 13, UITheme.TEXT_CREAM)
 	r_taunt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rvb.add_child(r_taunt)
-	_body.add_child(r_card)
+	_cook_rival_box.add_child(r_card)
+
+
+func _open_cooking() -> void:
+	_clear()
+	AudioManager.play_bgm("bgm_cooking_showdown", 0.35)
+	_cook_rival_box = VBoxContainer.new()
+	_cook_rival_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cook_rival_box.add_theme_constant_override("separation", 6)
+	_body.add_child(_cook_rival_box)
+	_populate_cooking_rival_header()
 
 	var apps: Array = []
 	var mains: Array = []
@@ -2069,14 +2207,20 @@ func _open_cooking() -> void:
 
 
 func _add_course_selector(label_txt: String, list: Array, selected_id: String, on_pick: Callable) -> void:
-	_body.add_child(UITheme.make_label(label_txt, 15, UITheme.TEXT_GOLD))
+	_body.add_child(UITheme.make_label("%s (%d recipes)" % [label_txt, list.size()], 14, UITheme.TEXT_GOLD))
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, 114)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 5)
-	for r_v in list.slice(0, 6):
-		var r: Dictionary = r_v
+	for r_v in list:
+		if typeof(r_v) != TYPE_DICTIONARY:
+			continue
+		var r: Dictionary = r_v as Dictionary
 		var rid: String = str(r.get("id", ""))
 		var b: Button = Button.new()
 		var mark: String = "★ " if rid == selected_id else ""
@@ -2087,7 +2231,11 @@ func _add_course_selector(label_txt: String, list: Array, selected_id: String, o
 			for ft_v in (ftags_v as Array):
 				fparts.append(str(ft_v).capitalize())
 			flavor_txt = "/".join(fparts)
-		b.text = "%s%s [%s]" % [mark, str(r.get("name", rid)), flavor_txt]
+		var rname: String = str(r.get("name", rid))
+		b.text = "%s%s [%s]" % [mark, rname, flavor_txt]
+		var rdesc: String = str(r.get("description", ""))
+		if rdesc != "":
+			b.tooltip_text = "%s — %s" % [rname, rdesc]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -2098,7 +2246,8 @@ func _add_course_selector(label_txt: String, list: Array, selected_id: String, o
 			on_pick.call(rid)
 		)
 		grid.add_child(b)
-	_body.add_child(grid)
+	sc.add_child(grid)
+	_body.add_child(sc)
 
 
 func _get_chinchirorin_rival(rival_id: String) -> Dictionary:
@@ -2638,7 +2787,7 @@ func _is_bathhouse_banter_played(bid: String) -> bool:
 func _open_bathhouse() -> void:
 	_clear()
 	_title.text = "Master Orlov's Cedar Hot Springs Bathhouse"
-	GameState.heal_party_full()
+	var bath_temp_hp: int = GameState.apply_rest_morale_bonus()
 	AudioManager.play_sfx("sfx_magic_water")
 
 	# Warm Cedar-Steam Ambient Header Card
@@ -2670,7 +2819,8 @@ func _open_bathhouse() -> void:
 	svb.add_theme_constant_override("separation", 4)
 	shb.add_child(svb)
 
-	svb.add_child(UITheme.make_label("✦ Warm Cedar-Steam Springs — Party Fully Restored!", 17, Color(1.0, 0.88, 0.62, 1.0)))
+	var bath_bonus_suffix: String = " (+%d Fortress Morale Temp HP!)" % bath_temp_hp if bath_temp_hp > 0 else ""
+	svb.add_child(UITheme.make_label("✦ Warm Cedar-Steam Springs — Party Fully Restored!%s" % bath_bonus_suffix, 17, Color(1.0, 0.88, 0.62, 1.0)))
 	var steam_desc: Label = UITheme.make_label(
 		"Fragrant red-cedar steam rises over the river-heated mineral basins. Your active party's HP and all 4-tier Rune Spell charges have been completely restored.",
 		13,
@@ -5026,7 +5176,10 @@ func _open_shop(shop_id: String) -> void:
 	var sh: Dictionary = DataRegistry.shops.get(shop_id, {})
 	if sh.is_empty() and DataRegistry.shops.size() > 0:
 		sh = DataRegistry.shops.values()[0]
-	_title.text = "%s  •  %d Potch" % [sh.get("name", "Merchant Stall"), GameState.potch]
+	var disc_pct: float = GameState.get_shop_discount_pct()
+	var disc_int: int = int(round(disc_pct * 100.0))
+	var disc_tag: String = "  •  Fortress Morale -%d%% Discount" % disc_int if disc_int > 0 else ""
+	_title.text = "%s  •  %d Potch%s" % [sh.get("name", "Merchant Stall"), GameState.potch, disc_tag]
 
 	var b_trade: Button = Button.new()
 	b_trade.text = "⚖ Open Regional Trade Post — Buy Low / Sell High (10 Orenthian Trade Goods)"
@@ -5054,18 +5207,20 @@ func _open_shop(shop_id: String) -> void:
 		if iid == "":
 			continue
 		var data_obj: Dictionary = DataRegistry.runes.get(iid, {}) if is_rune else DataRegistry.items.get(iid, {})
-		var price := int(data_obj.get("buy_price", data_obj.get("price", 150)))
+		var base_price: int = int(data_obj.get("buy_price", data_obj.get("price", 150)))
+		var final_price: int = castle_engine.get_discounted_shop_price(base_price)
+		var price_txt: String = "%d Potch (was %d, -%d%%)" % [final_price, base_price, disc_int] if (disc_int > 0 and final_price < base_price) else "%d Potch" % final_price
 		var b := Button.new()
-		b.text = "Buy %s — %d Potch (%s)" % [data_obj.get("name", iid), price, data_obj.get("description", data_obj.get("desc", ""))]
+		b.text = "Buy %s — %s (%s)" % [data_obj.get("name", iid), price_txt, data_obj.get("description", data_obj.get("desc", ""))]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UITheme.style_button(b)
 		var buy_id: String = iid
-		var buy_price: int = price
+		var cap_base_price: int = base_price
 		b.pressed.connect(func():
-			if GameState.add_potch(-buy_price):
-				GameState.add_item(buy_id, 1)
+			var buy_res: Dictionary = castle_engine.buy_item(buy_id, cap_base_price, 1)
+			if bool(buy_res.get("ok", false)):
 				AudioManager.play_sfx("sfx_coin")
 				_open_shop(shop_id)
 			else:
@@ -5197,16 +5352,11 @@ func get_war_replay_entries() -> Array[Dictionary]:
 func _launch_sand_table_replay(war_id: String) -> void:
 	_close()
 	var replay_ctx: Dictionary = {
-		"war_id": war_id,
-		"return_map": "fortress_great_hall",
 		"advance_chapter": false,
 		"sand_table_replay": true,
+		"is_replay": true,
 	}
-	if SceneRouter.has_method("goto_army_battle"):
-		SceneRouter.call("goto_army_battle", war_id, "fortress_great_hall", false)
-	else:
-		SceneRouter.goto_war_battle(war_id, "fortress_great_hall")
-	SceneRouter.pending_context = replay_ctx
+	SceneRouter.goto_war_battle(war_id, "fortress_great_hall", replay_ctx)
 
 
 func _open_war_room() -> void:
@@ -5751,32 +5901,89 @@ func _open_arena() -> void:
 		thb.add_child(fight_b)
 		_body.add_child(tcard)
 
-	# 3-Party Night Raid Exhibition
+	# 3-Party Night Raid Exhibition (Gated behind Ch.11 completion / Ch.12+; always launches in exhibition sparring mode)
+	var cur_ch_data_arena: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var cur_ch_num_arena: int = int(cur_ch_data_arena.get("chapter_number", 0))
+	var night_raid_unlocked: bool = (
+		GameState.has_flag("flag_night_raid_completed")
+		or GameState.has_flag("flag_malakor_raid_won")
+		or GameState.defeated_bosses.has("boss_malakor_vanguard")
+		or cur_ch_num_arena >= 12
+	)
 	_body.add_child(UITheme.make_label("Special 3-Party (18-Hero) Raid Exhibition:", 15, UITheme.TEXT_GOLD))
 	var b_raid: Button = Button.new()
-	b_raid.text = "⚔ Challenge 3-Party (18-Hero) Night Raid: Prince Malakor's Iron Vanguard"
-	UITheme.style_button(b_raid, UITheme.BORDER_CRIMSON)
-	b_raid.pressed.connect(func() -> void:
-		_close()
-		SceneRouter.goto_raid_battle({"return_map": GameState.current_map, "boss_ids": ["boss_malakor_vanguard"]})
-	)
+	b_raid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_raid.clip_text = true
+	b_raid.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if night_raid_unlocked:
+		b_raid.text = "⚔ Challenge 3-Party (18-Hero) Night Raid Exhibition: Prince Malakor's Iron Vanguard"
+		UITheme.style_button(b_raid, UITheme.BORDER_CRIMSON)
+		b_raid.pressed.connect(func() -> void:
+			_close()
+			SceneRouter.goto_raid_battle({
+				"return_map": "fortress_courtyard",
+				"boss_ids": ["boss_malakor_vanguard"],
+				"exhibition": true,
+				"sparring": true,
+			})
+		)
+	else:
+		b_raid.text = "× [LOCKED] 3-Party Night Raid Exhibition — Complete Ch.11 Night Raid (or reach Ch.12+) to unlock"
+		b_raid.disabled = true
+		UITheme.style_button(b_raid, Color(0.32, 0.30, 0.38, 0.80))
+	b_raid.add_theme_font_size_override("font_size", 13)
 	_body.add_child(b_raid)
 
-	# 1v1 Tactical Duel Sparring
-	_body.add_child(UITheme.make_label("1v1 Tactical Duel Sparring:", 15, UITheme.TEXT_GOLD))
+	# 1v1 Tactical Duel Sparring (duel_01 always unlocked; duel_02..07 gated by progression; always exhibition sparring)
+	_body.add_child(UITheme.make_label("1v1 Tactical Duel Sparring (Exhibition Mode — No Story Side Effects):", 15, UITheme.TEXT_GOLD))
+	var duel_gate_chapters: Dictionary = {
+		"duel_01": 0,
+		"duel_02": 3,
+		"duel_03": 7,
+		"duel_04": 9,
+		"duel_05": 11,
+		"duel_06": 13,
+		"duel_07": 18,
+	}
+	var duel_extra_flags: Dictionary = {
+		"duel_04": ["flag_duel_04_parley_completed"],
+		"duel_05": ["flag_night_raid_completed", "flag_malakor_defeated"],
+		"duel_06": ["flag_duel_06_cassian_honored"],
+		"duel_07": ["flag_duel_07_resolved", "flag_duel_07_curse_shattered"],
+	}
 	for did in ["duel_01", "duel_02", "duel_03", "duel_04", "duel_05", "duel_06", "duel_07"]:
 		if not DataRegistry.duels.has(did):
 			continue
 		var dd: Dictionary = DataRegistry.duels[did]
-		var tag: String = " [WON]" if GameState.completed_duels.has(did) else ""
+		var req_ch_num: int = int(duel_gate_chapters.get(did, 1))
+		var duel_unlocked: bool = (did == "duel_01") or GameState.completed_duels.has(did) or GameState.has_flag("flag_" + did + "_won") or (cur_ch_num_arena > req_ch_num)
+		if not duel_unlocked and duel_extra_flags.has(did):
+			for ef_v in (duel_extra_flags[did] as Array):
+				if GameState.has_flag(str(ef_v)):
+					duel_unlocked = true
+					break
 		var bd: Button = Button.new()
-		bd.text = "Duel: %s vs. %s%s" % [str(dd.get("title", did)), str(dd.get("opponent_name", "")), tag]
-		UITheme.style_button(bd)
-		var target_did: String = did
-		bd.pressed.connect(func() -> void:
-			_close()
-			SceneRouter.goto_duel(target_did, GameState.current_map)
-		)
+		bd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bd.clip_text = true
+		bd.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if duel_unlocked:
+			var tag: String = " [WON]" if GameState.completed_duels.has(did) else ""
+			bd.text = "⚔ Sparring Duel: %s vs. %s%s" % [str(dd.get("title", did)), str(dd.get("opponent_name", "")), tag]
+			UITheme.style_button(bd)
+			var target_did: String = did
+			bd.pressed.connect(func() -> void:
+				_close()
+				SceneRouter.goto_duel(target_did, "fortress_courtyard", {
+					"exhibition": true,
+					"sparring": true,
+					"return_map": "fortress_courtyard",
+				})
+			)
+		else:
+			bd.text = "× [LOCKED] Duel: %s — Complete Ch.%d story duel (or pass Ch.%d) to unlock sparring" % [str(dd.get("title", did)), req_ch_num, req_ch_num]
+			bd.disabled = true
+			UITheme.style_button(bd, Color(0.32, 0.30, 0.38, 0.80))
+		bd.add_theme_font_size_override("font_size", 13)
 		_body.add_child(bd)
 
 
@@ -11090,6 +11297,7 @@ func load_unite_squad_into_party(unite_id: String) -> Dictionary:
 
 	var missing_ids: Array[String] = []
 	var missing_names: Array[String] = []
+	var busy_names: Array[String] = []
 	for sid in req_ids:
 		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
 		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
@@ -11098,6 +11306,8 @@ func load_unite_squad_into_party(unite_id: String) -> Dictionary:
 		if not is_rec or not is_play:
 			missing_ids.append(sid)
 			missing_names.append(str(sdef.get("name", sid)))
+		elif GameState.is_star_on_dispatch(sid):
+			busy_names.append(str(sdef.get("name", sid)))
 
 	if not missing_ids.is_empty():
 		return {
@@ -11109,6 +11319,16 @@ func load_unite_squad_into_party(unite_id: String) -> Dictionary:
 			"formation": GameState.party_formation.duplicate(),
 		}
 
+	if not busy_names.is_empty():
+		return {
+			"ok": false,
+			"unite_id": unite_id,
+			"unite_name": uname,
+			"reason": "Cannot load %s — currently on Caravan Dispatch: %s" % [uname, ", ".join(busy_names)],
+			"missing_stars": [],
+			"formation": GameState.party_formation.duplicate(),
+		}
+
 	# Assemble up to 6 members: required Unite Stars first, then Kaelen & current active party members
 	var selected: Array[String] = []
 	var req_lookup: Dictionary = {}
@@ -11117,7 +11337,7 @@ func load_unite_squad_into_party(unite_id: String) -> Dictionary:
 		req_lookup[sid] = true
 
 	var filler_candidates: Array[String] = []
-	if GameState.recruited_stars.has("kaelen") and not req_lookup.has("kaelen"):
+	if GameState.recruited_stars.has("kaelen") and not req_lookup.has("kaelen") and not GameState.is_star_on_dispatch("kaelen"):
 		var kdef_v: Variant = DataRegistry.stars.get("kaelen", {})
 		var kdef: Dictionary = kdef_v as Dictionary if typeof(kdef_v) == TYPE_DICTIONARY else {}
 		if not kdef.is_empty() and bool(kdef.get("playable_in_battle", true)):
@@ -11127,7 +11347,7 @@ func load_unite_squad_into_party(unite_id: String) -> Dictionary:
 	for cur_sid in current_party:
 		if cur_sid == "" or req_lookup.has(cur_sid) or filler_candidates.has(cur_sid):
 			continue
-		if not GameState.recruited_stars.has(cur_sid):
+		if not GameState.recruited_stars.has(cur_sid) or GameState.is_star_on_dispatch(cur_sid):
 			continue
 		var cdef_v: Variant = DataRegistry.stars.get(cur_sid, {})
 		var cdef: Dictionary = cdef_v as Dictionary if typeof(cdef_v) == TYPE_DICTIONARY else {}

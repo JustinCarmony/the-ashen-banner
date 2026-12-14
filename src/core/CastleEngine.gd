@@ -13,6 +13,7 @@ const FORGE_HAMMERS: Array[Dictionary] = [
 		"required_castle_tier": 1,
 		"required_act": 1,
 		"unlock_flag": "",
+		"unlock_items": ["hammer_iron"],
 		"unlock_hint": "Starter Forge Hammer (Lv.1–6)",
 		"lore": "Torin Ironbrow's trusted Cinderpeak bronze shaping hammer. Draws a clean battle-temper up to Weapon Lv.6.",
 		"accent": Color(0.84, 0.56, 0.32, 1.0),
@@ -27,7 +28,8 @@ const FORGE_HAMMERS: Array[Dictionary] = [
 		"required_castle_tier": 2,
 		"required_act": 2,
 		"unlock_flag": "flag_hammer_silver",
-		"unlock_hint": "Fortress Tier 2, Act II, or Silver Hammer relic",
+		"unlock_items": ["hammer_copper", "hammer_silver", "hammer_golden"],
+		"unlock_hint": "Fortress Tier 2, Act II, or Copper-Bronze / Silver Hammer",
 		"lore": "Balanced with Silver-Weir alloy for crisp high-carbon folds. Raises Fortress Alabaster's forging cap to Weapon Lv.10.",
 		"accent": Color(0.76, 0.86, 0.96, 1.0),
 	},
@@ -41,7 +43,8 @@ const FORGE_HAMMERS: Array[Dictionary] = [
 		"required_castle_tier": 3,
 		"required_act": 3,
 		"unlock_flag": "flag_hammer_gold",
-		"unlock_hint": "Fortress Tier 3, Act III, or Gold Hammer relic",
+		"unlock_items": ["hammer_silver", "hammer_golden"],
+		"unlock_hint": "Fortress Tier 3, Act III, or Silver / Golden Hammer",
 		"lore": "Weighted in Brassgate dwarven gold to fold mythical steel without micro-fracture. Raises the forge cap to Weapon Lv.14.",
 		"accent": Color(1.0, 0.84, 0.34, 1.0),
 	},
@@ -55,7 +58,8 @@ const FORGE_HAMMERS: Array[Dictionary] = [
 		"required_castle_tier": 4,
 		"required_act": 4,
 		"unlock_flag": "flag_hammer_starlight",
-		"unlock_hint": "Fortress Tier 4, Act IV, or Starlight Hammer relic",
+		"unlock_items": ["hammer_golden"],
+		"unlock_hint": "Fortress Tier 4, Act IV, or Golden Mythril Hammer",
 		"lore": "Quenched in celestial Starlight ore at Fortress Alabaster's radiant peak. Unlocks Masterwork Peak Weapon Lv.16!",
 		"accent": Color(0.86, 0.72, 1.0, 1.0),
 	},
@@ -177,7 +181,42 @@ func is_forge_hammer_unlocked(hammer: Dictionary) -> bool:
 		return true
 	if flag_name != "" and GameState.has_flag(flag_name):
 		return true
+	var unlock_items_v: Variant = hammer.get("unlock_items", [])
+	if typeof(unlock_items_v) == TYPE_ARRAY:
+		for item_id_v in (unlock_items_v as Array):
+			var item_id: String = str(item_id_v)
+			if item_id != "" and GameState.has_item(item_id, 1):
+				return true
 	return false
+
+
+func get_discounted_shop_price(base_price: int) -> int:
+	return GameState.get_discounted_price(base_price)
+
+
+func buy_item(item_id: String, base_price: int, qty: int = 1) -> Dictionary:
+	if item_id.strip_edges().is_empty() or qty <= 0:
+		return {"ok": false, "reason": "Invalid purchase request."}
+	var disc_pct: float = GameState.get_shop_discount_pct()
+	var unit_price: int = get_discounted_shop_price(base_price)
+	var total_cost: int = unit_price * qty
+	if not GameState.add_potch(-total_cost):
+		return {
+			"ok": false,
+			"reason": "Need %d Potch." % total_cost,
+			"cost": total_cost,
+			"discount_pct": disc_pct,
+		}
+	GameState.add_item(item_id, qty)
+	return {
+		"ok": true,
+		"item_id": item_id,
+		"qty": qty,
+		"base_price": base_price * qty,
+		"unit_price": unit_price,
+		"cost": total_cost,
+		"discount_pct": disc_pct,
+	}
 
 
 func get_active_forge_hammer() -> Dictionary:
@@ -368,6 +407,52 @@ func attach_rune(star_id: String, slot_name: String, rune_id: String) -> Diction
 		return {"ok": false, "reason": "Unknown rune."}
 	st["runes"][slot_name] = rune_id
 	return {"ok": true, "slot": slot_name, "rune_id": rune_id}
+
+
+func detach_rune(star_id: String, slot_name: String) -> Dictionary:
+	if star_id.strip_edges().is_empty() or not DataRegistry.stars.has(star_id):
+		return {"ok": false, "reason": "Unknown Star '%s'." % star_id}
+	GameState._ensure_roster_entry(star_id)
+	var star_def: Dictionary = DataRegistry.stars.get(star_id, {})
+	if not bool(star_def.get("rune_slots", {}).get(slot_name, false)):
+		return {"ok": false, "reason": "Rune slot '%s' is sealed for %s." % [slot_name, star_def.get("name", star_id)]}
+	var st: Dictionary = GameState.roster_state[star_id]
+	var runes_v: Variant = st.get("runes", {})
+	var runes_dict: Dictionary = runes_v as Dictionary if typeof(runes_v) == TYPE_DICTIONARY else {}
+	var existing: String = str(runes_dict.get(slot_name, ""))
+	if existing == "":
+		return {"ok": false, "reason": "Slot '%s' is already empty." % slot_name.replace("_", " ").capitalize()}
+	if existing in ["rune_seal_ember", "rune_seal_crown"]:
+		return {"ok": false, "reason": "A True Covenant Seal cannot be detached."}
+	runes_dict[slot_name] = ""
+	st["runes"] = runes_dict
+	return {"ok": true, "slot": slot_name, "removed_rune_id": existing}
+
+
+func get_auto_rune_slot(star_id: String) -> String:
+	if star_id.strip_edges().is_empty() or not DataRegistry.stars.has(star_id):
+		return ""
+	GameState._ensure_roster_entry(star_id)
+	var star_def: Dictionary = DataRegistry.stars.get(star_id, {})
+	var slots_def_v: Variant = star_def.get("rune_slots", {})
+	var slots_def: Dictionary = slots_def_v as Dictionary if typeof(slots_def_v) == TYPE_DICTIONARY else {}
+	var st: Dictionary = GameState.roster_state[star_id]
+	var runes_v: Variant = st.get("runes", {})
+	var runes_dict: Dictionary = runes_v as Dictionary if typeof(runes_v) == TYPE_DICTIONARY else {}
+	var order: Array[String] = ["left_hand", "right_hand", "head"]
+	for slot_name in order:
+		if not bool(slots_def.get(slot_name, false)):
+			continue
+		var cur_rid: String = str(runes_dict.get(slot_name, ""))
+		if cur_rid == "":
+			return slot_name
+	for slot_name in order:
+		if not bool(slots_def.get(slot_name, false)):
+			continue
+		var cur_rid: String = str(runes_dict.get(slot_name, ""))
+		if not (cur_rid in ["rune_seal_ember", "rune_seal_crown"]):
+			return slot_name
+	return ""
 
 
 func get_detective_hints(limit: int = 5) -> Array[Dictionary]:

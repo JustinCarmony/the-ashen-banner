@@ -60,7 +60,7 @@
       "act": 0,
       "title": "Red Lanterns on the Gorge",
       "subtitle": "The night peace burned along the Silver-Weir",
-      "summary": "On the eve of a promised Orenthia-Vaelor armistice, young border recruits Kaelen Vance and Soren Halstead uncover a false-flag massacre at Red Lantern Camp orchestrated by Prince Malakor and Senator Lord Corvus. Cornered on the burning gorge bridge, Kaelen survives a desperate duel and leaps into the roaring river with Soren after swearing to meet again beneath the Willow Shrine.",
+      "summary": "On the eve of a promised Orenthia-Vaelor armistice, young border recruits Kaelen Vance and Soren Halstead uncover a false-flag massacre at Red Lantern Camp orchestrated by Prince Malakor and Lord Corvus. Cornered on the burning gorge bridge, Kaelen survives a desperate duel and leaps into the roaring river with Soren after swearing to meet again beneath the Willow Shrine.",
       "objective": "Escape the burning Red Lantern Camp with Soren and survive the gorge ambush.",
       "estimated_minutes": 40,
       "primary_map": "red_lantern_camp",
@@ -166,7 +166,7 @@
       "act": 1,
       "title": "Tides of Silver-Weir",
       "subtitle": "A brother lost to the river fog",
-      "summary": "Lord Corvus issues arrest warrants branding Kaelen and Soren as traitors. After escaping an ambush in the Sunken Aqueduct and winning Captain Brennan Oakhart's river corsairs through a coastal duel, Elena leads the ragtag band in its first army skirmish at Silver-Weir Ferry Crossing. When imperial reinforcements close the trap, Soren stays behind—and makes the fateful decision to walk into Vaelorian lines alone.",
+      "summary": "Lord Corvus issues arrest warrants branding Kaelen and Soren as traitors. After escaping an ambush in the Sunken Aqueduct and winning Corsair Cove's river cutters by testing his resolve against Greenhollow millwright Brennan Oakhart in a coastal duel, Elena leads the ragtag band in its first army skirmish at Silver-Weir Ferry Crossing. When imperial reinforcements close the trap, Soren stays behind—and makes the fateful decision to walk into Vaelorian lines alone.",
       "objective": "Win Corsair Cove's fleet via Sunhaven Docks, then return to Sunhaven Port for battle.",
       "estimated_minutes": 75,
       "primary_map": "sunhaven_port",
@@ -193,7 +193,7 @@
       },
       "key_beats": [
         "Ambush by Corvus's bounty hunters in the Sunken Aqueduct; Mireille aids the escape.",
-        "duel_02: Kaelen duels Corsair Captain Brennan Oakhart at Corsair Cove to earn the fleet.",
+        "duel_02: Kaelen duels Greenhollow warmaul vanguard Brennan Oakhart at Corsair Cove to earn the harbor fleet's backing.",
         "war_01: First tactical army battle across the Silver-Weir Ferry Crossing.",
         "Soren holds the rearguard and vanishes into northern custody to begin his utilitarian gambit."
       ],
@@ -245,7 +245,7 @@
       "act": 2,
       "title": "The Senate of Vipers",
       "subtitle": "Truth in marble halls and a familiar ghost in charcoal",
-      "summary": "Kaelen marches to Orenthia Senate City to rally the six city-states against Vaelor. Senator Lord Corvus delays mobilization while secretly profiteering from grain blockades. With runologist Seraphina Dusk and gambler Dante Sterling, Kaelen exposes Corvus's covert dealings in the Senate Undercroft—only to suffer a shattering revelation at Emerald Bridge: Soren Halstead now commands Vaelor's tactical wing.",
+      "summary": "Kaelen marches to Orenthia Senate City to rally the six city-states against Vaelor. Lord Corvus delays mobilization while secretly profiteering from grain blockades. With runologist Seraphina Dusk and gambler Dante Sterling, Kaelen exposes Corvus's covert dealings in the Senate Undercroft—only to suffer a shattering revelation at Emerald Bridge: Soren Halstead now commands Vaelor's tactical wing.",
       "objective": "Uncover Lord Corvus's conspiracy in the Senate Undercroft and defend Emerald Bridge.",
       "estimated_minutes": 70,
       "primary_map": "orenthia_senate_city",
@@ -284,7 +284,7 @@
       "act": 2,
       "title": "The Mist of Mirefen",
       "subtitle": "Through lantern fog to save the eastern flank",
-      "summary": "Vaelorian scouts slip into the southeastern Mirefen Wetlands to cut Fortress Alabaster's southern supply lines. Guided by detective Nyx Veil and guard captain Cedric Hale, Kaelen delves into the Mist Marsh Ruins, turns the wetlands into a trap during the Battle of Mirefen Shallows, and expands Fortress Alabaster to Castle Tier 2.",
+      "summary": "Vaelorian scouts slip into the southeastern Mirefen Wetlands to cut Fortress Alabaster's southern supply lines. Guided by detective Nyx Veil and border pike sergeant Cedric Hale, Kaelen delves into the Mist Marsh Ruins, turns the wetlands into a trap during the Battle of Mirefen Shallows, and expands Fortress Alabaster to Castle Tier 2.",
       "objective": "Relieve Mirefen Outpost, clear the Mist Marsh Ruins, and repel the Vaelorian flank.",
       "estimated_minutes": 65,
       "primary_map": "mirefen_outpost",
@@ -310,8 +310,8 @@
         ]
       },
       "key_beats": [
-        "Nyx Veil guides the vanguard along Mirefen's glowing cypress boardwalks.",
-        "Cedric Hale uncovers Covenant mural fragments inside the Mist Marsh Ruins.",
+        "Canal-quarter detective Nyx Veil tracks imperial movements along Mirefen's glowing cypress boardwalks.",
+        "Border pike sergeant Cedric Hale guards Mirefen's refugees and recovers Covenant mural rubbings inside the Mist Marsh Ruins.",
         "war_03: Ambush in the Mirefen Shallows earns General Cassian Falk's grim respect.",
         "Fortress Alabaster grows to Castle Tier 2, opening the bustling Market Wing and Tavern Dice."
       ],
@@ -345,10 +345,10 @@
         ]
       },
       "key_beats": [
-        "Abbess Magdalena and Isolde Frost shelter refugees at Highspire Abbey as Malakor's blight creeps up the mountain.",
+        "Abbess Magdalena tends refugees while Frostwatch shieldmaiden Isolde Frost guards Highspire Abbey as Malakor's blight creeps up the mountain.",
         "Descent into the Plague Catacombs and battle with the alchemical Plague Lord.",
         "duel_03: Kaelen defeats Malakor's Blood Knight in the candlelit abbey cloister.",
-        "Orion Blink reads the 108 Constellations above the Silver-Weir and pledges his observatory."
+        "Space-folding mage Orion Blink reads the 108 Constellations in his Blinking Mirror and pledges his fast-travel craft."
       ],
       "next_chapters": ["ch08_iron_and_ember"]
     },
@@ -384,7 +384,7 @@
         ]
       },
       "key_beats": [
-        "Fenris Ashenpaw rallies the dwarven and highland forge-clans of Brassgate.",
+        "Silverfang wolf-kin tracker Fenris Ashenpaw joins Brassgate's defenders against imperial sappers.",
         "Defeating the awakened Foundry Colossus in the molten Ember Foundry Depths.",
         "war_04: Siege of Brassgate Pass—Elena and Soren trade feints across mountain battlements.",
         "Soren sends a quiet private letter warning Kaelen that Malakor is no longer obeying the throne."
@@ -456,7 +456,7 @@
       "key_beats": [
         "Evacuation of Cedarvale civilians through Whispering Woods as Malakor's banners burn the hills.",
         "war_05: Battle of Cedarvale Crossing forces Malakor's heavy vanguard back toward Border Watch Road.",
-        "Final reckoning with Senator Lord Corvus over his collusion at Red Lantern Camp.",
+        "Final reckoning with Lord Corvus over his collusion at Red Lantern Camp.",
         "Elena Maris draws the blueprint for an audacious three-party midnight ambush."
       ],
       "next_chapters": ["ch11_night_raid_vanguard"]
@@ -575,7 +575,7 @@
       "act": 3,
       "title": "The Glacier Sanctum",
       "subtitle": "The curse written beneath the ice",
-      "summary": "Following Aeliana Voss's translations and Orion's star-charts, Kaelen and Liora enter the ancient Glacier Sanctum carved into the northern peaks. Defeating its crystalline guardian, they uncover the true history of the Twin Seals: the Shattered Covenant entity has manipulated both nations' grief to force Ember and Crown into mutual annihilation.",
+      "summary": "Following the intercepted northern dispatches brought by Aeliana Voss and Orion's Blinking Mirror resonance, Kaelen and Liora enter the ancient Glacier Sanctum carved into the northern peaks. Defeating its crystalline guardian, they uncover the true history of the Twin Seals: the Shattered Covenant entity has manipulated both nations' grief to force Ember and Crown into mutual annihilation.",
       "objective": "Uncover the origin of the Twin Seals deep inside the Glacier Sanctum.",
       "estimated_minutes": 60,
       "primary_map": "glacier_sanctum",
@@ -596,7 +596,7 @@
         ]
       },
       "key_beats": [
-        "Aeliana and Cedric decipher the frozen altar inscriptions of the First Schism.",
+        "Aeliana, Seraphina, and Cedric examine the frozen altar inscriptions of the First Schism.",
         "Boss encounter against the Glacier Archon guarding the Covenant archives.",
         "Revelation that slaying Soren will fulfill—not break—the Shattered Covenant's blood curse."
       ],

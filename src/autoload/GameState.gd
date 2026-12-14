@@ -266,6 +266,11 @@ func get_character_stats(star_id: String) -> Dictionary:
 			mag_v += 4
 			lck_v += 4
 
+	# Fortress Alabaster Rest Morale Temporary HP Bonus (applied via Inn / Bathhouse rest)
+	var rest_temp_hp: int = maxi(0, int(st.get("rest_temp_hp", 0)))
+	if rest_temp_hp > 0:
+		max_hp += rest_temp_hp
+
 	# 4-tier Suikoden MP charges scale from MAG and level
 	var mp1 := clampi(int(mag_v / 9) + int(lv / 6), 1, 9)
 	var mp2 := clampi(int((mag_v - 10) / 12) + int(lv / 10), 0, 9)
@@ -310,14 +315,96 @@ func award_xp(star_id: String, xp_amount: int) -> int:
 	_ensure_roster_entry(star_id)
 	var st: Dictionary = roster_state[star_id]
 	var levels_gained := 0
+	var base_xp: int = maxi(0, xp_amount)
+	var xp_bonus_pct: float = float(get_castle_morale_bonuses().get("xp_bonus_pct", 0.0))
+	var final_xp: int = base_xp
+	if base_xp > 0 and xp_bonus_pct > 0.0:
+		final_xp = int(round(float(base_xp) * (1.0 + xp_bonus_pct)))
 	# Classic Suikoden Rubber-Band XP: 1000 XP per level!
-	st["xp"] = int(st.get("xp", 0)) + max(0, xp_amount)
+	st["xp"] = int(st.get("xp", 0)) + final_xp
 	while int(st["xp"]) >= 1000 and int(st["level"]) < MAX_LEVEL:
 		st["xp"] -= 1000
 		st["level"] = int(st["level"]) + 1
 		levels_gained += 1
 	recalculate_character_stats(star_id, levels_gained > 0)
 	return levels_gained
+
+
+func award_party_xp(xp_amount: int) -> Dictionary:
+	var gained: Dictionary = {}
+	for sid in get_active_party_ids():
+		gained[sid] = award_xp(sid, xp_amount)
+	return gained
+
+
+func get_castle_morale_bonuses() -> Dictionary:
+	var bonuses: Dictionary = {
+		"army_atk_bonus": 0,
+		"army_def_bonus": 0,
+		"shop_discount_pct": 0.0,
+		"rest_temp_hp_bonus": 0,
+		"xp_bonus_pct": 0.0,
+	}
+	if castle_tier <= 0:
+		return bonuses
+	var matched: Dictionary = {}
+	var highest_tier: int = 0
+	var highest_entry: Dictionary = {}
+	for td_v in DataRegistry.castle_tiers:
+		if typeof(td_v) != TYPE_DICTIONARY:
+			continue
+		var td: Dictionary = td_v as Dictionary
+		var t_num: int = int(td.get("tier", 0))
+		if t_num > highest_tier:
+			highest_tier = t_num
+			highest_entry = td
+		if t_num == castle_tier:
+			matched = td
+			break
+	if matched.is_empty() and not highest_entry.is_empty():
+		matched = highest_entry
+	var mb_v: Variant = matched.get("morale_bonuses", {})
+	if typeof(mb_v) == TYPE_DICTIONARY:
+		var mb: Dictionary = mb_v as Dictionary
+		bonuses["army_atk_bonus"] = int(mb.get("army_atk_bonus", 0))
+		bonuses["army_def_bonus"] = int(mb.get("army_def_bonus", 0))
+		bonuses["shop_discount_pct"] = clampf(float(mb.get("shop_discount_pct", 0.0)), 0.0, 0.5)
+		bonuses["rest_temp_hp_bonus"] = maxi(0, int(mb.get("rest_temp_hp_bonus", mb.get("rest_temp_hp", 0))))
+		bonuses["xp_bonus_pct"] = maxf(0.0, float(mb.get("xp_bonus_pct", 0.0)))
+	return bonuses
+
+
+func get_shop_discount_pct() -> float:
+	return float(get_castle_morale_bonuses().get("shop_discount_pct", 0.0))
+
+
+func get_discounted_price(base_price: int) -> int:
+	if base_price <= 0:
+		return base_price
+	var disc: float = get_shop_discount_pct()
+	if disc <= 0.0:
+		return base_price
+	return maxi(1, int(round(float(base_price) * (1.0 - disc))))
+
+
+func apply_rest_morale_bonus() -> int:
+	var temp_hp: int = int(get_castle_morale_bonuses().get("rest_temp_hp_bonus", 0))
+	for sid in party_formation:
+		if sid != "":
+			_ensure_roster_entry(sid)
+			roster_state[sid]["rest_temp_hp"] = temp_hp
+	for sid in roster_state.keys():
+		var st_v: Variant = roster_state.get(sid, {})
+		if typeof(st_v) == TYPE_DICTIONARY:
+			(st_v as Dictionary)["rest_temp_hp"] = temp_hp
+	heal_party_full()
+	return temp_hp
+
+
+func is_star_on_dispatch(star_id: String) -> bool:
+	if star_id == "":
+		return false
+	return has_flag("dispatch_star_busy_" + star_id)
 
 
 func heal_party_full() -> void:
@@ -333,6 +420,8 @@ func set_formation_slot(slot_idx: int, star_id: String) -> bool:
 		return false
 	if star_id != "":
 		if not recruited_stars.has(star_id):
+			return false
+		if is_star_on_dispatch(star_id):
 			return false
 		if not DataRegistry.stars.get(star_id, {}).get("playable_in_battle", true):
 			return false
@@ -506,6 +595,8 @@ func load_formation_preset(slot_idx: int) -> Dictionary:
 			continue
 		if not recruited_stars.has(sid) or not DataRegistry.stars.has(sid):
 			continue
+		if is_star_on_dispatch(sid):
+			continue
 		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
 		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
 		if not bool(sdef.get("playable_in_battle", true)):
@@ -560,6 +651,8 @@ func auto_sort_optimal_party() -> Dictionary:
 		var sdef: Dictionary = s_v as Dictionary
 		var sid: String = str(sdef.get("id", ""))
 		if sid == "" or not recruited_stars.has(sid):
+			continue
+		if is_star_on_dispatch(sid):
 			continue
 		if not bool(sdef.get("playable_in_battle", true)):
 			continue

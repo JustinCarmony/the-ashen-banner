@@ -4,6 +4,8 @@ extends Control
 ## animated clash flash & screen shake, stance-triangle reminder, and subtle Twin Seals ember pulse.
 
 var engine: DuelEngine = DuelEngine.new()
+var _ctx: Dictionary = {}
+var _is_exhibition: bool = false
 var _return_map: String = "fortress_courtyard"
 var _busy: bool = false
 var _headless: bool = false
@@ -438,10 +440,14 @@ static func get_clash_callout_text(p_stance: String, e_stance: String, is_mercy_
 
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
-	var ctx: Dictionary = SceneRouter.pending_context
-	var duel_id: String = str(ctx.get("duel_id", "duel_01"))
-	_return_map = str(ctx.get("return_map", GameState.current_map))
-	engine.start_duel(duel_id)
+	_ctx = SceneRouter.pending_context.duplicate(true)
+	var duel_id: String = str(_ctx.get("duel_id", "duel_01"))
+	_is_exhibition = bool(_ctx.get("exhibition", false)) or bool(_ctx.get("sparring", false))
+	var default_ret: String = "fortress_courtyard" if _is_exhibition else GameState.current_map
+	_return_map = str(_ctx.get("return_map", default_ret))
+	if not _is_exhibition and str(_ctx.get("scene_id", "")) != "":
+		_clear_duel_story_flags(duel_id)
+	engine.start_duel(duel_id, _is_exhibition)
 	AudioManager.play_bgm(str(engine.duel_data.get("bgm", "bgm_duel_oath")), 0.3)
 	_build_ui()
 	if not resized.is_connected(_on_duel_resized):
@@ -454,6 +460,41 @@ func _ready() -> void:
 		_show_opening_state(opening)
 	else:
 		_enter_fighting_state()
+
+
+func _clear_duel_story_flags(did: String) -> void:
+	match did:
+		"duel_03":
+			GameState.flags.erase("flag_duel_03_won")
+		"duel_04":
+			GameState.flags.erase("flag_duel_04_parley_completed")
+		"duel_05":
+			GameState.flags.erase("flag_malakor_defeated")
+			GameState.flags.erase("flag_duel_05_won")
+			GameState.flags.erase("flag_night_raid_completed")
+		"duel_06":
+			GameState.flags.erase("flag_duel_06_cassian_honored")
+		"duel_07":
+			GameState.flags.erase("flag_duel_07_resolved")
+			GameState.flags.erase("flag_duel_07_curse_shattered")
+
+
+func _apply_duel_victory_flags(did: String) -> void:
+	match did:
+		"duel_03":
+			GameState.set_flag("flag_duel_03_won", true)
+		"duel_04":
+			GameState.set_flag("flag_duel_04_parley_completed", true)
+		"duel_05":
+			GameState.set_flag("flag_malakor_defeated", true)
+			GameState.set_flag("flag_duel_05_won", true)
+			GameState.set_flag("flag_night_raid_completed", true)
+			if GameState.current_chapter == "ch11_night_raid_vanguard":
+				QuestGraphEngine.complete_current_chapter()
+		"duel_06":
+			GameState.set_flag("flag_duel_06_cassian_honored", true)
+		"duel_07":
+			GameState.set_flag("flag_duel_07_resolved", true)
 
 
 func _is_confirm_event(event: InputEvent) -> bool:
@@ -1271,11 +1312,18 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 
 
 func _update_mercy_aura() -> void:
-	if engine.mercy_threshold <= 0:
-		return
 	if _mercy_pulse_tween != null and _mercy_pulse_tween.is_valid():
 		_mercy_pulse_tween.kill()
 		_mercy_pulse_tween = null
+
+	if engine.mercy_threshold <= 0 or _is_exhibition or GameState.get_star_count() < 108:
+		if _vfx_layer != null:
+			_vfx_layer.set_mercy_ember_level(0)
+		if _mercy_whisper_lbl != null:
+			_mercy_whisper_lbl.text = ""
+		if _mercy_aura_root != null:
+			_mercy_aura_root.modulate.a = 0.0
+		return
 
 	var cnt: int = engine.consecutive_mercy_defends
 	if _vfx_layer != null:
@@ -1323,7 +1371,7 @@ func _apply_flawless_honors() -> bool:
 		_flawless_badge_tween.kill()
 		_flawless_badge_tween = null
 	if flawless:
-		if engine.duel_id != "":
+		if not _is_exhibition and engine.duel_id != "":
 			GameState.set_flag("flag_duel_flawless_" + engine.duel_id, true)
 		if _flawless_badge_lbl != null:
 			if engine.outcome == "mercy_true_ending":
@@ -1352,6 +1400,43 @@ func _show_conclusion() -> void:
 	cont.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(cont, UITheme.BORDER_GOLD)
 
+	if _is_exhibition:
+		if _flawless_badge_tween != null and _flawless_badge_tween.is_valid():
+			_flawless_badge_tween.kill()
+			_flawless_badge_tween = null
+		if _flawless_badge_panel != null:
+			_flawless_badge_panel.visible = false
+		var spar_ret_map: String = str(_ctx.get("return_map", "fortress_courtyard"))
+		if engine.outcome == "victory" or engine.outcome == "mercy_true_ending":
+			_round_lbl.text = "SPARRING VICTORY"
+			AudioManager.play_bgm("bgm_victory", 0.25)
+			UITheme.style_panel(_tell_panel, UITheme.BORDER_GOLD)
+			_tell_speaker_lbl.text = "Training Hall Sparring — Victory"
+			_tell_lbl.text = str(engine.duel_data.get("victory_dialogue", "Your sparring partner drops to one knee and salutes."))
+			if _e_sprite != null:
+				_e_sprite.modulate = Color(0.55, 0.50, 0.55, 0.65)
+			cont.text = "Sparring Victory! Return →"
+		else:
+			_round_lbl.text = "SPARRING DEFEAT"
+			AudioManager.play_bgm("bgm_gameover", 0.25)
+			UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
+			_tell_speaker_lbl.text = "Training Hall Sparring — Defeat"
+			_tell_lbl.text = str(engine.duel_data.get("defeat_dialogue", "Kaelen yields the sparring match."))
+			if _p_sprite != null:
+				_p_sprite.modulate = Color(0.45, 0.35, 0.40, 0.60)
+			UITheme.style_button(cont, UITheme.BORDER_CRIMSON)
+			cont.text = "Sparring Defeat — Return →"
+		cont.pressed.connect(func() -> void:
+			if _conclusion_triggered:
+				return
+			_conclusion_triggered = true
+			SceneRouter.goto_map(spar_ret_map, "return")
+		)
+		_btn_box.add_child(cont)
+		_conclusion_btn = cont
+		call_deferred("_safe_grab_focus", cont)
+		return
+
 	var is_tragic_final_victory: bool = (engine.outcome == "victory" and engine.duel_id == "duel_07")
 	var flawless: bool = false
 	if is_tragic_final_victory:
@@ -1364,6 +1449,8 @@ func _show_conclusion() -> void:
 		flawless = _apply_flawless_honors()
 
 	if engine.outcome == "mercy_true_ending":
+		GameState.set_flag("flag_duel_07_curse_shattered", true)
+		GameState.set_flag("flag_duel_07_resolved", true)
 		_round_lbl.text = "★ FLAWLESS DUEL!"
 		AudioManager.duck_bgm_briefly(1.2, -7.0)
 		UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.42, 1.0))
@@ -1377,12 +1464,7 @@ func _show_conclusion() -> void:
 			SceneRouter.goto_epilogue("ending_true_108")
 		)
 	elif engine.outcome == "victory":
-		if engine.duel_id == "duel_05":
-			GameState.set_flag("flag_malakor_defeated", true)
-			GameState.set_flag("flag_duel_05_won", true)
-			GameState.set_flag("flag_night_raid_completed", true)
-			if GameState.current_chapter == "ch11_night_raid_vanguard":
-				QuestGraphEngine.complete_current_chapter()
+		_apply_duel_victory_flags(engine.duel_id)
 		var opp_name_v: String = str(engine.duel_data.get("opponent_name", "Rival"))
 		if is_tragic_final_victory:
 			_round_lbl.text = "DUEL ENDED"
@@ -1419,6 +1501,7 @@ func _show_conclusion() -> void:
 				SceneRouter.goto_map(_return_map, "return")
 			)
 	else:
+		_clear_duel_story_flags(engine.duel_id)
 		_round_lbl.text = "DEFEAT"
 		AudioManager.play_bgm("bgm_gameover", 0.25)
 		UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
@@ -1432,7 +1515,10 @@ func _show_conclusion() -> void:
 			if _conclusion_triggered:
 				return
 			_conclusion_triggered = true
-			SceneRouter.goto_duel(engine.duel_id, _return_map)
+			var retry_ctx: Dictionary = _ctx.duplicate(true)
+			retry_ctx.erase("duel_id")
+			retry_ctx.erase("return_map")
+			SceneRouter.goto_duel(engine.duel_id, _return_map, retry_ctx)
 		)
 
 	_btn_box.add_child(cont)

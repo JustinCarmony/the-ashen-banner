@@ -22,6 +22,7 @@ var is_boss_battle: bool = false
 var is_raid_battle: bool = false
 var raid_squads: Array = []
 var current_raid_squad: int = 0
+var _raid_squad_states: Dictionary = {}
 var fled: bool = false
 var active_formation_auras: Array = []
 var _formation_unite_bonus_pct: float = 0.0
@@ -46,6 +47,7 @@ func start_battle(party_ids: Array, enemy_ids: Array, boss: bool = false) -> voi
 	turn_number = 0
 	is_boss_battle = boss
 	is_raid_battle = false
+	_raid_squad_states.clear()
 	fled = false
 	for idx in range(min(6, party_ids.size())):
 		var sid: String = str(party_ids[idx])
@@ -59,6 +61,7 @@ func start_battle(party_ids: Array, enemy_ids: Array, boss: bool = false) -> voi
 func start_raid_battle(squads: Array, boss_enemy_ids: Array) -> void:
 	raid_squads = squads.duplicate(true)
 	current_raid_squad = 0
+	_raid_squad_states.clear()
 	is_raid_battle = true
 	is_boss_battle = true
 	fled = false
@@ -178,9 +181,25 @@ func _has_remaining_raid_squad() -> bool:
 	return false
 
 
+func _sync_allies_to_roster_state(group: Array) -> void:
+	for a_v in group:
+		if typeof(a_v) != TYPE_DICTIONARY:
+			continue
+		var a: Dictionary = a_v as Dictionary
+		var sid := str(a.get("id", ""))
+		if sid != "" and GameState.roster_state.has(sid):
+			GameState.roster_state[sid]["hp"] = max(1, int(a.get("hp", 1))) if bool(a.get("alive", false)) else 1
+			var mp_v: Variant = a.get("mp", [])
+			if typeof(mp_v) == TYPE_ARRAY:
+				GameState.roster_state[sid]["mp"] = (mp_v as Array).duplicate()
+
+
 func advance_raid_squad() -> bool:
 	if not is_raid_battle:
 		return false
+	if not allies.is_empty():
+		_raid_squad_states[current_raid_squad] = allies.duplicate(true)
+		_sync_allies_to_roster_state(allies)
 	while current_raid_squad + 1 < raid_squads.size():
 		current_raid_squad += 1
 		_load_raid_squad(current_raid_squad)
@@ -1451,12 +1470,34 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 		if float(p.get("atk_ramp_per_turn", 0.0)) > 0.0:
 			c["ramp_bonus"] = minf(float(p.get("atk_ramp_cap", 0.5)), float(c["ramp_bonus"]) + float(p["atk_ramp_per_turn"]))
 
+	# Pre-collect Unite participants so faster partners never take a separate action before the Unite resolves
+	var unite_partner_uids: Dictionary = {}
+	for cmd_v in player_commands:
+		if typeof(cmd_v) != TYPE_DICTIONARY:
+			continue
+		var ucmd: Dictionary = cmd_v as Dictionary
+		if str(ucmd.get("type", "")) != "unite":
+			continue
+		var lead_uid: String = str(ucmd.get("actor_uid", ""))
+		var u_v: Variant = ucmd.get("unite", {})
+		if typeof(u_v) == TYPE_DICTIONARY:
+			var u_reqs: Variant = (u_v as Dictionary).get("required_stars", [])
+			if typeof(u_reqs) == TYPE_ARRAY:
+				for req_id in (u_reqs as Array):
+					var req_s: String = str(req_id)
+					for a in allies:
+						if str(a.get("id", "")) == req_s and str(a.get("uid", "")) != lead_uid:
+							unite_partner_uids[str(a["uid"])] = true
+
 	var all_cmds: Array[Dictionary] = []
 	for cmd_v in player_commands:
 		if typeof(cmd_v) != TYPE_DICTIONARY:
 			continue
 		var cmd: Dictionary = cmd_v as Dictionary
-		var actor := _find_by_uid(str(cmd.get("actor_uid", "")))
+		var actor_uid: String = str(cmd.get("actor_uid", ""))
+		if str(cmd.get("type", "")) != "unite" and unite_partner_uids.has(actor_uid):
+			continue
+		var actor := _find_by_uid(actor_uid)
 		if actor.is_empty() or not actor["alive"]:
 			continue
 		all_cmds.append(cmd)
@@ -2823,11 +2864,12 @@ func get_battle_outcome() -> String:
 
 
 func apply_rewards_and_sync_state() -> Dictionary:
-	for a in allies:
-		var sid := str(a["id"])
-		if GameState.roster_state.has(sid):
-			GameState.roster_state[sid]["hp"] = max(1, int(a["hp"])) if a["alive"] else 1
-			GameState.roster_state[sid]["mp"] = a["mp"].duplicate()
+	if is_raid_battle:
+		for sq_idx_v in _raid_squad_states.keys():
+			var rel_sq_v: Variant = _raid_squad_states[sq_idx_v]
+			if typeof(rel_sq_v) == TYPE_ARRAY:
+				_sync_allies_to_roster_state(rel_sq_v as Array)
+	_sync_allies_to_roster_state(allies)
 
 	if get_battle_outcome() != "victory":
 		return {"outcome": get_battle_outcome(), "xp": 0, "potch": 0, "drops": [], "level_ups": []}
@@ -2866,20 +2908,43 @@ func apply_rewards_and_sync_state() -> Dictionary:
 		GameState.add_potch(total_potch)
 	var level_ups: Array[Dictionary] = []
 	if base_xp > 0 and not enemies.is_empty():
-		for a in allies:
-			if not a["alive"]:
-				continue
-			var sid := str(a["id"])
-			var hero_lv := int(GameState.roster_state[sid]["level"])
-			var lv_diff := avg_enemy_lv - hero_lv
-			# Authentic Suikoden II rubber-band XP: fast catch-up for low-level Stars, prevents over-leveling past zone cap
-			var normalized_xp: float = clampf(float(base_xp), 120.0, 520.0) if not is_boss_battle else clampf(float(base_xp), 450.0, 1400.0)
-			var mult: float = (pow(1.30, float(lv_diff)) if lv_diff >= 0 else pow(0.55, float(-lv_diff))) * xp_bonus_mult
-			mult = clampf(mult, 0.02, 5.0)
-			var gained_xp: int = max(5, int(round(normalized_xp * mult)))
-			var lv_gain := GameState.award_xp(sid, gained_xp)
-			if lv_gain > 0:
-				level_ups.append({"id": sid, "name": a["name"], "new_level": GameState.roster_state[sid]["level"]})
+		if is_raid_battle:
+			var awarded_ids: Dictionary = {}
+			for sq_v in raid_squads:
+				if typeof(sq_v) != TYPE_ARRAY:
+					continue
+				for sid_v in (sq_v as Array):
+					var sid: String = str(sid_v).strip_edges()
+					if sid == "" or awarded_ids.has(sid):
+						continue
+					if not GameState.roster_state.has(sid):
+						continue
+					awarded_ids[sid] = true
+					var hero_lv: int = int(GameState.roster_state[sid]["level"])
+					var lv_diff: int = avg_enemy_lv - hero_lv
+					var normalized_xp: float = clampf(float(base_xp), 450.0, 1400.0)
+					var mult: float = (pow(1.30, float(lv_diff)) if lv_diff >= 0 else pow(0.55, float(-lv_diff))) * xp_bonus_mult
+					mult = clampf(mult, 0.02, 5.0)
+					var gained_xp: int = max(5, int(round(normalized_xp * mult)))
+					var lv_gain: int = GameState.award_xp(sid, gained_xp)
+					if lv_gain > 0:
+						var s_name: String = str(DataRegistry.stars.get(sid, {}).get("name", sid))
+						level_ups.append({"id": sid, "name": s_name, "new_level": GameState.roster_state[sid]["level"]})
+		else:
+			for a in allies:
+				if not a["alive"]:
+					continue
+				var sid := str(a["id"])
+				var hero_lv := int(GameState.roster_state[sid]["level"])
+				var lv_diff := avg_enemy_lv - hero_lv
+				# Authentic Suikoden II rubber-band XP: fast catch-up for low-level Stars, prevents over-leveling past zone cap
+				var normalized_xp: float = clampf(float(base_xp), 120.0, 520.0) if not is_boss_battle else clampf(float(base_xp), 450.0, 1400.0)
+				var mult: float = (pow(1.30, float(lv_diff)) if lv_diff >= 0 else pow(0.55, float(-lv_diff))) * xp_bonus_mult
+				mult = clampf(mult, 0.02, 5.0)
+				var gained_xp: int = max(5, int(round(normalized_xp * mult)))
+				var lv_gain := GameState.award_xp(sid, gained_xp)
+				if lv_gain > 0:
+					level_ups.append({"id": sid, "name": a["name"], "new_level": GameState.roster_state[sid]["level"]})
 
 	return {
 		"outcome": "victory",

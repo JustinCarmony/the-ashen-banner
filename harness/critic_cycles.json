@@ -529,6 +529,36 @@
       "findings": 14,
       "fixed": 14,
       "summary": "Wave 55-56 (Phase 2): Re-curated 105/109 regular chests across 34 maps monotonically across Acts I-IV (avg 841P -> 3,637P -> 9,187P -> 14,380P; removed all 10 duplicate 0P key_item chests & early BiS leaks; ordered Blacksmith Hammers Iron->Copper->Silver->Golden qty:1), wired 5 custom map BGMs (bgm_cinderpeak_forge, bgm_willow_shrine_memory, bgm_highland_frost, bgm_imperial_palace), added sharp_steel_stone to Tier-2 castle shop, aligned 5 item-delivery dialogues + live item consumption in GameState.recruit_star, added MapScene portal step-bounce guard, and trimmed macOS .pck from 78.15 MiB to 75.75 MiB with CFBundleSignature=???? -> 18/18 CI gates PASS, 0/0/0/0 opening-hour audit."
+    },
+    {
+      "cycle": 54,
+      "ts": 1797275382,
+      "domain": "setpieces_wars_duels_and_night_raid",
+      "reviewer": "Neon Setpieces Auditor + Army/Duel/Raid Engine & Data Fixers",
+      "score": 9.9,
+      "findings": 18,
+      "fixed": 18,
+      "summary": "Wave 57-58 (Phase 2): Fixed all 5 P0 + 11 P1 setpiece defects: Night Raid retreat softlock & premature story flags, exhibition/sparring/replay isolation across DuelScene/RaidBattleScene/ArmyEngine (preventing Act-1/2 credits jumps & infinite 30kP replay farming), duel_07 <108-star mercy aura gating + shatter_curse_flag, Army Battle War Rune & range exploits, Night Raid party_formation & smart S/M/L row slotting, navy water-only terrain, BFS obstacle-aware war AI + enemy war runes, duel def stat + duel_03 Varek knight sprite + duel_04 tell polish, war_02 Turn 5 alignment + war_06/war_08 fort capture tiles, Raid victory XP + relieved squad HP/MP sync + Unite double-action fix, and Wait [F] + WASD raid-defeat controls."
+    },
+    {
+      "cycle": 55,
+      "ts": 1797275382,
+      "domain": "castle_systems_quests_and_minigames",
+      "reviewer": "Neon Castle/Quests/Mini-Games Auditor + CastleFacilityUI/Engine/CardGame Fixer",
+      "score": 9.9,
+      "findings": 11,
+      "fixed": 11,
+      "summary": "Wave 57-58 (Phase 2): Fixed Garrick Arena progression gating & exhibition launch context, War Room Sand-Table replay context passing, Rune Sanctuary multi-slot selector (Head/R-Hand/L-Hand) + Detach button (visually verified 0-overlap in live DOM), Cooking Showdown scrollable 30/30 recipes + post-reveal rival header refresh, all 5 castle_tiers.json morale_bonuses live (Army ATK/DEF, Shop Discount, Rest Temp HP, XP Bonus), real Blacksmith Hammer inventory unlocks (Iron/Copper/Silver/Golden), MapScene stale same-map recruited Star NPC cleanup, TabletopCardGame custom deck removal display + AI think tab lock, and dispatched caravan star swap guard in GameState & PauseMenu."
+    },
+    {
+      "cycle": 56,
+      "ts": 1797275382,
+      "domain": "prose_continuity_and_core18_canon",
+      "reviewer": "Neon 164k-Word Prose & Continuity Auditor + Main Story Canon Fixer",
+      "score": 9.9,
+      "findings": 16,
+      "fixed": 16,
+      "summary": "Wave 57-58 (Phase 2): Reconciled all 10 Core Star split-identity collisions across Acts 0-4, story_graph, duels, war_battles, enemies, cedarvale_town, and bonds (Brennan millwright/warmaul & Calista river cutters, Seraphina runologist, Cedric pike sergeant, Nyx detective, Rowan chef, Dante gambler/knives, Isolde highland valkyrie, Orion blink teleporter, Fenris quiet wolf-kin tracker, Aeliana Orenthian dragoon); unified General Cassian Falk canon (age 40, ditch-digger son, 1 younger sister); fixed Emperor Aldric dead/dying line contradiction; fixed dotering->doddering, Silverweir->Silver-Weir, Six Leagues->Six City-States, and stacked honorifics -> 18/18 CI gates, 41,100/41,100 DeepRunner, 150/150 live sim, 0/0/0/0 opening-hour audit."
     }
   ]
 }

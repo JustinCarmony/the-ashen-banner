@@ -46,6 +46,7 @@ var _rivals_by_id: Dictionary = {}
 
 # Player custom deck selection (up to 5 owned card IDs; falls back to top 5 owned)
 var _custom_deck: Array[String] = []
+var _custom_deck_edited: bool = false
 
 # Active Match State
 var _active_view: String = "lobby" # "lobby" | "match" | "collection" | "rules"
@@ -137,6 +138,8 @@ func _process(delta: float) -> void:
 			_ai_think_timer = 0.0
 			if _match_active and not _match_over and _current_turn == "rival":
 				play_ai_turn()
+			else:
+				_set_header_tabs_disabled(false)
 
 
 func _is_key_pressed(event: InputEvent, key_code: Key, allow_modifiers: bool = false) -> bool:
@@ -535,14 +538,27 @@ func set_custom_deck(card_ids: Array[String]) -> bool:
 	if cleaned.size() != DECK_SIZE:
 		return false
 	_custom_deck = cleaned
+	_custom_deck_edited = true
 	return true
+
+
+func _get_displayed_collection_deck() -> Array[String]:
+	_ensure_data_loaded()
+	if _custom_deck_edited or not _custom_deck.is_empty():
+		var valid_custom: Array[String] = []
+		for cid in _custom_deck:
+			if is_card_owned(cid) and not valid_custom.has(cid):
+				valid_custom.append(cid)
+		return valid_custom
+	return get_best_player_deck()
 
 
 func _toggle_card_in_custom_deck(card_id: String) -> void:
 	if not is_card_owned(card_id):
 		return
-	if _custom_deck.is_empty():
+	if not _custom_deck_edited and _custom_deck.is_empty():
 		_custom_deck = get_best_player_deck()
+	_custom_deck_edited = true
 	var idx: int = _custom_deck.find(card_id)
 	if idx >= 0:
 		_custom_deck.remove_at(idx)
@@ -798,8 +814,10 @@ func play_player_move(hand_idx: int, gx: int, gy: int, immediate_ai: bool = true
 				res["end_summary"] = _last_match_result
 		else:
 			_ai_think_timer = 0.38
+			_set_header_tabs_disabled(true)
 
 	if _ui_built:
+		_set_header_tabs_disabled(false)
 		_refresh_match_ui()
 		if visible and _active_view == "match":
 			if _match_over:
@@ -810,7 +828,9 @@ func play_player_move(hand_idx: int, gx: int, gy: int, immediate_ai: bool = true
 
 
 func play_ai_turn() -> Dictionary:
+	_ai_think_timer = 0.0
 	if not _match_active or _match_over or _rival_hand.is_empty():
+		_set_header_tabs_disabled(false)
 		return {"ok": false, "reason": "AI cannot move."}
 
 	var ai_level: int = clampi(int(_current_rival.get("ai_level", 1)), 1, 3)
@@ -829,6 +849,7 @@ func play_ai_turn() -> Dictionary:
 		_current_turn = "player"
 
 	if _ui_built:
+		_set_header_tabs_disabled(false)
 		_refresh_match_ui()
 		if visible and _active_view == "match":
 			if _match_over:
@@ -1120,6 +1141,7 @@ func open_game(initial_rival_id: String = "") -> void:
 func close_game() -> void:
 	_ai_think_timer = 0.0
 	_callout_timer = 0.0
+	_set_header_tabs_disabled(false)
 	AudioManager.play_sfx("sfx_cancel")
 	visible = false
 	game_closed.emit()
@@ -1201,6 +1223,10 @@ func _build_ui() -> void:
 	UITheme.style_button(_tab_lobby_btn, UITheme.BORDER_GOLD)
 	_tab_lobby_btn.add_theme_font_size_override("font_size", 14)
 	_tab_lobby_btn.pressed.connect(func() -> void:
+		if _ai_think_timer > 0.0:
+			return
+		_match_active = false
+		_set_header_tabs_disabled(false)
 		AudioManager.play_sfx("sfx_cursor")
 		_switch_view("lobby")
 		_refresh_lobby_ui()
@@ -1212,6 +1238,10 @@ func _build_ui() -> void:
 	UITheme.style_button(_tab_collection_btn)
 	_tab_collection_btn.add_theme_font_size_override("font_size", 14)
 	_tab_collection_btn.pressed.connect(func() -> void:
+		if _ai_think_timer > 0.0:
+			return
+		_match_active = false
+		_set_header_tabs_disabled(false)
 		AudioManager.play_sfx("sfx_page_turn")
 		_switch_view("collection")
 		_refresh_collection_ui()
@@ -1223,6 +1253,10 @@ func _build_ui() -> void:
 	UITheme.style_button(_tab_rules_btn)
 	_tab_rules_btn.add_theme_font_size_override("font_size", 14)
 	_tab_rules_btn.pressed.connect(func() -> void:
+		if _ai_think_timer > 0.0:
+			return
+		_match_active = false
+		_set_header_tabs_disabled(false)
 		AudioManager.play_sfx("sfx_page_turn")
 		_switch_view("rules")
 		call_deferred("_focus_rules_default")
@@ -1624,6 +1658,7 @@ func _build_collection_view(parent: Control) -> void:
 	UITheme.style_button(_collection_auto_btn, UITheme.BORDER_GOLD)
 	_collection_auto_btn.add_theme_font_size_override("font_size", 13)
 	_collection_auto_btn.pressed.connect(func() -> void:
+		_custom_deck_edited = false
 		_custom_deck.clear()
 		_custom_deck = get_best_player_deck()
 		AudioManager.play_sfx("sfx_confirm")
@@ -1678,8 +1713,20 @@ func _build_rules_view(parent: Control) -> void:
 # UI REFRESH & INTERACTION HANDLERS
 # =============================================================================
 
+func _set_header_tabs_disabled(locked: bool) -> void:
+	if _tab_lobby_btn != null and is_instance_valid(_tab_lobby_btn):
+		_tab_lobby_btn.disabled = locked
+	if _tab_collection_btn != null and is_instance_valid(_tab_collection_btn):
+		_tab_collection_btn.disabled = locked
+	if _tab_rules_btn != null and is_instance_valid(_tab_rules_btn):
+		_tab_rules_btn.disabled = locked
+
+
 func _switch_view(view_name: String) -> void:
 	_active_view = view_name
+	if view_name != "match":
+		_ai_think_timer = 0.0
+		_set_header_tabs_disabled(false)
 	if _lobby_view != null:
 		_lobby_view.visible = (view_name == "lobby")
 	if _match_view != null:
@@ -1858,12 +1905,16 @@ func _refresh_lobby_ui() -> void:
 		_lobby_duel_buttons.append(duel_btn)
 
 	if _lobby_deck_lbl != null:
+		var displayed_deck: Array[String] = _get_displayed_collection_deck()
 		var deck_ids: Array[String] = get_best_player_deck()
 		var names: Array[String] = []
 		for cid in deck_ids:
 			var cdef: Dictionary = get_card_def(cid)
 			names.append(str(cdef.get("name", cid)))
-		_lobby_deck_lbl.text = "Active 5-Card Hand: " + "  |  ".join(names)
+		if _custom_deck_edited and displayed_deck.size() < DECK_SIZE:
+			_lobby_deck_lbl.text = "Custom Hand Incomplete (%d/%d — Auto-Best 5 used on Challenge): %s" % [displayed_deck.size(), DECK_SIZE, "  |  ".join(names)]
+		else:
+			_lobby_deck_lbl.text = "Active 5-Card Hand: " + "  |  ".join(names)
 
 	_wire_lobby_focus_neighbors()
 	if visible and _active_view == "lobby":
@@ -1873,6 +1924,7 @@ func _refresh_lobby_ui() -> void:
 func _refresh_match_ui() -> void:
 	if not _ui_built:
 		return
+	_set_header_tabs_disabled(_match_active and not _match_over and (_ai_think_timer > 0.0 or _current_turn == "rival"))
 	_refresh_header_stats()
 
 	var rival_name: String = str(_current_rival.get("name", "Rival"))
@@ -1958,11 +2010,15 @@ func _refresh_collection_ui() -> void:
 	_collection_toggle_buttons.clear()
 	_clear_container(_collection_grid)
 
-	var active_deck: Array[String] = get_best_player_deck()
+	var active_deck: Array[String] = _get_displayed_collection_deck()
 	var owned_count: int = get_owned_card_ids().size()
 	if _collection_summary_lbl != null:
-		_collection_summary_lbl.text = "Owned: %d / %d Cards  •  Active Hand: %d / %d (Click any owned card to toggle in/out of your hand)" % [
-			owned_count, _cards_list.size(), active_deck.size(), DECK_SIZE
+		var hint_suffix: String = "(Click any owned card to toggle in/out of your hand)"
+		if active_deck.size() < DECK_SIZE:
+			var needed: int = DECK_SIZE - active_deck.size()
+			hint_suffix = "(Pick %d more card%s, or Auto-Select Best 5)" % [needed, "" if needed == 1 else "s"]
+		_collection_summary_lbl.text = "Owned: %d / %d Cards  •  Active Hand: %d / %d %s" % [
+			owned_count, _cards_list.size(), active_deck.size(), DECK_SIZE, hint_suffix
 		]
 
 	for cdef in _cards_list:

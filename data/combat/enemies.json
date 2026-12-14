@@ -574,7 +574,7 @@
           "chance": 0.14
         }
       ],
-      "description": "Boisterous river pirate from Brennan Oakhart's unruly fleet."
+      "description": "Boisterous river pirate from Admiral Calista's unruly Corsair Cove fleet."
     },
     {
       "id": "en_corsair_cannoneer",
@@ -4226,7 +4226,7 @@
     },
     {
       "id": "boss_lord_corvus",
-      "name": "Senator Lord Corvus",
+      "name": "Lord Corvus",
       "level": 37,
       "act": 3,
       "is_boss": true,
@@ -4408,7 +4408,7 @@
           "party_slot": 2,
           "atk_mult": 1.15,
           "def_mult": 0.95,
-          "dialogue": "Prince Malakor: 'Another squad from the darkness?! Good! More skulls to pile before dawn!'",
+          "dialogue": "Prince Malakor: 'Still standing in the dark, rebels?! Good! More skulls to pile before dawn!'",
           "skills": [
             "cleave",
             "trample",

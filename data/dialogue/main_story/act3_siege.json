@@ -30,7 +30,7 @@
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Keep moving, everyone—stay beneath the cedar canopy! Nyx has lanterns strung along the western root-path all the way to the river barges. Don't look back at the barns!"
+          "text": "Keep moving, everyone—grab the bread-sacks and stay beneath the cedar canopy! I've foraged this western herb-path for fifteen years, and Nyx has lanterns strung all the way to the river barges. Don't look back at the barns!"
         },
         {
           "speaker_id": "nyx",
@@ -65,7 +65,7 @@
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Cedarvale itself is the last. My wardens got most of the children and elders onto Captain Brennan's flatboats an hour ago, but half the town's stonemasons stayed behind to bar the old tollhouse bridge."
+          "text": "Cedarvale itself is the last. My kitchen volunteers and Brennan's river-bridge guards got most of the children and elders onto the ferry barges an hour ago, but half the town's stonemasons stayed behind to bar the old tollhouse bridge."
         },
         {
           "speaker_id": "kaelen",
@@ -80,7 +80,7 @@
         {
           "speaker_id": "narrator",
           "speaker": "Narrator",
-          "text": "A mud-splattered carriage lurches to a halt beneath the burnt archway of the Cedarvale tollhouse. Out scrambles Senator Lord Corvus, clutching an ironbound strongbox to his stained velvet coat."
+          "text": "A mud-splattered carriage lurches to a halt beneath the burnt archway of the Cedarvale tollhouse. Out scrambles Lord Corvus, clutching an ironbound strongbox to his stained velvet coat."
         },
         {
           "speaker_id": "corvus",
@@ -245,7 +245,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "You have the blood of the Youth Border Brigade on your cuffs, Corvus. Civic Guard—bind him and escort him under heavy lock to Fortress Alabaster's brig. He waits there until the people of Orenthia pass judgment."
+          "text": "You have the blood of the Youth Border Brigade on your cuffs, Corvus. My binding-ward holds your feet right where you stand—guard detail, escort him under heavy lock to Fortress Alabaster's brig. He waits there until the people of Orenthia pass judgment."
         },
         {
           "speaker_id": "narrator",
@@ -260,12 +260,12 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Hah! Look at all that shiny black iron barreling down a narrow mud gorge! My river gunboats have clear line of sight from the south bend—just give me the flare and I'll turn their front rank into scrap metal!"
+          "text": "[i]Brennan hefts his Oakbound Warmaul with quiet, granite resolve.[/i] Look at all that black iron crowding into a narrow mud crossing. If Admiral Calista's cutters pin the south bend while I brace the timber bridgehead with my maul, their front rank won't take one step across!"
         },
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Save some for my knuckle-claws, Captain! Those bastards burned a dozen sheepfolds on the way down from Brassgate. Let 'em smash against our shield wall and see how hard mountain iron hits back!"
+          "text": "[i]Fenris flexes his Ashen Knuckle-Claws, golden eyes locked on the ridge.[/i] Leave the flanks to me, Brennan. Those hounds burned a dozen mountain camps on their way south. Let them break against our line—then Wolf Ridge answers."
         },
         {
           "speaker_id": "torin",
@@ -285,7 +285,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Malakor cannot retreat north—Soren's Iron Pass legions would execute him on sight for treason. If we smash his center at Cedarvale Crossing and Brennan seals the western ferry ford, there is only one defensible high ground left for him to fall back to."
+          "text": "Malakor cannot retreat north—Soren's Iron Pass legions would execute him on sight for treason. If we smash his center at Cedarvale Crossing and Brennan's vanguard seals the western ferry ford, there is only one defensible high ground left for him to fall back to."
         },
         {
           "speaker_id": "kaelen",
@@ -320,12 +320,12 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "My infirmary tents are already pitched behind the stone mill. Bring our people back alive, Kaelen—and spare Cedarvale's homes."
+          "text": "Mireille's relief tents are already pitched behind the stone mill, and my Frostwatch shield stands guard over the lane. Bring our people back alive, Kaelen—and spare Cedarvale's homes."
         },
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "The bells of Cedarvale are ringing the muster! Here they come through the cedar mist—black iron banners as far as the bend!"
+          "text": "The bells of Cedarvale are ringing the muster! Here they come through the cedar mist—black iron banners as far as the bend! Time to show these arsonists what a Cast-Iron Cleaver can carve!"
         },
         {
           "speaker_id": "elena",
@@ -388,17 +388,17 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "And I've got eighteen muffled oarsmen waiting at the south quay. We slip up the gorge cove with wrapped oarlocks, scale the scree below the bridge, and give that princeling a midnight wake-up call he'll hear in the underworld."
+          "text": "And I've got muffled timber-skids and rope-ladders strapped down at the south quay—we cross on Calista's muffled boats, scale the scree below our old bridge, and give that princeling a midnight wake-up call for every Greenhollow boy he stole."
         },
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "Malakor is a brute, Kaelen, not a swordsman—yet do not mistake brutality for slowness. When he loses his temper, his wild swings carry enough weight to cleave an oak shield in two. Wait for the breath before his shoulder drops, and punish the opening."
+          "text": "Malakor is a brute, Kaelen, not a gambler with patience—yet do not mistake rage for slowness. When his temper slips, his wild swings carry enough weight to cleave an oak shield in two. Read the tell before his shoulder drops, and cash in the opening."
         },
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! Listen to the fencing master talking poetry! Just put me in the first squad, Kaelen—if his iron warlord swings that black axe, I'll meet it with my knuckle-claws!"
+          "text": "The gambler reads a predator's shoulders well. Put me in the first squad, Kaelen—when that iron warlord swings his black axe, my claws will meet it."
         },
         {
           "speaker_id": "elena",
@@ -433,12 +433,12 @@
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "My runes are inscribed and ready. Let the chronicles note that on this night, the Ashen Banner stopped running from the past and marched straight back into its fire."
+          "text": "[i]Cedric checks the gleaming ferrule of his Riverguard Partisan and snaps a crisp salute.[/i] My pike line is inspected and ready, Commander. Let the garrison rolls record that tonight, the Ashen Banner stopped running from the past and marched straight back into its fire."
         },
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "The northern sky is cloudless, Kaelen. Eighteen bright stars crossing the gorge together... Even from here, I can feel the Seal of Ember answering their resolve."
+          "text": "The northern sky is cloudless, Kaelen—and my Blinking Mirror hasn't stopped humming since dusk. Eighteen bright stars crossing the gorge together... Even from here, I can feel the Seal of Ember answering their resolve."
         },
         {
           "speaker_id": "liora",
@@ -506,12 +506,12 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Squad One's cutlasses are bare and quiet, Commander. Garrick, Talia, Fenris, Torin, Rowan—the instant that arrow drops, we smash the west palisade and turn his fire-camp upside down."
+          "text": "Squad One's warmauls and blades are quiet and ready, Commander. Garrick, Talia, Fenris, Torin, Rowan—the instant Talia's arrow drops, we smash the west palisade and turn his fire-camp upside down."
         },
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Watch your footing on the wet scree, pirate. Talia severs the lantern cord first—when the burning paper hits his pitch barrels, we wade straight through the smoke."
+          "text": "Watch your footing on the wet scree, millwright. Talia severs the lantern cord first—when the burning paper hits his pitch barrels, we wade straight through the smoke."
         },
         {
           "speaker_id": "talia",
@@ -521,7 +521,7 @@
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "Cedarvale's smoke is still baked into my cloak, Captain. When those oil barrels blow, I'm taking the vanguard straight through the breach—let Malakor's arsonists choke on their own ash."
+          "text": "Cedarvale's smoke is still baked into my cook's apron, Brennan. When those oil barrels blow, I'm taking my cleaver straight through the breach—let Malakor's arsonists choke on their own ash."
         },
         {
           "speaker_id": "torin",
@@ -531,7 +531,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! Look at those iron bullies warming their gloves by a stolen fire. Wait till eighteen of the Silver-Weir's finest drop out of the dark straight onto their helmets!"
+          "text": "Look at those iron hounds warming their gauntlets by a stolen fire. Eighteen of the Silver-Weir's finest drop out of the dark onto their scent before they hear a twig snap."
         },
         {
           "speaker_id": "seraphina",
@@ -541,7 +541,7 @@
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "Quiet breath, level steel until the flare breaks. Remember our drills, Squad Two: work the visor-seams and knee-joints of their heavy plate, and never let their halberds square up."
+          "text": "Quiet breath, steady wrists until the flare breaks. Remember the odds, Squad Two: aim knives and lances at the visor-seams and knee-joints of their heavy plate, and never let their halberds square up."
         },
         {
           "speaker_id": "aeliana",
@@ -551,7 +551,7 @@
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "Rune circles chalked and steady. The heartbeat Brennan's horn sounds, I'll turn their black iron shield wall into a lightning rod."
+          "text": "Pike formation locked and boots planted steady. The heartbeat Brennan's horn sounds, I will anchor the ravine and turn their black iron shield wall back on itself."
         },
         {
           "speaker_id": "mireille",
@@ -561,7 +561,7 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "Squad Three holds your back, Kaelen. Mireille, Orion, Elena, Liora, and I will keep your flank lit and your wounds knit—drive straight to the timber bridge and end him."
+          "text": "Squad Three holds your back, Kaelen. Mireille will keep your wounds knit while Orion, Elena, Liora, and my Frostwatch axe guard your flank—drive straight to the timber bridge and end him."
         },
         {
           "speaker_id": "kaelen",
@@ -598,7 +598,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "WAKE UP, IRON HOUNDS! BRASSGATE CAME TO COLLECT ITS STEEL!"
+          "text": "THE WOLF RIDGE PACK COLLECTS ITS BLOOD-DEBT TONIGHT! BREAK THEM!"
         },
         {
           "speaker_id": "torin",
@@ -608,17 +608,17 @@
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "That's for Cedarvale's orchards! And that's for every family you drove into the frost!"
+          "text": "That's for Cedarvale's burnt granaries and soup-kitchens! And that's for every family you drove into the frost!"
         },
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "Hold your spacing, Squad Two! Their captains are forming on the command wagon—Seraphina, split their halberd line on my count!"
+          "text": "Hold your spacing, Squad Two! Their captains are forming on the command wagon—Seraphina, shatter their halberd line with your runes on my count!"
         },
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "For the true oath of Orenthia—break them!"
+          "text": "By the Codex of Quiet Stars—shatter their wards and break them!"
         },
         {
           "speaker_id": "narrator",
@@ -725,13 +725,13 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "That's the war-cry I waited all autumn to hear! Shatter their iron wall to splinters!",
+          "text": "Wolf Ridge answers that call. Tear their iron wall to splinters.",
           "require_flag": "flag_raid_cry_wrath"
         },
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "No quarter for the butchers of Red Lantern! Eighteen blades as one!",
+          "text": "No mercy for the butchers of Red Lantern! Eighteen stars as one!",
           "require_flag": "flag_raid_cry_wrath"
         },
         {
@@ -819,7 +819,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Think carefully, Kaelen. Every eye in this hall—from Mireille's merchants to Aeliana's Vaelorian exiles—is watching what you answer."
+          "text": "Think carefully, Kaelen. Every eye in this hall—from Mireille's river clinics to Roderick's Vaelorian defectors—is watching what you answer."
         },
         {
           "speaker_id": "liora",
@@ -829,7 +829,7 @@
         {
           "speaker_id": "brennan",
           "speaker": "Brennan Oakhart",
-          "text": "Aye! I pledged my river fleet to a lad who shares stew with his oarsmen, not to some shiny gilded Consul sitting behind Senate halberds!"
+          "text": "Aye! I raised my Oakbound Warmaul for a Greenhollow friend who shares bread with his neighbors, not for some gilded Consul sitting behind Senate halberds!"
         },
         {
           "speaker_id": "dante",
@@ -854,7 +854,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "Hah! That is the Commander I pledged my halberd to! Take that back to the Senate chamber, Envoy—the Free League stays free!",
+          "text": "Hah! That is the Commander I pledged my grimoire and Seal-craft to! Take that back to the Senate chamber, Envoy—the Free League stays free!",
           "require_flag": "flag_refused_dictatorship"
         },
         {
@@ -939,7 +939,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! My Brassgate scouts know goat-trails up the eastern scree that Vaelor's engineers forgot existed. Give me the climbing hooks and a horn blast, Elena, and we'll drop straight onto their outer parapet!"
+          "text": "My Silverfang pack knows goat-trails up the eastern scree that Vaelor's engineers forgot existed. Give me climbing hooks and a horn blast, Elena, and we drop silently onto their outer parapet."
         },
         {
           "speaker_id": "elena",
@@ -950,12 +950,12 @@
         {
           "speaker_id": "nyx",
           "speaker": "Nyx Veil",
-          "text": "My marsh scouts have already marked the avalanche shelves above Iron Pass. If their northern catapults fire on our column, we'll drop snow-slides right across their battery ledges."
+          "text": "My informants and highland runners have already mapped the avalanche shelves above Iron Pass. If their northern catapults fire on our column, we'll drop snow-slides right across their battery ledges."
         },
         {
           "speaker_id": "rowan",
           "speaker": "Rowan Emberkettle",
-          "text": "And I've briefed every ranger: we aim to break their gates and push their legions back cleanly, not slaughter retreating northern conscripts who are just boys defending their own hills."
+          "text": "And I've packed every supply mule with hot-broth kettles and winter rations—enough for our own ranks AND any northern conscripts who lay down their spears. They're just boys defending their own hills."
         },
         {
           "speaker_id": "talia",
@@ -970,7 +970,7 @@
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "Every river archive we've recovered points to those northern glaciers. If there is a way to break the Twin Seals' collision without losing your brother, the answer lies in the snow ahead."
+          "text": "Every dispatch and Covenant rubbing Seraphina and I cataloged points straight to those northern glaciers. If there is a way to break the Twin Seals' collision without losing your brother, the answer lies in the snow ahead."
         },
         {
           "speaker_id": "kaelen",
@@ -1061,7 +1061,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "...I studied Orenthian civic law for twelve years. They called that winter 'the Northern Tariff Crisis' in our civic annals. One single paragraph. Nobody ever told us children died outside our own river locks."
+          "text": "...I spent ten years reading Orenthia's old temple and Senate archives. They called that winter 'the Northern Tariff Crisis' in one tidy paragraph. Nobody ever told us children died outside our own river locks."
         },
         {
           "speaker_id": "mireille",
@@ -1123,7 +1123,7 @@
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "General Cassian Falk! The Shield of the North himself? He holds the road between Frostwatch and the Glacier Sanctum—and Aeliana says the sanctum lies just beyond Wolf Ridge."
+          "text": "General Cassian Falk! The Shield of the North himself? He holds the road between Frostwatch and the Glacier Sanctum—and the northern dispatches Aeliana captured place the sanctum just beyond Wolf Ridge."
         },
         {
           "speaker_id": "orion",
@@ -1133,7 +1133,7 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "Wait before you climb the ridge, Kaelen—I saw two children in Frostwatch coughing with winter croup. I left half my Highspire chest-balm with their mother. She pressed this dried pine-sprig into my palm and wished you safe passage."
+          "text": "Wait before you climb the ridge, Kaelen—I recognized two kin-children in Frostwatch coughing with winter croup. I brought them half of Mireille's willow chest-balm and warm hearth-blankets. Their mother pressed this dried pine-sprig into my gauntlet and wished you safe passage."
         },
         {
           "speaker_id": "vesper",
@@ -1148,7 +1148,7 @@
         {
           "speaker_id": "fenris",
           "speaker": "Fenris Ashenpaw",
-          "text": "Hah! And first we've got that howling frost-behemoth blocking the switchback! Clear the snow-drifts, everyone—let's carve a road straight up to the summit!"
+          "text": "Wolf Ridge is my pack's ground—and that howling frost-behemoth has been prowling the upper switchback since first freeze. Keep close behind my trail, everyone; we carve a road straight to the summit."
         },
         {
           "speaker_id": "narrator",
@@ -1164,12 +1164,12 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Cassian Falk! Steady, Kaelen—that man's held the northern frontier for thirty years. He rose from a starving barley-picker's son to Imperial General without kissing a single noble's ring."
+          "text": "Cassian Falk! Steady, Kaelen—that man's held the northern frontier for twenty years. He rose from a starving ditch-digger's son to Imperial General without kissing a single noble's ring."
         },
         {
           "speaker_id": "cassian",
           "speaker": "General Cassian Falk",
-          "text": "You have a sharp eye for a mercenary, stone-blade. Aye—I was twenty-two the winter the Emerald Bridge locks shut. I dug graves in Frostwatch with frostbitten fingers until my nails split."
+          "text": "You have a sharp eye for a mercenary, stone-blade. Aye—I was ten years old the winter the Emerald Bridge locks shut. I dug frozen clay beside my little sister's grave in Frostwatch with frostbitten fingers until my nails split."
         },
         {
           "speaker_id": "cassian",
@@ -1189,7 +1189,7 @@
         {
           "speaker_id": "cassian",
           "speaker": "General Cassian Falk",
-          "text": "And I saw how your troops marched past Frostwatch without stealing a single loaf of bread—how your healer tended our sick, and how you refused the Orenthia Senate's crown. And yet..."
+          "text": "And I saw how your troops marched past Frostwatch without stealing a single loaf of bread—how your apothecaries tended our sick, and how you refused the Orenthia Senate's crown. And yet..."
         },
         {
           "speaker_id": "narrator",
@@ -1219,7 +1219,7 @@
         {
           "speaker_id": "dante",
           "speaker": "Dante Sterling",
-          "text": "Watch his shoulders, Kaelen! Cassian is a master of disciplined form—his guard is iron, yet when his pride flares into a heavy overhead cleave, he telegraphs it in his breathing. Honor him with your finest footwork."
+          "text": "Watch his shoulders, Kaelen! Cassian is a master of disciplined form—his guard is iron, yet when his pride flares into a heavy overhead cleave, he shows the tell in his breathing. Read him clean."
         },
         {
           "speaker_id": "cassian",
@@ -1259,12 +1259,12 @@
         {
           "speaker_id": "cedric",
           "speaker": "Cedric Hale",
-          "text": "Extraordinary... Look at the stonework beneath the frost! These reliefs predate the Silver-Weir treaties by at least a millennium. There's no border drawn on this map—just one river, one valley, and a single circular Seal."
+          "text": "Look at the stonework beneath the frost—even a border sergeant can tell these reliefs predate the Silver-Weir treaties by a millennium. There's no border drawn on this map—just one river, one valley, and a single circular Seal."
         },
         {
           "speaker_id": "aeliana",
           "speaker": "Aeliana Voss",
-          "text": "This is the chamber Emperor Aldric's archivists sealed off forty years ago—the very forbidden chronicle I fled Ironcrown to protect. Come closer to the central altar, Kaelen. Read the script with me."
+          "text": "This is the chamber Emperor Aldric's archivists sealed off forty years ago—named in the exact northern dispatches I seized before Malakor's raiders burned the courier post. Come closer to the central altar, Kaelen. Read the script with me."
         },
         {
           "speaker_id": "liora",
@@ -1329,7 +1329,7 @@
         {
           "speaker_id": "orion",
           "speaker": "Orion Blink",
-          "text": "Look up, children. Not at the altar—at the glacier dome above your heads."
+          "text": "[i]Orion's brass Blinking Mirror chimes softly, tilting of its own accord toward the frozen vault overhead.[/i] Look up, everyone! Not at the altar—at the glacier dome above your heads!"
         },
         {
           "speaker_id": "narrator",
@@ -1354,7 +1354,7 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Hold on—you're telling me the kid has to stand in front of an imperial sword and NOT swing back?! That's crazy talk, scholar! Soren's one of the sharpest blades in the north!"
+          "text": "Hold on—you're telling me the kid has to stand in front of an imperial sword and NOT swing back?! That's crazy talk, Sergeant! Soren's one of the sharpest blades in the north!"
         },
         {
           "speaker_id": "orion",
@@ -1636,12 +1636,12 @@
         {
           "speaker_id": "garrick",
           "speaker": "Garrick Thorne",
-          "text": "Kaelen! Behind my shield—NOW! Isolde, stretcher up here! Talia, drop those cliffside bowmen!"
+          "text": "Kaelen! Behind my shield—NOW! Isolde, shield the stretcher—get Mireille up here! Talia, drop those cliffside bowmen!"
         },
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "Merciful heavens—it's quenched in Seal-frost! Don't pull the shaft or she'll bleed out in heartbeats! Kaelen, hold her face—keep talking to her—don't let her drift!"
+          "text": "By the Frostwatch peaks—I know that northern dark-craft, it's quenched in Seal-frost! Don't pull the shaft or she'll bleed out in heartbeats! Kaelen, hold her face—keep talking while I guard you until Mireille reaches us!"
         },
         {
           "speaker_id": "kaelen",
@@ -1671,7 +1671,7 @@
         {
           "speaker_id": "kaelen",
           "speaker": "Kaelen Vance",
-          "text": "Don't talk—save your breath, please! Isolde's right here! You're not leaving me, Liora!"
+          "text": "Don't talk—save your breath, please! Isolde's got us covered and Mireille's right behind us! You're not leaving me, Liora!"
         },
         {
           "speaker_id": "liora",
@@ -1691,7 +1691,7 @@
         {
           "speaker_id": "isolde",
           "speaker": "Isolde Frost",
-          "text": "She has a pulse—faint, terribly faint! Elena, we have to break their flank and hold this field long enough to carry her back to the castle infirmary!"
+          "text": "She has a pulse—faint, terribly faint! Elena, hold this field so Mireille and I can carry her straight back to Sister Magdalena at the castle infirmary!"
         },
         {
           "speaker_id": "elena",
@@ -1706,7 +1706,7 @@
         {
           "speaker_id": "seraphina",
           "speaker": "Seraphina Dusk",
-          "text": "Form a steel wedge around Kaelen and Liora! Look—General Cassian's northern troops are holding the hardliners off our left flank! Push straight through the center and break their ambush!"
+          "text": "Weave a ward-ring around Kaelen and Liora! Look—General Cassian's northern troops are holding the hardliners off our left flank! Push straight through the center and break their ambush!"
         },
         {
           "speaker_id": "garrick",

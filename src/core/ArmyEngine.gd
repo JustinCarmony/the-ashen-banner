@@ -25,8 +25,16 @@ const WAR_BESTIARY_BOSS_MAP: Dictionary = {
 	"war_08": ["boss_imperial_aegis_guard"],
 }
 
+const SUPPORT_WAR_RUNES: Array[String] = ["healing_wind", "shield_wall", "ember_rally"]
+const OFFENSIVE_WAR_RUNES: Array[String] = ["cavalry_charge", "fire_spear", "lightning_volley", "imperial_barrage", "shadow_ambush"]
+const EXTENDED_RANGE_WAR_RUNES: Array[String] = ["fire_spear", "lightning_volley", "imperial_barrage"]
+const NAVY_PASSABLE_TERRAINS: Array[String] = ["river", "water", "coast", "dock"]
+const REPLAY_DRILL_STIPEND: int = 250
+
 var war_id: String = ""
 var war_data: Dictionary = {}
+var is_replay: bool = false
+var last_reward_summary: Dictionary = {}
 var width: int = 12
 var height: int = 9
 var terrain: Array = []
@@ -47,11 +55,13 @@ func _init(seed_val: int = 0) -> void:
 		rng.randomize()
 
 
-func start_war_battle(p_war_id: String) -> bool:
+func start_war_battle(p_war_id: String, p_is_replay: bool = false) -> bool:
 	if not DataRegistry.war_battles.has(p_war_id):
 		return false
 	war_id = p_war_id
 	war_data = DataRegistry.war_battles[p_war_id]
+	is_replay = p_is_replay
+	last_reward_summary.clear()
 	width = int(war_data.get("grid_width", 12))
 	height = int(war_data.get("grid_height", 9))
 	terrain = _build_terrain_grid(war_data)
@@ -132,6 +142,12 @@ func _create_unit(u: Dictionary, side: String, idx: int, star_bonus: int) -> Dic
 	var vc_tgt := str(war_data.get("victory_condition", {}).get("target_unit", ""))
 	var dc_tgt := str(war_data.get("defeat_condition", {}).get("target_unit", ""))
 	var is_cmd := bool(u.get("is_commander", idx == 0)) or uid == vc_tgt or uid == dc_tgt
+	var morale_atk := 0
+	var morale_def := 0
+	if side == "player":
+		var mb: Dictionary = GameState.get_castle_morale_bonuses()
+		morale_atk = int(mb.get("army_atk_bonus", 0))
+		morale_def = int(mb.get("army_def_bonus", 0))
 	return {
 		"uid": uid,
 		"name": u.get("name", star_def.get("name", "Unit %d" % idx)),
@@ -142,8 +158,8 @@ func _create_unit(u: Dictionary, side: String, idx: int, star_bonus: int) -> Dic
 		"y": clampi(int(u.get("y", 0)), 0, height - 1),
 		"hp": int(u.get("hp", max_hp)),
 		"max_hp": max_hp,
-		"atk": int(u.get("atk", army_role.get("atk", 10))) + star_bonus + sub_bonus,
-		"def": int(u.get("def", army_role.get("def", 8))) + int(star_bonus / 2) + sub_bonus,
+		"atk": int(u.get("atk", army_role.get("atk", 10))) + star_bonus + sub_bonus + morale_atk,
+		"def": int(u.get("def", army_role.get("def", 8))) + int(star_bonus / 2) + sub_bonus + morale_def,
 		"mov": int(u.get("move", u.get("mov", army_role.get("mov", 4)))),
 		"range": int(u.get("range", 2 if str(u.get("unit_type", "")) in ["archer", "mage"] else 1)),
 		"is_commander": is_cmd,
@@ -217,16 +233,32 @@ func is_flanking_attack(attacker: Dictionary, target: Dictionary) -> bool:
 	return false
 
 
+func is_support_war_rune(skill_id: String) -> bool:
+	return skill_id in SUPPORT_WAR_RUNES
+
+
+func is_offensive_war_rune(skill_id: String) -> bool:
+	return skill_id in OFFENSIVE_WAR_RUNES
+
+
+func _get_unit_step_cost(unit: Dictionary, terrain_name: String) -> int:
+	if str(unit.get("unit_type", "")) == "navy":
+		return 1 if terrain_name in NAVY_PASSABLE_TERRAINS else 99
+	return int(TERRAIN_DATA.get(terrain_name, {}).get("move_cost", 1))
+
+
 func preview_attack(attacker_uid: String, target_uid: String, use_skill: bool = false) -> Dictionary:
 	var atk_u: Dictionary = _find_unit(attacker_uid)
 	var def_u: Dictionary = _find_unit(target_uid)
 	if atk_u.is_empty() or def_u.is_empty() or not bool(atk_u["alive"]) or not bool(def_u["alive"]):
 		return {"ok": false, "in_range": false, "flanked": false}
+	var sk: String = str(atk_u["skill"])
+	var can_use_off_skill: bool = use_skill and int(atk_u["skill_uses"]) > 0 and is_offensive_war_rune(sk)
 	var dist: int = abs(int(atk_u["x"]) - int(def_u["x"])) + abs(int(atk_u["y"]) - int(def_u["y"]))
-	var eff_range: int = int(atk_u["range"]) + (1 if (use_skill and int(atk_u["skill_uses"]) > 0 and str(atk_u["skill"]) in ["fire_spear", "lightning_volley", "imperial_barrage"]) else 0)
+	var eff_range: int = int(atk_u["range"]) + (1 if (can_use_off_skill and sk in EXTENDED_RANGE_WAR_RUNES) else 0)
 	var in_range: bool = dist <= eff_range
 	var bonus: float = float(MATCHUP_BONUS.get("%s:%s" % [str(atk_u["unit_type"]), str(def_u["unit_type"])], 1.0))
-	if use_skill and int(atk_u["skill_uses"]) > 0:
+	if can_use_off_skill:
 		bonus *= 1.50
 	var t_info: Dictionary = get_terrain_info(int(def_u["x"]), int(def_u["y"]))
 	var t_def: int = int(t_info["def_bonus"])
@@ -236,7 +268,7 @@ func preview_attack(attacker_uid: String, target_uid: String, use_skill: bool = 
 		raw_dmg *= 1.25
 	var est_dmg: int = maxi(1, int(round(raw_dmg)))
 	var est_counter: int = 0
-	if int(def_u["hp"]) - est_dmg > 0 and dist <= int(def_u["range"]) and not (use_skill and str(atk_u["skill"]) == "shadow_ambush"):
+	if int(def_u["hp"]) - est_dmg > 0 and dist <= int(def_u["range"]) and not (can_use_off_skill and sk == "shadow_ambush"):
 		est_counter = maxi(0, int(round((float(int(def_u["atk"])) - float(int(atk_u["def"])) * 0.55) * 0.25)))
 	return {
 		"ok": true,
@@ -262,7 +294,6 @@ func get_reachable_tiles(unit: Dictionary) -> Array[Vector2i]:
 	var queue: Array = [[Vector2i(unit["x"], unit["y"]), 0]]
 	var result: Array[Vector2i] = []
 	var max_mov := int(unit["mov"])
-	var is_navy := str(unit["unit_type"]) == "navy"
 	while queue.size() > 0:
 		var item = queue.pop_front()
 		var pos: Vector2i = item[0]
@@ -273,7 +304,7 @@ func get_reachable_tiles(unit: Dictionary) -> Array[Vector2i]:
 			if np.x < 0 or np.x >= width or np.y < 0 or np.y >= height:
 				continue
 			var t := get_terrain_at(np.x, np.y)
-			var step_cost := 1 if (is_navy and t == "river") else int(TERRAIN_DATA.get(t, {}).get("move_cost", 1))
+			var step_cost := _get_unit_step_cost(unit, t)
 			if step_cost >= 99:
 				continue
 			var occ := get_unit_at(np.x, np.y)
@@ -306,6 +337,8 @@ func activate_support_war_rune(unit_uid: String) -> Dictionary:
 	if u.is_empty() or not u["alive"] or u["acted"] or int(u["skill_uses"]) <= 0:
 		return {"ok": false}
 	var sk := str(u["skill"])
+	if not is_support_war_rune(sk):
+		return {"ok": false, "reason": "not_support_rune"}
 	u["skill_uses"] = int(u["skill_uses"]) - 1
 	u["acted"] = true
 	var msg := ""
@@ -319,7 +352,7 @@ func activate_support_war_rune(unit_uid: String) -> Dictionary:
 			if ally["side"] == u["side"] and ally["alive"]:
 				ally["def"] = int(ally["def"]) + 3
 		msg = "%s raises SHIELD WALL! Allied army DEF +3!" % u["name"]
-	else:
+	elif sk == "ember_rally":
 		for ally in units:
 			if ally["side"] == u["side"] and ally["alive"]:
 				ally["atk"] = int(ally["atk"]) + 2
@@ -334,17 +367,19 @@ func attack_unit(attacker_uid: String, target_uid: String, use_skill: bool = fal
 	var def_u: Dictionary = _find_unit(target_uid)
 	if atk_u.is_empty() or def_u.is_empty() or not bool(atk_u["alive"]) or not bool(def_u["alive"]):
 		return {"ok": false}
+	var sk: String = str(atk_u["skill"])
+	var can_use_off_skill: bool = use_skill and int(atk_u["skill_uses"]) > 0 and is_offensive_war_rune(sk)
 	var dist: int = abs(int(atk_u["x"]) - int(def_u["x"])) + abs(int(atk_u["y"]) - int(def_u["y"]))
-	var eff_range: int = int(atk_u["range"]) + (1 if (use_skill and str(atk_u["skill"]) in ["fire_spear", "lightning_volley", "imperial_barrage"]) else 0)
+	var eff_range: int = int(atk_u["range"]) + (1 if (can_use_off_skill and sk in EXTENDED_RANGE_WAR_RUNES) else 0)
 	if dist > eff_range:
 		return {"ok": false, "reason": "out_of_range"}
 
 	var bonus: float = float(MATCHUP_BONUS.get("%s:%s" % [str(atk_u["unit_type"]), str(def_u["unit_type"])], 1.0))
 	var skill_tag: String = ""
-	if use_skill and int(atk_u["skill_uses"]) > 0:
+	if can_use_off_skill:
 		atk_u["skill_uses"] = int(atk_u["skill_uses"]) - 1
 		bonus *= 1.50
-		skill_tag = " [%s!]" % str(atk_u["skill"]).replace("_", " ").capitalize()
+		skill_tag = " [%s!]" % sk.replace("_", " ").capitalize()
 	var t_def: int = int(TERRAIN_DATA.get(get_terrain_at(int(def_u["x"]), int(def_u["y"])), {}).get("def_bonus", 0))
 	var flanked: bool = is_flanking_attack(atk_u, def_u)
 	var raw_dmg: float = (float(int(atk_u["atk"])) * bonus - float(int(def_u["def"]) + t_def) * 0.45) * 0.44
@@ -355,7 +390,7 @@ func attack_unit(attacker_uid: String, target_uid: String, use_skill: bool = fal
 	var dmg_to_atk: int = 0
 	if int(def_u["hp"]) <= 0:
 		def_u["alive"] = false
-	elif dist <= int(def_u["range"]) and not (use_skill and str(atk_u["skill"]) == "shadow_ambush"):
+	elif dist <= int(def_u["range"]) and not (can_use_off_skill and sk == "shadow_ambush"):
 		dmg_to_atk = maxi(0, int(round((float(int(def_u["atk"])) - float(int(atk_u["def"])) * 0.55) * 0.25)))
 		atk_u["hp"] = maxi(0, int(atk_u["hp"]) - dmg_to_atk)
 		if int(atk_u["hp"]) <= 0:
@@ -401,26 +436,69 @@ func end_player_turn() -> Array[Dictionary]:
 		if living_players.is_empty():
 			break
 
+		var eu_sk: String = str(eu.get("skill", ""))
+		var eu_uses: int = int(eu.get("skill_uses", 0))
+		var eu_is_cmdr: bool = bool(eu.get("is_commander", false))
+		var can_off_rune: bool = eu_uses > 0 and is_offensive_war_rune(eu_sk)
+		var can_sup_rune: bool = eu_uses > 0 and is_support_war_rune(eu_sk)
+
+		# Enemy commanders / support units with a support war rune trigger it cleanly when beneficial
+		if can_sup_rune and (eu_is_cmdr or str(eu.get("unit_type", "")) == "support"):
+			var should_cast_sup: bool = false
+			if eu_sk == "healing_wind":
+				for ally_e in units:
+					if str(ally_e["side"]) == "enemy" and bool(ally_e["alive"]) and int(ally_e["hp"]) <= int(ally_e["max_hp"]) - 3:
+						should_cast_sup = true
+						break
+			elif turn_number >= 2 and eu_uses >= 2:
+				var min_p_dist: int = 99
+				for pu in living_players:
+					var dp: int = abs(int(eu["x"]) - int(pu["x"])) + abs(int(eu["y"]) - int(pu["y"]))
+					if dp < min_p_dist:
+						min_p_dist = dp
+				if min_p_dist <= 5:
+					should_cast_sup = true
+			if should_cast_sup:
+				var sres: Dictionary = activate_support_war_rune(str(eu["uid"]))
+				if bool(sres.get("ok", false)):
+					events.append(sres)
+					continue
+
 		# Evaluate all (tile, target) attack combinations with tactical scoring
 		var best_attack_score: float = -999999.0
 		var best_attack_tile: Vector2i = Vector2i(int(eu["x"]), int(eu["y"]))
 		var best_attack_target: Dictionary = {}
-		var eu_range: int = int(eu["range"])
+		var best_attack_use_skill: bool = false
+		var eu_base_range: int = int(eu["range"])
+		var eu_max_range: int = eu_base_range + (1 if (can_off_rune and eu_sk in EXTENDED_RANGE_WAR_RUNES) else 0)
 
 		for tile in valid_tiles:
+			if eu_is_cmdr and turn_number < 3:
+				var min_dp_cmd: int = 99
+				for pu in living_players:
+					var dp_c: int = abs(tile.x - int(pu["x"])) + abs(tile.y - int(pu["y"]))
+					if dp_c < min_dp_cmd:
+						min_dp_cmd = dp_c
+				if min_dp_cmd < 2:
+					continue
 			for p_tgt in living_players:
 				var d: int = abs(tile.x - int(p_tgt["x"])) + abs(tile.y - int(p_tgt["y"]))
-				if d <= eu_range:
+				if d <= eu_max_range:
+					var needs_skill_for_range: bool = d > eu_base_range
+					var wants_skill: bool = can_off_rune and (needs_skill_for_range or eu_is_cmdr or int(eu["hp"]) * 4 <= int(eu["max_hp"]) * 3)
 					var score: float = _score_ai_attack(eu, tile, p_tgt, cap_tile, d)
+					if wants_skill:
+						score += 12.0
 					if score > best_attack_score:
 						best_attack_score = score
 						best_attack_tile = tile
 						best_attack_target = p_tgt
+						best_attack_use_skill = wants_skill
 
 		if not best_attack_target.is_empty():
 			eu["x"] = best_attack_tile.x
 			eu["y"] = best_attack_tile.y
-			events.append(attack_unit(str(eu["uid"]), str(best_attack_target["uid"]), false))
+			events.append(attack_unit(str(eu["uid"]), str(best_attack_target["uid"]), best_attack_use_skill))
 		else:
 			var best_move_tile: Vector2i = _choose_ai_advance_tile(eu, valid_tiles, living_players, cap_tile)
 			eu["x"] = best_move_tile.x
@@ -495,6 +573,48 @@ func _score_ai_attack(eu: Dictionary, tile: Vector2i, target: Dictionary, cap_ti
 	return score
 
 
+func _compute_bfs_distance_field(unit: Dictionary, goal_pos: Vector2i) -> Dictionary:
+	var dist_map: Dictionary = {}
+	var queue: Array[Vector2i] = []
+	var goal_cost: int = _get_unit_step_cost(unit, get_terrain_at(goal_pos.x, goal_pos.y))
+	if goal_cost < 99:
+		dist_map[goal_pos] = 0
+		queue.append(goal_pos)
+	else:
+		# If goal tile itself is impassable for this unit (e.g. navy targeting land unit), seed from walkable tiles nearest the goal
+		var best_m: int = 9999
+		for y in range(height):
+			for x in range(width):
+				if _get_unit_step_cost(unit, get_terrain_at(x, y)) < 99:
+					var md: int = abs(x - goal_pos.x) + abs(y - goal_pos.y)
+					if md < best_m:
+						best_m = md
+		for y in range(height):
+			for x in range(width):
+				if _get_unit_step_cost(unit, get_terrain_at(x, y)) < 99:
+					var md: int = abs(x - goal_pos.x) + abs(y - goal_pos.y)
+					if md == best_m:
+						var p: Vector2i = Vector2i(x, y)
+						dist_map[p] = 0
+						queue.append(p)
+	var head: int = 0
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		var cur_d: int = int(dist_map[cur])
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var np: Vector2i = cur + dir
+			if np.x < 0 or np.x >= width or np.y < 0 or np.y >= height:
+				continue
+			if dist_map.has(np):
+				continue
+			if _get_unit_step_cost(unit, get_terrain_at(np.x, np.y)) >= 99:
+				continue
+			dist_map[np] = cur_d + 1
+			queue.append(np)
+	return dist_map
+
+
 func _choose_ai_advance_tile(eu: Dictionary, valid_tiles: Array[Vector2i], living_players: Array[Dictionary], cap_tile: Vector2i) -> Vector2i:
 	var best_tile: Vector2i = Vector2i(int(eu["x"]), int(eu["y"]))
 	var best_score: float = -999999.0
@@ -529,11 +649,13 @@ func _choose_ai_advance_tile(eu: Dictionary, valid_tiles: Array[Vector2i], livin
 				focus_prio = prio
 				focus_pos = Vector2i(int(p["x"]), int(p["y"]))
 
+	var bfs_dist: Dictionary = _compute_bfs_distance_field(eu, focus_pos)
 	var is_cmdr: bool = bool(eu.get("is_commander", false))
 	for tile in valid_tiles:
-		var dist_focus: int = abs(tile.x - focus_pos.x) + abs(tile.y - focus_pos.y)
+		var raw_manhattan: int = abs(tile.x - focus_pos.x) + abs(tile.y - focus_pos.y)
+		var path_dist: int = int(bfs_dist.get(tile, raw_manhattan + 20))
 		var tile_def: int = int(TERRAIN_DATA.get(get_terrain_at(tile.x, tile.y), {}).get("def_bonus", 0))
-		var sc: float = -float(dist_focus) * 5.0 + float(tile_def) * 2.8
+		var sc: float = -float(path_dist) * 8.0 - float(raw_manhattan) * 0.5 + float(tile_def) * 1.4
 		if is_cmdr and turn_number < 3:
 			# Commanders hold strategic ground behind their vanguard on opening turns instead of rushing into Turn 2 snipes
 			var nearest_p: int = 99
@@ -597,13 +719,27 @@ func _evaluate_outcome() -> void:
 	var survive_turns: int = int(vc.get("survive_turns", war_data.get("survive_turns", 0)))
 	if captured or not e_any or not e_cmd_alive or (survive_turns > 0 and turn_number > survive_turns and p_cmd_alive):
 		outcome = "victory"
-		GameState.completed_wars[war_id] = "victory"
-		_record_war_bestiary_victory()
-		var rew: Dictionary = war_data.get("rewards", {})
-		if int(rew.get("potch", 0)) > 0:
-			GameState.add_potch(int(rew["potch"]))
-		if str(rew.get("item_id", "")) != "":
-			GameState.add_item(str(rew["item_id"]), 1)
+		var already_won: bool = GameState.completed_wars.has(war_id)
+		if is_replay:
+			GameState.add_potch(REPLAY_DRILL_STIPEND)
+			last_reward_summary = {"is_replay": true, "potch": REPLAY_DRILL_STIPEND, "item_id": ""}
+			battle_log.append("Practice Victory! Awarded %dP drill stipend." % REPLAY_DRILL_STIPEND)
+		else:
+			GameState.completed_wars[war_id] = "victory"
+			_record_war_bestiary_victory()
+			var rew: Dictionary = war_data.get("rewards", {})
+			if not already_won:
+				var p_award: int = int(rew.get("potch", 0))
+				var item_award: String = str(rew.get("item_id", ""))
+				if p_award > 0:
+					GameState.add_potch(p_award)
+				if item_award != "":
+					GameState.add_item(item_award, 1)
+				last_reward_summary = {"is_replay": false, "potch": p_award, "item_id": item_award}
+			else:
+				GameState.add_potch(REPLAY_DRILL_STIPEND)
+				last_reward_summary = {"is_replay": true, "potch": REPLAY_DRILL_STIPEND, "item_id": ""}
+				battle_log.append("Practice Victory! Awarded %dP drill stipend." % REPLAY_DRILL_STIPEND)
 	elif not p_any or not p_cmd_alive:
 		outcome = "defeat"
 

@@ -154,6 +154,7 @@ class TerrainTileArt extends Control:
 			draw_line(Vector2(w - 1.5, h - 1.5), Vector2(w - 1.5, h - 1.5 - cl), cr_col, 3.0)
 
 var engine: ArmyEngine = ArmyEngine.new()
+var _initial_ctx: Dictionary = {}
 var _return_map: String = "fortress_great_hall"
 var _advance_chapter: bool = false
 var _sand_table_replay: bool = false
@@ -179,6 +180,7 @@ var _unit_lbl: Label
 var _portrait_rect: TextureRect
 var _log_lbl: RichTextLabel
 var _undo_btn: Button
+var _wait_btn: Button
 var _skill_btn: Button
 var _rally_btn: Button
 var _end_btn: Button
@@ -231,17 +233,22 @@ static func format_terrain_tactical_summary(terrain: String) -> String:
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
 	var ctx: Dictionary = SceneRouter.pending_context
+	_initial_ctx = ctx.duplicate(true)
 	var war_id: String = str(ctx.get("war_id", "war_01"))
 	_return_map = str(ctx.get("return_map", GameState.current_map))
 	_advance_chapter = bool(ctx.get("advance_chapter", false))
-	_sand_table_replay = bool(ctx.get("sand_table_replay", false))
-	engine.start_war_battle(war_id)
+	_sand_table_replay = bool(ctx.get("sand_table_replay", false)) or bool(ctx.get("is_replay", false))
+	if not _sand_table_replay and str(ctx.get("scene_id", "")) != "" and war_id != "":
+		GameState.flags.erase("flag_" + war_id + "_completed")
+		GameState.flags.erase("flag_" + war_id + "_won")
+	engine.start_war_battle(war_id, _sand_table_replay)
 	for u in engine.units:
 		u["moved"] = false
 	_pending_move_undo.clear()
 	AudioManager.play_bgm(str(engine.war_data.get("bgm", "bgm_war_drums")), 0.35)
 	_build_ui()
 	_update_undo_button()
+	_update_action_buttons()
 	_render_grid()
 	_snap_cursor_to_first_ready_ally()
 	_ui_ready = true
@@ -364,6 +371,13 @@ func _refresh_skill_button_text() -> void:
 func _toggle_war_rune() -> void:
 	if _briefing_active or _turn_busy or engine.outcome != "ongoing":
 		return
+	if _selected_uid != "":
+		var sel: Dictionary = engine._find_unit(_selected_uid)
+		if not sel.is_empty() and (not engine.is_offensive_war_rune(str(sel.get("skill", ""))) or int(sel.get("skill_uses", 0)) <= 0):
+			_use_skill_next = false
+			_refresh_skill_button_text()
+			AudioManager.play_sfx("sfx_cancel")
+			return
 	_use_skill_next = not _use_skill_next
 	_refresh_skill_button_text()
 	AudioManager.play_sfx("sfx_cursor")
@@ -376,6 +390,7 @@ func _deselect_current_unit() -> bool:
 	_selected_uid = ""
 	_reachable.clear()
 	AudioManager.play_sfx("sfx_cancel")
+	_update_action_buttons()
 	_render_grid()
 	_update_preview(_cursor_pos)
 	return true
@@ -464,6 +479,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H:
 				if _rally_btn != null and not _rally_btn.disabled:
 					_on_support_rune()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_F:
+				if _wait_btn != null and not _wait_btn.disabled:
+					wait_selected_unit()
 				if vp != null:
 					vp.set_input_as_handled()
 				return
@@ -597,6 +618,16 @@ func _build_ui() -> void:
 	_style_top_action_button(_undo_btn, UITheme.BORDER_GOLD)
 	_undo_btn.pressed.connect(func() -> void: undo_last_move())
 	top_hb.add_child(_undo_btn)
+
+	_wait_btn = Button.new()
+	_wait_btn.name = "WaitUnitButton"
+	_wait_btn.text = "Wait [F]"
+	_wait_btn.tooltip_text = "Hold position and end selected unit's turn [F]"
+	_wait_btn.focus_mode = Control.FOCUS_NONE
+	_wait_btn.disabled = true
+	_style_top_action_button(_wait_btn, UITheme.BORDER_GOLD)
+	_wait_btn.pressed.connect(func() -> void: wait_selected_unit())
+	top_hb.add_child(_wait_btn)
 
 	_skill_btn = Button.new()
 	_skill_btn.text = "Rune [R]: OFF"
@@ -1353,6 +1384,36 @@ func _update_undo_button() -> void:
 	_undo_btn.text = "↩ Undo [Z]"
 
 
+func _update_action_buttons() -> void:
+	var has_sel: bool = false
+	var sel: Dictionary = {}
+	if _selected_uid != "" and engine.outcome == "ongoing" and not _briefing_active:
+		sel = engine._find_unit(_selected_uid)
+		has_sel = not sel.is_empty() and bool(sel.get("alive", false)) and not bool(sel.get("acted", false))
+
+	if _wait_btn != null and is_instance_valid(_wait_btn):
+		_wait_btn.disabled = not has_sel
+
+	var can_rally: bool = false
+	var can_off_rune: bool = true
+	if has_sel:
+		var sk: String = str(sel.get("skill", ""))
+		var uses: int = int(sel.get("skill_uses", 0))
+		can_rally = uses > 0 and engine.is_support_war_rune(sk)
+		can_off_rune = uses > 0 and engine.is_offensive_war_rune(sk)
+		if not can_off_rune and _use_skill_next:
+			_use_skill_next = false
+	else:
+		can_rally = false
+		can_off_rune = (engine.outcome == "ongoing" and not _briefing_active)
+
+	if _rally_btn != null and is_instance_valid(_rally_btn):
+		_rally_btn.disabled = not can_rally
+	if _skill_btn != null and is_instance_valid(_skill_btn):
+		_skill_btn.disabled = not can_off_rune
+		_refresh_skill_button_text()
+
+
 func undo_last_move() -> bool:
 	if not can_undo_move():
 		return false
@@ -1384,6 +1445,7 @@ func undo_last_move() -> bool:
 		str(u.get("name", uid)), from_x, from_y, orig_terrain_txt
 	]
 	_update_undo_button()
+	_update_action_buttons()
 	_render_grid()
 	_update_preview(orig_pos)
 	return true
@@ -1399,7 +1461,9 @@ func wait_selected_unit() -> bool:
 	_pending_move_undo.clear()
 	_selected_uid = ""
 	_reachable.clear()
+	AudioManager.play_sfx("sfx_confirm")
 	_update_undo_button()
+	_update_action_buttons()
 	_render_grid()
 	if _hovered_pos.x >= 0:
 		_update_preview(_hovered_pos)
@@ -1413,6 +1477,9 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 	var clicked_u: Dictionary = engine.get_unit_at(pos.x, pos.y)
 	if not clicked_u.is_empty() and str(clicked_u["side"]) == "player" and not bool(clicked_u["acted"]):
 		var clicked_uid: String = str(clicked_u["uid"])
+		if clicked_uid == _selected_uid and bool(clicked_u.get("moved", false)):
+			wait_selected_unit()
+			return
 		if not _pending_move_undo.is_empty() and str(_pending_move_undo.get("uid", "")) != clicked_uid:
 			_pending_move_undo.clear()
 		AudioManager.play_sfx("sfx_cursor")
@@ -1431,6 +1498,7 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 		if str(clicked_u.get("commander_id", "")) != "":
 			_portrait_rect.texture = DataRegistry.get_portrait_texture(str(clicked_u["commander_id"]))
 		_update_undo_button()
+		_update_action_buttons()
 		_render_grid()
 		_update_preview(pos)
 		return
@@ -1448,6 +1516,7 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 				_selected_uid = ""
 				_reachable.clear()
 				_update_undo_button()
+				_update_action_buttons()
 				_check_end()
 				_render_grid()
 				if was_flanked:
@@ -1471,12 +1540,13 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 							"from_y": from_y,
 						}
 						var dest_terrain_txt: String = format_terrain_tactical_summary(engine.get_terrain_at(pos.x, pos.y))
-						_unit_lbl.text = "%s advanced to (%d, %d) [%s] — Attack an enemy, Cast Rally, or press [Z/Esc] to Undo Move." % [
+						_unit_lbl.text = "%s advanced to (%d, %d) [%s] — Attack, [F/Space] Wait, or [Z/Esc] Undo Move." % [
 							str(moving_u.get("name", _selected_uid)), pos.x, pos.y, dest_terrain_txt
 						]
 					else:
 						_pending_move_undo.clear()
 					_update_undo_button()
+					_update_action_buttons()
 					_check_end()
 					_render_grid()
 					_update_preview(pos)
@@ -1495,6 +1565,7 @@ func _on_support_rune() -> void:
 		_selected_uid = ""
 		_reachable.clear()
 		_update_undo_button()
+		_update_action_buttons()
 		_render_grid()
 		_update_preview(_cursor_pos)
 
@@ -1507,7 +1578,10 @@ func _on_end_turn() -> void:
 			return
 		_end_triggered = true
 		if engine.outcome == "defeat" and not _sand_table_replay:
-			SceneRouter.goto_war_battle(engine.war_id, _return_map)
+			var retry_ctx: Dictionary = _initial_ctx.duplicate(true)
+			retry_ctx.erase("war_id")
+			retry_ctx.erase("return_map")
+			SceneRouter.goto_war_battle(engine.war_id, _return_map, retry_ctx)
 		else:
 			SceneRouter.goto_map(_return_map, "return")
 		return
@@ -1517,6 +1591,7 @@ func _on_end_turn() -> void:
 	_selected_uid = ""
 	_reachable.clear()
 	_update_undo_button()
+	_update_action_buttons()
 	var ai_events: Array[Dictionary] = engine.end_player_turn()
 	for pu in engine.units:
 		if str(pu.get("side", "")) == "player" and bool(pu.get("alive", false)):
@@ -1539,15 +1614,21 @@ func _check_end() -> void:
 	if engine.outcome == "victory":
 		_pending_move_undo.clear()
 		_update_undo_button()
-		if engine.war_id != "":
+		_update_action_buttons()
+		if not _sand_table_replay and engine.war_id != "":
 			GameState.set_flag("flag_" + engine.war_id + "_won", true)
+			GameState.set_flag("flag_" + engine.war_id + "_completed", true)
 		AudioManager.play_bgm("bgm_victory", 0.25)
-		_end_btn.text = "SAND-TABLE VICTORY! Return →" if _sand_table_replay else "CAMPAIGN VICTORY! Continue →"
+		_end_btn.text = "SAND-TABLE VICTORY! (+%dP) Return →" % ArmyEngine.REPLAY_DRILL_STIPEND if _sand_table_replay else "CAMPAIGN VICTORY! Continue →"
 		_end_btn.focus_mode = Control.FOCUS_ALL
 		_end_btn.call_deferred("grab_focus")
 	elif engine.outcome == "defeat":
 		_pending_move_undo.clear()
 		_update_undo_button()
+		_update_action_buttons()
+		if not _sand_table_replay and engine.war_id != "":
+			GameState.flags.erase("flag_" + engine.war_id + "_completed")
+			GameState.flags.erase("flag_" + engine.war_id + "_won")
 		AudioManager.play_bgm("bgm_gameover", 0.25)
 		_end_btn.text = "SAND-TABLE DEFEAT — Return →" if _sand_table_replay else "⚔ Retry War Battle"
 		_end_btn.focus_mode = Control.FOCUS_ALL

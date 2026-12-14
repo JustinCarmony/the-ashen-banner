@@ -265,9 +265,9 @@
           ]
         },
         {
-          "id": "p_w1_brennan",
-          "commander_id": "brennan",
-          "name": "Brennan's River Fleet",
+          "id": "p_w1_calista",
+          "commander_id": "calista_solano",
+          "name": "Calista's River Cutters",
           "unit_type": "navy",
           "x": 5,
           "y": 1,
@@ -360,11 +360,11 @@
         {
           "turn": 1,
           "speaker": "elena",
-          "text": "Use Brennan's River Fleet on the Silver-Weir to flank their bridge guard while Garrick punches across!"
+          "text": "Use Calista's River Cutters on the Silver-Weir to flank their bridge guard while Garrick punches across!"
         },
         {
           "turn": 4,
-          "speaker": "brennan",
+          "speaker": "calista_solano",
           "text": "Ha! Their ferry guard never watched the northern current\u2014broadside ready!"
         }
       ],
@@ -386,7 +386,7 @@
       "turn_limit": 9,
       "victory_condition": {
         "type": "survive_turns_or_defeat_commander",
-        "survive_turns": 7,
+        "survive_turns": 5,
         "target_unit": "e_w2_soren"
       },
       "defeat_condition": {
@@ -577,7 +577,7 @@
           ]
         },
         {
-          "id": "p_w2_mireille",
+          "id": "p_w2_aeliana",
           "commander_id": "aeliana",
           "name": "Aeliana's Lancers",
           "unit_type": "cavalry",
@@ -696,7 +696,7 @@
         {
           "turn": 5,
           "speaker": "soren",
-          "text": "Sound an orderly withdrawal. You held Emerald Bridge cleanly, Kaelen... just as I hoped you would."
+          "text": "Prepare an orderly withdrawal after this final exchange. Hold Emerald Bridge through this last push, Kaelen... just as I hoped you would."
         }
       ],
       "rewards": {
@@ -898,7 +898,7 @@
           ]
         },
         {
-          "id": "p_w3_rowan",
+          "id": "p_w3_talia",
           "commander_id": "talia",
           "name": "Talia's Rangers",
           "unit_type": "archer",
@@ -934,7 +934,7 @@
           ]
         },
         {
-          "id": "p_w3_seraphina",
+          "id": "p_w3_mireille",
           "commander_id": "mireille",
           "name": "Mireille's Field Medics",
           "unit_type": "support",
@@ -952,8 +952,8 @@
           ]
         },
         {
-          "id": "p_w3_brennan",
-          "commander_id": "brennan",
+          "id": "p_w3_calista",
+          "commander_id": "calista_solano",
           "name": "Corsair Skiffs",
           "unit_type": "navy",
           "x": 5,
@@ -1679,7 +1679,7 @@
           ]
         },
         {
-          "id": "p_w5_aeliana",
+          "id": "p_w5_talia",
           "commander_id": "talia",
           "name": "Talia's Windbows",
           "unit_type": "archer",
@@ -1697,7 +1697,7 @@
           ]
         },
         {
-          "id": "p_w5_mireille",
+          "id": "p_w5_seraphina",
           "commander_id": "seraphina",
           "name": "Seraphina's Arcanists",
           "unit_type": "mage",
@@ -1715,7 +1715,7 @@
           ]
         },
         {
-          "id": "p_w5_isolde",
+          "id": "p_w5_magdalena",
           "commander_id": "magdalena",
           "name": "Highspire Medics",
           "unit_type": "support",
@@ -1956,7 +1956,7 @@
           "plain",
           "bridge",
           "bridge",
-          "plain",
+          "fort",
           "fort"
         ],
         [
@@ -2044,7 +2044,7 @@
           ]
         },
         {
-          "id": "p_w6_torin",
+          "id": "p_w6_aeliana",
           "commander_id": "aeliana",
           "name": "Aeliana's Crimson Lancers",
           "unit_type": "cavalry",
@@ -2116,7 +2116,7 @@
           ]
         },
         {
-          "id": "p_w6_seraphina",
+          "id": "p_w6_magdalena",
           "commander_id": "magdalena",
           "name": "Abbey Relief Corps",
           "unit_type": "support",
@@ -2502,7 +2502,7 @@
           ]
         },
         {
-          "id": "p_w7_dante",
+          "id": "p_w7_aeliana",
           "commander_id": "aeliana",
           "name": "Aeliana's Snow-Lancers",
           "unit_type": "cavalry",
@@ -2792,7 +2792,7 @@
           "plain",
           "bridge",
           "bridge",
-          "plain",
+          "fort",
           "fort"
         ],
         [
@@ -2924,7 +2924,7 @@
           ]
         },
         {
-          "id": "p_w8_torin",
+          "id": "p_w8_roderick",
           "commander_id": "roderick",
           "name": "Northern Lance Division",
           "unit_type": "cavalry",
@@ -2960,8 +2960,8 @@
           ]
         },
         {
-          "id": "p_w8_brennan",
-          "commander_id": "brennan",
+          "id": "p_w8_calista",
+          "commander_id": "calista_solano",
           "name": "Silver-Weir Grand Armada",
           "unit_type": "navy",
           "x": 6,
@@ -3011,7 +3011,7 @@
           ]
         },
         {
-          "id": "p_w8_seraphina",
+          "id": "p_w8_magdalena",
           "commander_id": "magdalena",
           "name": "Highspire Sanctuary Wing",
           "unit_type": "support",
@@ -3191,13 +3191,13 @@
         },
         {
           "turn": 4,
-          "speaker": "brennan",
-          "text": "Harbor ironclad sunk! The river flank is ours\u2014shell those obsidian walls!"
+          "speaker": "calista_solano",
+          "text": "The river flank is opening! Press their harbor ironclad and turn our broadsides onto those obsidian walls!"
         },
         {
           "turn": 7,
           "speaker": "soren",
-          "text": "Let the palace doors stand open... Come inside, Kaelen. It is time to face the Covenant."
+          "text": "Break through my Aegis line and the palace doors stand open, Kaelen... Come face the Covenant if your banner can endure!"
         }
       ],
       "rewards": {

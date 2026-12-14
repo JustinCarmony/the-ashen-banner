@@ -891,7 +891,7 @@
         {
           "speaker_id": "phoebe_herald",
           "speaker": "Phoebe Bell",
-          "text": "Come on, Commander Roderick! Sergeant Dietrich! Readers of the Alabaster Gazette are starving for a fireside chronicle! 'From Iron Banners to Ashen Hopes'—give me one unforgettable scene about Marshal General Cassian Falk!"
+          "text": "Come on, Commander Roderick! Sergeant Dietrich! Readers of the Alabaster Gazette are starving for a fireside chronicle! 'From Iron Banners to Ashen Hopes'—give me one unforgettable scene about General Cassian Falk!"
         },
         {
           "speaker_id": "dietrich",
@@ -1601,7 +1601,7 @@
         {
           "speaker_id": "nyx",
           "speaker": "Nyx Veil",
-          "text": "Case File One: Senator Lord Corvus—addressed politely inside the marble Rotunda as Chancellor of River Commerce, and far less politely down in the canal alleys as the Velvet Viper. Vex, if you'd kindly stop juggling my brass inkpot, show Commander Kaelen what you lifted from Corvus's cedar cabinet."
+          "text": "Case File One: Lord Corvus—addressed politely inside the marble Rotunda as Chancellor of River Commerce, and far less politely down in the canal alleys as the Velvet Viper. Vex, if you'd kindly stop juggling my brass inkpot, show Commander Kaelen what you lifted from Corvus's cedar cabinet."
         },
         {
           "speaker_id": "vex_sparrow",
@@ -1711,7 +1711,7 @@
         {
           "speaker_id": "nyx",
           "speaker": "Nyx Veil",
-          "text": "Case File Three: Marshal General Cassian Falk, age fifty-two. Born to a snow-ridge charcoal burner outside Frostwatch Village. Lost his mother and two younger sisters during the Great Winter Famine when Orenthia's Senate cranked Emerald Bridge shut."
+          "text": "Case File Three: General Cassian Falk, age forty. Born a ditch-digger's son outside Frostwatch Village. Lost his mother and younger sister during the Great Winter Famine when Orenthia's Senate cranked Emerald Bridge shut."
         },
         {
           "speaker_id": "dietrich",

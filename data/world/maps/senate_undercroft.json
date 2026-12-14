@@ -1905,13 +1905,13 @@
       "x": 20,
       "y": 12,
       "role": "lore",
-      "chatter": "Sealed tax charters of the Six Leagues lie locked behind these marble colonnades. Lord Corvus's tribunal waits at the northern dais."
+      "chatter": "Sealed tax charters of the Six City-States lie locked behind these marble colonnades. Lord Corvus's tribunal waits at the northern dais."
     }
   ],
   "puzzles": [
     {
       "id": "puzzle_senate_undercroft",
-      "title": "Six-Leagues Treasury Cipher",
+      "title": "Six City-States Treasury Cipher",
       "flag": "flag_puzzle_senate_undercroft_solved",
       "switches": [
         {
