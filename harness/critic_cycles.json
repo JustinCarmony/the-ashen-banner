@@ -299,6 +299,16 @@
       "findings": 4,
       "fixed": 4,
       "summary": "Wave 23 complete: added Elena Maris's Sand-Table War Replay Archive (all 8 Army Campaigns) in CastleFacilityUI, Tactical Grid Undo Move [Z] in ArmyBattleScene, Duel \u2605 FLAWLESS VICTORY \u2605 honors in DuelScene, Live Hall of Embers Medal Unlock Toast Banner (single-fire dedup) in MapScene, Interactive New Game+ Legacy vs Fresh Mode Selector + Quick Archives Preview in TitleScene; added achievements.json to verify_data_integrity.py (5,590 checks, 0 errors, 0 warnings), added Suite 27 to DeepRunner (33,710 passed -> 39,342 total Godot assertions, 0 orphan leaks), and synced README.md; 15/15 verify.py gates PASS"
+    },
+    {
+      "cycle": 31,
+      "ts": 1797219053,
+      "domain": "milestone_40k_qol",
+      "reviewer": "studio_director",
+      "score": 9.95,
+      "findings": 4,
+      "fixed": 4,
+      "summary": "Wave 24 complete: shipped 60-Unite Attack Codex & 1-Click Range-Smart Squad Loader in CastleFacilityUI; Minimap Toggle [N], Legend & Map Entry Location Ribbon in MapScene; 3 Saved Party Formation Presets (Preset I/II/III), Auto-Build Balanced Squad (activating 4/4 Synergy Auras) & Collapsible Combat Reference Strip in GameState/PauseMenu; crossed 40,113 total automated Godot assertions (Suite 28 -> 34,481 DeepRunner, 0 failed, 0 orphan leaks, 15/15 verify.py gates PASS) and built verify_macos_bundle.py confirming Universal arm64+x86_64 .app integrity"
     }
   ]
 }

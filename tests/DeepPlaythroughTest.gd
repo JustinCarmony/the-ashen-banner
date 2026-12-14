@@ -17,7 +17,8 @@ extends RefCounted
 ## all 36 Heaven Star Bespoke Battle Barks + 108/108 Star Bark Resolution, all 8 War Council Briefings & Multi-Portrait Unite Cut-Ins,
 ## all 18 Fortress Crafting & Rune Synthesis Recipes (Atomic Validation + End-to-End Execution) & all 60/60 Unite Attacks Unbonded vs Bonded Synergy Matrix,
 ## all 12 Fortress Expedition Dispatches (Tier/Party/Affinity/Lifecycle/Idempotence/Save-Load), full 15-Pillar 100% Campaign Mastery Tracker, & all AudioManager BGM Aliases + Duel/War BGM Resolution,
-## all 24 Hall of Embers Campaign Achievements (0->24 Progressive Unlock, Tier Distribution, Progress Text & Epilogue Chronicle), 6-Family Weapon-Type Slash VFX (BattleScene & RaidBattleScene), & Animated World Water Shimmer / Save-Crystal Beacons (0 Orphan Leaks).
+## all 24 Hall of Embers Campaign Achievements (0->24 Progressive Unlock, Tier Distribution, Progress Text & Epilogue Chronicle), 6-Family Weapon-Type Slash VFX (BattleScene & RaidBattleScene), & Animated World Water Shimmer / Save-Crystal Beacons (0 Orphan Leaks),
+## War Sand-Table Replay Archive (8 Campaigns & Victory Tracking), Tactical Grid Undo Move (ArmyBattleScene), Duel Flawless Honors (80% HP & Mercy True Ending), Live Medal Unlock Toast (Single-Fire Dedup), & NG+ Legacy vs. Fresh Title Selector (0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -101,6 +102,7 @@ func run_all() -> Dictionary:
 	test_25_crafting_18_and_all_60_unite_execution()
 	test_26_dispatches_12_mastery_15_and_audio_aliases()
 	test_27_achievements_24_weapon_vfx_and_beacons()
+	test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus()
 
 	return {
 		"passed": passed,
@@ -7061,3 +7063,736 @@ func test_27_achievements_24_weapon_vfx_and_beacons() -> void:
 	SceneRouter.pending_context = prev_pending_ctx
 	AudioManager.stop_bgm()
 	print("  -> Verified all 24 Hall of Embers Achievements (0->24 progressive unlock, 6B/7S/7G/4SL, Library UI & Epilogue Chronicle 24/18/12), 6-Family Weapon Slash VFX (normal & crit across BattleScene + RaidBattleScene + 81 Stars), and Water Shimmer (<=90) & Save-Crystal Beacons across 5 maps (0 orphan leaks).")
+
+
+# ==============================================================================
+# 28. WAR REPLAY ARCHIVE, ARMY UNDO MOVE, DUEL FLAWLESS, MEDAL TOAST & NG+ TITLE
+# ==============================================================================
+func test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus() -> void:
+	var sname: String = "28_WarReplay_ArmyUndo_DuelFlawless_MedalToast_NGPlus"
+	print("\n[Suite 28] War Replay Archive, Army Undo Move, Duel Flawless Honors, Live Medal Toast & NG+ Title Selector...")
+
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var tree_root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+
+	# --------------------------------------------------------------------------
+	# 1. War Sand-Table Replay Archive (CastleFacilityUI)
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	var orphans_before_war_ui: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var war_ui: CastleFacilityUI = CastleFacilityUI.new()
+	_assert(war_ui != null, "CastleFacilityUI instantiates cleanly for War Sand-Table Replay Archive audit", sname)
+	if tree_root != null:
+		tree_root.add_child(war_ui)
+
+	var initial_entries: Array[Dictionary] = war_ui.get_war_replay_entries()
+	_assert(initial_entries.size() == 8, "get_war_replay_entries() returns all 8 war campaigns (got %d)" % initial_entries.size(), sname)
+	_assert(not war_ui.is_war_battle_victorious(""), "is_war_battle_victorious('') returns false", sname)
+	_assert(not war_ui.is_war_battle_victorious("war_99_invalid"), "is_war_battle_victorious('war_99_invalid') returns false", sname)
+
+	for wi in range(initial_entries.size()):
+		var ent: Dictionary = initial_entries[wi]
+		var exp_wid: String = "war_%02d" % (wi + 1)
+		var got_wid: String = str(ent.get("id", ""))
+		var got_title: String = str(ent.get("title", "")).strip_edges()
+		var got_act: int = int(ent.get("act", 0))
+		var got_act_lbl: String = str(ent.get("act_label", ""))
+		var got_vc: String = str(ent.get("victory_condition", "")).strip_edges()
+		var got_dc: String = str(ent.get("defeat_condition", "")).strip_edges()
+		var p_bat: int = int(ent.get("player_battalions", 0))
+		var e_bat: int = int(ent.get("enemy_battalions", 0))
+		var tot_bat: int = int(ent.get("total_battalions", 0))
+		_assert(got_wid == exp_wid, "War replay entry #%d has expected id '%s' (got '%s')" % [wi + 1, exp_wid, got_wid], sname)
+		_assert(got_title != "", "War replay entry '%s' has non-empty title" % got_wid, sname)
+		_assert(got_act >= 1 and got_act <= 4 and got_act_lbl.begins_with("ACT "), "War replay entry '%s' has valid act (%d / '%s')" % [got_wid, got_act, got_act_lbl], sname)
+		_assert(got_vc != "" and got_dc != "", "War replay entry '%s' has non-empty victory & defeat conditions" % got_wid, sname)
+		_assert(p_bat >= 1 and e_bat >= 1 and tot_bat == p_bat + e_bat, "War replay entry '%s' has valid battalion counts (%d+%d=%d)" % [got_wid, p_bat, e_bat, tot_bat], sname)
+		_assert(not bool(ent.get("victorious", true)), "Fresh game war replay entry '%s' starts unconquered (victorious == false)" % got_wid, sname)
+		_assert(not war_ui.is_war_battle_victorious(exp_wid), "Fresh game is_war_battle_victorious('%s') == false" % exp_wid, sname)
+
+	# Verify all 4 distinct victory-tracking paths in is_war_battle_victorious()
+	GameState.completed_wars["war_01"] = "victory"
+	GameState.set_flag("flag_war_02_won", true)
+	GameState.set_flag("flag_war_war_03_won", true)
+	GameState.set_flag("flag_war_04_completed", true)
+	_assert(war_ui.is_war_battle_victorious("war_01"), "is_war_battle_victorious('war_01') tracks GameState.completed_wars", sname)
+	_assert(war_ui.is_war_battle_victorious("war_02"), "is_war_battle_victorious('war_02') tracks flag_war_02_won", sname)
+	_assert(war_ui.is_war_battle_victorious("war_03"), "is_war_battle_victorious('war_03') tracks flag_war_war_03_won", sname)
+	_assert(war_ui.is_war_battle_victorious("war_04"), "is_war_battle_victorious('war_04') tracks flag_war_04_completed", sname)
+	for rem_i in range(5, 9):
+		var rem_wid: String = "war_%02d" % rem_i
+		_assert(not war_ui.is_war_battle_victorious(rem_wid), "Unconquered '%s' remains false while war_01..war_04 are won" % rem_wid, sname)
+
+	# Open War Room UI at 4 / 8 Victorious and verify all 8 campaign cards render cleanly
+	war_ui.open_facility("war_room")
+	var wr_texts_4: Array[String] = []
+	_collect_label_texts(war_ui, wr_texts_4)
+	_assert(_labels_contain_substring(wr_texts_4, "4 / 8 Victorious"), "War Room header shows '4 / 8 Victorious'", sname)
+	_assert(_labels_contain_substring(wr_texts_4, "Elena Maris's Sand-Table War Replay Archive"), "War Room renders Elena Maris Sand-Table header", sname)
+	_assert(war_ui.find_child("SandTableArchiveHeader", true, false) != null, "War Room builds SandTableArchiveHeader card", sname)
+	_assert(_labels_contain_substring(wr_texts_4, "VICTORIOUS"), "War Room renders VICTORIOUS pill at 4/8", sname)
+	_assert(_labels_contain_substring(wr_texts_4, "UNCONQUERED"), "War Room renders UNCONQUERED pill at 4/8", sname)
+
+	for wi in range(initial_entries.size()):
+		var wid: String = str(initial_entries[wi].get("id", ""))
+		var title_s: String = str(initial_entries[wi].get("title", ""))
+		var card_node: Node = war_ui.find_child("WarReplayCard_" + wid, true, false)
+		var btn_node: Button = war_ui.find_child("ReplaySandTableBtn_" + wid, true, false) as Button
+		_assert(card_node != null, "War Room renders campaign card 'WarReplayCard_%s'" % wid, sname)
+		_assert(btn_node != null and not btn_node.disabled, "War Room renders enabled replay button 'ReplaySandTableBtn_%s'" % wid, sname)
+		_assert(_labels_contain_substring(wr_texts_4, title_s), "War Room displays campaign title '%s'" % title_s, sname)
+		var expected_pill: String = ("W%d ✓" % (wi + 1)) if wi < 4 else ("○ W%d" % (wi + 1))
+		_assert(_labels_contain_substring(wr_texts_4, expected_pill), "War Room trophy strip renders '%s' at 4/8" % expected_pill, sname)
+
+	# Progressively conquer war_05..war_08 and verify entries & 8/8 War Room UI
+	for wi_prog in range(5, 9):
+		var pwid: String = "war_%02d" % wi_prog
+		GameState.completed_wars[pwid] = "victory"
+		_assert(war_ui.is_war_battle_victorious(pwid), "Progressive conquer marks '%s' victorious" % pwid, sname)
+		var prog_entries: Array[Dictionary] = war_ui.get_war_replay_entries()
+		var won_tally: int = 0
+		for pe in prog_entries:
+			if bool(pe.get("victorious", false)):
+				won_tally += 1
+		_assert(won_tally == wi_prog, "Progressive conquer tally == %d / 8 (got %d)" % [wi_prog, won_tally], sname)
+
+	if tree_root != null and war_ui.get_parent() == tree_root:
+		tree_root.remove_child(war_ui)
+	war_ui.free()
+	var orphans_after_war_ui: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_war_ui == orphans_before_war_ui, "War Sand-Table Replay Archive UI (4/8) frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_war_ui, orphans_after_war_ui], sname)
+
+	# Fresh CastleFacilityUI instance at 8 / 8 Victorious (clean tree without queued-for-free 4/8 labels)
+	var orphans_before_war_ui8: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var war_ui_8: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(war_ui_8)
+	war_ui_8.open_facility("war_room")
+	var wr_texts_8: Array[String] = []
+	_collect_label_texts(war_ui_8, wr_texts_8)
+	_assert(_labels_contain_substring(wr_texts_8, "8 / 8 Victorious"), "War Room header shows '8 / 8 Victorious' after all 8 conquered", sname)
+	_assert(not _labels_contain_substring(wr_texts_8, "UNCONQUERED"), "War Room shows zero UNCONQUERED pills at 8/8", sname)
+	for wi8 in range(1, 9):
+		var wid8: String = "war_%02d" % wi8
+		_assert(_labels_contain_substring(wr_texts_8, "W%d ✓" % wi8), "War Room 8/8 trophy strip renders 'W%d ✓'" % wi8, sname)
+		var card8: Node = war_ui_8.find_child("WarReplayCard_" + wid8, true, false)
+		var btn8: Button = war_ui_8.find_child("ReplaySandTableBtn_" + wid8, true, false) as Button
+		_assert(card8 != null and btn8 != null and not btn8.disabled, "War Room 8/8 renders card & replay button for '%s'" % wid8, sname)
+		var card8_texts: Array[String] = []
+		if card8 != null:
+			_collect_label_texts(card8, card8_texts)
+		_assert(_labels_contain_substring(card8_texts, "VICTORIOUS"), "War Room 8/8 card '%s' displays VICTORIOUS badge" % wid8, sname)
+
+	# Verify GameState.new_game() resets all 8 war victory flags cleanly
+	GameState.new_game()
+	for wi_rst in range(1, 9):
+		var wid_rst: String = "war_%02d" % wi_rst
+		_assert(not war_ui_8.is_war_battle_victorious(wid_rst), "After GameState.new_game(), is_war_battle_victorious('%s') == false" % wid_rst, sname)
+
+	if tree_root != null and war_ui_8.get_parent() == tree_root:
+		tree_root.remove_child(war_ui_8)
+	war_ui_8.free()
+	var orphans_after_war_ui8: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_war_ui8 == orphans_before_war_ui8, "War Sand-Table Replay Archive UI (8/8) frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_war_ui8, orphans_after_war_ui8], sname)
+
+	# --------------------------------------------------------------------------
+	# 2. Tactical Grid Undo Move (ArmyBattleScene.tscn) across all 8 War Battles
+	# --------------------------------------------------------------------------
+	var army_packed: PackedScene = load("res://src/battle/ArmyBattleScene.tscn") as PackedScene
+	_assert(army_packed != null, "ArmyBattleScene.tscn loads cleanly for Tactical Grid Undo audit", sname)
+	if army_packed != null:
+		for wi in range(1, 9):
+			var wid: String = "war_%02d" % wi
+			GameState.new_game()
+			var orphans_before_army: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			SceneRouter.pending_context = {
+				"war_id": wid,
+				"return_map": "fortress_great_hall",
+				"advance_chapter": false,
+				"sand_table_replay": true,
+			}
+			var a_inst: Control = army_packed.instantiate() as Control
+			_assert(a_inst != null, "ArmyBattleScene instantiates cleanly for '%s'" % wid, sname)
+			if a_inst == null:
+				continue
+			if tree_root != null:
+				tree_root.add_child(a_inst)
+
+			var a_eng: ArmyEngine = a_inst.get("engine") as ArmyEngine
+			var undo_btn: Button = a_inst.get("_undo_btn") as Button
+			var info_lbl: Label = a_inst.get("_info_lbl") as Label
+			_assert(a_eng != null and a_eng.war_id == wid, "ArmyBattleScene loaded engine for '%s'" % wid, sname)
+			_assert(bool(a_inst.get("_sand_table_replay")), "ArmyBattleScene '%s' sets _sand_table_replay == true" % wid, sname)
+			_assert(info_lbl != null and info_lbl.text.contains("SAND-TABLE REPLAY"), "ArmyBattleScene '%s' header marks SAND-TABLE REPLAY" % wid, sname)
+			_assert(not bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' starts with can_undo_move() == false" % wid, sname)
+			_assert(undo_btn != null and undo_btn.disabled, "ArmyBattleScene '%s' starts with Undo button disabled" % wid, sname)
+			_assert(not bool(a_inst.call("undo_last_move")), "ArmyBattleScene '%s' undo_last_move() returns false before any move" % wid, sname)
+
+			# Find a player unit with a non-origin, non-capture empty reachable tile
+			var cap_tile: Vector2i = a_eng.get_capture_tile()
+			var chosen_u: Dictionary = {}
+			var orig_pos: Vector2i = Vector2i(-1, -1)
+			var dest_pos: Vector2i = Vector2i(-1, -1)
+			var second_u: Dictionary = {}
+
+			for u_v in a_eng.units:
+				var u: Dictionary = u_v as Dictionary
+				if str(u.get("side", "")) != "player" or not bool(u.get("alive", false)):
+					continue
+				if chosen_u.is_empty():
+					var upos: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
+					var reach: Array[Vector2i] = a_eng.get_reachable_tiles(u)
+					for rt in reach:
+						if rt != upos and rt != cap_tile and a_eng.get_unit_at(rt.x, rt.y).is_empty():
+							chosen_u = u
+							orig_pos = upos
+							dest_pos = rt
+							break
+				elif second_u.is_empty():
+					second_u = u
+
+			_assert(not chosen_u.is_empty() and dest_pos.x >= 0, "ArmyBattleScene '%s' found movable player unit and valid destination" % wid, sname)
+			if not chosen_u.is_empty():
+				var chosen_uid: String = str(chosen_u["uid"])
+
+				# Select unit via tile click
+				a_inst.call("_on_tile_clicked", orig_pos)
+				_assert(str(a_inst.get("_selected_uid")) == chosen_uid, "ArmyBattleScene '%s' selected unit '%s'" % [wid, chosen_uid], sname)
+				_assert(not bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' can_undo_move() still false after select only" % wid, sname)
+
+				# Move unit to reachable destination
+				a_inst.call("_on_tile_clicked", dest_pos)
+				_assert(int(chosen_u["x"]) == dest_pos.x and int(chosen_u["y"]) == dest_pos.y, "ArmyBattleScene '%s' moved '%s' to (%d,%d)" % [wid, chosen_uid, dest_pos.x, dest_pos.y], sname)
+				_assert(bool(chosen_u.get("moved", false)), "ArmyBattleScene '%s' marks unit moved == true" % wid, sname)
+				_assert(bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' can_undo_move() == true immediately after move" % wid, sname)
+				_assert(undo_btn != null and not undo_btn.disabled, "ArmyBattleScene '%s' enables Undo button after move" % wid, sname)
+
+				var pending_undo: Dictionary = a_inst.get("_pending_move_undo") as Dictionary
+				_assert(str(pending_undo.get("uid", "")) == chosen_uid and int(pending_undo.get("from_x", -1)) == orig_pos.x and int(pending_undo.get("from_y", -1)) == orig_pos.y, "ArmyBattleScene '%s' records exact undo origin (%d,%d)" % [wid, orig_pos.x, orig_pos.y], sname)
+
+				var tile_btns: Dictionary = a_inst.get("_tile_buttons") as Dictionary
+				var orig_btn: Button = tile_btns.get(orig_pos, null) as Button
+				var unit_lbl: Label = a_inst.get("_unit_lbl") as Label
+				_assert(orig_btn != null and orig_btn.text == "↩", "ArmyBattleScene '%s' marks undo origin tile with '↩'" % wid, sname)
+				_assert(unit_lbl != null and unit_lbl.text.contains("Undo Move"), "ArmyBattleScene '%s' status bar prompts Undo Move after advance" % wid, sname)
+
+				# Execute undo_last_move() and verify exact restoration
+				var undone_ok: bool = bool(a_inst.call("undo_last_move"))
+				_assert(undone_ok, "ArmyBattleScene '%s' undo_last_move() returns true" % wid, sname)
+				_assert(int(chosen_u["x"]) == orig_pos.x and int(chosen_u["y"]) == orig_pos.y, "ArmyBattleScene '%s' restored exact coordinates (%d,%d)" % [wid, orig_pos.x, orig_pos.y], sname)
+				_assert(a_eng.get_unit_at(dest_pos.x, dest_pos.y).is_empty(), "ArmyBattleScene '%s' vacated destination (%d,%d) after undo" % [wid, dest_pos.x, dest_pos.y], sname)
+				_assert(str(a_eng.get_unit_at(orig_pos.x, orig_pos.y).get("uid", "")) == chosen_uid, "ArmyBattleScene '%s' grid lookup confirms '%s' back at origin" % [wid, chosen_uid], sname)
+				_assert(unit_lbl != null and unit_lbl.text.contains("Move undone:"), "ArmyBattleScene '%s' status bar confirms 'Move undone:'" % wid, sname)
+				_assert(not bool(chosen_u.get("moved", true)), "ArmyBattleScene '%s' restored moved == false after undo" % wid, sname)
+				_assert(not bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' can_undo_move() == false after undo" % wid, sname)
+				_assert(undo_btn != null and undo_btn.disabled, "ArmyBattleScene '%s' disables Undo button after undo" % wid, sname)
+				_assert(str(a_inst.get("_selected_uid")) == chosen_uid, "ArmyBattleScene '%s' keeps unit selected after undo" % wid, sname)
+				var reach_after_undo: Array = a_inst.get("_reachable") as Array
+				_assert(reach_after_undo.size() >= 1, "ArmyBattleScene '%s' restores reachable highlight after undo (%d tiles)" % [wid, reach_after_undo.size()], sname)
+				_assert(not bool(a_inst.call("undo_last_move")), "ArmyBattleScene '%s' second consecutive undo_last_move() returns false" % wid, sname)
+
+				# Optional multi-unit switch test: moving unit A then clicking unit B clears pending undo
+				if not second_u.is_empty() and wi <= 4:
+					a_inst.call("_on_tile_clicked", dest_pos)
+					_assert(bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' re-move enables undo before switching unit" % wid, sname)
+					var sec_pos: Vector2i = Vector2i(int(second_u["x"]), int(second_u["y"]))
+					a_inst.call("_on_tile_clicked", sec_pos)
+					_assert(not bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' selecting another unit clears pending undo" % wid, sname)
+					# Restore unit A to orig_pos for Wait / End Turn test
+					chosen_u["x"] = orig_pos.x
+					chosen_u["y"] = orig_pos.y
+					chosen_u["moved"] = false
+					a_inst.call("_on_tile_clicked", orig_pos)
+
+				# Move again and verify Wait (odd wars) or End Turn (even wars) clears undo
+				a_inst.call("_on_tile_clicked", dest_pos)
+				_assert(bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' can_undo_move() == true before Wait/EndTurn" % wid, sname)
+				if wi % 2 == 1:
+					var waited_ok: bool = bool(a_inst.call("wait_selected_unit"))
+					_assert(waited_ok, "ArmyBattleScene '%s' wait_selected_unit() returns true" % wid, sname)
+					_assert(bool(chosen_u.get("acted", false)), "ArmyBattleScene '%s' Wait marks unit acted == true" % wid, sname)
+					_assert(not bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' Wait clears can_undo_move()" % wid, sname)
+					_assert(undo_btn != null and undo_btn.disabled, "ArmyBattleScene '%s' Wait disables Undo button" % wid, sname)
+					_assert(not bool(a_inst.call("undo_last_move")), "ArmyBattleScene '%s' undo_last_move() fails after Wait" % wid, sname)
+					_assert(int(chosen_u["x"]) == dest_pos.x and int(chosen_u["y"]) == dest_pos.y, "ArmyBattleScene '%s' unit remains at destination after Wait" % wid, sname)
+				else:
+					a_inst.call("_on_end_turn")
+					_assert(not bool(a_inst.call("can_undo_move")), "ArmyBattleScene '%s' End Turn clears can_undo_move()" % wid, sname)
+					_assert(undo_btn != null and undo_btn.disabled, "ArmyBattleScene '%s' End Turn disables Undo button" % wid, sname)
+					_assert(not bool(a_inst.call("undo_last_move")), "ArmyBattleScene '%s' undo_last_move() fails after End Turn" % wid, sname)
+					if a_eng.outcome == "ongoing":
+						_assert(a_eng.turn_number >= 2, "ArmyBattleScene '%s' End Turn advanced to turn %d" % [wid, a_eng.turn_number], sname)
+						if bool(chosen_u.get("alive", false)):
+							_assert(not bool(chosen_u.get("moved", true)), "ArmyBattleScene '%s' End Turn resets moved == false for next turn" % wid, sname)
+
+			if tree_root != null and a_inst.get_parent() == tree_root:
+				tree_root.remove_child(a_inst)
+			a_inst.free()
+			var orphans_after_army: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			_assert(orphans_after_army == orphans_before_army, "ArmyBattleScene '%s' Undo Move audit frees with 0 orphan leaks (before=%d, after=%d)" % [wid, orphans_before_army, orphans_after_army], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Duel Flawless Honors (DuelScene.tscn) across all 7 Duels + Mercy True Ending
+	# --------------------------------------------------------------------------
+	var duel_packed: PackedScene = load("res://src/battle/DuelScene.tscn") as PackedScene
+	_assert(duel_packed != null, "DuelScene.tscn loads cleanly for Flawless Honors audit", sname)
+	if duel_packed != null:
+		for di in range(1, 8):
+			var did: String = "duel_%02d" % di
+			GameState.new_game()
+			var orphans_before_duel: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			SceneRouter.pending_context = {
+				"duel_id": did,
+				"return_map": "fortress_courtyard",
+			}
+			var d_inst: Control = duel_packed.instantiate() as Control
+			_assert(d_inst != null, "DuelScene instantiates cleanly for '%s'" % did, sname)
+			if d_inst == null:
+				continue
+			if tree_root != null:
+				tree_root.add_child(d_inst)
+
+			var d_eng: DuelEngine = d_inst.get("engine") as DuelEngine
+			var badge_panel: Control = d_inst.get("_flawless_badge_panel") as Control
+			var badge_lbl: Label = d_inst.get("_flawless_badge_lbl") as Label
+			var round_lbl: Label = d_inst.get("_round_lbl") as Label
+			var tell_spk_lbl: Label = d_inst.get("_tell_speaker_lbl") as Label
+			var flag_key: String = "flag_duel_flawless_" + did
+
+			_assert(d_eng != null and d_eng.duel_id == did, "DuelScene loaded engine for '%s'" % did, sname)
+			_assert(not GameState.has_flag(flag_key), "Duel '%s' starts without %s" % [did, flag_key], sname)
+
+			# Ongoing at 100% HP -> false
+			d_eng.outcome = "ongoing"
+			d_eng.player_max_hp = 100
+			d_eng.player_hp = 100
+			_assert(not bool(d_inst.call("is_flawless_victory")), "Duel '%s' ongoing @ 100%% HP -> is_flawless_victory() == false" % did, sname)
+
+			# Defeat at 100% HP and 0% HP -> false
+			d_eng.outcome = "defeat"
+			d_eng.player_hp = 100
+			_assert(not bool(d_inst.call("is_flawless_victory")), "Duel '%s' defeat @ 100%% HP -> is_flawless_victory() == false" % did, sname)
+			d_eng.player_hp = 0
+			_assert(not bool(d_inst.call("is_flawless_victory")), "Duel '%s' defeat @ 0%% HP -> is_flawless_victory() == false" % did, sname)
+			_assert(not bool(d_inst.call("_apply_flawless_honors")), "Duel '%s' _apply_flawless_honors() == false on defeat" % did, sname)
+			_assert(not GameState.has_flag(flag_key), "Duel '%s' defeat does NOT set %s" % [did, flag_key], sname)
+
+			# Victory at 79% HP -> false (including full conclusion UI check)
+			d_eng.outcome = "victory"
+			d_eng.player_max_hp = 100
+			d_eng.player_hp = 79
+			_assert(not bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ 79%% HP (79/100) -> is_flawless_victory() == false" % did, sname)
+			d_inst.call("_show_conclusion")
+			_assert(not GameState.has_flag(flag_key), "Duel '%s' 79%% HP conclusion does NOT set %s" % [did, flag_key], sname)
+			_assert(badge_panel != null and not badge_panel.visible, "Duel '%s' hides flawless badge at 79%% HP" % did, sname)
+			_assert(round_lbl != null and round_lbl.text == "VICTORY", "Duel '%s' 79%% HP conclusion shows standard 'VICTORY' header" % did, sname)
+			_assert(tell_spk_lbl != null and not tell_spk_lbl.text.contains("FLAWLESS"), "Duel '%s' 79%% HP speaker header omits FLAWLESS tag" % did, sname)
+
+			# Victory at 1% HP -> false
+			d_eng.player_hp = 1
+			_assert(not bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ 1%% HP -> is_flawless_victory() == false" % did, sname)
+
+			# Exact integer threshold check with non-100 max HP (125: 80% == 100, 99 == 79.2%)
+			d_eng.player_max_hp = 125
+			d_eng.player_hp = 99
+			_assert(not bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ 99/125 (79.2%%) -> false" % did, sname)
+			d_eng.player_hp = 100
+			_assert(bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ 100/125 (exact 80.0%%) -> true" % did, sname)
+
+			# Victory at exact 80% HP (80/100) -> true + conclusion UI + flag
+			d_eng.player_max_hp = 100
+			d_eng.player_hp = 80
+			_assert(bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ exact 80%% HP (80/100) -> is_flawless_victory() == true" % did, sname)
+			d_inst.call("_show_conclusion")
+			_assert(GameState.has_flag(flag_key), "Duel '%s' exact 80%% HP victory sets %s" % [did, flag_key], sname)
+			_assert(badge_panel != null and badge_panel.visible, "Duel '%s' reveals flawless badge at 80%% HP" % did, sname)
+			_assert(badge_lbl != null and badge_lbl.text.contains("FLAWLESS VICTORY") and badge_lbl.text.contains("80% HP"), "Duel '%s' badge text shows 'FLAWLESS VICTORY' & '80%% HP' (got '%s')" % [did, badge_lbl.text if badge_lbl != null else ""], sname)
+			_assert(round_lbl != null and round_lbl.text == "★ FLAWLESS DUEL!", "Duel '%s' round label shows '★ FLAWLESS DUEL!'" % did, sname)
+			_assert(tell_spk_lbl != null and tell_spk_lbl.text.contains("FLAWLESS VICTORY"), "Duel '%s' speaker header appends FLAWLESS VICTORY" % did, sname)
+
+			# Victory at 100% HP -> true & badge updates to 100% HP
+			d_eng.player_hp = 100
+			_assert(bool(d_inst.call("is_flawless_victory")), "Duel '%s' victory @ 100%% HP -> is_flawless_victory() == true" % did, sname)
+			_assert(bool(d_inst.call("_apply_flawless_honors")), "Duel '%s' _apply_flawless_honors() == true at 100%% HP" % did, sname)
+			_assert(badge_lbl != null and badge_lbl.text.contains("100% HP"), "Duel '%s' badge updates to '100%% HP'" % did, sname)
+
+			if tree_root != null and d_inst.get_parent() == tree_root:
+				tree_root.remove_child(d_inst)
+			d_inst.free()
+			var orphans_after_duel: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			_assert(orphans_after_duel == orphans_before_duel, "DuelScene '%s' Flawless Honors audit frees with 0 orphan leaks (before=%d, after=%d)" % [did, orphans_before_duel, orphans_after_duel], sname)
+
+		# 3B. Dedicated duel_07 mercy_true_ending Flawless Honors (guaranteed even below 80% HP!)
+		GameState.new_game()
+		GameState.award_xp("kaelen", 65000)
+		GameState.recalculate_character_stats("kaelen", true)
+		for s_v in DataRegistry.stars_ordered:
+			var s_d: Dictionary = s_v as Dictionary
+			GameState.recruit_star(str(s_d.get("id", "")), false)
+		_assert(GameState.is_all_108_stars_recruited(), "All 108 Stars recruited for duel_07 Mercy Flawless Honors audit", sname)
+
+		var orphans_before_mercy: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {
+			"duel_id": "duel_07",
+			"return_map": "fortress_courtyard",
+		}
+		var d_mercy: Control = duel_packed.instantiate() as Control
+		_assert(d_mercy != null, "DuelScene instantiates cleanly for duel_07 mercy_true_ending audit", sname)
+		if d_mercy != null:
+			if tree_root != null:
+				tree_root.add_child(d_mercy)
+			var m_eng: DuelEngine = d_mercy.get("engine") as DuelEngine
+			m_eng.resolve_round("defend")
+			m_eng.resolve_round("defend")
+			m_eng.resolve_round("defend")
+			_assert(m_eng.outcome == "mercy_true_ending", "duel_07 3-Defend reaches outcome == 'mercy_true_ending' (got '%s')" % m_eng.outcome, sname)
+			# Even if Kaelen were down to 10% HP, mercy_true_ending still earns Flawless True Oath!
+			m_eng.player_max_hp = 100
+			m_eng.player_hp = 10
+			_assert(bool(d_mercy.call("is_flawless_victory")), "duel_07 mercy_true_ending grants is_flawless_victory() == true even at 10%% HP", sname)
+			d_mercy.call("_show_conclusion")
+			var m_badge_panel: Control = d_mercy.get("_flawless_badge_panel") as Control
+			var m_badge_lbl: Label = d_mercy.get("_flawless_badge_lbl") as Label
+			var m_round_lbl: Label = d_mercy.get("_round_lbl") as Label
+			_assert(GameState.has_flag("flag_duel_flawless_duel_07"), "duel_07 mercy_true_ending sets flag_duel_flawless_duel_07", sname)
+			_assert(m_badge_panel != null and m_badge_panel.visible, "duel_07 mercy_true_ending displays flawless badge panel", sname)
+			_assert(m_badge_lbl != null and m_badge_lbl.text.contains("TRUE OATH"), "duel_07 mercy_true_ending badge text includes 'TRUE OATH' (got '%s')" % (m_badge_lbl.text if m_badge_lbl != null else ""), sname)
+			_assert(m_round_lbl != null and m_round_lbl.text == "★ FLAWLESS DUEL!", "duel_07 mercy_true_ending round label shows '★ FLAWLESS DUEL!'", sname)
+
+			if tree_root != null and d_mercy.get_parent() == tree_root:
+				tree_root.remove_child(d_mercy)
+			d_mercy.free()
+		var orphans_after_mercy: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_mercy == orphans_before_mercy, "duel_07 mercy_true_ending DuelScene frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_mercy, orphans_after_mercy], sname)
+
+	# --------------------------------------------------------------------------
+	# 4. Live Medal Unlock Toast (MapScene.tscn)
+	# --------------------------------------------------------------------------
+	var map_packed: PackedScene = load("res://src/world/MapScene.tscn") as PackedScene
+	_assert(map_packed != null, "MapScene.tscn loads cleanly for Live Medal Unlock Toast audit", sname)
+	if map_packed != null:
+		GameState.new_game()
+		var orphans_before_toast: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"map_id": "greenhollow_village", "spawn_id": "default"}
+		var m_toast: Node2D = map_packed.instantiate() as Node2D
+		_assert(m_toast != null, "MapScene instantiates cleanly for Live Medal Unlock Toast audit", sname)
+		if m_toast != null:
+			if tree_root != null:
+				tree_root.add_child(m_toast)
+
+			var toast_panel: Control = m_toast.get("_medal_toast_panel") as Control
+			var toast_title_lbl: Label = m_toast.get("_medal_toast_title_lbl") as Label
+			var toast_sub_lbl: Label = m_toast.get("_medal_toast_sub_lbl") as Label
+			_assert(toast_panel != null and not toast_panel.visible, "MapScene starts with hidden _medal_toast_panel on fresh game", sname)
+			_assert(toast_title_lbl != null and toast_sub_lbl != null, "MapScene builds medal toast title & subtitle labels", sname)
+
+			# Fresh game: zero unlocked medals, zero toast_seen_* flags
+			var res_empty: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_empty.is_empty(), "Fresh game check_and_show_new_medals() returns empty list (got %d)" % res_empty.size(), sname)
+			for a_v in DataRegistry.achievements:
+				var a_d: Dictionary = a_v as Dictionary
+				var aid0: String = str(a_d.get("id", ""))
+				_assert(not GameState.has_flag("toast_seen_" + aid0), "Fresh game has toast_seen_%s == false" % aid0, sname)
+
+			# Step A: Unlock ach_red_lantern_leap -> fires toast once, second call dedups to empty
+			GameState.set_flag("flag_leapt_red_lantern_gorge", true)
+			var res_leap: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_leap.size() == 1 and res_leap.has("ach_red_lantern_leap"), "Unlocking Red Lantern Leap returns ['ach_red_lantern_leap'] (got %s)" % str(res_leap), sname)
+			_assert(GameState.has_flag("toast_seen_ach_red_lantern_leap"), "check_and_show_new_medals() sets toast_seen_ach_red_lantern_leap", sname)
+			_assert(toast_panel != null and toast_panel.visible, "Medal toast panel becomes visible after unlock", sname)
+			_assert(toast_title_lbl != null and toast_title_lbl.text.contains("MEDAL EARNED") and toast_title_lbl.text.contains("BRONZE"), "Medal toast renders BRONZE MEDAL EARNED banner ('%s')" % (toast_title_lbl.text if toast_title_lbl != null else ""), sname)
+			_assert(toast_sub_lbl != null and toast_sub_lbl.text.strip_edges() != "", "Medal toast renders non-empty achievement description", sname)
+			var res_leap_dup: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_leap_dup.is_empty(), "Single-fire dedup: second check_and_show_new_medals() returns empty after ach_red_lantern_leap", sname)
+
+			# Step B: Unlock ach_heaven_36 (SILVER) + ach_raise_banner (BRONZE) together -> batch unlock + dedup
+			GameState.castle_tier = 1
+			for s_v in DataRegistry.stars_ordered:
+				var s_d: Dictionary = s_v as Dictionary
+				if str(s_d.get("tier", "")).to_lower() == "heaven":
+					GameState.recruit_star(str(s_d.get("id", "")), false)
+			var res_batch: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_batch.size() == 2, "Simultaneous unlock returns 2 new medals (got %d: %s)" % [res_batch.size(), str(res_batch)], sname)
+			_assert(res_batch.has("ach_heaven_36") and res_batch.has("ach_raise_banner"), "Batch unlock contains both ach_heaven_36 and ach_raise_banner", sname)
+			_assert(not res_batch.has("ach_red_lantern_leap"), "Batch unlock does NOT re-emit already-seen ach_red_lantern_leap", sname)
+			_assert(GameState.has_flag("toast_seen_ach_heaven_36") and GameState.has_flag("toast_seen_ach_raise_banner"), "Batch unlock sets both toast_seen_ach_heaven_36 & toast_seen_ach_raise_banner", sname)
+			var q_after_batch: Array = m_toast.get("_medal_toast_queue") as Array
+			_assert(q_after_batch.is_empty(), "Headless medal toast queue drains completely after batch unlock", sname)
+			var res_batch_dup: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_batch_dup.is_empty(), "Single-fire dedup: second check_and_show_new_medals() returns empty after ach_heaven_36 batch", sname)
+
+			# Step B2: Single GOLD medal unlock (ach_war_commander_8) -> verify GOLD banner + dedup
+			for w_i in range(1, 9):
+				GameState.completed_wars["war_%02d" % w_i] = "victory"
+			var res_gold: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_gold.size() == 1 and res_gold.has("ach_war_commander_8"), "Unlocking all 8 wars returns ['ach_war_commander_8'] (got %s)" % str(res_gold), sname)
+			_assert(GameState.has_flag("toast_seen_ach_war_commander_8"), "check_and_show_new_medals() sets toast_seen_ach_war_commander_8", sname)
+			_assert(toast_title_lbl != null and toast_title_lbl.text.contains("GOLD"), "Medal toast renders GOLD tier banner ('%s')" % (toast_title_lbl.text if toast_title_lbl != null else ""), sname)
+			var res_gold_dup: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_gold_dup.is_empty(), "Single-fire dedup: second call returns empty after GOLD medal unlock", sname)
+
+			# Step B3: Single STARLIGHT medal unlock (ach_stars_108) -> verify STARLIGHT banner + dedup
+			for s_v in DataRegistry.stars_ordered:
+				var s_d: Dictionary = s_v as Dictionary
+				GameState.recruit_star(str(s_d.get("id", "")), false)
+			var res_sl: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_sl.size() == 1 and res_sl.has("ach_stars_108"), "Recruiting all 108 Stars returns ['ach_stars_108'] (got %s)" % str(res_sl), sname)
+			_assert(GameState.has_flag("toast_seen_ach_stars_108"), "check_and_show_new_medals() sets toast_seen_ach_stars_108", sname)
+			_assert(toast_title_lbl != null and toast_title_lbl.text.contains("STARLIGHT"), "Medal toast renders STARLIGHT tier banner ('%s')" % (toast_title_lbl.text if toast_title_lbl != null else ""), sname)
+			var res_sl_dup: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_sl_dup.is_empty(), "Single-fire dedup: second call returns empty after STARLIGHT medal unlock", sname)
+
+			# Step C: Unlock all remaining 19 medals -> returns exact 19 new, sets all 24 toast_seen_*, next call empty
+			GameState.set_flag("flag_night_raid_completed", true)
+			GameState.set_flag("flag_covenant_shade_defeated", true)
+			GameState.difficulty = "tactician"
+			for s_v in DataRegistry.stars_ordered:
+				var s_d: Dictionary = s_v as Dictionary
+				var sid_all: String = str(s_d.get("id", ""))
+				if sid_all != "":
+					GameState.set_flag("played_bond_bond_" + sid_all, true)
+			GameState.set_flag("flag_true_ending_mercy", true)
+			GameState.ending_unlocked = "ending_true_108"
+			GameState.set_flag("flag_game_completed", true)
+			for t_i in range(1, 5):
+				GameState.set_flag("flag_arena_trial_%d" % t_i, true)
+			for mh_v in DataRegistry.monster_hunts:
+				var mhid: String = str((mh_v as Dictionary).get("id", ""))
+				if mhid != "":
+					GameState.set_flag("flag_bounty_cleared_" + mhid, true)
+			for d_i in range(1, 8):
+				GameState.completed_duels["duel_%02d" % d_i] = "victory"
+			GameState.cooking_wins = 6
+			for f_i in range(1, 17):
+				GameState.set_flag("fish_caught_%02d" % f_i, true)
+			for p_i in range(1, 12):
+				GameState.set_flag("flag_puzzle_%02d_solved" % p_i, true)
+			for pl_i in range(1, 15):
+				GameState.set_flag("read_plaque_%02d" % pl_i, true)
+			for ob_v in DataRegistry.old_books:
+				var obid: String = str((ob_v as Dictionary).get("id", ""))
+				if obid != "":
+					GameState.set_flag("flag_old_book_" + obid, true)
+			for let_v in DataRegistry.suggestion_box:
+				var lid: String = str((let_v as Dictionary).get("id", ""))
+				if lid != "":
+					GameState.set_flag("flag_letter_read_" + lid, true)
+			for tp_v in DataRegistry.theater_plays:
+				var tpid: String = str((tp_v as Dictionary).get("id", ""))
+				if tpid != "":
+					GameState.set_flag("flag_theater_cleared_" + tpid, true)
+			for cr_v in DataRegistry.crafting_recipes:
+				var crid: String = str((cr_v as Dictionary).get("id", ""))
+				if crid != "":
+					GameState.set_flag("flag_crafted_" + crid, true)
+			for cm_v in DataRegistry.caravan_missions:
+				var cmid: String = str((cm_v as Dictionary).get("id", ""))
+				if cmid != "":
+					GameState.set_flag("flag_dispatch_cleared_" + cmid, true)
+			if GameState.roster_state.has("kaelen"):
+				var k_st: Dictionary = GameState.roster_state["kaelen"] as Dictionary
+				k_st["weapon_level"] = GameState.MAX_WEAPON_LEVEL
+				k_st["temper"] = "ember"
+			GameState.flags["temper_kaelen"] = "ember"
+
+			var res_rest: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_rest.size() == 19, "Remaining full campaign unlocks exact 19 unseen medals (got %d)" % res_rest.size(), sname)
+			for a_v in DataRegistry.achievements:
+				var a_d: Dictionary = a_v as Dictionary
+				var aid_done: String = str(a_d.get("id", ""))
+				_assert(GameState.has_flag("toast_seen_" + aid_done), "All 24 medals marked toast_seen_%s == true" % aid_done, sname)
+			var res_final_dup: Array = m_toast.call("check_and_show_new_medals") as Array
+			_assert(res_final_dup.is_empty(), "Single-fire dedup: after all 24/24 seen, check_and_show_new_medals() returns empty", sname)
+
+			if tree_root != null and m_toast.get_parent() == tree_root:
+				tree_root.remove_child(m_toast)
+			m_toast.free()
+		var orphans_after_toast: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_toast == orphans_before_toast, "MapScene Live Medal Toast audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_toast, orphans_after_toast], sname)
+
+	# --------------------------------------------------------------------------
+	# 5. NG+ Legacy vs. Fresh Selector (TitleScene.tscn)
+	# --------------------------------------------------------------------------
+	var ng_meta_path: String = "user://ng_plus_meta.json"
+	var ng_meta_abs: String = ProjectSettings.globalize_path(ng_meta_path)
+	var had_orig_ng_meta: bool = FileAccess.file_exists(ng_meta_path)
+	var orig_ng_meta_txt: String = FileAccess.get_file_as_string(ng_meta_path) if had_orig_ng_meta else ""
+
+	var title_packed: PackedScene = load("res://src/ui/TitleScene.tscn") as PackedScene
+	_assert(title_packed != null, "TitleScene.tscn loads cleanly for NG+ Legacy vs. Fresh Selector audit", sname)
+
+	if title_packed != null:
+		# 5A. Without user://ng_plus_meta.json
+		if FileAccess.file_exists(ng_meta_path):
+			DirAccess.remove_absolute(ng_meta_abs)
+		_assert(not FileAccess.file_exists(ng_meta_path), "Removed ng_plus_meta.json cleanly for Phase 5A (No NG+)", sname)
+
+		GameState.new_game()
+		var orphans_before_t1: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		var t_no_ng: Control = title_packed.instantiate() as Control
+		_assert(t_no_ng != null, "TitleScene instantiates cleanly without ng_plus_meta.json", sname)
+		if t_no_ng != null:
+			if tree_root != null:
+				tree_root.add_child(t_no_ng)
+			_assert(not bool(t_no_ng.call("is_ng_plus_available")), "Without ng_plus_meta.json: is_ng_plus_available() == false", sname)
+			_assert(not bool(t_no_ng.call("has_ng_plus_button")), "Without ng_plus_meta.json: has_ng_plus_button() == false", sname)
+			_assert(t_no_ng.get("_ng_plus_banner") == null, "Without ng_plus_meta.json: _ng_plus_banner is null", sname)
+			_assert(t_no_ng.get("_btn_archives") == null, "Without ng_plus_meta.json: _btn_archives is null", sname)
+			var btn_new_no_ng: Button = t_no_ng.get("_btn_new") as Button
+			_assert(btn_new_no_ng != null and btn_new_no_ng.text.contains("New Campaign"), "Without ng_plus_meta.json: _btn_new displays standard 'New Campaign' label", sname)
+			var focus_btns_no_ng: Array = t_no_ng.call("get_focusable_menu_buttons") as Array
+			_assert(focus_btns_no_ng.size() >= 5, "Without ng_plus_meta.json: >= 5 focusable menu buttons (got %d)" % focus_btns_no_ng.size(), sname)
+			_assert(GameState.potch == 600 and not GameState.has_flag("ng_plus_unlocked"), "Fresh run without NG+ starts at exact 600 Potch & ng_plus_unlocked == false", sname)
+
+			if tree_root != null and t_no_ng.get_parent() == tree_root:
+				tree_root.remove_child(t_no_ng)
+			t_no_ng.free()
+		var orphans_after_t1: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_t1 == orphans_before_t1, "TitleScene (No NG+) frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_t1, orphans_after_t1], sname)
+
+		# 5A2. Locked metadata (ng_plus_unlocked == false) must still hide NG+ controls
+		var wf_locked: FileAccess = FileAccess.open(ng_meta_path, FileAccess.WRITE)
+		if wf_locked != null:
+			wf_locked.store_string(JSON.stringify({"ng_plus_unlocked": false, "clear_count": 0}, "\t"))
+			wf_locked.close()
+		var orphans_before_t1b: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		var t_locked_ng: Control = title_packed.instantiate() as Control
+		_assert(t_locked_ng != null, "TitleScene instantiates cleanly with ng_plus_unlocked == false meta", sname)
+		if t_locked_ng != null:
+			if tree_root != null:
+				tree_root.add_child(t_locked_ng)
+			_assert(not bool(t_locked_ng.call("is_ng_plus_available")), "With ng_plus_unlocked == false: is_ng_plus_available() == false", sname)
+			_assert(not bool(t_locked_ng.call("has_ng_plus_button")), "With ng_plus_unlocked == false: has_ng_plus_button() == false", sname)
+			_assert(t_locked_ng.get("_ng_plus_banner") == null, "With ng_plus_unlocked == false: _ng_plus_banner stays null", sname)
+			if tree_root != null and t_locked_ng.get_parent() == tree_root:
+				tree_root.remove_child(t_locked_ng)
+			t_locked_ng.free()
+		var orphans_after_t1b: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_t1b == orphans_before_t1b, "TitleScene (Locked NG+ Meta) frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_t1b, orphans_after_t1b], sname)
+
+		# 5B. With user://ng_plus_meta.json
+		var sample_bestiary: Array = [
+			"wolf_ash_stalker",
+			"vaelor_footman",
+			"boss_malakor_vanguard",
+			"boss_covenant_shade",
+		]
+		var synthetic_meta: Dictionary = {
+			"ng_plus_unlocked": true,
+			"clear_count": 2,
+			"veteran_potch_bonus": 5000,
+			"max_stars_collected": 108,
+			"unlocked_endings": ["ending_normal", "ending_true_108"],
+			"bestiary_defeated": sample_bestiary,
+		}
+		var wf: FileAccess = FileAccess.open(ng_meta_path, FileAccess.WRITE)
+		_assert(wf != null, "Opened user://ng_plus_meta.json for Phase 5B synthetic clear data", sname)
+		if wf != null:
+			wf.store_string(JSON.stringify(synthetic_meta, "\t"))
+			wf.close()
+		_assert(FileAccess.file_exists(ng_meta_path), "Synthetic user://ng_plus_meta.json written cleanly", sname)
+
+		GameState.new_game()
+		var orphans_before_t2: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		var t_ng: Control = title_packed.instantiate() as Control
+		_assert(t_ng != null, "TitleScene instantiates cleanly with ng_plus_meta.json", sname)
+		if t_ng != null:
+			if tree_root != null:
+				tree_root.add_child(t_ng)
+			_assert(bool(t_ng.call("is_ng_plus_available")), "With ng_plus_meta.json: is_ng_plus_available() == true", sname)
+			_assert(bool(t_ng.call("has_ng_plus_button")), "With ng_plus_meta.json: has_ng_plus_button() == true", sname)
+
+			var ng_banner: Control = t_ng.get("_ng_plus_banner") as Control
+			var btn_ng: Button = t_ng.get("_btn_ng_plus") as Button
+			var btn_new_ng: Button = t_ng.get("_btn_new") as Button
+			var btn_arch: Button = t_ng.get("_btn_archives") as Button
+			_assert(ng_banner != null and ng_banner.visible, "With ng_plus_meta.json: renders visible gold _ng_plus_banner", sname)
+			_assert(btn_ng != null and btn_ng.visible and btn_ng.text.contains("New Game+"), "With ng_plus_meta.json: _btn_ng_plus displays 'New Game+' label", sname)
+			_assert(btn_new_ng != null and btn_new_ng.text.contains("Fresh"), "With ng_plus_meta.json: _btn_new switches to 'New Game (Fresh)' label", sname)
+			_assert(btn_arch != null and btn_arch.visible, "With ng_plus_meta.json: renders Quick Archives Preview button", sname)
+
+			var focus_btns_ng: Array = t_ng.call("get_focusable_menu_buttons") as Array
+			_assert(focus_btns_ng.has(btn_ng) and focus_btns_ng.has(btn_arch) and focus_btns_ng.has(btn_new_ng), "NG+ TitleScene focus chain includes New Game+, Fresh, and Archives Preview buttons", sname)
+			var t_ng_labels: Array[String] = []
+			_collect_label_texts(t_ng, t_ng_labels)
+			_assert(_labels_contain_substring(t_ng_labels, "NEW GAME+ LEGACY READY"), "TitleScene NG+ banner displays 'NEW GAME+ LEGACY READY'", sname)
+			_assert(_labels_contain_substring(t_ng_labels, "+5000 Potch"), "TitleScene NG+ banner displays '+5000 Potch'", sname)
+			_assert(_labels_contain_substring(t_ng_labels, "Clears: 2"), "TitleScene NG+ banner displays 'Clears: 2'", sname)
+			_assert(_labels_contain_substring(t_ng_labels, "Endings: 2/3"), "TitleScene NG+ banner displays 'Endings: 2/3'", sname)
+			_assert(_labels_contain_substring(t_ng_labels, "Best Stars: 108/108"), "TitleScene NG+ banner displays 'Best Stars: 108/108'", sname)
+			_assert(_labels_contain_substring(t_ng_labels, "Bestiary: 4"), "TitleScene NG+ banner displays 'Bestiary: 4'", sname)
+
+			# Quick Archives Preview modal open/close lifecycle
+			_assert(not bool(t_ng.call("is_archives_preview_open")), "Archives Preview starts closed", sname)
+			t_ng.call("open_archives_preview")
+			_assert(bool(t_ng.call("is_archives_preview_open")), "open_archives_preview() opens Legacy Archives modal", sname)
+			var arch_overlay: Control = t_ng.get("_archives_overlay") as Control
+			var arch_labels: Array[String] = []
+			if arch_overlay != null:
+				_collect_label_texts(arch_overlay, arch_labels)
+			_assert(_labels_contain_substring(arch_labels, "NEW GAME+ LEGACY ARCHIVES PREVIEW"), "Archives Preview renders header", sname)
+			_assert(_labels_contain_substring(arch_labels, "+5000 Potch"), "Archives Preview lists +5000 Potch carryover", sname)
+			_assert(_labels_contain_substring(arch_labels, "Bestiary (4)"), "Archives Preview lists Bestiary (4) carryover", sname)
+			_assert(_labels_contain_substring(arch_labels, "True Ending — Under the Willow Tree (108 Stars)"), "Archives Preview lists True Ending record", sname)
+			_assert(_labels_contain_substring(arch_labels, "Standard Ending — Dawn Over Orenthia"), "Archives Preview lists Standard Ending record", sname)
+			t_ng.call("close_archives_preview")
+			_assert(not bool(t_ng.call("is_archives_preview_open")), "close_archives_preview() closes Legacy Archives modal cleanly", sname)
+
+			# apply_ng_plus_legacy_state() awards +5,000 Potch (600 -> 5,600), ng_plus_unlocked & bestiary flags
+			GameState.new_game()
+			_assert(GameState.potch == 600, "Pre-NG+ GameState.new_game() starts at exact 600 Potch", sname)
+			var legacy_res: Dictionary = t_ng.call("apply_ng_plus_legacy_state") as Dictionary
+			_assert(bool(legacy_res.get("ng_plus_unlocked", false)), "apply_ng_plus_legacy_state() returns ng_plus_unlocked == true", sname)
+			_assert(int(legacy_res.get("bonus_potch", 0)) == 5000, "apply_ng_plus_legacy_state() returns bonus_potch == 5000", sname)
+			_assert(int(legacy_res.get("bestiary_count", 0)) == 4, "apply_ng_plus_legacy_state() returns bestiary_count == 4", sname)
+			_assert(GameState.potch == 5600, "apply_ng_plus_legacy_state() boosts Potch from 600 to 5,600 (got %d)" % GameState.potch, sname)
+			_assert(GameState.has_flag("ng_plus_unlocked"), "apply_ng_plus_legacy_state() sets flag ng_plus_unlocked", sname)
+			_assert(GameState.has_flag("ng_plus_bonus_applied"), "apply_ng_plus_legacy_state() sets flag ng_plus_bonus_applied", sname)
+			_assert(GameState.has_flag("ng_plus_pending_welcome_toast"), "apply_ng_plus_legacy_state() sets flag ng_plus_pending_welcome_toast", sname)
+			for b_v in sample_bestiary:
+				var bid: String = str(b_v)
+				_assert(GameState.has_flag("bestiary_" + bid), "apply_ng_plus_legacy_state() carries over bestiary_%s" % bid, sname)
+
+			# Fresh run while ng_plus_meta.json exists MUST stay at exact 600 Potch (even on MapScene entry!)
+			GameState.new_game()
+			GameState.set_flag("ng_plus_fresh_run", true)
+			_assert(GameState.potch == 600, "Fresh run with ng_plus_meta.json present starts at exact 600 Potch", sname)
+			_assert(not GameState.has_flag("ng_plus_unlocked"), "Fresh run does NOT set ng_plus_unlocked", sname)
+			if map_packed != null:
+				var orphans_before_fresh_map: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+				SceneRouter.pending_context = {"map_id": "greenhollow_village", "spawn_id": "start"}
+				var m_fresh: Node2D = map_packed.instantiate() as Node2D
+				_assert(m_fresh != null, "MapScene instantiates cleanly for Fresh run vs NG+ guard check", sname)
+				if m_fresh != null:
+					if tree_root != null:
+						tree_root.add_child(m_fresh)
+					_assert(GameState.potch == 600, "MapScene respects ng_plus_fresh_run: Fresh run stays at exact 600 Potch (got %d)" % GameState.potch, sname)
+					_assert(not GameState.has_flag("ng_plus_bonus_applied"), "MapScene respects ng_plus_fresh_run: ng_plus_bonus_applied remains false", sname)
+					_assert(not GameState.has_flag("bestiary_boss_covenant_shade"), "MapScene respects ng_plus_fresh_run: legacy bestiary NOT injected", sname)
+					if tree_root != null and m_fresh.get_parent() == tree_root:
+						tree_root.remove_child(m_fresh)
+					m_fresh.free()
+				var orphans_after_fresh_map: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+				_assert(orphans_after_fresh_map == orphans_before_fresh_map, "MapScene Fresh-run guard audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_fresh_map, orphans_after_fresh_map], sname)
+
+			if tree_root != null and t_ng.get_parent() == tree_root:
+				tree_root.remove_child(t_ng)
+			t_ng.free()
+		var orphans_after_t2: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_t2 == orphans_before_t2, "TitleScene (With NG+ & Archives Preview) frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_t2, orphans_after_t2], sname)
+
+	# 5C. Restore original user://ng_plus_meta.json state unconditionally
+	if had_orig_ng_meta:
+		var rf: FileAccess = FileAccess.open(ng_meta_path, FileAccess.WRITE)
+		if rf != null:
+			rf.store_string(orig_ng_meta_txt)
+			rf.close()
+		_assert(FileAccess.file_exists(ng_meta_path) and FileAccess.get_file_as_string(ng_meta_path) == orig_ng_meta_txt, "Restored pre-existing user://ng_plus_meta.json identically", sname)
+	else:
+		if FileAccess.file_exists(ng_meta_path):
+			DirAccess.remove_absolute(ng_meta_abs)
+		_assert(not FileAccess.file_exists(ng_meta_path), "Cleaned up temporary user://ng_plus_meta.json (none existed prior)", sname)
+
+	SceneRouter.pending_context = prev_pending_ctx
+	AudioManager.stop_bgm()
+	print("  -> Verified War Sand-Table Replay Archive (8/8 campaigns & flags), Tactical Grid Undo Move (all 8 War Battles + Wait/End Turn), Duel Flawless Honors (all 7 duels @ 79%/80%/100% + duel_07 Mercy True Oath), Live Medal Unlock Toast (single-fire dedup across all 24 medals), and NG+ Legacy vs. Fresh Title Selector (0 orphan leaks).")

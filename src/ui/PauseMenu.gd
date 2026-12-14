@@ -48,12 +48,15 @@ var _bond_ids_loaded: bool = false
 
 # Sub-state for tabs
 var _formation_range_filter: String = "ALL"
+var _formation_feedback_text: String = ""
+var _formation_feedback_color: Color = UITheme.HP_GREEN
 var _equip_star_id: String = ""
 var _equip_slot_open: String = ""
 var _equip_show_all_stars: bool = false
 var _equip_feedback_text: String = ""
 var _equip_feedback_color: Color = UITheme.HP_GREEN
 var _compendium_mode: String = "unites"   # unites | party_runes | all_runes
+var _combat_ref_expanded: bool = true
 var _sq_status_filter: String = "all"     # all | in_progress | available | completed
 var _sq_region_filter: String = "ALL"     # ALL | region name
 var _stars_filter: String = "all"         # all | recruited | missing
@@ -211,6 +214,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _switch_tab(tab_key: String, focus_nav: bool = false) -> void:
+	if tab_key != "party":
+		_formation_feedback_text = ""
 	if tab_key != "equipment":
 		_equip_feedback_text = ""
 	_set_active_nav(tab_key)
@@ -299,6 +304,7 @@ func open_menu() -> void:
 	visible = true
 	_equip_slot_open = ""
 	_equip_feedback_text = ""
+	_formation_feedback_text = ""
 	_refresh_nav_summary()
 	_switch_tab("party", true)
 
@@ -463,6 +469,9 @@ func _show_party() -> void:
 		aura_grid.add_child(a_card)
 
 	_content.add_child(aura_banner)
+
+	# Squad Presets (I / II / III) & 1-Click Auto-Build Balanced Squad Bar
+	_append_squad_presets_bar()
 
 	var row_headers: Array[Array] = [
 		["FRONT ROW (Vanguard — Slots 1 to 3)", 0, 3],
@@ -703,6 +712,155 @@ func _assign_or_swap_formation(target_slot: int, picked_sid: String, old_slot: i
 		EventBus.party_changed.emit()
 	else:
 		GameState.set_formation_slot(target_slot, picked_sid)
+
+
+func _preset_star_summary(slot_idx: int) -> String:
+	if slot_idx < 0 or slot_idx >= GameState.formation_presets.size():
+		return "Empty preset slot"
+	var p_v: Variant = GameState.formation_presets[slot_idx]
+	if typeof(p_v) != TYPE_ARRAY:
+		return "Empty preset slot"
+	var p_arr: Array = p_v as Array
+	var names: Array[String] = []
+	for sid_v in p_arr:
+		var sid: String = str(sid_v)
+		if sid == "":
+			continue
+		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+		names.append(str(sdef.get("name", sid)).split(" ")[0])
+	if names.is_empty():
+		return "Empty preset slot"
+	return ", ".join(names)
+
+
+func _append_squad_presets_bar() -> void:
+	var presets_panel: PanelContainer = PanelContainer.new()
+	UITheme.style_panel(presets_panel, UITheme.BORDER_GOLD)
+	var p_vb: VBoxContainer = VBoxContainer.new()
+	p_vb.add_theme_constant_override("separation", 6)
+	presets_panel.add_child(p_vb)
+
+	var hdr_hb: HBoxContainer = HBoxContainer.new()
+	hdr_hb.add_theme_constant_override("separation", 10)
+	p_vb.add_child(hdr_hb)
+
+	var hdr_lbl: Label = UITheme.make_label("⚑ SQUAD PRESETS & QUICK-SORT", 14, UITheme.TEXT_GOLD)
+	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_hb.add_child(hdr_lbl)
+
+	var auto_b: Button = Button.new()
+	auto_b.text = "★ Auto-Build Balanced Squad"
+	auto_b.tooltip_text = "Automatically builds an optimal 3-Front / 3-Back party maximizing Synergy Auras."
+	UITheme.style_button(auto_b, Color(1.0, 0.88, 0.42, 1.0))
+	auto_b.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+	auto_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_confirm")
+		var res: Dictionary = GameState.auto_sort_optimal_party()
+		if bool(res.get("ok", false)):
+			var auras_v: Variant = res.get("active_auras", [])
+			var auras_arr: Array = auras_v as Array if typeof(auras_v) == TYPE_ARRAY else []
+			var aura_names: Array[String] = []
+			for a_v in auras_arr:
+				if typeof(a_v) == TYPE_DICTIONARY:
+					var ad: Dictionary = a_v as Dictionary
+					aura_names.append(str(ad.get("name", "")))
+			var aura_note: String = "  •  Active Auras: %s" % ", ".join(aura_names) if not aura_names.is_empty() else ""
+			_formation_feedback_text = "★ Auto-built balanced squad (%d Stars)%s" % [GameState.get_active_party_ids().size(), aura_note]
+			_formation_feedback_color = UITheme.HP_GREEN
+		else:
+			_formation_feedback_text = "No combat-ready Stars available to auto-sort."
+			_formation_feedback_color = UITheme.TEXT_MUTED
+		_show_party()
+	)
+	hdr_hb.add_child(auto_b)
+
+	var preset_grid: GridContainer = GridContainer.new()
+	preset_grid.columns = 3
+	preset_grid.add_theme_constant_override("h_separation", 8)
+	preset_grid.add_theme_constant_override("v_separation", 6)
+	p_vb.add_child(preset_grid)
+
+	var romans: Array[String] = ["I", "II", "III"]
+	for idx in range(3):
+		var slot_idx: int = idx
+		var roman: String = romans[slot_idx]
+		var saved_cnt: int = GameState.get_formation_preset_count(slot_idx)
+		var summary_names: String = _preset_star_summary(slot_idx)
+
+		var slot_card: PanelContainer = PanelContainer.new()
+		slot_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_border: Color = Color(0.54, 0.78, 0.98, 0.92) if saved_cnt > 0 else Color(0.36, 0.34, 0.44, 0.75)
+		UITheme.style_panel(slot_card, card_border)
+		slot_card.tooltip_text = "Preset %s (%d/6 Stars): %s" % [roman, saved_cnt, summary_names]
+
+		var card_hb: HBoxContainer = HBoxContainer.new()
+		card_hb.add_theme_constant_override("separation", 6)
+		slot_card.add_child(card_hb)
+
+		var lbl_vb: VBoxContainer = VBoxContainer.new()
+		lbl_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl_vb.add_theme_constant_override("separation", 1)
+		card_hb.add_child(lbl_vb)
+
+		lbl_vb.add_child(UITheme.make_label(
+			"Preset %s" % roman,
+			13, UITheme.TEXT_GOLD if saved_cnt > 0 else UITheme.TEXT_CREAM
+		))
+		var status_txt: String = "%d / 6 Stars" % saved_cnt if saved_cnt > 0 else "Empty"
+		lbl_vb.add_child(UITheme.make_label(
+			status_txt,
+			12, UITheme.HP_GREEN if saved_cnt > 0 else UITheme.TEXT_MUTED
+		))
+
+		var save_b: Button = Button.new()
+		save_b.text = "Save"
+		save_b.tooltip_text = "Save current formation to Preset %s" % roman
+		UITheme.style_button(save_b)
+		save_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_confirm")
+			if GameState.save_formation_preset(slot_idx):
+				var new_cnt: int = GameState.get_formation_preset_count(slot_idx)
+				_formation_feedback_text = "Saved Preset %s (%d / 6 Stars)." % [roman, new_cnt]
+				_formation_feedback_color = UITheme.TEXT_GOLD
+			else:
+				_formation_feedback_text = "Could not save Preset %s." % roman
+				_formation_feedback_color = UITheme.HP_DANGER
+			_show_party()
+		)
+		card_hb.add_child(save_b)
+
+		var load_b: Button = Button.new()
+		load_b.text = "Load"
+		load_b.disabled = (saved_cnt == 0)
+		load_b.tooltip_text = ("Load Preset %s: %s" % [roman, summary_names]) if saved_cnt > 0 else ("Preset %s is empty" % roman)
+		UITheme.style_button(load_b, Color(0.54, 0.78, 0.98, 1.0) if saved_cnt > 0 else UITheme.BORDER_GOLD)
+		load_b.pressed.connect(func() -> void:
+			var res: Dictionary = GameState.load_formation_preset(slot_idx)
+			if bool(res.get("ok", false)):
+				AudioManager.play_sfx("sfx_confirm")
+				var loaded_n: int = int(res.get("loaded_count", 0))
+				var aura_cnt: int = GameState.get_active_formation_auras().size()
+				_formation_feedback_text = "Loaded Preset %s (%d Stars)  •  %d Synergy Aura%s active." % [
+					roman, loaded_n, aura_cnt, "" if aura_cnt == 1 else "s"
+				]
+				_formation_feedback_color = UITheme.HP_GREEN
+			else:
+				AudioManager.play_sfx("sfx_cancel")
+				_formation_feedback_text = "Preset %s has no available battle Stars." % roman
+				_formation_feedback_color = UITheme.HP_WARN
+			_show_party()
+		)
+		card_hb.add_child(load_b)
+
+		preset_grid.add_child(slot_card)
+
+	if _formation_feedback_text != "":
+		var fb_lbl: Label = UITheme.make_label(_formation_feedback_text, 13, _formation_feedback_color)
+		fb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p_vb.add_child(fb_lbl)
+
+	_content.add_child(presets_panel)
 
 
 # ==============================================================================
@@ -1066,6 +1224,9 @@ func _show_unite_and_runes() -> void:
 		)
 		sub_hb.add_child(mb)
 
+	# Sleek Collapsible Combat Reference Strip (Elemental Affinity & Status Pill Legend)
+	_append_combat_reference_strip()
+
 	if _compendium_mode == "unites":
 		_render_unite_compendium()
 	elif _compendium_mode == "party_runes":
@@ -1243,6 +1404,97 @@ func _append_rune_detail(parent: VBoxContainer, heading: String, rdef: Dictionar
 		var slbl := UITheme.make_label("      Lv.%d %s [%s] — %s" % [tier_n, sp_name, sp_tgt, sp_desc], 12, Color(0.84, 0.90, 0.98))
 		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		parent.add_child(slbl)
+
+
+func _make_legend_pill(tag_text: String, accent: Color) -> PanelContainer:
+	var pill: PanelContainer = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = accent.darkened(0.68)
+	sb.border_color = accent
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	pill.add_theme_stylebox_override("panel", sb)
+	var plbl: Label = UITheme.make_label(tag_text, 11, accent.lightened(0.28))
+	plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.add_child(plbl)
+	return pill
+
+
+func _append_combat_reference_strip() -> void:
+	var ref_panel: PanelContainer = PanelContainer.new()
+	UITheme.style_panel(ref_panel, Color(0.54, 0.78, 0.98, 0.92))
+	var ref_vb: VBoxContainer = VBoxContainer.new()
+	ref_vb.add_theme_constant_override("separation", 6)
+	ref_panel.add_child(ref_vb)
+
+	var hdr_hb: HBoxContainer = HBoxContainer.new()
+	hdr_hb.add_theme_constant_override("separation", 8)
+	ref_vb.add_child(hdr_hb)
+
+	var hdr_lbl: Label = UITheme.make_label(
+		"⚔ COMBAT REFERENCE  •  Elemental Affinity & Status Pill Legend",
+		14, UITheme.TEXT_GOLD
+	)
+	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_hb.add_child(hdr_lbl)
+
+	var toggle_b: Button = Button.new()
+	toggle_b.text = "▾ Hide Reference" if _combat_ref_expanded else "▸ Show Reference"
+	UITheme.style_button(toggle_b, Color(0.54, 0.78, 0.98, 0.95))
+	toggle_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_cursor")
+		_combat_ref_expanded = not _combat_ref_expanded
+		_show_unite_and_runes()
+	)
+	hdr_hb.add_child(toggle_b)
+
+	if _combat_ref_expanded:
+		var elem_lbl: Label = UITheme.make_label(
+			"Elemental Affinity:  Weakness = 1.45× DMG  ·  Resistance = 0.60× DMG  ·  Defend vs Boss Telegraph = 65% Mitigation!",
+			13, Color(0.76, 0.92, 1.0, 1.0)
+		)
+		elem_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ref_vb.add_child(elem_lbl)
+
+		var pill_grid: GridContainer = GridContainer.new()
+		pill_grid.columns = 4
+		pill_grid.add_theme_constant_override("h_separation", 8)
+		pill_grid.add_theme_constant_override("v_separation", 5)
+		ref_vb.add_child(pill_grid)
+
+		var legend_entries: Array[Dictionary] = [
+			{"tag": "CHARGE!", "col": Color(1.0, 0.36, 0.18, 1.0), "desc": "Boss Ultimate next turn"},
+			{"tag": "ATK+", "col": Color(1.0, 0.62, 0.24, 1.0), "desc": "Attack / Enrage Up"},
+			{"tag": "DEF+", "col": Color(0.36, 0.74, 1.0, 1.0), "desc": "Defense / Guard Up"},
+			{"tag": "SHLD", "col": Color(0.42, 0.94, 0.96, 1.0), "desc": "Barrier"},
+			{"tag": "REGEN", "col": Color(0.32, 0.92, 0.50, 1.0), "desc": "Turn HP Regen"},
+			{"tag": "PSN / BRN", "col": Color(0.76, 0.36, 0.94, 1.0), "desc": "7% DoT"},
+			{"tag": "STUN", "col": Color(1.0, 0.86, 0.24, 1.0), "desc": "Skips Turn"},
+			{"tag": "UNBAL", "col": Color(0.96, 0.58, 0.34, 1.0), "desc": "Unbalanced after Unite"},
+		]
+		for entry in legend_entries:
+			var item_hb: HBoxContainer = HBoxContainer.new()
+			item_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			item_hb.add_theme_constant_override("separation", 5)
+			var tag_s: String = str(entry.get("tag", ""))
+			var accent_c: Color = entry.get("col", Color(0.8, 0.8, 0.9, 1.0)) as Color
+			var desc_s: String = str(entry.get("desc", ""))
+			if tag_s == "PSN / BRN":
+				item_hb.add_child(_make_legend_pill("PSN", Color(0.76, 0.36, 0.94, 1.0)))
+				item_hb.add_child(_make_legend_pill("BRN", Color(1.0, 0.42, 0.22, 1.0)))
+			else:
+				item_hb.add_child(_make_legend_pill(tag_s, accent_c))
+			var d_lbl: Label = UITheme.make_label(desc_s, 12, UITheme.TEXT_CREAM)
+			d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			item_hb.add_child(d_lbl)
+			pill_grid.add_child(item_hb)
+
+	_content.add_child(ref_panel)
 
 
 # ==============================================================================

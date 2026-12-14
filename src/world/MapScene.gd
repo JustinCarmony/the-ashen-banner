@@ -134,6 +134,11 @@ const MEDAL_TOAST_SLIDE_IN_SEC: float = 0.32
 const MEDAL_TOAST_HOLD_SEC: float = 2.48
 const MEDAL_TOAST_FADE_OUT_SEC: float = 0.40
 
+const LOCATION_RIBBON_LAYER: int = 24
+const LOCATION_RIBBON_FADE_IN_SEC: float = 0.30
+const LOCATION_RIBBON_HOLD_SEC: float = 1.40
+const LOCATION_RIBBON_FADE_OUT_SEC: float = 0.30
+
 const FOOTSTEP_INTERVAL_SEC: float = 0.34
 const FOOTSTEP_VOLUME_OFFSET_DB: float = -7.0
 const STONE_FOOTSTEP_TILES: Array[int] = [3, 5, 6, 7, 11, 15]
@@ -250,6 +255,8 @@ var _toast_lbl: Label
 var _toast_serial: int = 0
 var _minimap_panel: PanelContainer
 var _minimap: MinimapCanvas
+var _minimap_legend_lbl: RichTextLabel = null
+var _minimap_visible: bool = true
 var _top_right_hud_stack: VBoxContainer = null
 var _quest_tracker_pill: PanelContainer = null
 var _quest_tracker_title_lbl: Label = null
@@ -284,6 +291,12 @@ var _title_card_main_lbl: Label
 var _title_card_sub_lbl: Label
 var _title_card_tween: Tween
 var _title_card_active: bool = false
+
+# Sleek Non-Blocking Map Entry Location Ribbon
+var _location_ribbon_layer: CanvasLayer = null
+var _location_ribbon_panel: PanelContainer = null
+var _location_ribbon_lbl: Label = null
+var _location_ribbon_tween: Tween = null
 
 # Live Hall of Embers Medal Unlocked Toast Banner
 var _medal_toast_layer: CanvasLayer = null
@@ -620,6 +633,28 @@ class MinimapCanvas extends Control:
 			var p: Dictionary = p_v
 			var ppos := Vector2((float(int(p.get("x", 0))) + 0.5) * cell_w, (float(int(p.get("y", 0))) + 0.5) * cell_h)
 			draw_circle(ppos, dot_r * 1.05, Color(1.0, 0.82, 0.22, 0.98))
+
+		# Save / Sanctum Crystals (crisp ice-cyan hollow diamonds ◇)
+		var p_grid_v: Variant = owner_map.get("prop_grid")
+		if typeof(p_grid_v) == TYPE_ARRAY:
+			var p_grid_arr: Array = p_grid_v as Array
+			for py in range(mini(mh, p_grid_arr.size())):
+				var prow_v: Variant = p_grid_arr[py]
+				if typeof(prow_v) != TYPE_ARRAY:
+					continue
+				var prow: Array = prow_v as Array
+				for px in range(mini(mw, prow.size())):
+					if int(prow[px]) == 29:
+						var cpos_cr: Vector2 = Vector2((float(px) + 0.5) * cell_w, (float(py) + 0.5) * cell_h)
+						var cr_r: float = dot_r * 1.15
+						var cr_pts: PackedVector2Array = PackedVector2Array([
+							cpos_cr + Vector2(0.0, -cr_r),
+							cpos_cr + Vector2(cr_r, 0.0),
+							cpos_cr + Vector2(0.0, cr_r),
+							cpos_cr + Vector2(-cr_r, 0.0),
+							cpos_cr + Vector2(0.0, -cr_r),
+						])
+						draw_polyline(cr_pts, Color(0.62, 0.95, 1.0, 0.98), 1.6)
 
 		# Unopened Chests (amber dots)
 		var chests: Array = owner_map.get("_chests")
@@ -1592,6 +1627,7 @@ func _ready() -> void:
 	if _check_ending_transition():
 		return
 
+	_show_current_map_location_ribbon()
 	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
 	check_and_show_new_medals()
@@ -1669,16 +1705,18 @@ func load_map(target_map_id: String, spawn_id: String = "default") -> void:
 		_loc_lbl.text = str(map_meta.get("name", map_id))
 	if _minimap_panel != null and is_instance_valid(_minimap_panel) and _minimap != null and is_instance_valid(_minimap):
 		var aspect: float = float(maxi(1, width)) / float(maxi(1, height))
-		var map_w: float = 176.0
-		var map_h: float = clampf(map_w / aspect, 96.0, 148.0)
-		_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 30.0)
+		var map_w: float = 204.0
+		var map_h: float = clampf(map_w / aspect, 100.0, 152.0)
+		_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 32.0)
 		_minimap.custom_minimum_size = Vector2(map_w, map_h)
+		_minimap_panel.visible = _minimap_visible
 		_minimap.queue_redraw()
 	_refresh_hud()
 	_update_interact_hint()
 
 	if _check_ending_transition():
 		return
+	_show_current_map_location_ribbon()
 	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
 	check_and_show_new_medals()
@@ -1876,6 +1914,9 @@ func _exit_tree() -> void:
 	if _gold_flash_tween != null and _gold_flash_tween.is_running():
 		_gold_flash_tween.kill()
 	_gold_flash_tween = null
+	if _location_ribbon_tween != null and _location_ribbon_tween.is_running():
+		_location_ribbon_tween.kill()
+	_location_ribbon_tween = null
 
 
 func _connect_global_signals() -> void:
@@ -3579,6 +3620,7 @@ func _build_hud() -> void:
 	add_child(_fishing_ui)
 
 	_build_chapter_title_card()
+	_build_location_ribbon()
 	_build_medal_toast_banner()
 	_build_world_map_overlay()
 	_build_plaque_modal()
@@ -3674,7 +3716,7 @@ func _refresh_quest_tracker_pill() -> void:
 
 func _build_minimap() -> void:
 	_minimap_panel = PanelContainer.new()
-	var sb := UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.78), UITheme.BORDER_GOLD, 6, 2)
+	var sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.82), UITheme.BORDER_GOLD, 6, 2)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
 	sb.content_margin_top = 6
@@ -3684,13 +3726,14 @@ func _build_minimap() -> void:
 	_minimap_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 
 	var aspect: float = float(maxi(1, width)) / float(maxi(1, height))
-	var map_w: float = 176.0
-	var map_h: float = clampf(map_w / aspect, 96.0, 148.0)
+	var map_w: float = 204.0
+	var map_h: float = clampf(map_w / aspect, 100.0, 152.0)
 
-	_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 30.0)
+	_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 32.0)
+	_minimap_panel.visible = _minimap_visible
 	_top_right_hud_stack.add_child(_minimap_panel)
 
-	var mvb := VBoxContainer.new()
+	var mvb: VBoxContainer = VBoxContainer.new()
 	mvb.add_theme_constant_override("separation", 3)
 	mvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_minimap_panel.add_child(mvb)
@@ -3702,10 +3745,36 @@ func _build_minimap() -> void:
 	_minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mvb.add_child(_minimap)
 
-	var leg := UITheme.make_label("● You  ★ Star  ! Quest  ● Exit", 10, UITheme.TEXT_MUTED)
-	leg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	leg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mvb.add_child(leg)
+	_minimap_legend_lbl = RichTextLabel.new()
+	_minimap_legend_lbl.bbcode_enabled = true
+	_minimap_legend_lbl.fit_content = true
+	_minimap_legend_lbl.scroll_active = false
+	_minimap_legend_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_minimap_legend_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_minimap_legend_lbl.add_theme_font_size_override("normal_font_size", 10)
+	_minimap_legend_lbl.add_theme_color_override("default_color", UITheme.TEXT_MUTED)
+	_minimap_legend_lbl.text = "[center][color=#ffd138]●[/color]Portal [color=#6beeff]◆[/color]Quest [color=#fff284]★[/color]Star [color=#9eefff]◇[/color]Crystal[/center]"
+	mvb.add_child(_minimap_legend_lbl)
+
+
+func is_minimap_visible() -> bool:
+	return _minimap_visible
+
+
+func get_minimap_legend_text() -> String:
+	if _minimap_legend_lbl != null and is_instance_valid(_minimap_legend_lbl):
+		return _minimap_legend_lbl.get_parsed_text()
+	return ""
+
+
+func toggle_minimap() -> bool:
+	_minimap_visible = not _minimap_visible
+	if _minimap_panel != null and is_instance_valid(_minimap_panel):
+		_minimap_panel.visible = _minimap_visible
+	AudioManager.play_sfx("sfx_cursor")
+	var status_word: String = "Shown" if _minimap_visible else "Hidden"
+	_show_toast("Minimap %s" % status_word, "Press [N] anytime to toggle the corner minimap.", "info")
+	return _minimap_visible
 
 
 func _build_chatter_box() -> void:
@@ -3822,6 +3891,8 @@ func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
 	_toast_serial += 1
 	var my_serial: int = _toast_serial
 	_refresh_hud()
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
 	await get_tree().create_timer(3.2).timeout
 	if is_instance_valid(_toast_panel) and _toast_serial == my_serial:
 		_toast_panel.visible = false
@@ -4023,6 +4094,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if ke.keycode == KEY_F or ke.physical_keycode == KEY_F:
 				if is_fishing_map() and not _ui_locked and not _has_blocking_overlay_open():
 					open_fishing_mini_game()
+					get_viewport().set_input_as_handled()
+					return
+			if ke.keycode == KEY_N or ke.physical_keycode == KEY_N:
+				if not _ui_locked and not _has_blocking_overlay_open():
+					toggle_minimap()
 					get_viewport().set_input_as_handled()
 					return
 
@@ -4584,6 +4660,87 @@ func _dismiss_chapter_title_card() -> void:
 			if is_instance_valid(_title_card_panel):
 				_title_card_panel.visible = false
 		)
+
+
+func _build_location_ribbon() -> void:
+	_location_ribbon_layer = CanvasLayer.new()
+	_location_ribbon_layer.layer = LOCATION_RIBBON_LAYER
+	add_child(_location_ribbon_layer)
+
+	_location_ribbon_panel = PanelContainer.new()
+	_location_ribbon_panel.anchor_left = 0.0
+	_location_ribbon_panel.anchor_right = 0.0
+	_location_ribbon_panel.anchor_top = 1.0
+	_location_ribbon_panel.anchor_bottom = 1.0
+	_location_ribbon_panel.offset_left = 20.0
+	_location_ribbon_panel.offset_right = 20.0
+	_location_ribbon_panel.offset_top = -86.0
+	_location_ribbon_panel.offset_bottom = -44.0
+	_location_ribbon_panel.grow_horizontal = Control.GROW_DIRECTION_END
+	_location_ribbon_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_location_ribbon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var rsb: StyleBoxFlat = UITheme.make_panel_style(
+		Color(0.05, 0.04, 0.08, 0.88),
+		Color(0.88, 0.72, 0.34, 0.94),
+		6,
+		1
+	)
+	rsb.border_width_left = 4
+	rsb.content_margin_left = 18
+	rsb.content_margin_right = 20
+	rsb.content_margin_top = 8
+	rsb.content_margin_bottom = 8
+	rsb.shadow_color = Color(0.0, 0.0, 0.0, 0.48)
+	rsb.shadow_size = 6
+	_location_ribbon_panel.add_theme_stylebox_override("panel", rsb)
+	_location_ribbon_panel.visible = false
+	_location_ribbon_panel.modulate.a = 0.0
+	_location_ribbon_layer.add_child(_location_ribbon_panel)
+
+	_location_ribbon_lbl = UITheme.make_label("", 15, Color(0.98, 0.86, 0.48, 1.0))
+	_location_ribbon_lbl.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.05, 0.94))
+	_location_ribbon_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_location_ribbon_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	_location_ribbon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_location_ribbon_panel.add_child(_location_ribbon_lbl)
+
+
+func _show_current_map_location_ribbon() -> void:
+	var mname: String = str(map_meta.get("name", map_id))
+	var mregion: String = str(map_meta.get("region", ""))
+	show_location_ribbon(mname, mregion)
+
+
+func show_location_ribbon(map_name: String, region_name: String = "") -> String:
+	var upper_name: String = map_name.strip_edges().to_upper()
+	var clean_region: String = region_name.strip_edges()
+	var ribbon_text: String = ("✦ %s · %s" % [upper_name, clean_region]) if clean_region != "" else ("✦ %s" % upper_name)
+
+	if _location_ribbon_panel == null or not is_instance_valid(_location_ribbon_panel) or _location_ribbon_lbl == null or not is_instance_valid(_location_ribbon_lbl):
+		return ribbon_text
+
+	_location_ribbon_lbl.text = ribbon_text
+	if _location_ribbon_tween != null and _location_ribbon_tween.is_running():
+		_location_ribbon_tween.kill()
+	_location_ribbon_tween = null
+
+	if DisplayServer.get_name() == "headless":
+		_location_ribbon_panel.visible = false
+		_location_ribbon_panel.modulate.a = 0.0
+		return ribbon_text
+
+	_location_ribbon_panel.visible = true
+	_location_ribbon_panel.modulate.a = 0.0
+	_location_ribbon_tween = create_tween()
+	_location_ribbon_tween.tween_property(_location_ribbon_panel, "modulate:a", 1.0, LOCATION_RIBBON_FADE_IN_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_location_ribbon_tween.tween_interval(LOCATION_RIBBON_HOLD_SEC)
+	_location_ribbon_tween.tween_property(_location_ribbon_panel, "modulate:a", 0.0, LOCATION_RIBBON_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_location_ribbon_tween.tween_callback(func() -> void:
+		if is_instance_valid(_location_ribbon_panel):
+			_location_ribbon_panel.visible = false
+	)
+	return ribbon_text
 
 
 func _build_medal_toast_banner() -> void:
@@ -5928,6 +6085,7 @@ func _build_controls_modal() -> void:
 	_add_controls_row(lvb, "Space / Enter / A", "Interact, Talk & Confirm")
 	_add_controls_row(lvb, "Esc / B", "Pause Menu & Cancel / Back")
 	_add_controls_row(lvb, "M", "Illustrated World Map & Fast Travel")
+	_add_controls_row(lvb, "N", "Toggle Corner Minimap On / Off")
 	_add_controls_row(lvb, "H", "Chapter Hearthside Campfire Talk")
 	_add_controls_row(lvb, "F", "Silver-Weir Fishing at Docks")
 	_add_controls_row(lvb, "F1", "Toggle Controls & Guide")

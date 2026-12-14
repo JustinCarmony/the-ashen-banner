@@ -2,6 +2,7 @@ extends Node
 ## Canonical mutable runtime state for The Ashen Banner (party, 108 Stars, flags, inventory, castle, clock).
 
 const MAX_PARTY_SIZE := 6
+const MAX_FORMATION_PRESETS: int = 3
 const MAX_LEVEL := 99
 const MAX_WEAPON_LEVEL := 16
 
@@ -19,6 +20,8 @@ var recruited_stars: Dictionary = {}
 var roster_state: Dictionary = {}
 # Active 6-member battle formation: indices 0..2 = Front Row, 3..5 = Back Row (star_id or "")
 var party_formation: Array[String] = ["", "", "", "", "", ""]
+# 3 saved 6-slot party formation presets (each entry is [] when empty or a 6-element Array of star_ids)
+var formation_presets: Array = [[], [], []]
 # Convoy / Shared Inventory: item_id -> quantity
 var inventory: Dictionary = {}
 # Story, world, chest, recruitment, and ending flags
@@ -53,6 +56,7 @@ func new_game() -> void:
 	recruited_stars.clear()
 	roster_state.clear()
 	party_formation = ["", "", "", "", "", ""]
+	formation_presets = [[], [], []]
 	inventory = {
 		"item_herb": 6,
 		"item_antidote": 3,
@@ -380,6 +384,294 @@ func get_active_formation_auras() -> Array:
 	return compute_formation_auras(party_formation)
 
 
+func get_formation_preset_count(slot_idx: int) -> int:
+	if slot_idx < 0 or slot_idx >= MAX_FORMATION_PRESETS or slot_idx >= formation_presets.size():
+		return 0
+	var preset_v: Variant = formation_presets[slot_idx]
+	if typeof(preset_v) != TYPE_ARRAY:
+		return 0
+	var preset_arr: Array = preset_v as Array
+	var count: int = 0
+	for sid_v in preset_arr:
+		if str(sid_v) != "":
+			count += 1
+	return count
+
+
+func save_formation_preset(slot_idx: int) -> bool:
+	if slot_idx < 0 or slot_idx >= MAX_FORMATION_PRESETS:
+		return false
+	while formation_presets.size() < MAX_FORMATION_PRESETS:
+		formation_presets.append([])
+	var snapshot: Array = ["", "", "", "", "", ""]
+	for i in range(mini(MAX_PARTY_SIZE, party_formation.size())):
+		snapshot[i] = str(party_formation[i])
+	formation_presets[slot_idx] = snapshot
+	return true
+
+
+func load_formation_preset(slot_idx: int) -> Dictionary:
+	if slot_idx < 0 or slot_idx >= MAX_FORMATION_PRESETS or slot_idx >= formation_presets.size():
+		return {"ok": false, "loaded_count": 0, "preset_idx": slot_idx}
+	var preset_v: Variant = formation_presets[slot_idx]
+	if typeof(preset_v) != TYPE_ARRAY:
+		return {"ok": false, "loaded_count": 0, "preset_idx": slot_idx}
+	var preset_arr: Array = preset_v as Array
+	if preset_arr.is_empty():
+		return {"ok": false, "loaded_count": 0, "preset_idx": slot_idx}
+
+	var new_form: Array[String] = ["", "", "", "", "", ""]
+	var seen: Dictionary = {}
+	var loaded_count: int = 0
+	var limit: int = mini(MAX_PARTY_SIZE, preset_arr.size())
+	for i in range(limit):
+		var sid: String = str(preset_arr[i])
+		if sid == "" or seen.has(sid):
+			continue
+		if not recruited_stars.has(sid) or not DataRegistry.stars.has(sid):
+			continue
+		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+		if not bool(sdef.get("playable_in_battle", true)):
+			continue
+		seen[sid] = true
+		new_form[i] = sid
+		loaded_count += 1
+
+	if loaded_count == 0:
+		return {"ok": false, "loaded_count": 0, "preset_idx": slot_idx}
+
+	party_formation = new_form
+	EventBus.party_changed.emit()
+	return {"ok": true, "loaded_count": loaded_count, "preset_idx": slot_idx}
+
+
+func _compute_star_combat_power(star_id: String) -> float:
+	_ensure_roster_entry(star_id)
+	var st_v: Variant = roster_state.get(star_id, {})
+	var st: Dictionary = st_v as Dictionary if typeof(st_v) == TYPE_DICTIONARY else {}
+	var calc: Dictionary = get_character_stats(star_id)
+	var lv: int = int(st.get("level", 1))
+	var wlv: int = int(st.get("weapon_level", 1))
+	var max_hp: float = float(int(calc.get("max_hp", 40)))
+	var str_v: float = float(int(calc.get("str", 10)))
+	var def_v: float = float(int(calc.get("def", 8)))
+	var mag_v: float = float(int(calc.get("mag", 8)))
+	var mdef_v: float = float(int(calc.get("mdef", 8)))
+	var spd_v: float = float(int(calc.get("spd", 10)))
+	var skl_v: float = float(int(calc.get("skl", 10)))
+	var lck_v: float = float(int(calc.get("lck", 10)))
+	return (
+		float(lv) * 25.0
+		+ float(wlv) * 8.0
+		+ max_hp * 0.35
+		+ str_v * 1.4
+		+ mag_v * 1.4
+		+ def_v * 1.1
+		+ mdef_v * 1.0
+		+ spd_v * 1.1
+		+ skl_v * 0.8
+		+ lck_v * 0.5
+	)
+
+
+func auto_sort_optimal_party() -> Dictionary:
+	var candidates: Array[Dictionary] = []
+	var candidate_map: Dictionary = {}
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var sdef: Dictionary = s_v as Dictionary
+		var sid: String = str(sdef.get("id", ""))
+		if sid == "" or not recruited_stars.has(sid):
+			continue
+		if not bool(sdef.get("playable_in_battle", true)):
+			continue
+		var entry: Dictionary = {
+			"id": sid,
+			"role": str(sdef.get("role", "")).to_lower(),
+			"range": str(sdef.get("weapon_range", "S")).to_upper(),
+			"power": _compute_star_combat_power(sid),
+		}
+		candidates.append(entry)
+		candidate_map[sid] = entry
+
+	if candidates.is_empty():
+		return {
+			"ok": false,
+			"formation": party_formation.duplicate(),
+			"active_auras": get_active_formation_auras(),
+		}
+
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa: float = float(a.get("power", 0.0))
+		var pb: float = float(b.get("power", 0.0))
+		if not is_equal_approx(pa, pb):
+			return pa > pb
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+
+	var total_target: int = mini(MAX_PARTY_SIZE, candidates.size())
+	var target_front: int = 3
+	var target_back: int = 3
+	if total_target == 5:
+		target_front = 3
+		target_back = 2
+	elif total_target == 4:
+		target_front = 2
+		target_back = 2
+	elif total_target == 3:
+		target_front = 2
+		target_back = 1
+	elif total_target == 2:
+		target_front = 2
+		target_back = 0
+	elif total_target == 1:
+		target_front = 1
+		target_back = 0
+
+	var front: Array[String] = []
+	var back: Array[String] = []
+	var used: Dictionary = {}
+	var has_support: bool = false
+
+	# 1. Prioritize Kaelen in Front Row (slot 0)
+	var has_kaelen: bool = candidate_map.has("kaelen")
+	if has_kaelen and front.size() < target_front:
+		front.append("kaelen")
+		used["kaelen"] = true
+
+	# 2. Aim for Twin-Seal Resonance & Balanced Banner support anchor
+	if has_kaelen and target_back > 0 and candidate_map.has("mireille") and not used.has("mireille"):
+		back.append("mireille")
+		used["mireille"] = true
+		has_support = true
+	elif has_kaelen and candidate_map.has("liora") and not used.has("liora") and front.size() < target_front:
+		front.append("liora")
+		used["liora"] = true
+
+	# Ensure at least 1 Healer / Strategist / Support for Balanced Banner
+	if not has_support and target_back > 0 and back.size() < target_back:
+		for c in candidates:
+			var cid: String = str(c["id"])
+			if used.has(cid):
+				continue
+			var role: String = str(c["role"])
+			var rng: String = str(c["range"])
+			if role in ["healer", "strategist"] and rng in ["L", "M"]:
+				back.append(cid)
+				used[cid] = true
+				has_support = true
+				break
+	if not has_support and target_back > 0 and back.size() < target_back:
+		for c in candidates:
+			var cid: String = str(c["id"])
+			if used.has(cid):
+				continue
+			var role: String = str(c["role"])
+			var rng: String = str(c["range"])
+			if role in ["healer", "strategist", "support"] and rng in ["L", "M"]:
+				back.append(cid)
+				used[cid] = true
+				has_support = true
+				break
+
+	# 3. Fill Front Row (slots 0..2): S/M Vanguards, Lancers, Artisans first (triggers Iron Phalanx)
+	for c in candidates:
+		if front.size() >= target_front:
+			break
+		var cid: String = str(c["id"])
+		if used.has(cid):
+			continue
+		var role: String = str(c["role"])
+		var rng: String = str(c["range"])
+		if role in ["vanguard", "lancer", "artisan"] and rng in ["S", "M"]:
+			front.append(cid)
+			used[cid] = true
+
+	# 4. Fill Back Row (slots 3..5): L/M Healers, Mages, Archers, Strategists first (triggers Silver Volley)
+	for c in candidates:
+		if back.size() >= target_back:
+			break
+		var cid: String = str(c["id"])
+		if used.has(cid):
+			continue
+		var role: String = str(c["role"])
+		var rng: String = str(c["range"])
+		if role in ["healer", "mage", "archer", "strategist"] and rng in ["L", "M"]:
+			back.append(cid)
+			used[cid] = true
+
+	# 5. Front Row fallbacks: S range first, then M range non-casters, then any remaining
+	for c in candidates:
+		if front.size() >= target_front:
+			break
+		var cid: String = str(c["id"])
+		if used.has(cid):
+			continue
+		if str(c["range"]) == "S":
+			front.append(cid)
+			used[cid] = true
+	for c in candidates:
+		if front.size() >= target_front:
+			break
+		var cid: String = str(c["id"])
+		if used.has(cid):
+			continue
+		if str(c["range"]) == "M":
+			front.append(cid)
+			used[cid] = true
+
+	# 6. Back Row fallbacks: L range first, then M range
+	for c in candidates:
+		if back.size() >= target_back:
+			break
+		var cid: String = str(c["id"])
+		if used.has(cid):
+			continue
+		if str(c["range"]) == "L":
+			back.append(cid)
+			used[cid] = true
+	for c in candidates:
+		if back.size() >= target_back:
+			break
+		var cid: String = str(c["id"])
+		if used.has(cid):
+			continue
+		if str(c["range"]) == "M":
+			back.append(cid)
+			used[cid] = true
+
+	# 7. Final fill if any target slot still open
+	for c in candidates:
+		if front.size() + back.size() >= total_target:
+			break
+		var cid: String = str(c["id"])
+		if used.has(cid):
+			continue
+		if front.size() < target_front:
+			front.append(cid)
+			used[cid] = true
+		elif back.size() < target_back:
+			back.append(cid)
+			used[cid] = true
+
+	var new_form: Array[String] = ["", "", "", "", "", ""]
+	for f_idx in range(mini(3, front.size())):
+		new_form[f_idx] = front[f_idx]
+	for b_idx in range(mini(3, back.size())):
+		new_form[3 + b_idx] = back[b_idx]
+
+	party_formation = new_form
+	EventBus.party_changed.emit()
+	var active_auras: Array = get_active_formation_auras()
+	return {
+		"ok": true,
+		"formation": party_formation.duplicate(),
+		"active_auras": active_auras,
+	}
+
+
 static func _item_matches_equip_slot(item_def: Dictionary, eq_slot: String) -> bool:
 	if str(item_def.get("category", "")) != "armor":
 		return false
@@ -654,6 +946,7 @@ func serialize() -> Dictionary:
 		"recruited_stars": recruited_stars.duplicate(true),
 		"roster_state": roster_state.duplicate(true),
 		"party_formation": party_formation.duplicate(),
+		"formation_presets": formation_presets.duplicate(true),
 		"inventory": inventory.duplicate(true),
 		"flags": flags.duplicate(true),
 		"opened_chests": opened_chests.duplicate(true),
@@ -685,6 +978,21 @@ func deserialize(data: Dictionary) -> void:
 	party_formation = ["", "", "", "", "", ""]
 	for i in range(min(MAX_PARTY_SIZE, form.size())):
 		party_formation[i] = str(form[i])
+	formation_presets = [[], [], []]
+	var raw_presets_v: Variant = data.get("formation_presets", null)
+	if typeof(raw_presets_v) == TYPE_ARRAY:
+		var raw_presets: Array = raw_presets_v as Array
+		for p_idx in range(mini(MAX_FORMATION_PRESETS, raw_presets.size())):
+			var slot_v: Variant = raw_presets[p_idx]
+			if typeof(slot_v) == TYPE_ARRAY:
+				var src_arr: Array = slot_v as Array
+				if src_arr.is_empty():
+					formation_presets[p_idx] = []
+				else:
+					var cleaned: Array = ["", "", "", "", "", ""]
+					for s_idx in range(mini(MAX_PARTY_SIZE, src_arr.size())):
+						cleaned[s_idx] = str(src_arr[s_idx])
+					formation_presets[p_idx] = cleaned
 	inventory = data.get("inventory", {}).duplicate(true)
 	flags = data.get("flags", {}).duplicate(true)
 	opened_chests = data.get("opened_chests", {}).duplicate(true)

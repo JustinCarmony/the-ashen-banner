@@ -177,6 +177,10 @@ var _dispatch_draft_squad: Array[String] = []
 var _dispatch_feedback: String = ""
 var _dispatch_feedback_color: Color = UITheme.HP_GREEN
 var _dispatch_last_report: String = ""
+var _unite_codex_filter: String = "all" # all | in_party | recruited | bonded
+var _unite_codex_feedback: String = ""
+var _unite_codex_feedback_color: Color = UITheme.HP_GREEN
+var _unite_codex_return_to: String = "" # "" | arena | library
 
 
 func _ready() -> void:
@@ -328,6 +332,15 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"tablet": _open_tablet()
 		"war_room": _open_war_room()
 		"arena": _open_arena()
+		"unite_codex", "unites", "synergy":
+			var req_u_filter: String = str(meta.get("filter", "all"))
+			if req_u_filter in ["all", "in_party", "recruited", "bonded"]:
+				_unite_codex_filter = req_u_filter
+			else:
+				_unite_codex_filter = "all"
+			_unite_codex_feedback = ""
+			_unite_codex_return_to = str(meta.get("return_to", ""))
+			_open_unite_codex()
 		"bounty_board", "hunts":
 			_bounty_feedback.clear()
 			_bounty_filter = "all"
@@ -2007,6 +2020,7 @@ func _open_gallery(tab: String = "") -> void:
 		_open_suggestion_box()
 	)
 	_body.add_child(b_lib_sbox)
+	_body.add_child(_build_unite_codex_quick_card("library"))
 	if _is_fortress_theater_available():
 		_body.add_child(_build_theater_quick_card())
 
@@ -4198,6 +4212,7 @@ func _open_arena() -> void:
 		trophy_row.add_child(champ_pill)
 	head_vb.add_child(trophy_row)
 	_body.add_child(head_card)
+	_body.add_child(_build_unite_codex_quick_card("arena"))
 	_body.add_child(_build_crafting_quick_card("armory"))
 	_body.add_child(_build_bounty_board_quick_card())
 
@@ -9311,3 +9326,731 @@ func _render_library_medals_tab() -> void:
 			grid.add_child(card)
 
 		_body.add_child(grid)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  ⚡ UNITE ATTACK CODEX & 1-CLICK SQUAD SYNERGY PLANNER (60 UNITES)
+# ─────────────────────────────────────────────────────────────────────────────
+
+func _get_unite_required_stars(unite: Dictionary) -> Array[String]:
+	var req_ids: Array[String] = []
+	var reqs_v: Variant = unite.get("required_stars", [])
+	if typeof(reqs_v) != TYPE_ARRAY:
+		return req_ids
+	for rs_v in (reqs_v as Array):
+		var sid: String = str(rs_v)
+		if sid != "" and not req_ids.has(sid):
+			req_ids.append(sid)
+	return req_ids
+
+
+func get_unite_bond_bonus_pct(unite: Dictionary) -> int:
+	var req_ids: Array[String] = _get_unite_required_stars(unite)
+	var total_bonus: float = 0.0
+	for sid in req_ids:
+		total_bonus += GameState.get_bond_bonus(sid)
+	return int(round(total_bonus * 100.0))
+
+
+func get_unite_status(unite: Dictionary, active_ids: Array[String] = []) -> Dictionary:
+	var party_ids: Array[String] = active_ids if not active_ids.is_empty() else GameState.get_active_party_ids()
+	var req_ids: Array[String] = _get_unite_required_stars(unite)
+	var recruited_cnt: int = 0
+	var in_party_cnt: int = 0
+	var playable_cnt: int = 0
+	var missing_stars: Array[String] = []
+	var total_bond: float = 0.0
+
+	for sid in req_ids:
+		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+		var is_rec: bool = GameState.recruited_stars.has(sid)
+		var is_play: bool = (not sdef.is_empty()) and bool(sdef.get("playable_in_battle", true))
+		if is_rec and is_play:
+			recruited_cnt += 1
+			playable_cnt += 1
+		else:
+			missing_stars.append(sid)
+		if party_ids.has(sid):
+			in_party_cnt += 1
+		total_bond += GameState.get_bond_bonus(sid)
+
+	var req_total: int = req_ids.size()
+	var all_recruited: bool = req_total > 0 and recruited_cnt == req_total and playable_cnt == req_total
+	var ready_in_party: bool = all_recruited and in_party_cnt == req_total
+	var bond_pct: int = int(round(total_bond * 100.0))
+
+	return {
+		"required_stars": req_ids,
+		"recruited_count": recruited_cnt,
+		"in_party_count": in_party_cnt,
+		"total_required": req_total,
+		"all_recruited": all_recruited,
+		"ready_in_party": ready_in_party,
+		"bond_bonus_pct": bond_pct,
+		"has_bond": bond_pct > 0,
+		"missing_stars": missing_stars,
+	}
+
+
+func get_filtered_unite_attacks(filter_id: String = "all") -> Array[Dictionary]:
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	var tier_in_party: Array[Dictionary] = []
+	var tier_recruited: Array[Dictionary] = []
+	var tier_other: Array[Dictionary] = []
+
+	for u_v in DataRegistry.unite_attacks:
+		if typeof(u_v) != TYPE_DICTIONARY:
+			continue
+		var u: Dictionary = u_v as Dictionary
+		var st: Dictionary = get_unite_status(u, active_ids)
+		var ready_in_party: bool = bool(st.get("ready_in_party", false))
+		var all_recruited: bool = bool(st.get("all_recruited", false))
+		var has_bond: bool = bool(st.get("has_bond", false))
+
+		var include_u: bool = true
+		if filter_id == "in_party":
+			include_u = ready_in_party
+		elif filter_id == "recruited":
+			include_u = all_recruited
+		elif filter_id == "bonded":
+			include_u = has_bond
+
+		if not include_u:
+			continue
+
+		if ready_in_party:
+			tier_in_party.append(u)
+		elif all_recruited:
+			tier_recruited.append(u)
+		else:
+			tier_other.append(u)
+
+	var out: Array[Dictionary] = []
+	out.append_array(tier_in_party)
+	out.append_array(tier_recruited)
+	out.append_array(tier_other)
+	return out
+
+
+func _star_prefers_front_row(star_id: String) -> bool:
+	var sdef_v: Variant = DataRegistry.stars.get(star_id, {})
+	var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+	var wr: String = str(sdef.get("weapon_range", "S")).to_upper()
+	if wr == "S":
+		return true
+	if wr == "L":
+		return false
+	var role: String = str(sdef.get("role", "")).to_lower()
+	return role in ["vanguard", "lancer", "artisan", "striker"]
+
+
+func _place_star_into_rows(star_id: String, front: Array[String], back: Array[String], prefer_front: bool) -> void:
+	if prefer_front:
+		if front.size() < 3:
+			front.append(star_id)
+		elif back.size() < 3:
+			back.append(star_id)
+	else:
+		if back.size() < 3:
+			back.append(star_id)
+		elif front.size() < 3:
+			front.append(star_id)
+
+
+func load_unite_squad_into_party(unite_id: String) -> Dictionary:
+	var target_unite: Dictionary = {}
+	for u_v in DataRegistry.unite_attacks:
+		if typeof(u_v) != TYPE_DICTIONARY:
+			continue
+		var u: Dictionary = u_v as Dictionary
+		if str(u.get("id", "")) == unite_id:
+			target_unite = u
+			break
+
+	if target_unite.is_empty():
+		return {
+			"ok": false,
+			"unite_id": unite_id,
+			"reason": "Unknown Unite Attack: %s" % unite_id,
+			"missing_stars": [],
+			"formation": GameState.party_formation.duplicate(),
+		}
+
+	var uname: String = str(target_unite.get("name", unite_id))
+	var req_ids: Array[String] = _get_unite_required_stars(target_unite)
+	if req_ids.is_empty() or req_ids.size() > GameState.MAX_PARTY_SIZE:
+		return {
+			"ok": false,
+			"unite_id": unite_id,
+			"unite_name": uname,
+			"reason": "Invalid Unite Attack participant roster.",
+			"missing_stars": [],
+			"formation": GameState.party_formation.duplicate(),
+		}
+
+	var missing_ids: Array[String] = []
+	var missing_names: Array[String] = []
+	for sid in req_ids:
+		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+		var is_rec: bool = GameState.recruited_stars.has(sid)
+		var is_play: bool = (not sdef.is_empty()) and bool(sdef.get("playable_in_battle", true))
+		if not is_rec or not is_play:
+			missing_ids.append(sid)
+			missing_names.append(str(sdef.get("name", sid)))
+
+	if not missing_ids.is_empty():
+		return {
+			"ok": false,
+			"unite_id": unite_id,
+			"unite_name": uname,
+			"reason": "Cannot load %s — recruit missing Stars first: %s" % [uname, ", ".join(missing_names)],
+			"missing_stars": missing_ids,
+			"formation": GameState.party_formation.duplicate(),
+		}
+
+	# Assemble up to 6 members: required Unite Stars first, then Kaelen & current active party members
+	var selected: Array[String] = []
+	var req_lookup: Dictionary = {}
+	for sid in req_ids:
+		selected.append(sid)
+		req_lookup[sid] = true
+
+	var filler_candidates: Array[String] = []
+	if GameState.recruited_stars.has("kaelen") and not req_lookup.has("kaelen"):
+		var kdef_v: Variant = DataRegistry.stars.get("kaelen", {})
+		var kdef: Dictionary = kdef_v as Dictionary if typeof(kdef_v) == TYPE_DICTIONARY else {}
+		if not kdef.is_empty() and bool(kdef.get("playable_in_battle", true)):
+			filler_candidates.append("kaelen")
+
+	var current_party: Array[String] = GameState.get_active_party_ids()
+	for cur_sid in current_party:
+		if cur_sid == "" or req_lookup.has(cur_sid) or filler_candidates.has(cur_sid):
+			continue
+		if not GameState.recruited_stars.has(cur_sid):
+			continue
+		var cdef_v: Variant = DataRegistry.stars.get(cur_sid, {})
+		var cdef: Dictionary = cdef_v as Dictionary if typeof(cdef_v) == TYPE_DICTIONARY else {}
+		if not cdef.is_empty() and bool(cdef.get("playable_in_battle", true)):
+			filler_candidates.append(cur_sid)
+
+	for f_sid in filler_candidates:
+		if selected.size() >= GameState.MAX_PARTY_SIZE:
+			break
+		selected.append(f_sid)
+
+	# Range-smart row placement:
+	# S-range -> Front Row (0..2), L-range -> Back Row (3..5), M-range fills flexibly.
+	# Required Unite Stars get priority over filler members for their ideal row.
+	var req_s: Array[String] = []
+	var req_l: Array[String] = []
+	var req_m: Array[String] = []
+	var fill_s: Array[String] = []
+	var fill_l: Array[String] = []
+	var fill_m: Array[String] = []
+
+	for sid in selected:
+		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+		var wr: String = str(sdef.get("weapon_range", "S")).to_upper()
+		var is_req: bool = req_lookup.has(sid)
+		if wr == "S":
+			if is_req:
+				req_s.append(sid)
+			else:
+				fill_s.append(sid)
+		elif wr == "L":
+			if is_req:
+				req_l.append(sid)
+			else:
+				fill_l.append(sid)
+		else:
+			if is_req:
+				req_m.append(sid)
+			else:
+				fill_m.append(sid)
+
+	var front: Array[String] = []
+	var back: Array[String] = []
+
+	for sid in req_s:
+		_place_star_into_rows(sid, front, back, true)
+	for sid in req_l:
+		_place_star_into_rows(sid, front, back, false)
+	for sid in fill_s:
+		_place_star_into_rows(sid, front, back, true)
+	for sid in fill_l:
+		_place_star_into_rows(sid, front, back, false)
+	for sid in req_m:
+		_place_star_into_rows(sid, front, back, _star_prefers_front_row(sid))
+	for sid in fill_m:
+		_place_star_into_rows(sid, front, back, _star_prefers_front_row(sid))
+
+	var new_formation: Array[String] = ["", "", "", "", "", ""]
+	for i in range(mini(3, front.size())):
+		new_formation[i] = front[i]
+	for j in range(mini(3, back.size())):
+		new_formation[3 + j] = back[j]
+
+	for slot_i in range(GameState.MAX_PARTY_SIZE):
+		var sid: String = new_formation[slot_i]
+		GameState.party_formation[slot_i] = sid
+		if sid != "":
+			GameState._ensure_roster_entry(sid)
+
+	EventBus.party_changed.emit()
+	AudioManager.play_sfx("sfx_confirm")
+
+	return {
+		"ok": true,
+		"unite_id": unite_id,
+		"unite_name": uname,
+		"required_stars": req_ids,
+		"front_row": front,
+		"back_row": back,
+		"formation": GameState.party_formation.duplicate(),
+		"bond_bonus_pct": get_unite_bond_bonus_pct(target_unite),
+		"auras": GameState.get_active_formation_auras(),
+	}
+
+
+func _format_unite_multiplier(mult: float) -> String:
+	var rounded_100: int = int(round(mult * 100.0))
+	if rounded_100 % 10 == 0:
+		return "x%.1f" % mult
+	return "x%.2f" % mult
+
+
+func _format_unite_target_scope(unite: Dictionary) -> String:
+	var tmode: String = str(unite.get("target_mode", unite.get("target", "single"))).to_lower()
+	var base_scope: String = "Single"
+	if tmode in ["all", "all_enemies"]:
+		base_scope = "All Enemies"
+	elif tmode in ["row", "row_enemy"]:
+		base_scope = "Enemy Row"
+	elif tmode in ["all_allies", "party_heal", "heal"]:
+		base_scope = "Party Heal"
+
+	var has_party_heal: bool = int(unite.get("party_heal", 0)) > 0
+	if not has_party_heal:
+		var bef_v: Variant = unite.get("bonus_effects", [])
+		if typeof(bef_v) == TYPE_ARRAY:
+			for b_v in (bef_v as Array):
+				if typeof(b_v) != TYPE_DICTIONARY:
+					continue
+				var bd: Dictionary = b_v as Dictionary
+				if str(bd.get("type", "")) == "heal" and str(bd.get("target", "")) == "all_allies":
+					has_party_heal = true
+					break
+
+	if has_party_heal and base_scope != "Party Heal":
+		return "%s + Party Heal" % base_scope
+	return base_scope
+
+
+func _unite_element_color(elem: String) -> Color:
+	match elem.to_lower():
+		"fire": return Color(1.0, 0.56, 0.28, 1.0)
+		"water": return Color(0.42, 0.80, 1.0, 1.0)
+		"wind": return Color(0.56, 0.96, 0.72, 1.0)
+		"earth": return Color(0.86, 0.68, 0.40, 1.0)
+		"lightning": return Color(1.0, 0.90, 0.36, 1.0)
+		"light": return Color(1.0, 0.96, 0.74, 1.0)
+		"dark": return Color(0.80, 0.56, 0.98, 1.0)
+		_: return Color(0.88, 0.82, 0.74, 1.0)
+
+
+func _build_unite_codex_quick_card(return_to: String = "") -> PanelContainer:
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	var total_cnt: int = DataRegistry.unite_attacks.size()
+	var ready_party_cnt: int = 0
+	var recruited_ready_cnt: int = 0
+	var bonded_cnt: int = 0
+
+	for u_v in DataRegistry.unite_attacks:
+		if typeof(u_v) != TYPE_DICTIONARY:
+			continue
+		var st: Dictionary = get_unite_status(u_v as Dictionary, active_ids)
+		if bool(st.get("ready_in_party", false)):
+			ready_party_cnt += 1
+		if bool(st.get("all_recruited", false)):
+			recruited_ready_cnt += 1
+		if bool(st.get("has_bond", false)):
+			bonded_cnt += 1
+
+	var accent_col: Color = Color(1.0, 0.82, 0.32, 1.0)
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.14, 0.10, 0.18, 0.97), accent_col, 8, 2))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.custom_minimum_size = Vector2(64, 64)
+	pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.07, 0.06, 0.11, 0.98), accent_col, 6, 2))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture("elena" if return_to == "library" else "kaelen")
+	pt_frame.add_child(pt)
+	hb.add_child(pt_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	var title_txt: String = "⚡ Unite Attack Codex & Synergy Planner (%d Unites)" % total_cnt
+	info_vb.add_child(UITheme.make_label(title_txt, 15, UITheme.TEXT_GOLD))
+
+	var stats_txt: String = "Active in Party: %d  •  Recruited & Loadable: %d/%d  •  ★ Bonded Synergy: %d — Browse all %d Unites & load squads in 1 click!" % [
+		ready_party_cnt, recruited_ready_cnt, total_cnt, bonded_cnt, total_cnt
+	]
+	var sub_lbl: Label = UITheme.make_label(stats_txt, 12, UITheme.TEXT_CREAM)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.text = "⚡ Unite Codex (%d)" % total_cnt
+	open_b.custom_minimum_size = Vector2(182, 46)
+	UITheme.style_button(open_b, accent_col)
+	var cap_return: String = return_to
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_unite_codex_filter = "all"
+		_unite_codex_feedback = ""
+		_unite_codex_return_to = cap_return
+		_open_unite_codex()
+	)
+	hb.add_child(open_b)
+	return card
+
+
+func _make_unite_pill(text: String, accent: Color, bg: Color) -> PanelContainer:
+	var pill: PanelContainer = PanelContainer.new()
+	var sb: StyleBoxFlat = UITheme.make_panel_style(bg, accent, 4, 1)
+	sb.content_margin_left = 7
+	sb.content_margin_right = 7
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	pill.add_theme_stylebox_override("panel", sb)
+	pill.add_child(UITheme.make_label(text, 11, accent))
+	return pill
+
+
+func _open_unite_codex() -> void:
+	_clear()
+	var total_unites: int = DataRegistry.unite_attacks.size()
+	_title.text = "⚡ Unite Attack Codex & Synergy Planner (%d Unites)" % total_unites
+
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	var cnt_in_party: int = 0
+	var cnt_recruited: int = 0
+	var cnt_bonded: int = 0
+	for u_v in DataRegistry.unite_attacks:
+		if typeof(u_v) != TYPE_DICTIONARY:
+			continue
+		var st: Dictionary = get_unite_status(u_v as Dictionary, active_ids)
+		if bool(st.get("ready_in_party", false)):
+			cnt_in_party += 1
+		if bool(st.get("all_recruited", false)):
+			cnt_recruited += 1
+		if bool(st.get("has_bond", false)):
+			cnt_bonded += 1
+
+	# Optional Back Navigation Button when entered from Arena or Library
+	if _unite_codex_return_to != "":
+		var back_btn: Button = Button.new()
+		back_btn.text = "← Back to Garrick's Training Arena" if _unite_codex_return_to == "arena" else "← Back to Fortress Alabaster Library"
+		UITheme.style_button(back_btn)
+		var cap_ret: String = _unite_codex_return_to
+		back_btn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			if cap_ret == "arena":
+				_open_arena()
+			else:
+				_open_gallery()
+		)
+		_body.add_child(back_btn)
+
+	# Current Party Formation & Active Synergy Summary Card
+	var form_card: PanelContainer = PanelContainer.new()
+	form_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var fvb: VBoxContainer = VBoxContainer.new()
+	fvb.add_theme_constant_override("separation", 4)
+	form_card.add_child(fvb)
+
+	var front_names: Array[String] = []
+	var back_names: Array[String] = []
+	for idx in range(GameState.MAX_PARTY_SIZE):
+		var sid: String = GameState.party_formation[idx]
+		var slot_txt: String = "—"
+		if sid != "":
+			var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+			var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+			var sname: String = str(sdef.get("name", sid))
+			var wr: String = str(sdef.get("weapon_range", "S")).to_upper()
+			slot_txt = "%s [%s]" % [sname, wr]
+		if idx < 3:
+			front_names.append(slot_txt)
+		else:
+			back_names.append(slot_txt)
+
+	fvb.add_child(UITheme.make_label(
+		"Current Battle Formation  •  %d/%d Unites Ready Now  •  %d/%d Recruited & Loadable  •  %d Bonded" % [
+			cnt_in_party, total_unites, cnt_recruited, total_unites, cnt_bonded
+		],
+		14, UITheme.TEXT_GOLD
+	))
+	var row_summary: Label = UITheme.make_label(
+		"Front Row (0-2): %s   |   Back Row (3-5): %s" % [" · ".join(front_names), " · ".join(back_names)],
+		12, UITheme.TEXT_CREAM
+	)
+	row_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fvb.add_child(row_summary)
+
+	var active_auras: Array = GameState.get_active_formation_auras()
+	if not active_auras.is_empty():
+		var aura_bits: Array[String] = []
+		for a_v in active_auras:
+			if typeof(a_v) == TYPE_DICTIONARY:
+				var ad: Dictionary = a_v as Dictionary
+				aura_bits.append("%s %s (%s)" % [str(ad.get("icon", "✦")), str(ad.get("name", "")), str(ad.get("description", ""))])
+		var aura_lbl: Label = UITheme.make_label("Active Formation Auras: " + "  •  ".join(aura_bits), 12, Color(0.56, 0.94, 1.0, 1.0))
+		aura_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fvb.add_child(aura_lbl)
+	_body.add_child(form_card)
+
+	# Feedback Banner after 1-Click Squad Load
+	if _unite_codex_feedback != "":
+		var fb_card: PanelContainer = PanelContainer.new()
+		var fb_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.09, 0.15, 0.12, 0.96), _unite_codex_feedback_color, 6, 2)
+		fb_sb.content_margin_left = 10
+		fb_sb.content_margin_right = 10
+		fb_sb.content_margin_top = 6
+		fb_sb.content_margin_bottom = 6
+		fb_card.add_theme_stylebox_override("panel", fb_sb)
+		var fb_lbl: Label = UITheme.make_label(_unite_codex_feedback, 13, _unite_codex_feedback_color)
+		fb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fb_card.add_child(fb_lbl)
+		_body.add_child(fb_card)
+
+	# 4 Filter Pills: All (60) / Ready in Party / Recruited Stars Ready / Bonded Synergy
+	var filter_row: HBoxContainer = HBoxContainer.new()
+	filter_row.add_theme_constant_override("separation", 6)
+	var filter_defs: Array[Dictionary] = [
+		{"id": "all", "label": "All (%d)" % total_unites},
+		{"id": "in_party", "label": "Ready in Party (%d)" % cnt_in_party},
+		{"id": "recruited", "label": "Recruited Stars Ready (%d)" % cnt_recruited},
+		{"id": "bonded", "label": "★ Bonded Synergy (%d)" % cnt_bonded},
+	]
+	for fdef in filter_defs:
+		var fid: String = str(fdef["id"])
+		var fbtn: Button = Button.new()
+		fbtn.text = str(fdef["label"])
+		fbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fbtn.add_theme_font_size_override("font_size", 12)
+		UITheme.style_button(fbtn, UITheme.BORDER_GOLD if _unite_codex_filter == fid else UITheme.BORDER_CRIMSON)
+		var cap_fid: String = fid
+		fbtn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_unite_codex_filter = cap_fid
+			_open_unite_codex()
+		)
+		filter_row.add_child(fbtn)
+	_body.add_child(filter_row)
+
+	var filtered: Array[Dictionary] = get_filtered_unite_attacks(_unite_codex_filter)
+	if filtered.is_empty():
+		var empty_txt: String = "No Unite Attacks match this filter yet."
+		if _unite_codex_filter == "in_party":
+			empty_txt = "No Unite Attacks are ready in your current 6-person formation. Switch to 'Recruited Stars Ready' to 1-click load a squad!"
+		elif _unite_codex_filter == "recruited":
+			empty_txt = "Recruit more Stars of Destiny across Orenthia & Vaelor to unlock loadable Unite Squads!"
+		elif _unite_codex_filter == "bonded":
+			empty_txt = "No Bonded Synergy Unites yet — view Companion Bond scenes in the Castle Library to earn +15% Bond Synergy per Star!"
+		var empty_lbl: Label = UITheme.make_label(empty_txt, 14, UITheme.TEXT_MUTED)
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(empty_lbl)
+		return
+
+	# Render Each Unite Attack Card
+	for u in filtered:
+		var uid: String = str(u.get("id", ""))
+		var uname: String = str(u.get("name", uid))
+		var st: Dictionary = get_unite_status(u, active_ids)
+		var req_ids: Array[String] = _get_unite_required_stars(u)
+		var all_recruited: bool = bool(st.get("all_recruited", false))
+		var ready_in_party: bool = bool(st.get("ready_in_party", false))
+		var rec_cnt: int = int(st.get("recruited_count", 0))
+		var req_tot: int = int(st.get("total_required", req_ids.size()))
+		var bond_pct: int = int(st.get("bond_bonus_pct", 0))
+
+		var base_mult: float = float(u.get("damage_multiplier", u.get("multiplier", 1.8)))
+		var eff_mult: float = base_mult * (1.0 + float(bond_pct) / 100.0)
+		var mult_txt: String = _format_unite_multiplier(base_mult)
+		if bond_pct > 0:
+			mult_txt = "%s → %s" % [_format_unite_multiplier(base_mult), _format_unite_multiplier(eff_mult)]
+		var scope_txt: String = _format_unite_target_scope(u)
+		var elem_str: String = str(u.get("element", "physical"))
+		var elem_col: Color = _unite_element_color(elem_str)
+		var unbalances: bool = bool(u.get("unbalances_users", u.get("unbalances_caster", false)))
+		var callout_txt: String = str(u.get("dialogue", u.get("callout", "")))
+		var desc_txt: String = str(u.get("description", ""))
+
+		var border_col: Color = UITheme.HP_GREEN if ready_in_party else (UITheme.BORDER_GOLD if all_recruited else Color(0.42, 0.38, 0.50, 0.88))
+		var bg_col: Color = Color(0.10, 0.14, 0.12, 0.96) if ready_in_party else (Color(0.12, 0.10, 0.16, 0.96) if all_recruited else Color(0.08, 0.07, 0.12, 0.92))
+
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(bg_col, border_col, 7, 2 if (ready_in_party or all_recruited) else 1))
+		var cvb: VBoxContainer = VBoxContainer.new()
+		cvb.add_theme_constant_override("separation", 6)
+		card.add_child(cvb)
+
+		# Row 1: Unite Title, Status/Bond Badges, and 1-Click Load Squad Button
+		var head_row: HBoxContainer = HBoxContainer.new()
+		head_row.add_theme_constant_override("separation", 8)
+		cvb.add_child(head_row)
+
+		var title_lbl: Label = UITheme.make_label("⚡ %s" % uname, 16, UITheme.TEXT_GOLD if (ready_in_party or all_recruited) else UITheme.TEXT_CREAM)
+		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head_row.add_child(title_lbl)
+
+		if bond_pct > 0:
+			head_row.add_child(_make_unite_pill("★ BOND SYNERGY +%d%%" % bond_pct, Color(1.0, 0.90, 0.42, 1.0), Color(0.24, 0.17, 0.05, 0.98)))
+
+		if ready_in_party:
+			head_row.add_child(_make_unite_pill("✓ READY IN PARTY", UITheme.HP_GREEN, Color(0.07, 0.22, 0.12, 0.96)))
+		elif all_recruited:
+			head_row.add_child(_make_unite_pill("★ STARS RECRUITED", UITheme.TEXT_GOLD, Color(0.20, 0.15, 0.06, 0.96)))
+		else:
+			head_row.add_child(_make_unite_pill("🔒 %d/%d RECRUITED" % [rec_cnt, req_tot], UITheme.TEXT_MUTED, Color(0.10, 0.09, 0.14, 0.92)))
+
+		var load_btn: Button = Button.new()
+		load_btn.custom_minimum_size = Vector2(204, 34)
+		load_btn.add_theme_font_size_override("font_size", 12)
+		if all_recruited:
+			load_btn.text = "★ Load Squad into Party" if not ready_in_party else "★ Load Squad into Party ✓"
+			load_btn.disabled = false
+			UITheme.style_button(load_btn, UITheme.BORDER_GOLD if not ready_in_party else UITheme.HP_GREEN)
+			var cap_uid: String = uid
+			load_btn.pressed.connect(func() -> void:
+				var res: Dictionary = load_unite_squad_into_party(cap_uid)
+				if bool(res.get("ok", false)):
+					var f_arr: Array = res.get("front_row", []) as Array
+					var b_arr: Array = res.get("back_row", []) as Array
+					var f_txt: Array[String] = []
+					for fsid_v in f_arr:
+						var fsid: String = str(fsid_v)
+						var fsdef: Dictionary = DataRegistry.stars.get(fsid, {})
+						f_txt.append("%s[%s]" % [str(fsdef.get("name", fsid)), str(fsdef.get("weapon_range", "S"))])
+					var b_txt: Array[String] = []
+					for bsid_v in b_arr:
+						var bsid: String = str(bsid_v)
+						var bsdef: Dictionary = DataRegistry.stars.get(bsid, {})
+						b_txt.append("%s[%s]" % [str(bsdef.get("name", bsid)), str(bsdef.get("weapon_range", "L"))])
+					_unite_codex_feedback = "★ Loaded %s Squad! Front: %s  |  Back: %s" % [
+						str(res.get("unite_name", cap_uid)),
+						", ".join(f_txt) if not f_txt.is_empty() else "—",
+						", ".join(b_txt) if not b_txt.is_empty() else "—",
+					]
+					_unite_codex_feedback_color = UITheme.HP_GREEN
+				else:
+					AudioManager.play_sfx("sfx_error")
+					_unite_codex_feedback = str(res.get("reason", "Could not load Unite Squad."))
+					_unite_codex_feedback_color = UITheme.HP_DANGER
+				_open_unite_codex()
+			)
+		else:
+			load_btn.text = "🔒 Recruit Stars (%d/%d)" % [rec_cnt, req_tot]
+			load_btn.disabled = true
+			UITheme.style_button(load_btn, Color(0.34, 0.32, 0.42, 0.85))
+		head_row.add_child(load_btn)
+
+		# Row 2: Tactical Stat Pills (Multiplier, Scope, Element, Unbalance Warning)
+		var stats_row: HBoxContainer = HBoxContainer.new()
+		stats_row.add_theme_constant_override("separation", 6)
+		cvb.add_child(stats_row)
+
+		stats_row.add_child(_make_unite_pill("⚔ Power %s" % mult_txt, UITheme.TEXT_GOLD, Color(0.16, 0.12, 0.08, 0.94)))
+		stats_row.add_child(_make_unite_pill("◎ %s" % scope_txt, Color(0.56, 0.94, 1.0, 1.0), Color(0.08, 0.16, 0.22, 0.94)))
+		stats_row.add_child(_make_unite_pill("✦ %s" % elem_str.capitalize(), elem_col, Color(0.12, 0.10, 0.18, 0.94)))
+		if unbalances:
+			stats_row.add_child(_make_unite_pill("⚠ UNBALANCES USERS", Color(1.0, 0.62, 0.36, 1.0), Color(0.26, 0.11, 0.08, 0.96)))
+
+		# Row 3: Participating Stars (48x48 Painted Portraits, Canonical Names, Range & Recruitment Status)
+		var stars_row: HBoxContainer = HBoxContainer.new()
+		stars_row.add_theme_constant_override("separation", 8)
+		cvb.add_child(stars_row)
+
+		for sid in req_ids:
+			var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+			var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+			var sname: String = str(sdef.get("name", sid))
+			var wr: String = str(sdef.get("weapon_range", "S")).to_upper()
+			var s_in_party: bool = active_ids.has(sid)
+			var s_recruited: bool = GameState.recruited_stars.has(sid)
+			var s_bond_pct: int = int(round(GameState.get_bond_bonus(sid) * 100.0))
+
+			var s_border: Color = UITheme.HP_GREEN if s_in_party else (UITheme.BORDER_GOLD if s_recruited else Color(0.36, 0.34, 0.44, 0.85))
+			var chip: PanelContainer = PanelContainer.new()
+			chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var csb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.07, 0.13, 0.94), s_border, 5, 1)
+			csb.content_margin_left = 6
+			csb.content_margin_right = 8
+			csb.content_margin_top = 5
+			csb.content_margin_bottom = 5
+			chip.add_theme_stylebox_override("panel", csb)
+
+			var chb: HBoxContainer = HBoxContainer.new()
+			chb.add_theme_constant_override("separation", 8)
+			chip.add_child(chb)
+
+			var pt_box: PanelContainer = PanelContainer.new()
+			pt_box.custom_minimum_size = Vector2(52, 52)
+			var ptsb: StyleBoxFlat = UITheme.make_panel_style(Color(0.05, 0.04, 0.08, 0.98), s_border, 4, 1)
+			ptsb.content_margin_left = 2
+			ptsb.content_margin_right = 2
+			ptsb.content_margin_top = 2
+			ptsb.content_margin_bottom = 2
+			pt_box.add_theme_stylebox_override("panel", ptsb)
+			var pt: TextureRect = TextureRect.new()
+			pt.custom_minimum_size = Vector2(48, 48)
+			pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			pt.texture = DataRegistry.get_portrait_texture(sid)
+			if not s_recruited:
+				pt.modulate = Color(0.55, 0.55, 0.62, 0.85)
+			pt_box.add_child(pt)
+			chb.add_child(pt_box)
+
+			var svb: VBoxContainer = VBoxContainer.new()
+			svb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			svb.alignment = BoxContainer.ALIGNMENT_CENTER
+			svb.add_theme_constant_override("separation", 2)
+			chb.add_child(svb)
+
+			svb.add_child(UITheme.make_label("%s [%s]" % [sname, wr], 12, UITheme.TEXT_GOLD if s_recruited else UITheme.TEXT_MUTED))
+			var status_txt: String = "✓ In Party" if s_in_party else ("★ Recruited" if s_recruited else "🔒 Unrecruited")
+			if s_bond_pct > 0:
+				status_txt += " · ★ +%d%%" % s_bond_pct
+			svb.add_child(UITheme.make_label(status_txt, 11, UITheme.HP_GREEN if s_in_party else (UITheme.TEXT_CREAM if s_recruited else UITheme.TEXT_MUTED)))
+
+			stars_row.add_child(chip)
+
+		# Row 4: Description & Spoken Callout Quote
+		if desc_txt != "":
+			var dlbl: Label = UITheme.make_label(desc_txt, 12, UITheme.TEXT_CREAM)
+			dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cvb.add_child(dlbl)
+
+		if callout_txt != "":
+			var qlbl: Label = UITheme.make_label("\"%s\"" % callout_txt, 12, Color(0.92, 0.85, 0.66, 0.94))
+			qlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cvb.add_child(qlbl)
+
+		_body.add_child(card)
