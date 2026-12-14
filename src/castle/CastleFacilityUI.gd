@@ -26,12 +26,33 @@ const FOUNDING_MEMORY_IDS: Array[String] = [
 	"recruit_liora",
 ]
 
+const LIBRARY_CG_ENTRIES: Array[Dictionary] = [
+	{"id": "cg_title_banner", "title": "The Ashen Banner", "unlock_act": 0},
+	{"id": "cg_red_lantern_leap", "title": "Night of the Red Lanterns", "unlock_act": 0},
+	{"id": "cg_twin_seals", "title": "Awakening of the Twin Covenant Seals", "unlock_act": 1},
+	{"id": "cg_raising_banner", "title": "Raising the Ashen Banner", "unlock_act": 1},
+	{"id": "cg_night_raid_vanguard", "title": "Night Raid of the Iron Vanguard", "unlock_act": 2},
+	{"id": "cg_soren_coronation", "title": "Soren's Iron Coronation", "unlock_act": 2},
+	{"id": "cg_siege_ironcrown", "title": "The Siege of Ironcrown", "unlock_act": 4},
+	{"id": "cg_final_duel", "title": "The Final Oath at Willow Shrine", "unlock_act": 4},
+	{"id": "cg_world_map", "title": "Map of the Silver-Weir Basin", "unlock_act": 0},
+	{"id": "cg_ending_true_108", "title": "True Ending: Where 108 Stars Gather", "unlock_ending": "ending_true_108"},
+	{"id": "cg_ending_normal", "title": "Ending: Dawn Over Orenthia", "unlock_ending": "ending_normal"},
+	{"id": "cg_ending_bad", "title": "Ending: The Burden Abandoned", "unlock_ending": "ending_bad"},
+]
+
 var castle_engine: CastleEngine = CastleEngine.new()
 var _title: Label
 var _body: VBoxContainer
+var _close_btn: Button
 var _cook_app: String = ""
 var _cook_main: String = ""
 var _cook_des: String = ""
+var _cook_result_box: VBoxContainer = null
+var _cook_reveal_token: int = 0
+var _cook_skip_reveal: bool = false
+var _detective_status_filter: String = "unrecruited" # unrecruited | recruited | all
+var _detective_region_filter: String = "ALL"
 var _library_tab: String = "cg"
 var _bestiary_filter: String = "all"
 var _music_filter: String = "all"
@@ -70,11 +91,11 @@ func _build_ui() -> void:
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_title)
 
-	var close_b := Button.new()
-	close_b.text = "Close [Esc]"
-	UITheme.style_button(close_b, UITheme.BORDER_CRIMSON)
-	close_b.pressed.connect(_close)
-	top.add_child(close_b)
+	_close_btn = Button.new()
+	_close_btn.text = "Close [Esc]"
+	UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+	_close_btn.pressed.connect(_close)
+	top.add_child(_close_btn)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -92,14 +113,43 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _close() -> void:
+	_cook_reveal_token += 1
 	AudioManager.play_sfx("sfx_cancel")
 	visible = false
 	closed.emit()
 
 
 func _clear() -> void:
+	_cook_reveal_token += 1
+	_cook_result_box = null
 	for c in _body.get_children():
 		c.queue_free()
+
+
+func _focus_first_control() -> void:
+	if not visible or not is_inside_tree():
+		return
+	var first_btn: Button = _find_first_enabled_button(_body)
+	if first_btn != null:
+		first_btn.call_deferred("grab_focus")
+	elif _close_btn != null and _close_btn.is_inside_tree():
+		_close_btn.call_deferred("grab_focus")
+
+
+func _find_first_enabled_button(node: Node) -> Button:
+	if node == null:
+		return null
+	for child in node.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		if child is Button:
+			var b: Button = child as Button
+			if b.visible and not b.disabled:
+				return b
+		var nested: Button = _find_first_enabled_button(child)
+		if nested != null:
+			return nested
+	return null
 
 
 func open_facility(ftype: String, meta: Dictionary = {}) -> void:
@@ -123,6 +173,7 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"war_room": _open_war_room()
 		"arena": _open_arena()
 		_: _open_inn()
+	_focus_first_control()
 
 
 func _open_inn() -> void:
@@ -300,46 +351,549 @@ func _open_rune_master() -> void:
 		_body.add_child(grid)
 
 
+func _get_star_region_name(map_id: String) -> String:
+	var mmeta: Dictionary = DataRegistry.maps.get(map_id, {})
+	var reg: String = str(mmeta.get("region", ""))
+	if reg == "":
+		return "Silver-Weir Basin"
+	return reg
+
+
+func _get_caseboard_regions() -> Array[String]:
+	var seen: Dictionary = {}
+	var regions: Array[String] = []
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var s: Dictionary = s_v
+		var sid: String = str(s.get("id", ""))
+		var node: Dictionary = DataRegistry.star_recruitment.get(sid, {})
+		var map_id: String = str(node.get("map_id", "world_overworld"))
+		var reg: String = _get_star_region_name(map_id)
+		if not seen.has(reg):
+			seen[reg] = true
+			regions.append(reg)
+	regions.sort()
+	return regions
+
+
 func _open_detective() -> void:
 	_clear()
-	_title.text = "Nyx's Investigation Desk — Missing Stars of Destiny"
-	var hints := castle_engine.get_detective_hints(14)
-	if hints.is_empty():
-		_body.add_child(UITheme.make_label("★ All 108 Stars of Destiny have rallied beneath The Ashen Banner! ★", 18, UITheme.TEXT_GOLD))
-		return
-	for h in hints:
-		var card := PanelContainer.new()
-		UITheme.style_panel(card)
-		var hb := HBoxContainer.new()
+	var total_stars: int = maxi(108, DataRegistry.stars_ordered.size())
+	var rec_cnt: int = GameState.get_star_count()
+	var unrec_cnt: int = maxi(0, total_stars - rec_cnt)
+	_title.text = "Detective Nyx Veil's Investigation Caseboard  •  %d / %d Stars" % [rec_cnt, total_stars]
+
+	# Caseboard Investigator Header & Pre-Ch.16 PONR Advisory
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.08, 0.14, 0.96), UITheme.BORDER_CRIMSON, 6, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 12)
+	head_card.add_child(head_hb)
+
+	var nyx_pt: TextureRect = TextureRect.new()
+	nyx_pt.custom_minimum_size = Vector2(62, 62)
+	nyx_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	nyx_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	nyx_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	nyx_pt.texture = DataRegistry.get_portrait_texture("nyx")
+	head_hb.add_child(nyx_pt)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 4)
+	head_hb.add_child(head_vb)
+
+	if unrec_cnt == 0:
+		head_vb.add_child(UITheme.make_label("★ CASE CLOSED — All 108 Stars of Destiny Have Rallied Beneath The Ashen Banner! ★", 16, UITheme.TEXT_GOLD))
+		head_vb.add_child(UITheme.make_label("Nyx Veil: \"Not a single dossier left pinned to the board, Commander. History is yours to write.\"", 13, UITheme.TEXT_CREAM))
+	else:
+		head_vb.add_child(UITheme.make_label("Missing Stars Caseboard  •  %d Unrecruited Leads Remaining" % unrec_cnt, 16, UITheme.TEXT_GOLD))
+		var ponr_lbl: Label = UITheme.make_label(
+			"⚠ PRE-CH.16 POINT OF NO RETURN: Unite all 108 Stars before beginning Chapter 16 (Eve of Ironcrown) to unlock the True 108-Star Ending!",
+			13,
+			Color(1.0, 0.48, 0.44, 1.0)
+		)
+		ponr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		head_vb.add_child(ponr_lbl)
+	_body.add_child(head_card)
+
+	# Status Filter Bar: Unrecruited Only | Recruited | All Stars
+	var status_bar: HBoxContainer = HBoxContainer.new()
+	status_bar.add_theme_constant_override("separation", 8)
+	var status_defs: Array[Dictionary] = [
+		{"id": "unrecruited", "label": "Unrecruited Only (%d)" % unrec_cnt},
+		{"id": "recruited", "label": "Recruited (%d)" % rec_cnt},
+		{"id": "all", "label": "All Stars (%d)" % total_stars},
+	]
+	for s_info in status_defs:
+		var sid_key: String = str(s_info["id"])
+		var sb: Button = Button.new()
+		sb.text = str(s_info["label"])
+		var is_sel: bool = (_detective_status_filter == sid_key)
+		UITheme.style_button(sb, UITheme.BORDER_GOLD if is_sel else UITheme.BORDER_CRIMSON)
+		sb.add_theme_font_size_override("font_size", 14)
+		if is_sel:
+			sb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		var pick_st: String = sid_key
+		sb.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_detective_status_filter = pick_st
+			_open_detective()
+		)
+		status_bar.add_child(sb)
+	_body.add_child(status_bar)
+
+	# Region Filter Grid: All Regions + Every Orenthian / Vaelorian Region
+	var reg_grid: GridContainer = GridContainer.new()
+	reg_grid.columns = 5
+	reg_grid.add_theme_constant_override("h_separation", 6)
+	reg_grid.add_theme_constant_override("v_separation", 5)
+	var region_choices: Array[String] = ["ALL"]
+	region_choices.append_array(_get_caseboard_regions())
+	for reg_name in region_choices:
+		var rkey: String = reg_name
+		var rb: Button = Button.new()
+		rb.text = "All Regions" if rkey == "ALL" else rkey
+		var is_rsel: bool = (_detective_region_filter == rkey)
+		UITheme.style_button(rb, Color(0.38, 0.88, 1.0, 1.0) if is_rsel else Color(0.42, 0.38, 0.50, 0.92))
+		rb.add_theme_font_size_override("font_size", 12)
+		if is_rsel:
+			rb.add_theme_color_override("font_color", Color(0.62, 0.94, 1.0, 1.0))
+		rb.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_detective_region_filter = rkey
+			_open_detective()
+		)
+		reg_grid.add_child(rb)
+	_body.add_child(reg_grid)
+
+	# Render Filtered Dossier Cards
+	var shown: int = 0
+	for s_v in DataRegistry.stars_ordered:
+		if typeof(s_v) != TYPE_DICTIONARY:
+			continue
+		var s: Dictionary = s_v
+		var sid: String = str(s.get("id", ""))
+		var rec: bool = GameState.recruited_stars.has(sid)
+		if _detective_status_filter == "unrecruited" and rec:
+			continue
+		if _detective_status_filter == "recruited" and not rec:
+			continue
+
+		var node: Dictionary = DataRegistry.star_recruitment.get(sid, {})
+		var map_id: String = str(node.get("map_id", "world_overworld"))
+		var map_name: String = _map_display_name(map_id)
+		var region_name: String = _get_star_region_name(map_id)
+		if _detective_region_filter != "ALL" and region_name != _detective_region_filter:
+			continue
+
+		shown += 1
+		var star_num: int = int(s.get("star_number", 0))
+		var star_name: String = str(s.get("name", sid))
+		var constell: String = str(s.get("constellation", ""))
+		var avail_act: int = int(node.get("available_act", 0))
+		var can_rec_now: bool = (not rec) and QuestGraphEngine.is_star_recruitable_now(sid)
+		var hint_txt: String = str(s.get("recruitment_hint", node.get("summary", "Rumor speaks of a worthy ally in %s." % map_name)))
+
+		var card: PanelContainer = PanelContainer.new()
+		var border_col: Color = UITheme.BORDER_GOLD if rec else (Color(0.45, 0.86, 1.0, 1.0) if can_rec_now else UITheme.BORDER_CRIMSON)
+		var bg_col: Color = Color(0.14, 0.12, 0.18, 0.96) if rec else Color(0.09, 0.08, 0.13, 0.96)
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(bg_col, border_col, 6, 2))
+
+		var hb: HBoxContainer = HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 12)
 		card.add_child(hb)
-		var pt := TextureRect.new()
+
+		var pt_frame: PanelContainer = PanelContainer.new()
+		pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.05, 0.08, 0.96), border_col, 4, 1))
+		pt_frame.custom_minimum_size = Vector2(60, 60)
+		hb.add_child(pt_frame)
+
+		var pt: TextureRect = TextureRect.new()
 		pt.custom_minimum_size = Vector2(52, 52)
 		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		pt.texture = DataRegistry.get_portrait_texture(str(h["id"]))
-		hb.add_child(pt)
-		hb.add_child(UITheme.make_label("#%03d %s (%s) — %s\n\"%s\"" % [
-			int(h["star_number"]), h["name"], h["constellation"], h["map_name"], h["hint"]
-		], 14, UITheme.TEXT_CREAM))
+		pt.texture = DataRegistry.get_portrait_texture(sid)
+		if not rec:
+			pt.modulate = Color(0.08, 0.08, 0.12)
+		pt_frame.add_child(pt)
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 3)
+		hb.add_child(vb)
+
+		var top_row: HBoxContainer = HBoxContainer.new()
+		top_row.add_theme_constant_override("separation", 8)
+		vb.add_child(top_row)
+
+		if rec:
+			var name_lbl: Label = UITheme.make_label("#%03d  %s  (%s)  —  ✓ RECRUITED" % [star_num, star_name, constell], 15, UITheme.TEXT_GOLD)
+			name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			top_row.add_child(name_lbl)
+			vb.add_child(UITheme.make_label(
+				"Origin: %s  •  Region: %s  •  Fortress Role: %s" % [map_name, region_name, str(s.get("castle_role", "ally")).capitalize()],
+				13, UITheme.TEXT_CREAM
+			))
+		else:
+			var ready_tag: String = "  [RECRUITABLE NOW!]" if can_rec_now else "  [Act %d+]" % avail_act
+			var name_lbl: Label = UITheme.make_label("#%03d  %s  (%s)%s" % [star_num, star_name, constell, ready_tag], 15, Color(0.62, 0.92, 1.0, 1.0) if can_rec_now else UITheme.TEXT_CREAM)
+			name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			top_row.add_child(name_lbl)
+
+			# Crisp crimson PRE-CH.16 PONR warning badge
+			var ponr_badge: PanelContainer = PanelContainer.new()
+			var ponr_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.42, 0.07, 0.10, 0.98), Color(0.95, 0.24, 0.26, 1.0), 4, 1)
+			ponr_sb.content_margin_left = 8
+			ponr_sb.content_margin_right = 8
+			ponr_sb.content_margin_top = 2
+			ponr_sb.content_margin_bottom = 2
+			ponr_badge.add_theme_stylebox_override("panel", ponr_sb)
+			ponr_badge.add_child(UITheme.make_label("⚠ PRE-CH.16 PONR", 11, Color(1.0, 0.86, 0.84, 1.0)))
+			top_row.add_child(ponr_badge)
+
+			vb.add_child(UITheme.make_label(
+				"Target Map: %s  •  Region: %s" % [map_name, region_name],
+				13, UITheme.TEXT_GOLD
+			))
+			var clue_lbl: Label = UITheme.make_label("Nyx's Clue: \"%s\"" % hint_txt, 13, UITheme.TEXT_CREAM)
+			clue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(clue_lbl)
+
 		_body.add_child(card)
+
+	if shown == 0:
+		_body.add_child(UITheme.make_label("No dossiers match this Caseboard filter.", 15, UITheme.TEXT_MUTED))
+
+
+func _cooking_rival_accent(rank: int) -> Color:
+	match rank:
+		1: return Color(0.86, 0.34, 0.28, 1.0)
+		2: return Color(0.32, 0.78, 0.56, 1.0)
+		3: return Color(0.94, 0.78, 0.36, 1.0)
+		4: return Color(0.96, 0.48, 0.22, 1.0)
+		5: return Color(0.36, 0.74, 0.96, 1.0)
+		_: return Color(0.96, 0.82, 0.38, 1.0)
+
+
+func _cooking_rival_emblem(rank: int) -> String:
+	match rank:
+		1: return "⚓"
+		2: return "🌿"
+		3: return "🏛"
+		4: return "🌋"
+		5: return "⛵"
+		_: return "👑"
+
+
+func _parse_judge_note(note: String) -> Dictionary:
+	var j_name: String = "Judge"
+	var j_score: int = 70
+	var j_quote: String = note
+	var lp: int = note.find(" (")
+	var rp: int = note.find("/100):")
+	if lp > 0 and rp > lp:
+		j_name = note.substr(0, lp).strip_edges()
+		j_score = int(note.substr(lp + 2, rp - (lp + 2)).strip_edges())
+		var rest: String = note.substr(rp + 6).strip_edges()
+		if rest.begins_with("\"") and rest.ends_with("\"") and rest.length() >= 2:
+			rest = rest.substr(1, rest.length() - 2)
+		j_quote = rest
+	var star_id: String = "kaelen"
+	for j_v in DataRegistry.cooking_judges:
+		if typeof(j_v) == TYPE_DICTIONARY:
+			var jd: Dictionary = j_v
+			if str(jd.get("name", "")) == j_name:
+				star_id = str(jd.get("star_id", "kaelen"))
+				break
+	return {
+		"name": j_name,
+		"star_id": star_id,
+		"score": clampi(j_score, 0, 100),
+		"quote": j_quote,
+	}
+
+
+func _build_judge_tasting_card(judge_num: int, jdata: Dictionary) -> PanelContainer:
+	var j_name: String = str(jdata.get("name", "Judge"))
+	var j_sid: String = str(jdata.get("star_id", "kaelen"))
+	var j_score: int = int(jdata.get("score", 70))
+	var j_quote: String = str(jdata.get("quote", ""))
+
+	var score_col: Color = UITheme.TEXT_GOLD if j_score >= 86 else (UITheme.HP_GREEN if j_score >= 72 else (UITheme.TEXT_CREAM if j_score >= 58 else UITheme.HP_DANGER))
+	var verdict: String = "EXQUISITE!" if j_score >= 86 else ("SAVORY!" if j_score >= 72 else ("SOLID" if j_score >= 58 else "TOUGH CRITIQUE"))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.13, 0.11, 0.17, 0.96), score_col, 6, 2))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture(j_sid)
+	hb.add_child(pt)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 3)
+	hb.add_child(vb)
+	vb.add_child(UITheme.make_label("Judge %d — %s" % [judge_num, j_name], 15, UITheme.TEXT_GOLD))
+	var qlbl: Label = UITheme.make_label("\"%s\"" % j_quote, 13, UITheme.TEXT_CREAM)
+	qlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(qlbl)
+
+	var score_pill: PanelContainer = PanelContainer.new()
+	score_pill.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.08, 0.07, 0.11, 0.98), score_col, 5, 2))
+	score_pill.custom_minimum_size = Vector2(118, 0)
+	var svb: VBoxContainer = VBoxContainer.new()
+	svb.alignment = BoxContainer.ALIGNMENT_CENTER
+	score_pill.add_child(svb)
+	var slbl: Label = UITheme.make_label("%d / 100" % j_score, 18, score_col)
+	slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	svb.add_child(slbl)
+	var vlbl: Label = UITheme.make_label(verdict, 11, UITheme.TEXT_MUTED)
+	vlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	svb.add_child(vlbl)
+	hb.add_child(score_pill)
+	return card
+
+
+func _append_cooking_scoreboard(container: VBoxContainer, res: Dictionary) -> void:
+	var won: bool = bool(res.get("won", false))
+	var rival_name: String = str(res.get("rival_name", "Rival Chef"))
+	var p_score: int = int(res.get("player_score", 0))
+	var r_score: int = int(res.get("rival_score", 0))
+	var potch_won: int = int(res.get("reward_potch", 0))
+	var reward_title: String = str(res.get("reward_title", ""))
+	var rival_quote: String = str(res.get("rival_quote", ""))
+	var defeated_capped: int = mini(GameState.cooking_wins, 6)
+
+	var board: PanelContainer = PanelContainer.new()
+	board.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.17, 0.13, 0.07, 0.98) if won else Color(0.18, 0.08, 0.10, 0.98),
+		UITheme.BORDER_GOLD if won else UITheme.HP_DANGER,
+		7,
+		2
+	))
+	var bvb: VBoxContainer = VBoxContainer.new()
+	bvb.add_theme_constant_override("separation", 6)
+	board.add_child(bvb)
+
+	bvb.add_child(UITheme.make_label(
+		"🏆 CHEF VICTORY — FORTRESS ALABASTER TRIUMPHS!" if won else "🔥 CLOSE DEFEAT — THE RIVAL CLAIMS THIS ROUND!",
+		18,
+		UITheme.TEXT_GOLD if won else UITheme.HP_DANGER
+	))
+	bvb.add_child(UITheme.make_label(
+		"Final Scoreboard:  Rowan & Kaelen  %d pts   vs.   %s  %d pts   •   Rivals Defeated: %d / 6" % [
+			p_score, rival_name, r_score, defeated_capped
+		],
+		15,
+		UITheme.TEXT_CREAM
+	))
+	if won:
+		var prize_txt: String = "Prize Awarded: +%d Potch" % potch_won
+		if reward_title != "":
+			prize_txt += "   •   🏆 Trophy & Title Unlocked: %s!" % reward_title
+		bvb.add_child(UITheme.make_label(prize_txt, 14, UITheme.HP_GREEN))
+	if rival_quote != "":
+		var rq: Label = UITheme.make_label("%s: \"%s\"" % [rival_name, rival_quote], 13, Color(0.95, 0.87, 0.74, 1.0))
+		rq.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bvb.add_child(rq)
+
+	var next_b: Button = Button.new()
+	next_b.text = "Prepare Next Culinary Showdown →" if won else "Rematch Challenger →"
+	UITheme.style_button(next_b, UITheme.BORDER_GOLD)
+	next_b.pressed.connect(_open_cooking)
+	bvb.add_child(next_b)
+
+	container.add_child(board)
+	_title.text = "Rowan's Iron Skillet Showdown  •  Rivals Defeated: %d / 6" % defeated_capped
+
+
+func _run_cooking_reveal_sequence(res: Dictionary, cook_btn: Button) -> void:
+	_cook_reveal_token += 1
+	var my_token: int = _cook_reveal_token
+	_cook_skip_reveal = false
+
+	if _cook_result_box != null and is_instance_valid(_cook_result_box):
+		_cook_result_box.queue_free()
+	_cook_result_box = VBoxContainer.new()
+	_cook_result_box.add_theme_constant_override("separation", 8)
+	_body.add_child(_cook_result_box)
+
+	var notes_v: Variant = res.get("judge_notes", [])
+	var notes: Array = notes_v if typeof(notes_v) == TYPE_ARRAY else []
+	var parsed_judges: Array[Dictionary] = []
+	for note_v in notes:
+		parsed_judges.append(_parse_judge_note(str(note_v)))
+
+	var fast_mode: bool = (DisplayServer.get_name() == "headless") or (not is_inside_tree())
+
+	var header_hb: HBoxContainer = HBoxContainer.new()
+	header_hb.add_theme_constant_override("separation", 10)
+	var status_lbl: Label = UITheme.make_label(
+		"🔥 3-Judge Tasting Results" if fast_mode else "🔥 Sizzling on the Hearth... Presenting Your 3-Course Feast to the Judges!",
+		16,
+		UITheme.TEXT_GOLD
+	)
+	status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_hb.add_child(status_lbl)
+
+	var ticker_lbl: Label = UITheme.make_label("Running Score: 0 pts", 15, UITheme.TEXT_CREAM)
+	header_hb.add_child(ticker_lbl)
+
+	var skip_b: Button = null
+	if not fast_mode:
+		skip_b = Button.new()
+		skip_b.text = "Skip Reveal ⏭"
+		UITheme.style_button(skip_b)
+		skip_b.add_theme_font_size_override("font_size", 12)
+		skip_b.pressed.connect(func() -> void: _cook_skip_reveal = true)
+		header_hb.add_child(skip_b)
+	_cook_result_box.add_child(header_hb)
+
+	if fast_mode:
+		var running: int = 0
+		for idx in range(parsed_judges.size()):
+			var jd: Dictionary = parsed_judges[idx]
+			running += int(jd.get("score", 0))
+			_cook_result_box.add_child(_build_judge_tasting_card(idx + 1, jd))
+		ticker_lbl.text = "Total Score: %d pts" % running
+		AudioManager.play_sfx("sfx_judge_bell")
+		_append_cooking_scoreboard(_cook_result_box, res)
+		return
+
+	cook_btn.disabled = true
+	await get_tree().create_timer(0.40).timeout
+	if my_token != _cook_reveal_token or not is_instance_valid(_cook_result_box):
+		return
+
+	var running_live: int = 0
+	for idx in range(parsed_judges.size()):
+		var jd: Dictionary = parsed_judges[idx]
+		status_lbl.text = "🔔 Tasting Course %d of %d — %s weighs the verdict..." % [idx + 1, parsed_judges.size(), str(jd.get("name", "Judge"))]
+		AudioManager.play_sfx("sfx_judge_bell")
+		running_live += int(jd.get("score", 0))
+		ticker_lbl.text = "Running Score: %d pts" % running_live
+		_cook_result_box.add_child(_build_judge_tasting_card(idx + 1, jd))
+		if not _cook_skip_reveal:
+			await get_tree().create_timer(0.55).timeout
+			if my_token != _cook_reveal_token or not is_instance_valid(_cook_result_box):
+				return
+
+	if skip_b != null and is_instance_valid(skip_b):
+		skip_b.visible = false
+	status_lbl.text = "🔔 All 3 Judges Have Scored Your Feast!"
+	ticker_lbl.text = "Total Score: %d pts" % int(res.get("player_score", running_live))
+	AudioManager.play_sfx("sfx_level_up" if bool(res.get("won", false)) else "sfx_judge_bell")
+	_append_cooking_scoreboard(_cook_result_box, res)
+	if is_instance_valid(cook_btn):
+		cook_btn.disabled = false
 
 
 func _open_cooking() -> void:
 	_clear()
 	AudioManager.play_bgm("bgm_cooking_showdown", 0.35)
 	var rival: Dictionary = castle_engine.get_current_cooking_rival()
-	_title.text = "Rowan's Iron Skillet Showdown! (Wins: %d / 6)" % GameState.cooking_wins
-	var r_card := PanelContainer.new()
-	UITheme.style_panel(r_card, UITheme.BORDER_CRIMSON)
-	var rvb := VBoxContainer.new()
-	rvb.add_theme_constant_override("separation", 3)
-	r_card.add_child(rvb)
-	rvb.add_child(UITheme.make_label("Rank %d Challenger: %s — %s (%d Potch Prize)" % [
-		int(rival.get("rank", 1)), str(rival.get("name", "Rival Chef")), str(rival.get("title", "")), int(rival.get("reward_potch", 1000))
-	], 16, UITheme.TEXT_GOLD))
-	var r_taunt := UITheme.make_label("\"%s\"" % str(rival.get("intro_taunt", "Let's cook!")), 14, UITheme.TEXT_CREAM)
+	var rival_rank: int = int(rival.get("rank", 1))
+	var defeated_capped: int = mini(GameState.cooking_wins, 6)
+	var rival_accent: Color = _cooking_rival_accent(rival_rank)
+	_title.text = "Rowan's Iron Skillet Showdown  •  Rivals Defeated: %d / 6" % defeated_capped
+
+	# Grandmaster Banner when all 6 rivals are conquered
+	if defeated_capped >= 6:
+		var gm_card: PanelContainer = PanelContainer.new()
+		gm_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.20, 0.15, 0.05, 0.96), UITheme.BORDER_GOLD, 6, 2))
+		gm_card.add_child(UITheme.make_label(
+			"🏆 IRON SKILLET GRANDMASTER — All 6 Culinary Rivals Defeated! (Exhibition Wins: %d)" % GameState.cooking_wins,
+			15,
+			UITheme.TEXT_GOLD
+		))
+		_body.add_child(gm_card)
+
+	# Rival Challenger Dossier Card (Portrait/Crest Badge, Title, Signature Dish, Progression)
+	var r_card: PanelContainer = PanelContainer.new()
+	r_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.13, 0.09, 0.14, 0.96), rival_accent, 6, 2))
+	var rhb: HBoxContainer = HBoxContainer.new()
+	rhb.add_theme_constant_override("separation", 14)
+	r_card.add_child(rhb)
+
+	# Rival Portrait or Styled Culinary Crest Badge
+	var rival_id: String = str(rival.get("id", "rival_01"))
+	var rival_portrait_path: String = "res://assets/art/portraits/portrait_%s.png" % rival_id
+	var badge_frame: PanelContainer = PanelContainer.new()
+	badge_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.08, 0.06, 0.11, 0.98), rival_accent, 8, 2))
+	badge_frame.custom_minimum_size = Vector2(92, 92)
+	if ResourceLoader.exists(rival_portrait_path):
+		var rpt: TextureRect = TextureRect.new()
+		rpt.custom_minimum_size = Vector2(78, 78)
+		rpt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rpt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		rpt.texture = load(rival_portrait_path) as Texture2D
+		badge_frame.add_child(rpt)
+	else:
+		var bvb: VBoxContainer = VBoxContainer.new()
+		bvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		bvb.add_theme_constant_override("separation", 2)
+		var emb_lbl: Label = UITheme.make_label(_cooking_rival_emblem(rival_rank), 28, rival_accent)
+		emb_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bvb.add_child(emb_lbl)
+		var rk_lbl: Label = UITheme.make_label("RANK %d / 6" % rival_rank, 12, UITheme.TEXT_GOLD)
+		rk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bvb.add_child(rk_lbl)
+		var chef_lbl: Label = UITheme.make_label("CHALLENGER", 10, UITheme.TEXT_MUTED)
+		chef_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bvb.add_child(chef_lbl)
+		badge_frame.add_child(bvb)
+	rhb.add_child(badge_frame)
+
+	var rvb: VBoxContainer = VBoxContainer.new()
+	rvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rvb.add_theme_constant_override("separation", 4)
+	rhb.add_child(rvb)
+
+	var head_row: HBoxContainer = HBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 8)
+	var name_lbl: Label = UITheme.make_label(
+		"Rank %d Challenger: %s — %s" % [rival_rank, str(rival.get("name", "Rival Chef")), str(rival.get("title", ""))],
+		16,
+		UITheme.TEXT_GOLD
+	)
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_row.add_child(name_lbl)
+
+	var prog_pill: PanelContainer = PanelContainer.new()
+	var prog_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.20, 0.14, 0.06, 0.96), UITheme.BORDER_GOLD, 4, 1)
+	prog_sb.content_margin_left = 8
+	prog_sb.content_margin_right = 8
+	prog_sb.content_margin_top = 2
+	prog_sb.content_margin_bottom = 2
+	prog_pill.add_theme_stylebox_override("panel", prog_sb)
+	prog_pill.add_child(UITheme.make_label("Rivals Defeated: %d / 6" % defeated_capped, 12, UITheme.TEXT_GOLD))
+	head_row.add_child(prog_pill)
+	rvb.add_child(head_row)
+
+	var faction_s: String = str(rival.get("faction", "Silver-Weir Culinary Guild"))
+	var prize_s: String = "Prize: %d Potch" % int(rival.get("reward_potch", 1000))
+	var r_title_rew: String = str(rival.get("reward_title", ""))
+	if r_title_rew != "":
+		prize_s += "  •  Trophy Title: %s" % r_title_rew
+	rvb.add_child(UITheme.make_label("Guild: %s  •  %s" % [faction_s, prize_s], 12, Color(0.72, 0.88, 0.98, 1.0)))
+
+	var sig_dish: String = str(rival.get("signature_menu", rival.get("signature_dish", "Chef's Seasonal Tasting Course")))
+	var sig_lbl: Label = UITheme.make_label("Signature Dish Lineup: %s" % sig_dish, 13, Color(1.0, 0.86, 0.56, 1.0))
+	sig_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rvb.add_child(sig_lbl)
+
+	var r_taunt: Label = UITheme.make_label("\"%s\"" % str(rival.get("intro_taunt", "Let's cook!")), 13, UITheme.TEXT_CREAM)
 	r_taunt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rvb.add_child(r_taunt)
 	_body.add_child(r_card)
@@ -347,8 +901,11 @@ func _open_cooking() -> void:
 	var apps: Array = []
 	var mains: Array = []
 	var desserts: Array = []
-	for r in DataRegistry.cooking_recipes:
-		var c := str(r.get("course", "main")).to_lower()
+	for r_v in DataRegistry.cooking_recipes:
+		if typeof(r_v) != TYPE_DICTIONARY:
+			continue
+		var r: Dictionary = r_v
+		var c: String = str(r.get("course", "main")).to_lower()
 		if c == "appetizer":
 			apps.append(r)
 		elif c == "dessert":
@@ -356,51 +913,55 @@ func _open_cooking() -> void:
 		else:
 			mains.append(r)
 	if _cook_app == "" and apps.size() > 0:
-		_cook_app = str(apps[0]["id"])
+		var first_a: Dictionary = apps[0]
+		_cook_app = str(first_a.get("id", ""))
 	if _cook_main == "" and mains.size() > 0:
-		_cook_main = str(mains[0]["id"])
+		var first_m: Dictionary = mains[0]
+		_cook_main = str(first_m.get("id", ""))
 	if _cook_des == "" and desserts.size() > 0:
-		_cook_des = str(desserts[0]["id"])
+		var first_d: Dictionary = desserts[0]
+		_cook_des = str(first_d.get("id", ""))
 
-	_add_course_selector("1. Appetizer", apps, _cook_app, func(rid): _cook_app = rid; _open_cooking())
-	_add_course_selector("2. Main Course", mains, _cook_main, func(rid): _cook_main = rid; _open_cooking())
-	_add_course_selector("3. Dessert", desserts, _cook_des, func(rid): _cook_des = rid; _open_cooking())
+	_add_course_selector("1. Appetizer", apps, _cook_app, func(rid: String) -> void: _cook_app = rid; _open_cooking())
+	_add_course_selector("2. Main Course", mains, _cook_main, func(rid: String) -> void: _cook_main = rid; _open_cooking())
+	_add_course_selector("3. Dessert", desserts, _cook_des, func(rid: String) -> void: _cook_des = rid; _open_cooking())
 
-	var cook_b := Button.new()
+	var cook_b: Button = Button.new()
 	cook_b.text = "🔥 FIRE THE SKILLETS — Present 3-Course Feast to Judges! 🔥"
 	UITheme.style_button(cook_b, UITheme.BORDER_GOLD)
-	cook_b.pressed.connect(func():
+	cook_b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_cooking_sizzle")
-		var res := castle_engine.run_cooking_showdown(_cook_app, _cook_main, _cook_des)
-		AudioManager.play_sfx("sfx_judge_bell")
-		var title_tag: String = " • Title Earned: %s" % str(res.get("reward_title", "")) if str(res.get("reward_title", "")) != "" else ""
-		_body.add_child(UITheme.make_label("%s vs %s! Score: You %d vs %d (+%d Potch)%s" % [
-			"CHEF VICTORY" if res["won"] else "CLOSE DEFEAT", str(res.get("rival_name", "Rival")),
-			int(res["player_score"]), int(res["rival_score"]), int(res["reward_potch"]), title_tag
-		], 17, UITheme.TEXT_GOLD if res["won"] else UITheme.HP_DANGER))
-		if str(res.get("rival_quote", "")) != "":
-			var rq := UITheme.make_label("%s: \"%s\"" % [str(res.get("rival_name", "Rival")), str(res["rival_quote"])], 14, Color(0.95, 0.85, 0.72))
-			rq.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_body.add_child(rq)
-		for note in res["judge_notes"]:
-			_body.add_child(UITheme.make_label("  • " + str(note), 14, UITheme.TEXT_CREAM))
+		var res: Dictionary = castle_engine.run_cooking_showdown(_cook_app, _cook_main, _cook_des)
+		_run_cooking_reveal_sequence(res, cook_b)
 	)
 	_body.add_child(cook_b)
 
 
 func _add_course_selector(label_txt: String, list: Array, selected_id: String, on_pick: Callable) -> void:
 	_body.add_child(UITheme.make_label(label_txt, 15, UITheme.TEXT_GOLD))
-	var grid := GridContainer.new()
+	var grid: GridContainer = GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 5)
-	for r in list.slice(0, 6):
-		var rid := str(r["id"])
-		var b := Button.new()
-		var mark := "★ " if rid == selected_id else ""
-		b.text = "%s%s [%s]" % [mark, r.get("name", rid), str(r.get("flavor", "savory")).capitalize()]
+	for r_v in list.slice(0, 6):
+		var r: Dictionary = r_v
+		var rid: String = str(r.get("id", ""))
+		var b: Button = Button.new()
+		var mark: String = "★ " if rid == selected_id else ""
+		var ftags_v: Variant = r.get("flavor_tags", [])
+		var flavor_txt: String = str(r.get("flavor", "savory")).capitalize()
+		if typeof(ftags_v) == TYPE_ARRAY and not (ftags_v as Array).is_empty():
+			var fparts: Array[String] = []
+			for ft_v in (ftags_v as Array):
+				fparts.append(str(ft_v).capitalize())
+			flavor_txt = "/".join(fparts)
+		b.text = "%s%s [%s]" % [mark, str(r.get("name", rid)), flavor_txt]
 		UITheme.style_button(b, UITheme.BORDER_GOLD if rid == selected_id else UITheme.BORDER_CRIMSON)
-		b.pressed.connect(func(): on_pick.call(rid))
+		b.add_theme_font_size_override("font_size", 14)
+		b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			on_pick.call(rid)
+		)
 		grid.add_child(b)
 	_body.add_child(grid)
 
@@ -435,31 +996,317 @@ func _open_dice() -> void:
 	_body.add_child(hb)
 
 
+func _is_bathhouse_banter_unlocked(bid: String, sc: Dictionary) -> bool:
+	if GameState.has_flag("played_scene_" + bid) or GameState.has_flag("played_bathhouse_" + bid) or GameState.has_flag("ng_plus_unlocked"):
+		return true
+	var min_tier: int = int(sc.get("min_castle_tier", 0))
+	if min_tier > 1 and GameState.castle_tier < min_tier:
+		return false
+	var req_v: Variant = sc.get("required_stars", [])
+	if typeof(req_v) == TYPE_ARRAY:
+		for s_v in (req_v as Array):
+			var sid: String = str(s_v)
+			if sid != "" and not GameState.recruited_stars.has(sid):
+				return false
+	return true
+
+
+func _is_bathhouse_banter_played(bid: String) -> bool:
+	return GameState.has_flag("played_scene_" + bid) or GameState.has_flag("played_bathhouse_" + bid)
+
+
 func _open_bathhouse() -> void:
 	_clear()
 	_title.text = "Master Orlov's Cedar Hot Springs Bathhouse"
 	GameState.heal_party_full()
 	AudioManager.play_sfx("sfx_magic_water")
-	_body.add_child(UITheme.make_label("Steam curls across warm river-heated cedar tubs. Your party's exhaustion melts away (Full HP & Rune Charges restored!).", 16, UITheme.TEXT_CREAM))
+
+	# Warm Cedar-Steam Ambient Header Card
+	var steam_card: PanelContainer = PanelContainer.new()
+	steam_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.24, 0.14, 0.09, 0.96), Color(0.88, 0.64, 0.34, 0.98), 8, 2))
+	var steam_outer: VBoxContainer = VBoxContainer.new()
+	steam_outer.add_theme_constant_override("separation", 8)
+	steam_card.add_child(steam_outer)
+
+	var mist_strip: ColorRect = ColorRect.new()
+	mist_strip.custom_minimum_size = Vector2(0, 5)
+	mist_strip.color = Color(0.98, 0.92, 0.80, 0.28)
+	steam_outer.add_child(mist_strip)
+
+	var shb: HBoxContainer = HBoxContainer.new()
+	shb.add_theme_constant_override("separation", 14)
+	steam_outer.add_child(shb)
+
+	var orlov_pt: TextureRect = TextureRect.new()
+	orlov_pt.custom_minimum_size = Vector2(64, 64)
+	orlov_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	orlov_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	orlov_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	orlov_pt.texture = DataRegistry.get_portrait_texture("orlov_bath")
+	shb.add_child(orlov_pt)
+
+	var svb: VBoxContainer = VBoxContainer.new()
+	svb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	svb.add_theme_constant_override("separation", 4)
+	shb.add_child(svb)
+
+	svb.add_child(UITheme.make_label("♨ Warm Cedar-Steam Springs — Party Fully Restored!", 17, Color(1.0, 0.88, 0.62, 1.0)))
+	var steam_desc: Label = UITheme.make_label(
+		"Fragrant red-cedar steam rises over the river-heated mineral basins. Your active party's HP and all 4-tier Rune Spell charges have been completely restored.",
+		13,
+		Color(0.96, 0.91, 0.82, 1.0)
+	)
+	steam_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	svb.add_child(steam_desc)
+	_body.add_child(steam_card)
+
+	var unlocked_list: Array[Dictionary] = []
+	var locked_list: Array[Dictionary] = []
+	var new_count: int = 0
 	for i in range(1, 11):
-		var bid := "banter_bathhouse_%02d" % i
-		if DataRegistry.dialogues.has(bid):
-			var sc: Dictionary = DataRegistry.dialogues[bid]
-			var b := Button.new()
-			b.text = "♨ Listen In: %s" % sc.get("title", bid)
-			UITheme.style_button(b)
-			b.pressed.connect(func():
-				_clear()
-				_body.add_child(UITheme.make_label(str(sc.get("title", "")), 20, UITheme.TEXT_GOLD))
-				for ln in sc.get("lines", []):
-					_body.add_child(UITheme.make_label("%s: \"%s\"" % [ln.get("speaker", ""), ln.get("text", "")], 15, UITheme.TEXT_CREAM))
-				var bk := Button.new()
-				bk.text = "← Back to Bathhouse"
-				UITheme.style_button(bk)
-				bk.pressed.connect(_open_bathhouse)
-				_body.add_child(bk)
-			)
-			_body.add_child(b)
+		var bid: String = "banter_bathhouse_%02d" % i
+		if not DataRegistry.dialogues.has(bid):
+			continue
+		var sc: Dictionary = DataRegistry.dialogues[bid]
+		var entry: Dictionary = {"id": bid, "index": i, "scene": sc}
+		if _is_bathhouse_banter_unlocked(bid, sc):
+			unlocked_list.append(entry)
+			if not _is_bathhouse_banter_played(bid):
+				new_count += 1
+		else:
+			locked_list.append(entry)
+
+	var summary_txt: String = "♨ Bathhouse Banter Episodes — %d / 10 Unlocked" % unlocked_list.size()
+	if new_count > 0:
+		summary_txt += "   •   ✨ %d NEW!" % new_count
+	_body.add_child(UITheme.make_label(summary_txt, 15, Color(1.0, 0.85, 0.52, 1.0)))
+
+	if unlocked_list.is_empty():
+		_body.add_child(UITheme.make_label(
+			"Soak in the mineral steam! Recruit more companions and expand Fortress Alabaster to overhear all 10 bathhouse banter scenes.",
+			13,
+			Color(0.86, 0.78, 0.68, 1.0)
+		))
+
+	for u_entry in unlocked_list:
+		var bid: String = str(u_entry["id"])
+		var idx_n: int = int(u_entry["index"])
+		var sc: Dictionary = u_entry["scene"]
+		var is_played: bool = _is_bathhouse_banter_played(bid)
+		var is_new: bool = not is_played
+		var sc_title: String = str(sc.get("title", bid))
+
+		var bcard: PanelContainer = PanelContainer.new()
+		bcard.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.22, 0.14, 0.10, 0.96) if is_new else Color(0.16, 0.11, 0.09, 0.92),
+			Color(1.0, 0.84, 0.36, 1.0) if is_new else Color(0.68, 0.48, 0.28, 0.90),
+			6,
+			2 if is_new else 1
+		))
+		var bhb: HBoxContainer = HBoxContainer.new()
+		bhb.add_theme_constant_override("separation", 10)
+		bcard.add_child(bhb)
+
+		var req_v: Variant = sc.get("required_stars", [])
+		var cast_names: Array[String] = []
+		var lead_sid: String = "orlov_bath"
+		if typeof(req_v) == TYPE_ARRAY and not (req_v as Array).is_empty():
+			lead_sid = str((req_v as Array)[0])
+			for r_v in (req_v as Array):
+				var rsid: String = str(r_v)
+				var sdef: Dictionary = DataRegistry.stars.get(rsid, {})
+				cast_names.append(str(sdef.get("name", rsid.capitalize())))
+
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(48, 48)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(lead_sid)
+		bhb.add_child(pt)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 2)
+		bhb.add_child(info_vb)
+
+		var title_row: HBoxContainer = HBoxContainer.new()
+		title_row.add_theme_constant_override("separation", 8)
+		info_vb.add_child(title_row)
+		title_row.add_child(UITheme.make_label("#%02d  %s" % [idx_n, sc_title], 15, Color(1.0, 0.90, 0.64, 1.0) if is_new else UITheme.TEXT_CREAM))
+		if is_new:
+			var new_pill: PanelContainer = PanelContainer.new()
+			var np_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.68, 0.22, 0.10, 0.98), Color(1.0, 0.86, 0.36, 1.0), 4, 1)
+			np_sb.content_margin_left = 7
+			np_sb.content_margin_right = 7
+			np_sb.content_margin_top = 1
+			np_sb.content_margin_bottom = 1
+			new_pill.add_theme_stylebox_override("panel", np_sb)
+			new_pill.add_child(UITheme.make_label("NEW!", 11, Color(1.0, 0.95, 0.72, 1.0)))
+			title_row.add_child(new_pill)
+		else:
+			title_row.add_child(UITheme.make_label("[VIEWED ✓]", 12, UITheme.HP_GREEN))
+
+		if not cast_names.is_empty():
+			info_vb.add_child(UITheme.make_label("Featuring: %s" % ", ".join(cast_names), 12, Color(0.88, 0.78, 0.66, 1.0)))
+
+		var listen_b: Button = Button.new()
+		listen_b.text = "♨ Listen In" if is_new else "♨ Replay"
+		UITheme.style_button(listen_b, UITheme.BORDER_GOLD if is_new else Color(0.68, 0.48, 0.28, 0.95))
+		listen_b.add_theme_font_size_override("font_size", 14)
+		var cap_bid: String = bid
+		var cap_sc: Dictionary = sc
+		listen_b.pressed.connect(func() -> void:
+			_open_bathhouse_banter_reader(cap_bid, cap_sc)
+		)
+		bhb.add_child(listen_b)
+		_body.add_child(bcard)
+
+	if not locked_list.is_empty():
+		_body.add_child(UITheme.make_label("Locked Bathhouse Banter (%d Remaining)" % locked_list.size(), 14, UITheme.TEXT_MUTED))
+		for l_entry in locked_list:
+			var idx_n: int = int(l_entry["index"])
+			var sc: Dictionary = l_entry["scene"]
+			var sc_title: String = str(sc.get("title", str(l_entry["id"])))
+			var req_v: Variant = sc.get("required_stars", [])
+			var missing_names: Array[String] = []
+			if typeof(req_v) == TYPE_ARRAY:
+				for r_v in (req_v as Array):
+					var rsid: String = str(r_v)
+					if not GameState.recruited_stars.has(rsid):
+						var sdef: Dictionary = DataRegistry.stars.get(rsid, {})
+						missing_names.append(str(sdef.get("name", rsid.capitalize())))
+			var min_t: int = int(sc.get("min_castle_tier", 0))
+			var req_bits: Array[String] = []
+			if min_t > 1 and GameState.castle_tier < min_t:
+				req_bits.append("Fortress Tier %d" % min_t)
+			if not missing_names.is_empty():
+				req_bits.append("Recruit: %s" % ", ".join(missing_names))
+			var lcard: PanelContainer = PanelContainer.new()
+			lcard.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.12, 0.09, 0.09, 0.80), Color(0.38, 0.30, 0.26, 0.85), 5, 1))
+			var lvb: VBoxContainer = VBoxContainer.new()
+			lvb.add_theme_constant_override("separation", 2)
+			lcard.add_child(lvb)
+			lvb.add_child(UITheme.make_label("#%02d  %s  [LOCKED]" % [idx_n, sc_title], 14, UITheme.TEXT_MUTED))
+			if not req_bits.is_empty():
+				lvb.add_child(UITheme.make_label("Unlock: %s" % "  •  ".join(req_bits), 12, Color(0.68, 0.62, 0.58, 0.90)))
+			_body.add_child(lcard)
+
+
+func _open_bathhouse_banter_reader(bid: String, sc: Dictionary) -> void:
+	GameState.set_flag("played_scene_" + bid, true)
+	GameState.set_flag("played_bathhouse_" + bid, true)
+	AudioManager.play_sfx("sfx_page_turn")
+	_clear()
+	_title.text = "♨ Bathhouse Banter — %s" % str(sc.get("title", bid))
+
+	var bk_top: Button = Button.new()
+	bk_top.text = "← Back to Cedar Bathhouse"
+	UITheme.style_button(bk_top, Color(0.88, 0.64, 0.34, 0.98))
+	bk_top.pressed.connect(_open_bathhouse)
+	_body.add_child(bk_top)
+
+	var lines_v: Variant = sc.get("lines", [])
+	var lines: Array = lines_v if typeof(lines_v) == TYPE_ARRAY else []
+	for ln_v in lines:
+		if typeof(ln_v) != TYPE_DICTIONARY:
+			continue
+		var ln: Dictionary = ln_v
+		var sp_id: String = str(ln.get("speaker_id", ""))
+		var sp_name: String = str(ln.get("speaker", ""))
+		var txt: String = str(ln.get("text", ""))
+		var is_narr: bool = (sp_id == "" or sp_id == "narrator" or sp_name.to_lower() == "narrator")
+
+		var lcard: PanelContainer = PanelContainer.new()
+		lcard.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.20, 0.13, 0.10, 0.95) if not is_narr else Color(0.15, 0.11, 0.09, 0.90),
+			Color(0.86, 0.62, 0.34, 0.92) if not is_narr else Color(0.52, 0.40, 0.30, 0.80),
+			6,
+			1
+		))
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		lcard.add_child(hb)
+
+		if not is_narr:
+			var pt: TextureRect = TextureRect.new()
+			pt.custom_minimum_size = Vector2(50, 50)
+			pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			pt.texture = DataRegistry.get_portrait_texture(sp_id)
+			hb.add_child(pt)
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 2)
+		hb.add_child(vb)
+		if sp_name != "":
+			vb.add_child(UITheme.make_label(sp_name, 14, Color(1.0, 0.86, 0.56, 1.0) if not is_narr else UITheme.TEXT_MUTED))
+		var tlbl: Label = UITheme.make_label(txt if is_narr else "\"%s\"" % txt, 14, UITheme.TEXT_CREAM)
+		tlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(tlbl)
+		_body.add_child(lcard)
+
+	var bk_bot: Button = Button.new()
+	bk_bot.text = "← Back to Cedar Bathhouse"
+	UITheme.style_button(bk_bot, Color(0.88, 0.64, 0.34, 0.98))
+	bk_bot.pressed.connect(_open_bathhouse)
+	_body.add_child(bk_bot)
+	_focus_first_control()
+
+
+func _is_cg_unlocked(entry: Dictionary) -> bool:
+	var cid: String = str(entry.get("id", ""))
+	if GameState.has_flag("ng_plus_unlocked") or GameState.has_flag("viewed_cg_" + cid):
+		return true
+	if entry.has("unlock_ending"):
+		var req_end: String = str(entry.get("unlock_ending", ""))
+		return req_end != "" and GameState.ending_unlocked == req_end
+	var cur_act: int = int(QuestGraphEngine.get_current_chapter_data().get("act", 0))
+	var req_act: int = int(entry.get("unlock_act", 0))
+	return cur_act >= req_act
+
+
+func _count_unlocked_cgs() -> int:
+	var cnt: int = 0
+	for entry in LIBRARY_CG_ENTRIES:
+		if _is_cg_unlocked(entry):
+			cnt += 1
+	return cnt
+
+
+func _count_defeated_bestiary() -> int:
+	var cnt: int = 0
+	for e_v in DataRegistry.enemies.values():
+		if typeof(e_v) != TYPE_DICTIONARY:
+			continue
+		var ed: Dictionary = e_v
+		if _is_enemy_defeated(str(ed.get("id", ""))):
+			cnt += 1
+	return cnt
+
+
+func _count_unlocked_codex() -> int:
+	var cur_act: int = int(QuestGraphEngine.get_current_chapter_data().get("act", 0))
+	var cnt: int = 0
+	for e_v in DataRegistry.world_codex:
+		if typeof(e_v) != TYPE_DICTIONARY:
+			continue
+		var e: Dictionary = e_v
+		var req_act: int = int(e.get("unlock_act", 0))
+		if cur_act >= req_act or GameState.recruited_stars.has("julian_quill") or GameState.has_flag("ng_plus_unlocked"):
+			cnt += 1
+	return cnt
+
+
+func _count_forged_bonds(bond_scenes: Array[Dictionary]) -> int:
+	var cnt: int = 0
+	for sc in bond_scenes:
+		var bid: String = str(sc.get("id", ""))
+		if bid != "" and (GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid) or GameState.has_flag("flag_" + bid + "_max")):
+			cnt += 1
+	return cnt
 
 
 func _open_gallery(tab: String = "") -> void:
@@ -470,17 +1317,24 @@ func _open_gallery(tab: String = "") -> void:
 
 	var bond_scenes: Array[Dictionary] = _load_companion_bond_scenes()
 	var tracks: Array[Dictionary] = _get_audio_manifest_tracks()
-	var enemy_count: int = DataRegistry.enemies.size()
-	var bond_count: int = maxi(18, bond_scenes.size()) if bond_scenes.is_empty() else bond_scenes.size()
+
+	var cg_unlocked: int = _count_unlocked_cgs()
+	var cg_total: int = LIBRARY_CG_ENTRIES.size()
+	var enemy_logged: int = _count_defeated_bestiary()
+	var enemy_total: int = maxi(78, DataRegistry.enemies.size()) if DataRegistry.enemies.is_empty() else DataRegistry.enemies.size()
+	var codex_unlocked: int = _count_unlocked_codex()
+	var codex_total: int = maxi(12, DataRegistry.world_codex.size()) if DataRegistry.world_codex.is_empty() else DataRegistry.world_codex.size()
+	var bond_forged: int = _count_forged_bonds(bond_scenes)
+	var bond_total: int = maxi(18, bond_scenes.size()) if bond_scenes.is_empty() else bond_scenes.size()
 	var track_count: int = maxi(40, tracks.size()) if tracks.is_empty() else tracks.size()
 
 	var tab_bar: HBoxContainer = HBoxContainer.new()
 	tab_bar.add_theme_constant_override("separation", 6)
 	var tabs: Array[Dictionary] = [
-		{"id": "cg", "label": "CG Gallery"},
-		{"id": "bestiary", "label": "Bestiary (%d)" % enemy_count},
-		{"id": "codex", "label": "World Codex"},
-		{"id": "bonds", "label": "Companion Bonds (%d)" % bond_count},
+		{"id": "cg", "label": "CG Gallery (%d/%d)" % [cg_unlocked, cg_total]},
+		{"id": "bestiary", "label": "Bestiary (%d/%d)" % [enemy_logged, enemy_total]},
+		{"id": "codex", "label": "World Codex (%d/%d)" % [codex_unlocked, codex_total]},
+		{"id": "bonds", "label": "Companion Bonds (%d/%d)" % [bond_forged, bond_total]},
 		{"id": "music", "label": "Music Hall (%d)" % track_count},
 	]
 	for t_info in tabs:
@@ -490,7 +1344,7 @@ func _open_gallery(tab: String = "") -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var is_active: bool = (_library_tab == tid)
 		UITheme.style_button(btn, UITheme.BORDER_GOLD if is_active else UITheme.BORDER_CRIMSON)
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.add_theme_font_size_override("font_size", 13)
 		var pick_tid: String = tid
 		btn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_page_turn")
@@ -513,33 +1367,24 @@ func _open_gallery(tab: String = "") -> void:
 
 
 func _render_library_cg_tab() -> void:
-	_body.add_child(UITheme.make_label("Key Story Illustrations (Nano Banana 3) — Click any painting to inspect full-size.", 15, UITheme.TEXT_GOLD))
-	var cgs: Array[Dictionary] = [
-		{"id": "cg_title_banner", "title": "The Ashen Banner"},
-		{"id": "cg_red_lantern_leap", "title": "Night of the Red Lanterns"},
-		{"id": "cg_twin_seals", "title": "Awakening of the Twin Covenant Seals"},
-		{"id": "cg_raising_banner", "title": "Raising the Ashen Banner"},
-		{"id": "cg_night_raid_vanguard", "title": "Night Raid of the Iron Vanguard"},
-		{"id": "cg_soren_coronation", "title": "Soren's Iron Coronation"},
-		{"id": "cg_siege_ironcrown", "title": "The Siege of Ironcrown"},
-		{"id": "cg_final_duel", "title": "The Final Oath at Willow Shrine"},
-		{"id": "cg_world_map", "title": "Map of the Silver-Weir Basin"},
-		{"id": "cg_ending_true_108", "title": "True Ending: Where 108 Stars Gather"},
-		{"id": "cg_ending_normal", "title": "Ending: Dawn Over Orenthia"},
-		{"id": "cg_ending_bad", "title": "Ending: The Burden Abandoned"},
-	]
+	_body.add_child(UITheme.make_label(
+		"Key Story Illustrations (%d / %d Unlocked) — Click any painting to inspect full-size." % [_count_unlocked_cgs(), LIBRARY_CG_ENTRIES.size()],
+		15,
+		UITheme.TEXT_GOLD
+	))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	for entry in cgs:
+	for entry in LIBRARY_CG_ENTRIES:
 		var cid: String = str(entry["id"])
 		var ctitle: String = str(entry["title"])
 		var tex: Texture2D = DataRegistry.get_cg_texture(cid)
 		if tex == null:
 			continue
+		var is_unl: bool = _is_cg_unlocked(entry)
 		var card: PanelContainer = PanelContainer.new()
-		UITheme.style_panel(card, UITheme.BORDER_GOLD)
+		UITheme.style_panel(card, UITheme.BORDER_GOLD if is_unl else Color(0.38, 0.34, 0.44, 0.90))
 		var vb: VBoxContainer = VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 6)
 		card.add_child(vb)
@@ -551,7 +1396,8 @@ func _render_library_cg_tab() -> void:
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		vb.add_child(tr)
 		var row: HBoxContainer = HBoxContainer.new()
-		var lbl: Label = UITheme.make_label(ctitle, 14, UITheme.TEXT_GOLD)
+		var badge: String = "  ✓" if is_unl else ""
+		var lbl: Label = UITheme.make_label(ctitle + badge, 14, UITheme.TEXT_GOLD if is_unl else UITheme.TEXT_CREAM)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
 		var view_b: Button = Button.new()
@@ -571,6 +1417,7 @@ func _render_library_cg_tab() -> void:
 
 
 func _open_cg_fullscreen(cg_id: String, cg_title: String) -> void:
+	GameState.set_flag("viewed_cg_" + cg_id, true)
 	_clear()
 	_title.text = "CG Gallery — %s" % cg_title
 	var back_b: Button = Button.new()

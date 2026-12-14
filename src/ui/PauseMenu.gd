@@ -26,11 +26,17 @@ const EQUIP_SLOTS: Array[Array] = [
 ]
 
 var _root: Control
+var _scroll: ScrollContainer
 var _content: VBoxContainer
 var _title_lbl: Label
 var _nav_summary_lbl: Label
+var _close_btn: Button
 var _nav_buttons: Dictionary = {}
+var _tab_order: Array[String] = []
+var _tab_callbacks: Dictionary = {}
 var _active_tab: String = "party"
+var _cached_bond_ids: Array[String] = []
+var _bond_ids_loaded: bool = false
 
 # Sub-state for tabs
 var _formation_range_filter: String = "ALL"
@@ -94,17 +100,20 @@ func _build_ui() -> void:
 		["save", "Save / Load (12)", _show_save],
 		["settings", "Settings", _show_settings],
 	]
+	_tab_order.clear()
+	_tab_callbacks.clear()
 	for item_def in nav_defs:
 		var tab_key: String = str(item_def[0])
 		var tab_lbl: String = str(item_def[1])
 		var tab_cb: Callable = item_def[2] as Callable
-		var b := Button.new()
+		_tab_order.append(tab_key)
+		_tab_callbacks[tab_key] = tab_cb
+		var b: Button = Button.new()
 		b.text = tab_lbl
 		UITheme.style_button(b)
-		b.pressed.connect(func():
+		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_cursor")
-			_set_active_nav(tab_key)
-			tab_cb.call()
+			_switch_tab(tab_key, false)
 		)
 		nav.add_child(b)
 		_nav_buttons[tab_key] = b
@@ -112,6 +121,10 @@ func _build_ui() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nav.add_child(spacer)
+
+	var nav_hint: Label = UITheme.make_label("[Q/E] or [L1/R1]: Switch Tabs", 12, Color(0.76, 0.86, 0.96, 0.92))
+	nav_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nav.add_child(nav_hint)
 
 	_nav_summary_lbl = UITheme.make_label("", 13, UITheme.TEXT_MUTED)
 	_nav_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -126,11 +139,11 @@ func _build_ui() -> void:
 	)
 	nav.add_child(title_btn)
 
-	var close_btn := Button.new()
-	close_btn.text = "Close Menu [Esc]"
-	UITheme.style_button(close_btn, UITheme.BORDER_CRIMSON)
-	close_btn.pressed.connect(close_menu)
-	nav.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "Close Menu [Esc]"
+	UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+	_close_btn.pressed.connect(close_menu)
+	nav.add_child(_close_btn)
 
 	# Right Content Pane
 	var right_vb := VBoxContainer.new()
@@ -140,13 +153,120 @@ func _build_ui() -> void:
 	_title_lbl = UITheme.make_label("Party Formation", 23, UITheme.TEXT_GOLD)
 	right_vb.add_child(_title_lbl)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_vb.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_vb.add_child(_scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", 8)
-	scroll.add_child(_content)
+	_scroll.add_child(_content)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var is_prev: bool = false
+	var is_next: bool = false
+	if event.is_action_pressed("ui_page_up"):
+		is_prev = true
+	elif event.is_action_pressed("ui_page_down"):
+		is_next = true
+	elif event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_Q or ke.physical_keycode == KEY_Q:
+				is_prev = true
+			elif ke.keycode == KEY_E or ke.physical_keycode == KEY_E:
+				is_next = true
+	elif event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_LEFT_SHOULDER:
+				is_prev = true
+			elif jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+				is_next = true
+
+	if is_prev:
+		_cycle_tab(-1)
+		get_viewport().set_input_as_handled()
+		return
+	if is_next:
+		_cycle_tab(1)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		close_menu()
+		get_viewport().set_input_as_handled()
+
+
+func _switch_tab(tab_key: String, focus_nav: bool = false) -> void:
+	_set_active_nav(tab_key)
+	if _scroll != null:
+		_scroll.scroll_vertical = 0
+	if _tab_callbacks.has(tab_key):
+		var cb: Callable = _tab_callbacks[tab_key] as Callable
+		cb.call()
+	if focus_nav:
+		_focus_active_nav()
+	else:
+		call_deferred("_ensure_focus_valid")
+
+
+func _cycle_tab(delta: int) -> void:
+	if _tab_order.is_empty():
+		return
+	var idx: int = _tab_order.find(_active_tab)
+	if idx < 0:
+		idx = 0
+	var next_idx: int = (idx + delta + _tab_order.size()) % _tab_order.size()
+	AudioManager.play_sfx("sfx_cursor")
+	_switch_tab(_tab_order[next_idx], true)
+
+
+func _focus_active_nav() -> void:
+	if not visible or not is_inside_tree():
+		return
+	var btn_v: Variant = _nav_buttons.get(_active_tab, null)
+	if btn_v is Button:
+		var btn: Button = btn_v as Button
+		if btn.visible and not btn.disabled and btn.is_inside_tree():
+			btn.call_deferred("grab_focus")
+
+
+func _find_first_focusable_control(node: Node) -> Control:
+	if node == null:
+		return null
+	for child in node.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		if child is BaseButton:
+			var bb: BaseButton = child as BaseButton
+			if bb.visible and not bb.disabled and bb.focus_mode != Control.FOCUS_NONE:
+				return bb
+		elif child is Slider:
+			var sl: Slider = child as Slider
+			if sl.visible and sl.editable and sl.focus_mode != Control.FOCUS_NONE:
+				return sl
+		var nested: Control = _find_first_focusable_control(child)
+		if nested != null:
+			return nested
+	return null
+
+
+func _ensure_focus_valid() -> void:
+	if not visible or not is_inside_tree():
+		return
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var cur: Control = vp.gui_get_focus_owner()
+	if cur != null and is_instance_valid(cur) and not cur.is_queued_for_deletion() and cur.is_visible_in_tree():
+		return
+	var first_c: Control = _find_first_focusable_control(_content)
+	if first_c != null:
+		first_c.grab_focus()
+		return
+	_focus_active_nav()
 
 
 func open_menu() -> void:
@@ -154,8 +274,7 @@ func open_menu() -> void:
 	visible = true
 	_equip_slot_open = ""
 	_refresh_nav_summary()
-	_set_active_nav("party")
-	_show_party()
+	_switch_tab("party", true)
 
 
 func close_menu() -> void:
@@ -194,6 +313,7 @@ func _refresh_nav_summary() -> void:
 func _clear() -> void:
 	for c in _content.get_children():
 		c.queue_free()
+	call_deferred("_ensure_focus_valid")
 
 
 func _format_playtime(seconds: float) -> String:
@@ -1147,6 +1267,169 @@ func _show_chronicle() -> void:
 		14, UITheme.TEXT_MUTED
 	))
 	_content.add_child(rec_card)
+
+	# Campaign Mastery & 100% Completionist Tracker Card
+	_content.add_child(_build_campaign_mastery_card())
+
+
+func _get_core_bond_ids() -> Array[String]:
+	if _bond_ids_loaded:
+		return _cached_bond_ids
+	_bond_ids_loaded = true
+	_cached_bond_ids.clear()
+	var seen: Dictionary = {}
+	var bond_path: String = "res://data/dialogue/bonds/core_18_bonds.json"
+	if FileAccess.file_exists(bond_path):
+		var raw_txt: String = FileAccess.get_file_as_string(bond_path)
+		if not raw_txt.is_empty():
+			var parsed: Variant = JSON.parse_string(raw_txt)
+			if typeof(parsed) == TYPE_DICTIONARY:
+				var pdict: Dictionary = parsed
+				var list_v: Variant = pdict.get("scenes", pdict.get("bonds", []))
+				if typeof(list_v) == TYPE_ARRAY:
+					for sc_v in (list_v as Array):
+						if typeof(sc_v) == TYPE_DICTIONARY:
+							var sc: Dictionary = sc_v
+							var bid: String = str(sc.get("id", ""))
+							if bid != "" and not seen.has(bid):
+								seen[bid] = true
+								_cached_bond_ids.append(bid)
+	if _cached_bond_ids.is_empty():
+		for dlg_id_v in DataRegistry.dialogues.keys():
+			var dlg_id: String = str(dlg_id_v)
+			if dlg_id.begins_with("bond_") and not seen.has(dlg_id):
+				seen[dlg_id] = true
+				_cached_bond_ids.append(dlg_id)
+	return _cached_bond_ids
+
+
+func _count_puzzles_solved() -> int:
+	var solved: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if bool(GameState.flags.get(fk, false)) and fk.begins_with("flag_puzzle_") and fk.ends_with("_solved"):
+			solved[fk] = true
+	return mini(11, solved.size())
+
+
+func _count_monument_plaques_read() -> int:
+	var read_ids: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if not bool(GameState.flags.get(fk, false)):
+			continue
+		if fk.begins_with("read_plaque_"):
+			read_ids[fk.trim_prefix("read_plaque_")] = true
+		elif fk.begins_with("flag_plaque_"):
+			read_ids[fk.trim_prefix("flag_plaque_")] = true
+	return mini(14, read_ids.size())
+
+
+func _count_companion_bonds_forged() -> int:
+	var bond_ids: Array[String] = _get_core_bond_ids()
+	var cnt: int = 0
+	for bid in bond_ids:
+		if GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid) or GameState.has_flag("flag_" + bid + "_max"):
+			cnt += 1
+	return cnt
+
+
+func _count_bestiary_logged() -> int:
+	var cnt: int = 0
+	for eid_v in DataRegistry.enemies.keys():
+		var eid: String = str(eid_v)
+		if GameState.defeated_bosses.has(eid) or GameState.has_flag("defeated_enemy_" + eid) or GameState.has_flag("bestiary_" + eid):
+			cnt += 1
+	return cnt
+
+
+func _format_difficulty_display() -> String:
+	match GameState.difficulty:
+		"story": return "Story"
+		"tactician": return "Tactician"
+		_: return "Classic"
+
+
+func _build_campaign_mastery_card() -> PanelContainer:
+	var stars_done: int = GameState.get_star_count()
+	var stars_tot: int = 108
+	var sq_done: int = SideQuestEngine.get_completed_count()
+	var sq_tot: int = maxi(24, DataRegistry.side_quests.size()) if DataRegistry.side_quests.is_empty() else DataRegistry.side_quests.size()
+	var puzzles_done: int = _count_puzzles_solved()
+	var puzzles_tot: int = 11
+	var plaques_done: int = _count_monument_plaques_read()
+	var plaques_tot: int = 14
+	var cooking_done: int = mini(GameState.cooking_wins, 6)
+	var cooking_tot: int = 6
+	var bonds_done: int = _count_companion_bonds_forged()
+	var bonds_tot: int = maxi(18, _get_core_bond_ids().size()) if _get_core_bond_ids().is_empty() else _get_core_bond_ids().size()
+	var bestiary_done: int = _count_bestiary_logged()
+	var bestiary_tot: int = maxi(78, DataRegistry.enemies.size()) if DataRegistry.enemies.is_empty() else DataRegistry.enemies.size()
+	var diff_txt: String = _format_difficulty_display()
+
+	var total_pts: int = stars_done + sq_done + puzzles_done + plaques_done + cooking_done + bonds_done + bestiary_done
+	var max_pts: int = stars_tot + sq_tot + puzzles_tot + plaques_tot + cooking_tot + bonds_tot + bestiary_tot
+	var pct: float = (float(total_pts) / float(maxi(1, max_pts))) * 100.0
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	card.add_child(vb)
+
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 10)
+	var h_lbl: Label = UITheme.make_label("★ CAMPAIGN MASTERY & 100% TRACKER", 17, UITheme.TEXT_GOLD)
+	h_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_hb.add_child(h_lbl)
+	head_hb.add_child(UITheme.make_label("Overall Mastery: %.1f%%" % pct, 15, UITheme.HP_GREEN if pct >= 99.9 else UITheme.TEXT_GOLD))
+	vb.add_child(head_hb)
+
+	var pbar: ProgressBar = ProgressBar.new()
+	pbar.custom_minimum_size = Vector2(0, 20)
+	pbar.min_value = 0.0
+	pbar.max_value = 100.0
+	pbar.value = clampf(pct, 0.0, 100.0)
+	vb.add_child(pbar)
+
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 6)
+	vb.add_child(grid)
+
+	var diff_col: Color = UITheme.HP_GREEN if GameState.difficulty == "story" else (Color(1.0, 0.48, 0.42, 1.0) if GameState.difficulty == "tactician" else UITheme.TEXT_GOLD)
+	var rows: Array[Dictionary] = [
+		{"label": "Stars Recruited: %d / %d" % [stars_done, stars_tot], "complete": stars_done >= stars_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Side Quests Completed: %d / %d" % [sq_done, sq_tot], "complete": sq_done >= sq_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Dungeon Rune Puzzles Solved: %d / %d" % [puzzles_done, puzzles_tot], "complete": puzzles_done >= puzzles_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Monument Plaques Read: %d / %d" % [plaques_done, plaques_tot], "complete": plaques_done >= plaques_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Cooking Rivals Defeated: %d / %d" % [cooking_done, cooking_tot], "complete": cooking_done >= cooking_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Companion Bonds Forged: %d / %d" % [bonds_done, bonds_tot], "complete": bonds_done >= bonds_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Bestiary Logged: %d / %d" % [bestiary_done, bestiary_tot], "complete": bestiary_done >= bestiary_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Difficulty: %s" % diff_txt, "complete": false, "color": diff_col},
+	]
+	for r_info in rows:
+		var is_done: bool = bool(r_info["complete"])
+		var r_col: Color = UITheme.HP_GREEN if is_done else (r_info["color"] as Color)
+		var prefix: String = "✓ " if is_done else "◆ "
+		var cell: PanelContainer = PanelContainer.new()
+		var cell_sb: StyleBoxFlat = UITheme.make_panel_style(
+			Color(0.14, 0.12, 0.20, 0.92),
+			UITheme.HP_GREEN if is_done else Color(0.36, 0.33, 0.46, 0.90),
+			5,
+			1
+		)
+		cell_sb.content_margin_left = 10
+		cell_sb.content_margin_right = 10
+		cell_sb.content_margin_top = 6
+		cell_sb.content_margin_bottom = 6
+		cell.add_theme_stylebox_override("panel", cell_sb)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(UITheme.make_label(prefix + str(r_info["label"]), 14, r_col))
+		grid.add_child(cell)
+
+	return card
 
 
 # ==============================================================================

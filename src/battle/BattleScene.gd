@@ -16,6 +16,7 @@ var _headless: bool = false
 var _bg_rect: TextureRect
 var _arena: Control
 var _fx_layer: Control
+var _spell_vfx_layer: ElementalSpellVFX
 var _enemy_nodes: Dictionary = {}      # uid -> {box, sprite, hp_bar, hp_lbl, base_pos, side, name, id, max_hp}
 var _ally_nodes: Dictionary = {}       # uid -> {box, sprite, cursor_lbl, name_lbl, status_lbl, base_pos, side, name, id, max_hp}
 var _visual_hp: Dictionary = {}        # uid -> int (animated HP during round playback)
@@ -41,6 +42,10 @@ var _boss_panel: PanelContainer
 var _boss_actor_lbl: Label
 var _boss_text_lbl: Label
 
+var _victory_overlay: Control
+var _victory_panel: PanelContainer
+var _victory_content: VBoxContainer
+
 var _telegraph_banner: PanelContainer
 var _telegraph_lbl: Label
 var _telegraph_pulse_tween: Tween = null
@@ -48,6 +53,317 @@ var _boss_charge_tweens: Array = []
 
 var _back_action: Callable = Callable()
 var _active_pulse_tween: Tween = null
+var _arena_shake_tween: Tween = null
+
+
+class ElementalSpellVFX extends Control:
+	var _headless_mode: bool = false
+	var _effects: Array = []
+	var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+	func _ready() -> void:
+		_headless_mode = DisplayServer.get_name() == "headless"
+		_rng.randomize()
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func spawn_spell_vfx(center: Vector2, raw_element: String, scale_mult: float = 1.0) -> void:
+		if _headless_mode:
+			return
+		var elem: String = _normalize_element(raw_element)
+		var duration: float = 0.56 if scale_mult <= 1.1 else 0.78
+		var particles: Array = []
+		var bolts: Array = []
+		var seed_rot: float = _rng.randf_range(0.0, TAU)
+
+		match elem:
+			"fire":
+				for _i in range(18):
+					var ang: float = _rng.randf_range(0.0, TAU)
+					var dist: float = _rng.randf_range(8.0, 44.0) * scale_mult
+					particles.append({
+						"ox": cos(ang) * dist,
+						"oy": sin(ang) * dist * 0.65,
+						"vx": _rng.randf_range(-38.0, 38.0) * scale_mult,
+						"vy": _rng.randf_range(-175.0, -78.0) * scale_mult,
+						"size": _rng.randf_range(3.0, 6.2) * scale_mult,
+					})
+			"water":
+				for i in range(10):
+					var ang: float = (TAU / 10.0) * float(i) + _rng.randf_range(-0.18, 0.18)
+					particles.append({
+						"ang": ang,
+						"spd": _rng.randf_range(85.0, 165.0) * scale_mult,
+						"size": _rng.randf_range(5.0, 9.5) * scale_mult,
+					})
+			"lightning":
+				var bolt_count: int = 3 if scale_mult <= 1.1 else 5
+				for b in range(bolt_count):
+					var pts: PackedVector2Array = PackedVector2Array()
+					var start_p: Vector2 = center + Vector2(_rng.randf_range(-52.0, 52.0) * scale_mult, -110.0 * scale_mult)
+					var end_p: Vector2 = center + Vector2(_rng.randf_range(-42.0, 42.0) * scale_mult, 42.0 * scale_mult)
+					var segs: int = 7
+					for s in range(segs + 1):
+						var frac: float = float(s) / float(segs)
+						var p: Vector2 = start_p.lerp(end_p, frac)
+						if s > 0 and s < segs:
+							p.x += _rng.randf_range(-24.0, 24.0) * scale_mult
+							p.y += _rng.randf_range(-8.0, 8.0) * scale_mult
+						pts.append(p)
+					bolts.append(pts)
+				for _i in range(14):
+					var ang: float = _rng.randf_range(0.0, TAU)
+					var spd: float = _rng.randf_range(110.0, 250.0) * scale_mult
+					particles.append({
+						"vx": cos(ang) * spd,
+						"vy": sin(ang) * spd,
+						"size": _rng.randf_range(2.2, 4.5) * scale_mult,
+					})
+			"wind":
+				for i in range(8):
+					particles.append({
+						"ang": (TAU / 8.0) * float(i),
+						"rad": _rng.randf_range(24.0, 74.0) * scale_mult,
+						"span": _rng.randf_range(0.75, 1.35),
+					})
+			"earth":
+				for i in range(14):
+					var ang: float = (TAU / 14.0) * float(i) + _rng.randf_range(-0.15, 0.15)
+					var spd: float = _rng.randf_range(95.0, 210.0) * scale_mult
+					particles.append({
+						"vx": cos(ang) * spd,
+						"vy": sin(ang) * spd - 65.0 * scale_mult,
+						"size": _rng.randf_range(5.0, 10.0) * scale_mult,
+						"rot": _rng.randf_range(0.0, TAU),
+					})
+			"light":
+				for i in range(12):
+					particles.append({
+						"ang": (TAU / 12.0) * float(i),
+						"len": _rng.randf_range(68.0, 118.0) * scale_mult,
+						"w": _rng.randf_range(3.0, 6.5) * scale_mult,
+					})
+			"dark":
+				for i in range(12):
+					var ang: float = (TAU / 12.0) * float(i)
+					particles.append({
+						"ang": ang,
+						"r0": _rng.randf_range(92.0, 136.0) * scale_mult,
+						"size": _rng.randf_range(3.5, 6.5) * scale_mult,
+					})
+			_:
+				for i in range(10):
+					var ang: float = (TAU / 10.0) * float(i)
+					particles.append({
+						"ang": ang,
+						"spd": _rng.randf_range(80.0, 160.0) * scale_mult,
+						"size": _rng.randf_range(3.0, 5.5) * scale_mult,
+					})
+
+		_effects.append({
+			"elem": elem,
+			"center": center,
+			"scale": scale_mult,
+			"age": 0.0,
+			"life": duration,
+			"rot": seed_rot,
+			"particles": particles,
+			"bolts": bolts,
+		})
+		queue_redraw()
+
+	func _normalize_element(raw_elem: String) -> String:
+		var e: String = raw_elem.strip_edges().to_lower()
+		if e in ["fire", "ember", "flame", "ashen", "inferno"]:
+			return "fire"
+		if e in ["water", "ice", "frost", "glacier", "tide"]:
+			return "water"
+		if e in ["lightning", "thunder", "storm", "volt"]:
+			return "lightning"
+		if e in ["wind", "gale", "cyclone", "air"]:
+			return "wind"
+		if e in ["earth", "stone", "quake", "terra"]:
+			return "earth"
+		if e in ["light", "crown", "holy", "solar", "radiant", "oath"]:
+			return "light"
+		if e in ["dark", "void", "shadow", "curse", "plague"]:
+			return "dark"
+		return "neutral"
+
+	func _process(delta: float) -> void:
+		if _headless_mode or _effects.is_empty():
+			return
+		var next_fx: Array = []
+		for fx_var in _effects:
+			var fx: Dictionary = fx_var
+			var age: float = float(fx["age"]) + delta
+			if age < float(fx["life"]):
+				fx["age"] = age
+				next_fx.append(fx)
+		_effects = next_fx
+		queue_redraw()
+
+	func _draw() -> void:
+		if _headless_mode:
+			return
+		for fx_var in _effects:
+			var fx: Dictionary = fx_var
+			var elem: String = str(fx["elem"])
+			var center: Vector2 = fx["center"]
+			var sc: float = float(fx["scale"])
+			var age: float = float(fx["age"])
+			var life: float = maxf(0.01, float(fx["life"]))
+			var t: float = clampf(age / life, 0.0, 1.0)
+			var inv_t: float = 1.0 - t
+			var parts: Array = fx["particles"]
+
+			match elem:
+				"fire":
+					# Rising crimson-orange flame rings & sparks
+					draw_circle(center, (34.0 + t * 28.0) * sc, Color(1.0, 0.36, 0.12, inv_t * 0.28))
+					for r_idx in range(3):
+						var rt: float = clampf(t * 1.25 - float(r_idx) * 0.14, 0.0, 1.0)
+						if rt <= 0.0 or rt >= 1.0:
+							continue
+						var ry: float = center.y + 18.0 * sc - rt * 78.0 * sc
+						var rx_rad: float = lerpf(24.0, 68.0, rt) * sc
+						var ry_rad: float = rx_rad * 0.42
+						var pts: PackedVector2Array = PackedVector2Array()
+						for k in range(25):
+							var a: float = (TAU / 24.0) * float(k)
+							pts.append(Vector2(center.x + cos(a) * rx_rad, ry + sin(a) * ry_rad))
+						var rcol: Color = Color(1.0, 0.56 - rt * 0.26, 0.14, (1.0 - rt) * 0.92)
+						draw_polyline(pts, rcol, 4.5 * sc * (1.0 - rt * 0.5), true)
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var pos: Vector2 = center + Vector2(float(p["ox"]) + float(p["vx"]) * age, float(p["oy"]) + float(p["vy"]) * age)
+						var sz: float = float(p["size"]) * (1.0 - t * 0.45)
+						draw_circle(pos, sz * 1.7, Color(1.0, 0.32, 0.08, inv_t * 0.35))
+						draw_circle(pos, sz, Color(1.0, 0.84, 0.30, inv_t))
+
+				"water":
+					# Expanding cyan ripple rings & frost shards
+					for r_idx in range(3):
+						var rt: float = clampf(t * 1.25 - float(r_idx) * 0.15, 0.0, 1.0)
+						if rt <= 0.0 or rt >= 1.0:
+							continue
+						var rad: float = lerpf(16.0, 96.0, 1.0 - pow(1.0 - rt, 2.0)) * sc
+						var rcol: Color = Color(0.32, 0.92, 1.0, (1.0 - rt) * 0.88)
+						draw_arc(center, rad, 0.0, TAU, 32, rcol, 4.0 * sc * (1.0 - rt * 0.4), true)
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var ang: float = float(p["ang"]) + t * 0.65
+						var dist: float = float(p["spd"]) * age
+						var pos: Vector2 = center + Vector2(cos(ang) * dist, sin(ang) * dist)
+						var sz: float = float(p["size"]) * (1.0 - t * 0.35)
+						var dpts: PackedVector2Array = PackedVector2Array([
+							pos + Vector2(0.0, -sz),
+							pos + Vector2(sz * 0.65, 0.0),
+							pos + Vector2(0.0, sz),
+							pos + Vector2(-sz * 0.65, 0.0),
+						])
+						draw_colored_polygon(dpts, Color(0.70, 0.97, 1.0, inv_t * 0.92))
+
+				"lightning":
+					# Jagged electric-gold lightning bolts across the target
+					draw_circle(center, (44.0 + t * 24.0) * sc, Color(1.0, 0.94, 0.42, inv_t * 0.34))
+					var bolts: Array = fx["bolts"]
+					var flicker: float = 1.0 if (int(age * 45.0) % 2 == 0) else 0.62
+					for b_var in bolts:
+						var pts: PackedVector2Array = b_var
+						draw_polyline(pts, Color(1.0, 0.82, 0.18, inv_t * 0.45 * flicker), 10.0 * sc, true)
+						draw_polyline(pts, Color(1.0, 0.95, 0.50, inv_t * 0.95 * flicker), 4.2 * sc, true)
+						draw_polyline(pts, Color(1.0, 1.0, 0.96, inv_t * flicker), 1.8 * sc, true)
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var pos: Vector2 = center + Vector2(float(p["vx"]) * age, float(p["vy"]) * age)
+						draw_circle(pos, float(p["size"]) * inv_t, Color(1.0, 0.96, 0.62, inv_t))
+
+				"wind":
+					# Sweeping emerald gale arcs
+					var base_rot: float = float(fx["rot"]) + t * 5.4
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var a0: float = base_rot + float(p["ang"])
+						var span: float = float(p["span"])
+						var rad: float = float(p["rad"]) * (0.65 + t * 0.68)
+						var col_outer: Color = Color(0.24, 0.88, 0.56, inv_t * 0.45)
+						var col_inner: Color = Color(0.68, 1.0, 0.82, inv_t * 0.92)
+						draw_arc(center, rad, a0, a0 + span, 16, col_outer, 7.5 * sc * inv_t, true)
+						draw_arc(center, rad, a0, a0 + span, 16, col_inner, 3.0 * sc * inv_t, true)
+
+				"earth":
+					# Shattering ochre-amber shockwave diamonds
+					for r_idx in range(2):
+						var rt: float = clampf(t * 1.2 - float(r_idx) * 0.16, 0.0, 1.0)
+						if rt <= 0.0 or rt >= 1.0:
+							continue
+						var rad: float = lerpf(18.0, 92.0, rt) * sc
+						var dpts: PackedVector2Array = PackedVector2Array([
+							center + Vector2(0.0, -rad * 0.88),
+							center + Vector2(rad, 0.0),
+							center + Vector2(0.0, rad * 0.88),
+							center + Vector2(-rad, 0.0),
+							center + Vector2(0.0, -rad * 0.88),
+						])
+						draw_polyline(dpts, Color(0.92, 0.64, 0.24, (1.0 - rt) * 0.92), 5.0 * sc * (1.0 - rt * 0.4), true)
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var vx: float = float(p["vx"])
+						var vy: float = float(p["vy"])
+						var pos: Vector2 = center + Vector2(vx * age, vy * age + 210.0 * age * age)
+						var sz: float = float(p["size"]) * (1.0 - t * 0.35)
+						var rot: float = float(p["rot"]) + age * 4.0
+						var shard: PackedVector2Array = PackedVector2Array()
+						for k in range(4):
+							var a: float = rot + (TAU * 0.25) * float(k)
+							shard.append(pos + Vector2(cos(a) * sz, sin(a) * sz * 0.72))
+						draw_colored_polygon(shard, Color(0.84, 0.56, 0.22, inv_t * 0.92))
+
+				"light":
+					# Radiant golden-white starburst beams
+					var halo_r: float = lerpf(20.0, 88.0, 1.0 - pow(1.0 - t, 2.0)) * sc
+					draw_circle(center, halo_r * 0.62, Color(1.0, 0.96, 0.72, inv_t * 0.38))
+					draw_arc(center, halo_r, 0.0, TAU, 32, Color(1.0, 0.94, 0.56, inv_t * 0.92), 4.5 * sc, true)
+					var rot_off: float = float(fx["rot"]) + t * 1.2
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var ang: float = float(p["ang"]) + rot_off
+						var length: float = float(p["len"]) * (0.4 + 0.85 * sin(t * PI))
+						var dir: Vector2 = Vector2(cos(ang), sin(ang))
+						var p0: Vector2 = center + dir * (10.0 * sc)
+						var p1: Vector2 = center + dir * length
+						draw_line(p0, p1, Color(1.0, 0.90, 0.44, inv_t * 0.55), float(p["w"]) * 2.0, true)
+						draw_line(p0, p1, Color(1.0, 0.99, 0.92, inv_t), float(p["w"]) * 0.75, true)
+
+				"dark":
+					# Contracting deep-violet void concentric sigils
+					var sigil_rot: float = float(fx["rot"]) - t * 2.8
+					draw_circle(center, lerpf(62.0, 18.0, t) * sc, Color(0.18, 0.04, 0.30, inv_t * 0.52))
+					for r_idx in range(3):
+						var rt: float = clampf(t * 1.2 - float(r_idx) * 0.14, 0.0, 1.0)
+						var rad: float = lerpf(104.0, 14.0, rt) * sc
+						var sides: int = 6 if (r_idx % 2 == 0) else 24
+						var pts: PackedVector2Array = PackedVector2Array()
+						for k in range(sides + 1):
+							var a: float = sigil_rot + (TAU / float(sides)) * float(k)
+							pts.append(center + Vector2(cos(a) * rad, sin(a) * rad))
+						draw_polyline(pts, Color(0.66, 0.28, 0.98, (1.0 - rt * 0.75) * 0.92), 3.8 * sc, true)
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var ang: float = float(p["ang"]) - t * 2.2
+						var rad: float = lerpf(float(p["r0"]), 6.0 * sc, t)
+						var pos: Vector2 = center + Vector2(cos(ang) * rad, sin(ang) * rad)
+						draw_circle(pos, float(p["size"]) * (1.0 - t * 0.4), Color(0.76, 0.42, 1.0, inv_t * 0.9))
+
+				_:
+					var rad: float = lerpf(18.0, 82.0, t) * sc
+					draw_arc(center, rad, 0.0, TAU, 28, Color(0.88, 0.92, 1.0, inv_t * 0.88), 3.8 * sc, true)
+					for p_var in parts:
+						var p: Dictionary = p_var
+						var ang: float = float(p["ang"])
+						var dist: float = float(p["spd"]) * age
+						var pos: Vector2 = center + Vector2(cos(ang) * dist, sin(ang) * dist)
+						draw_circle(pos, float(p["size"]) * inv_t, Color(1.0, 0.95, 0.72, inv_t))
 
 
 func _ready() -> void:
@@ -127,6 +443,10 @@ func _build_ui(backdrop: String) -> void:
 	_fx_layer.set_anchors_preset(PRESET_FULL_RECT)
 	_fx_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_fx_layer)
+
+	_spell_vfx_layer = ElementalSpellVFX.new()
+	_spell_vfx_layer.set_anchors_preset(PRESET_FULL_RECT)
+	_fx_layer.add_child(_spell_vfx_layer)
 
 	# Top Left: Battle Log Panel
 	var top_panel: PanelContainer = PanelContainer.new()
@@ -218,6 +538,7 @@ func _build_ui(backdrop: String) -> void:
 	_build_telegraph_banner()
 	_build_unite_overlay()
 	_build_boss_phase_overlay()
+	_build_victory_overlay()
 
 
 func _build_telegraph_banner() -> void:
@@ -354,6 +675,32 @@ func _build_boss_phase_overlay() -> void:
 	_boss_text_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_boss_text_lbl)
+
+
+func _build_victory_overlay() -> void:
+	_victory_overlay = Control.new()
+	_victory_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	_victory_overlay.visible = false
+	add_child(_victory_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(PRESET_FULL_RECT)
+	dim.color = Color(0.03, 0.02, 0.06, 0.66)
+	_victory_overlay.add_child(dim)
+
+	_victory_panel = PanelContainer.new()
+	var sb: StyleBoxFlat = _make_compact_style(Color(0.08, 0.06, 0.13, 0.97), UITheme.BORDER_GOLD, 10, 3, 24, 18)
+	_victory_panel.add_theme_stylebox_override("panel", sb)
+	_victory_panel.set_anchors_preset(PRESET_CENTER)
+	_victory_panel.offset_left = -390
+	_victory_panel.offset_right = 390
+	_victory_panel.offset_top = -240
+	_victory_panel.offset_bottom = 240
+	_victory_overlay.add_child(_victory_panel)
+
+	_victory_content = VBoxContainer.new()
+	_victory_content.add_theme_constant_override("separation", 10)
+	_victory_panel.add_child(_victory_content)
 
 
 func _refresh_sprites() -> void:
@@ -1064,9 +1411,7 @@ func _run_round() -> void:
 		var lv_ups: Array = rewards.get("level_ups", [])
 		if lv_ups.size() > 0:
 			AudioManager.play_sfx("sfx_level_up")
-		_show_end_panel("VICTORY!", "Gained %d Potch, %d base XP, %d level-ups!" % [
-			int(rewards["potch"]), int(rewards["xp"]), lv_ups.size()
-		], func() -> void: SceneRouter.goto_map(_return_map, "return"))
+		_show_victory_summary(rewards, func() -> void: SceneRouter.goto_map(_return_map, "return"))
 	elif outcome == "fled":
 		_in_end_screen = true
 		AudioManager.play_sfx("sfx_flee")
@@ -1098,6 +1443,7 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 		match ev_type:
 			"unite_banner":
 				AudioManager.play_sfx("sfx_unite_activate")
+				_shake_arena(9.5, 0.26)
 				if not _headless:
 					await _play_unite_cutin(str(ev.get("name", "Unite Attack")), txt)
 			"boss_phase":
@@ -1117,8 +1463,13 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				if _telegraph_banner != null:
 					_telegraph_banner.visible = false
 				AudioManager.play_sfx("sfx_war_horn")
-				_shake_arena(14.0, 0.34)
+				_shake_arena(14.5, 0.38)
 				_animate_lunge(actor_node)
+				if _spell_vfx_layer != null:
+					var ult_elem: String = _infer_ultimate_element(str(ev.get("skill_name", "")), str(ev.get("actor", "")))
+					if not actor_node.is_empty():
+						_spell_vfx_layer.spawn_spell_vfx(_get_node_center(actor_node), ult_elem, 1.25)
+					_spell_vfx_layer.spawn_spell_vfx(Vector2(870.0, 355.0), ult_elem, 1.70)
 				if not _headless:
 					await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
 			"boss_ultimate_hit":
@@ -1158,14 +1509,17 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 					await get_tree().create_timer(0.20).timeout
 			"magic":
 				var elem: String = str(ev.get("element", "neutral"))
+				var elem_col: Color = _get_element_accent_color(elem)
 				_play_magic_sfx(elem)
 				_animate_lunge(actor_node)
-				_animate_hit_recoil(target_node, Color(0.7, 2.2, 2.5, 1.0), Color(0.45, 0.95, 1.4, 1.0))
+				if _spell_vfx_layer != null and not target_node.is_empty():
+					_spell_vfx_layer.spawn_spell_vfx(_get_node_center(target_node), elem, 1.0)
+				_animate_hit_recoil(target_node, elem_col * 1.9, elem_col)
 				_shake_arena(7.5, 0.22)
-				_spawn_floating_popup(target_node, "-%d" % amount, Color(0.36, 0.92, 1.0, 1.0), 24, false)
+				_spawn_floating_popup(target_node, "-%d" % amount, elem_col.lightened(0.22), 24, false)
 				_apply_visual_hp_delta(target_node, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.20).timeout
+					await get_tree().create_timer(0.22).timeout
 			"unite_hit":
 				AudioManager.play_sfx("sfx_heavy_strike")
 				_animate_hit_recoil(target_node, Color(2.5, 2.0, 0.9, 1.0), Color(1.8, 0.28, 0.28, 1.0))
@@ -1364,15 +1718,67 @@ func _animate_heal_flash(node_info: Dictionary) -> void:
 func _shake_arena(magnitude: float, duration: float) -> void:
 	if _headless or _arena == null:
 		return
-	var tw: Tween = create_tween()
+	if _arena_shake_tween != null and _arena_shake_tween.is_valid():
+		_arena_shake_tween.kill()
+	_arena.position = Vector2.ZERO
+	_arena_shake_tween = create_tween()
 	var steps: int = 6
 	var step_t: float = duration / float(steps)
 	for i in range(steps):
 		var decay: float = 1.0 - float(i) / float(steps)
 		var sx: float = (magnitude if (i % 2 == 0) else -magnitude) * decay
 		var sy: float = (magnitude * 0.45 if (i % 3 == 0) else -magnitude * 0.35) * decay
-		tw.tween_property(_arena, "position", Vector2(sx, sy), step_t)
-	tw.tween_property(_arena, "position", Vector2.ZERO, step_t)
+		_arena_shake_tween.tween_property(_arena, "position", Vector2(sx, sy), step_t)
+	_arena_shake_tween.tween_property(_arena, "position", Vector2.ZERO, step_t)
+
+
+func _get_node_center(node_info: Dictionary) -> Vector2:
+	var box: Control = node_info.get("box", null)
+	if box != null and is_instance_valid(box):
+		var sz: Vector2 = box.size
+		if sz.x < 10.0 or sz.y < 10.0:
+			sz = Vector2(96.0, 96.0)
+		return box.position + Vector2(sz.x * 0.5, sz.y * 0.42)
+	var bp: Vector2 = node_info.get("base_pos", Vector2(640.0, 340.0))
+	return bp + Vector2(48.0, 44.0)
+
+
+func _get_element_accent_color(raw_elem: String) -> Color:
+	var e: String = raw_elem.strip_edges().to_lower()
+	match e:
+		"fire", "ember", "flame", "ashen":
+			return Color(1.0, 0.46, 0.22, 1.0)
+		"water", "ice", "frost", "glacier":
+			return Color(0.36, 0.90, 1.0, 1.0)
+		"lightning", "thunder", "storm":
+			return Color(1.0, 0.92, 0.34, 1.0)
+		"wind", "gale":
+			return Color(0.34, 0.94, 0.62, 1.0)
+		"earth", "stone", "quake":
+			return Color(0.92, 0.68, 0.28, 1.0)
+		"light", "crown", "holy", "solar":
+			return Color(1.0, 0.94, 0.64, 1.0)
+		"dark", "void", "shadow", "curse":
+			return Color(0.74, 0.40, 1.0, 1.0)
+		_:
+			return Color(0.64, 0.92, 1.0, 1.0)
+
+
+func _infer_ultimate_element(skill_name: String, actor_name: String) -> String:
+	var combined: String = (skill_name + " " + actor_name).to_lower()
+	if combined.contains("frost") or combined.contains("glacier") or combined.contains("ice") or combined.contains("hydra") or combined.contains("leviathan"):
+		return "water"
+	if combined.contains("thunder") or combined.contains("storm") or combined.contains("lightning"):
+		return "lightning"
+	if combined.contains("gale") or combined.contains("wind") or combined.contains("tempest"):
+		return "wind"
+	if combined.contains("quake") or combined.contains("earth") or combined.contains("stone") or combined.contains("colossus"):
+		return "earth"
+	if combined.contains("crown") or combined.contains("soren") or combined.contains("oath") or combined.contains("radiant"):
+		return "crown"
+	if combined.contains("void") or combined.contains("shadow") or combined.contains("shade") or combined.contains("plague") or combined.contains("curse") or combined.contains("dark"):
+		return "dark"
+	return "ember"
 
 
 func _apply_visual_hp_delta(node_info: Dictionary, delta: int) -> void:
@@ -1548,6 +1954,158 @@ func _make_compact_style(bg: Color, border: Color, radius: int, border_w: int, p
 	sb.content_margin_top = pad_y
 	sb.content_margin_bottom = pad_y
 	return sb
+
+
+func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
+	var potch_gained: int = int(rewards.get("potch", 0))
+	var xp_gained: int = int(rewards.get("xp", 0))
+	var raw_drops: Array = rewards.get("drops", [])
+	var lv_ups: Array = rewards.get("level_ups", [])
+
+	_clear_cmd_list()
+	_cmd_title.text = "VICTORY!"
+	_log_lbl.text = "[color=#ffe066][b]VICTORY![/b][/color] Gained %d Potch, %d base XP, %d item drop(s), %d level-up(s)!" % [
+		potch_gained, xp_gained, raw_drops.size(), lv_ups.size()
+	]
+
+	for c in _victory_content.get_children():
+		c.queue_free()
+
+	var hdr: Label = _make_outlined_label("★  VICTORY  ★", 30, UITheme.TEXT_GOLD, 5)
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_content.add_child(hdr)
+
+	var spoils_hb: HBoxContainer = HBoxContainer.new()
+	spoils_hb.add_theme_constant_override("separation", 12)
+	_victory_content.add_child(spoils_hb)
+
+	var potch_card: PanelContainer = PanelContainer.new()
+	potch_card.size_flags_horizontal = SIZE_EXPAND_FILL
+	potch_card.add_theme_stylebox_override("panel", _make_compact_style(Color(0.16, 0.12, 0.06, 0.94), UITheme.BORDER_GOLD, 6, 2, 14, 8))
+	var potch_lbl: Label = _make_outlined_label("🪙  POTCH GAINED:   +%d" % potch_gained, 17, Color(1.0, 0.90, 0.45, 1.0), 3)
+	potch_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	potch_card.add_child(potch_lbl)
+	spoils_hb.add_child(potch_card)
+
+	var xp_card: PanelContainer = PanelContainer.new()
+	xp_card.size_flags_horizontal = SIZE_EXPAND_FILL
+	xp_card.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.13, 0.20, 0.94), Color(0.45, 0.80, 1.0, 1.0), 6, 2, 14, 8))
+	var xp_lbl: Label = _make_outlined_label("✦  BASE XP:   +%d" % xp_gained, 17, Color(0.72, 0.92, 1.0, 1.0), 3)
+	xp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	xp_card.add_child(xp_lbl)
+	spoils_hb.add_child(xp_card)
+
+	# Item Drops panel
+	var drops_panel: PanelContainer = PanelContainer.new()
+	drops_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.10, 0.08, 0.15, 0.92), Color(0.55, 0.46, 0.28, 0.85), 6, 1, 12, 8))
+	_victory_content.add_child(drops_panel)
+
+	var drops_vb: VBoxContainer = VBoxContainer.new()
+	drops_vb.add_theme_constant_override("separation", 5)
+	drops_panel.add_child(drops_vb)
+
+	var drops_hdr: Label = UITheme.make_label("ITEM DROPS", 12, UITheme.TEXT_GOLD)
+	drops_vb.add_child(drops_hdr)
+
+	var drops_flow: HBoxContainer = HBoxContainer.new()
+	drops_flow.add_theme_constant_override("separation", 8)
+	drops_vb.add_child(drops_flow)
+
+	if raw_drops.is_empty():
+		drops_flow.add_child(UITheme.make_label("No spoils recovered from this skirmish.", 13, UITheme.TEXT_MUTED))
+	else:
+		var drop_counts: Dictionary = {}
+		var drop_order: Array[String] = []
+		for d_var in raw_drops:
+			var iid: String = str(d_var)
+			if not drop_counts.has(iid):
+				drop_counts[iid] = 0
+				drop_order.append(iid)
+			drop_counts[iid] = int(drop_counts[iid]) + 1
+		for iid in drop_order:
+			var item_meta: Dictionary = DataRegistry.items.get(iid, {})
+			var item_name: String = str(item_meta.get("name", iid.capitalize()))
+			var qty: int = int(drop_counts[iid])
+			var chip: PanelContainer = PanelContainer.new()
+			chip.add_theme_stylebox_override("panel", _make_compact_style(Color(0.18, 0.13, 0.08, 0.96), UITheme.BORDER_GOLD, 5, 1, 10, 4))
+			var chip_txt: String = "%s x%d" % [item_name, qty] if qty > 1 else item_name
+			chip.add_child(UITheme.make_label("◆ %s" % chip_txt, 13, UITheme.TEXT_CREAM))
+			drops_flow.add_child(chip)
+
+	# Party Experience & Highlighted +LV! Badges
+	var lv_map: Dictionary = {}
+	for lu_var in lv_ups:
+		var lu: Dictionary = lu_var
+		lv_map[str(lu.get("id", ""))] = int(lu.get("new_level", 1))
+
+	var party_hdr: Label = UITheme.make_label("ACTIVE PARTY  %s" % ("—  LEVEL UP!" if not lv_ups.is_empty() else ""), 12, Color(1.0, 0.90, 0.44, 1.0) if not lv_ups.is_empty() else UITheme.TEXT_GOLD)
+	_victory_content.add_child(party_hdr)
+
+	var party_grid: GridContainer = GridContainer.new()
+	party_grid.columns = 2
+	party_grid.size_flags_vertical = SIZE_EXPAND_FILL
+	party_grid.add_theme_constant_override("h_separation", 10)
+	party_grid.add_theme_constant_override("v_separation", 6)
+	_victory_content.add_child(party_grid)
+
+	for a in engine.allies:
+		var sid: String = str(a["id"])
+		var did_lv: bool = lv_map.has(sid)
+		var cur_lv: int = int(lv_map.get(sid, int(GameState.roster_state.get(sid, {}).get("level", int(a.get("level", 1))))))
+		var hcard: PanelContainer = PanelContainer.new()
+		hcard.size_flags_horizontal = SIZE_EXPAND_FILL
+		var card_bg: Color = Color(0.22, 0.16, 0.07, 0.96) if did_lv else Color(0.11, 0.09, 0.16, 0.92)
+		var card_bdr: Color = Color(1.0, 0.90, 0.36, 1.0) if did_lv else Color(0.42, 0.36, 0.24, 0.85)
+		hcard.add_theme_stylebox_override("panel", _make_compact_style(card_bg, card_bdr, 6, 2 if did_lv else 1, 8, 5))
+
+		var hhb: HBoxContainer = HBoxContainer.new()
+		hhb.add_theme_constant_override("separation", 8)
+		hcard.add_child(hhb)
+
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(36, 36)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(sid)
+		hhb.add_child(pt)
+
+		var hname: Label = UITheme.make_label(str(a["name"]), 14, UITheme.TEXT_GOLD if did_lv else UITheme.TEXT_CREAM)
+		hname.size_flags_horizontal = SIZE_EXPAND_FILL
+		hhb.add_child(hname)
+
+		var hlv: Label = UITheme.make_label("LV %d" % cur_lv, 13, Color(0.84, 0.88, 0.96, 1.0))
+		hhb.add_child(hlv)
+
+		if did_lv:
+			var lv_badge: PanelContainer = PanelContainer.new()
+			lv_badge.add_theme_stylebox_override("panel", _make_compact_style(Color(0.86, 0.62, 0.10, 1.0), Color(1.0, 0.96, 0.68, 1.0), 5, 2, 7, 2))
+			var lv_lbl: Label = _make_outlined_label("+LV!", 12, Color(1.0, 0.98, 0.86, 1.0), 3)
+			lv_badge.add_child(lv_lbl)
+			hhb.add_child(lv_badge)
+
+		party_grid.add_child(hcard)
+
+	var cont_btn: Button = Button.new()
+	cont_btn.text = "Continue →"
+	cont_btn.size_flags_horizontal = SIZE_EXPAND_FILL
+	UITheme.style_button(cont_btn, UITheme.BORDER_GOLD)
+	cont_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_confirm")
+		cb.call()
+	)
+	_victory_content.add_child(cont_btn)
+
+	_victory_overlay.visible = true
+	if not _headless:
+		_victory_overlay.modulate.a = 0.0
+		_victory_panel.scale = Vector2(0.94, 0.94)
+		_victory_panel.pivot_offset = _victory_panel.size * 0.5
+		var tw: Tween = create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(_victory_overlay, "modulate:a", 1.0, 0.22)
+		tw.tween_property(_victory_panel, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	cont_btn.call_deferred("grab_focus")
 
 
 func _show_end_panel(title: String, desc: String, cb: Callable) -> void:

@@ -139,6 +139,16 @@
       "findings": 5,
       "fixed": 5,
       "summary": "Wave 7 complete: added 11 bespoke dungeon rune-switch puzzles (21 switches + 11 secret vaults), 14 monument lore plaques, and Act III/IV wartime atmosphere + bgm_overworld_war; completed Literary Polish Pass 2 across Acts 0-4 & 3 Endings (+2,392 words threading Liora's ribbon, russet apple riddle, Soren's brass compass, and willow bark carvings); expanded all 44 World NPC scenes (4-6 lines each, 20 choice branches) and all 36 Fortress banter scenes (92 speaking Stars, 87,611 total words, 0 errors/warnings/orphans)"
+    },
+    {
+      "cycle": 15,
+      "ts": 1797209833,
+      "domain": "presentation_ux",
+      "reviewer": "polish_critic",
+      "score": 9.8,
+      "findings": 6,
+      "fixed": 6,
+      "summary": "Wave 8 complete: DuelScene 64x64 battle sprites + letterbox + slash/parry/mercy-ember VFX; RaidBattleScene 64x64 sprites + boss telegraphs + status pills + Squad Rotation cut-in; BattleScene 11-element procedural spell VFX + Victory +LV! summary; CastleFacilityUI 3-Judge Cooking Reveal + Detective Nyx Silhouette Caseboard w/ PONR alerts + 5-tab Library counters + Bathhouse NEW! banter; PauseMenu 100% Campaign Mastery Tracker + Q/E/L1/R1 gamepad navigation; TitleScene NG+ Legacy Ready banner + Sound Panel fix; Literary Pass 2 on Act II + 50 Star Recruitments (92,432 total words, 0 errors/warnings/orphans)"
     }
   ]
 }

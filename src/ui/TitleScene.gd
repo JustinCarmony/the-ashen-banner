@@ -1,13 +1,46 @@
 extends Control
-## Animated Title Screen for The Ashen Banner with Nano Banana 3 key art, Save Loader, and Sound Test.
+## Animated Title Screen for The Ashen Banner with Nano Banana 3 key art, NG+ Legacy Banner, Difficulty Tooltips, Save Loader, and Sound Test.
+
+const NG_PLUS_META_PATH: String = "user://ng_plus_meta.json"
 
 var _load_panel: PanelContainer
 var _sound_panel: PanelContainer
+var _btn_new: Button
+var _btn_diff: Button
+var _btn_cont: Button
+var _btn_sound: Button
+var _diff_sub_lbl: Label
+var _ng_plus_banner: PanelContainer
 
 
 func _ready() -> void:
+	GamepadBinder.bind_defaults()
 	AudioManager.play_bgm("bgm_title")
 	_build_ui()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		if _load_panel != null and is_instance_valid(_load_panel):
+			_close_load_panel()
+			get_viewport().set_input_as_handled()
+			return
+		if _sound_panel != null and is_instance_valid(_sound_panel):
+			_close_sound_panel()
+			get_viewport().set_input_as_handled()
+			return
+
+
+func _load_ng_plus_meta_safe() -> Dictionary:
+	if not FileAccess.file_exists(NG_PLUS_META_PATH):
+		return {}
+	var raw_txt: String = FileAccess.get_file_as_string(NG_PLUS_META_PATH)
+	if raw_txt.is_empty():
+		return {}
+	var parsed: Variant = JSON.parse_string(raw_txt)
+	if typeof(parsed) == TYPE_DICTIONARY:
+		return parsed as Dictionary
+	return {}
 
 
 func _build_ui() -> void:
@@ -24,7 +57,7 @@ func _build_ui() -> void:
 	var tint := ColorRect.new()
 	tint.set_anchors_preset(PRESET_FULL_RECT)
 	tint.color = Color(0.05, 0.03, 0.07, 0.30)
-	var sh_path := "res://assets/shaders/warm_atmosphere.gdshader"
+	var sh_path: String = "res://assets/shaders/warm_atmosphere.gdshader"
 	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(sh_path):
 		var mat := ShaderMaterial.new()
 		mat.shader = load(sh_path)
@@ -36,8 +69,9 @@ func _build_ui() -> void:
 	# Title Crest Top Banner
 	var title_box := VBoxContainer.new()
 	title_box.set_anchors_preset(PRESET_TOP_WIDE)
-	title_box.offset_top = 42
-	title_box.offset_bottom = 220
+	title_box.offset_top = 34
+	title_box.offset_bottom = 250
+	title_box.add_theme_constant_override("separation", 6)
 	title_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(title_box)
 
@@ -56,72 +90,141 @@ func _build_ui() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_box.add_child(sub)
 
-	# Menu Card (Bottom Center-Right)
+	# Gleaming Gold NG+ Legacy Banner when Clear Data exists
+	if FileAccess.file_exists(NG_PLUS_META_PATH):
+		var ng_meta: Dictionary = _load_ng_plus_meta_safe()
+		var ng_center := CenterContainer.new()
+		title_box.add_child(ng_center)
+
+		_ng_plus_banner = PanelContainer.new()
+		var ng_sb: StyleBoxFlat = UITheme.make_panel_style(
+			Color(0.22, 0.15, 0.04, 0.94),
+			Color(1.0, 0.86, 0.36, 1.0),
+			8,
+			2
+		)
+		ng_sb.content_margin_left = 20
+		ng_sb.content_margin_right = 20
+		ng_sb.content_margin_top = 7
+		ng_sb.content_margin_bottom = 7
+		_ng_plus_banner.add_theme_stylebox_override("panel", ng_sb)
+		ng_center.add_child(_ng_plus_banner)
+
+		var ng_vb := VBoxContainer.new()
+		ng_vb.add_theme_constant_override("separation", 2)
+		_ng_plus_banner.add_child(ng_vb)
+
+		var ng_title := UITheme.make_label("★ NEW GAME+ LEGACY READY (+5,000 Potch & Archives)", 16, Color(1.0, 0.91, 0.50, 1.0))
+		ng_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ng_vb.add_child(ng_title)
+
+		var clears: int = int(ng_meta.get("clear_count", 0))
+		var endings_v: Variant = ng_meta.get("unlocked_endings", [])
+		var endings_cnt: int = (endings_v as Array).size() if typeof(endings_v) == TYPE_ARRAY else 0
+		if clears > 0 or endings_cnt > 0:
+			var ng_sub := UITheme.make_label(
+				"Cleared Chronicles: %d  •  Endings Recorded: %d / 3  •  Bestiary, Codex, CGs & Music Carried Over" % [maxi(1, clears), endings_cnt],
+				12,
+				Color(0.96, 0.90, 0.72, 0.95)
+			)
+			ng_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ng_vb.add_child(ng_sub)
+
+	# Menu Card (Bottom Center)
 	var card := PanelContainer.new()
 	UITheme.style_panel(card, UITheme.BORDER_GOLD)
 	card.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	card.offset_left = 440
-	card.offset_right = -440
-	card.offset_top = -255
-	card.offset_bottom = -42
+	card.offset_left = 410
+	card.offset_right = -410
+	card.offset_top = -304
+	card.offset_bottom = -38
 	add_child(card)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	card.add_child(vb)
 
-	var btn_new := Button.new()
-	btn_new.text = "New Campaign — Raise the Ashen Banner"
-	UITheme.style_button(btn_new)
-	btn_new.pressed.connect(_on_new_game)
-	vb.add_child(btn_new)
+	_btn_new = Button.new()
+	_btn_new.text = "New Campaign — Raise the Ashen Banner"
+	UITheme.style_button(_btn_new)
+	_btn_new.pressed.connect(_on_new_game)
+	vb.add_child(_btn_new)
 
-	var btn_diff := Button.new()
-	btn_diff.text = _diff_label()
-	UITheme.style_button(btn_diff)
-	btn_diff.pressed.connect(func():
+	_btn_diff = Button.new()
+	_btn_diff.text = _diff_label()
+	UITheme.style_button(_btn_diff)
+	_btn_diff.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_cursor")
 		var modes: Array[String] = ["story", "classic", "tactician"]
 		var idx: int = modes.find(GameState.difficulty)
+		if idx < 0:
+			idx = 1
 		GameState.difficulty = modes[(idx + 1) % modes.size()]
-		btn_diff.text = _diff_label()
+		_refresh_difficulty_ui()
 	)
-	vb.add_child(btn_diff)
+	vb.add_child(_btn_diff)
 
-	var btn_cont := Button.new()
-	btn_cont.text = "Continue Journey (Load Save)"
-	UITheme.style_button(btn_cont)
-	btn_cont.disabled = not SaveManager.has_any_save()
-	btn_cont.pressed.connect(_open_load_panel)
-	vb.add_child(btn_cont)
+	_diff_sub_lbl = UITheme.make_label(_diff_subtitle(), 13, _diff_subtitle_color())
+	_diff_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_diff_sub_lbl)
 
-	var btn_sound := Button.new()
-	btn_sound.text = "Music Hall (40-Track Orchestral Sound Test)"
-	UITheme.style_button(btn_sound)
-	btn_sound.pressed.connect(_open_sound_panel)
-	vb.add_child(btn_sound)
+	_btn_cont = Button.new()
+	_btn_cont.text = "Continue Journey (Load Save)"
+	UITheme.style_button(_btn_cont)
+	_btn_cont.disabled = not SaveManager.has_any_save()
+	_btn_cont.pressed.connect(_open_load_panel)
+	vb.add_child(_btn_cont)
+
+	_btn_sound = Button.new()
+	_btn_sound.text = "Music Hall (40-Track Orchestral Sound Test)"
+	UITheme.style_button(_btn_sound)
+	_btn_sound.pressed.connect(_open_sound_panel)
+	vb.add_child(_btn_sound)
 
 	var btn_quit := Button.new()
 	btn_quit.text = "Quit to Desktop"
 	UITheme.style_button(btn_quit, UITheme.BORDER_CRIMSON)
-	btn_quit.pressed.connect(func(): get_tree().quit())
+	btn_quit.pressed.connect(func() -> void: get_tree().quit())
 	vb.add_child(btn_quit)
 
-	var ver := UITheme.make_label("v1.0.0  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows Move • Space/Enter Interact • Esc/M Menu", 13, Color(0.88, 0.84, 0.76, 0.88))
+	var ver := UITheme.make_label("v1.0.0  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows/D-Pad Move • Space/Enter/A Confirm • Esc/M/Start Menu", 13, Color(0.88, 0.84, 0.76, 0.88))
 	ver.set_anchors_preset(PRESET_BOTTOM_WIDE)
 	ver.offset_top = -28
 	ver.offset_bottom = -6
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(ver)
 
-	btn_new.grab_focus()
+	_btn_new.grab_focus()
+	_btn_new.call_deferred("grab_focus")
+
+
+func _refresh_difficulty_ui() -> void:
+	if _btn_diff != null:
+		_btn_diff.text = _diff_label()
+	if _diff_sub_lbl != null:
+		_diff_sub_lbl.text = _diff_subtitle()
+		_diff_sub_lbl.add_theme_color_override("font_color", _diff_subtitle_color())
 
 
 func _diff_label() -> String:
 	match GameState.difficulty:
-		"story": return "Difficulty: Story Mode (Relaxed 0.72x Enemy Power)"
-		"tactician": return "Difficulty: Tactician Hard (1.28x Enemy Power)"
-		_: return "Difficulty: Classic Suikoden (1.0x Balanced)"
+		"story": return "Difficulty: Story"
+		"tactician": return "Difficulty: Tactician"
+		_: return "Difficulty: Classic"
+
+
+func _diff_subtitle() -> String:
+	match GameState.difficulty:
+		"story": return "Story (0.72× foes · Relaxed)"
+		"tactician": return "Tactician (1.28× · Ruthless Strategy)"
+		_: return "Classic (1.0× · Intended Suikoden Challenge)"
+
+
+func _diff_subtitle_color() -> Color:
+	match GameState.difficulty:
+		"story": return UITheme.HP_GREEN
+		"tactician": return Color(1.0, 0.50, 0.44, 1.0)
+		_: return UITheme.TEXT_GOLD
 
 
 func _on_new_game() -> void:
@@ -132,9 +235,20 @@ func _on_new_game() -> void:
 	SceneRouter.goto_map(GameState.current_map, "start")
 
 
+func _close_load_panel() -> void:
+	AudioManager.play_sfx("sfx_cancel")
+	if _load_panel != null and is_instance_valid(_load_panel):
+		_load_panel.queue_free()
+	_load_panel = null
+	if _btn_cont != null and not _btn_cont.disabled:
+		_btn_cont.call_deferred("grab_focus")
+	elif _btn_new != null:
+		_btn_new.call_deferred("grab_focus")
+
+
 func _open_load_panel() -> void:
 	AudioManager.play_sfx("sfx_menu_open")
-	if _load_panel:
+	if _load_panel != null and is_instance_valid(_load_panel):
 		_load_panel.queue_free()
 	_load_panel = PanelContainer.new()
 	UITheme.style_panel(_load_panel)
@@ -158,32 +272,53 @@ func _open_load_panel() -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 
-	for meta in SaveManager.list_saves():
+	var first_save_btn: Button = null
+	for meta_v in SaveManager.list_saves():
+		if typeof(meta_v) != TYPE_DICTIONARY:
+			continue
+		var meta: Dictionary = meta_v
 		var slot: int = int(meta.get("slot", 0))
 		var b := Button.new()
-		var lbl_slot := "Autosave" if slot == 0 else "Slot %02d" % slot
+		var lbl_slot: String = "Autosave" if slot == 0 else "Slot %02d" % slot
 		b.text = "%s — %s (%s) | Stars: %d/108 | Tier %d" % [
-			lbl_slot, meta.get("map_name", ""), meta.get("chapter_title", ""),
+			lbl_slot, str(meta.get("map_name", "")), str(meta.get("chapter_title", "")),
 			int(meta.get("stars", 0)), int(meta.get("castle_tier", 0))
 		]
 		UITheme.style_button(b)
-		b.pressed.connect(func():
+		b.pressed.connect(func() -> void:
 			if SaveManager.load_game(slot):
 				AudioManager.play_sfx("sfx_confirm")
 				SceneRouter.goto_map(GameState.current_map, "load")
 		)
 		list.add_child(b)
+		if first_save_btn == null:
+			first_save_btn = b
 
 	var close_btn := Button.new()
-	close_btn.text = "Close"
+	close_btn.text = "Close [Esc]"
 	UITheme.style_button(close_btn, UITheme.BORDER_CRIMSON)
-	close_btn.pressed.connect(func(): _load_panel.queue_free(); _load_panel = null)
+	close_btn.pressed.connect(_close_load_panel)
 	vb.add_child(close_btn)
+
+	if first_save_btn != null:
+		first_save_btn.call_deferred("grab_focus")
+	else:
+		close_btn.call_deferred("grab_focus")
+
+
+func _close_sound_panel() -> void:
+	AudioManager.play_sfx("sfx_cancel")
+	AudioManager.play_bgm("bgm_title", 0.5)
+	if _sound_panel != null and is_instance_valid(_sound_panel):
+		_sound_panel.queue_free()
+	_sound_panel = null
+	if _btn_sound != null:
+		_btn_sound.call_deferred("grab_focus")
 
 
 func _open_sound_panel() -> void:
 	AudioManager.play_sfx("sfx_menu_open")
-	if _sound_panel:
+	if _sound_panel != null and is_instance_valid(_sound_panel):
 		_sound_panel.queue_free()
 	_sound_panel = PanelContainer.new()
 	UITheme.style_panel(_sound_panel)
@@ -210,24 +345,44 @@ func _open_sound_panel() -> void:
 	scroll.add_child(grid)
 
 	var manifest_txt: String = FileAccess.get_file_as_string("res://data/audio/manifest.json") if FileAccess.file_exists("res://data/audio/manifest.json") else "{}"
-	var manifest_doc = JSON.parse_string(manifest_txt)
-	var bgm_entries: Array = manifest_doc.get("bgm", []) if typeof(manifest_doc) == TYPE_DICTIONARY else []
-	for entry_var in bgm_entries:
-		var entry: Dictionary = entry_var
+	var manifest_doc: Variant = JSON.parse_string(manifest_txt)
+	var bgm_list: Array[Dictionary] = []
+	if typeof(manifest_doc) == TYPE_DICTIONARY:
+		var mdict: Dictionary = manifest_doc
+		var bgm_v: Variant = mdict.get("bgm", {})
+		if typeof(bgm_v) == TYPE_DICTIONARY:
+			var bgm_dict: Dictionary = bgm_v
+			for tid_v in bgm_dict.keys():
+				var info_v: Variant = bgm_dict[tid_v]
+				if typeof(info_v) == TYPE_DICTIONARY:
+					var info: Dictionary = (info_v as Dictionary).duplicate(true)
+					info["id"] = str(info.get("id", str(tid_v)))
+					bgm_list.append(info)
+		elif typeof(bgm_v) == TYPE_ARRAY:
+			for item_v in (bgm_v as Array):
+				if typeof(item_v) == TYPE_DICTIONARY:
+					bgm_list.append(item_v as Dictionary)
+
+	var first_track_btn: Button = null
+	for entry in bgm_list:
 		var tid: String = str(entry.get("id", ""))
 		var b := Button.new()
 		b.text = "%s (%s, %d BPM)" % [str(entry.get("title", tid)), str(entry.get("key", "")), int(entry.get("bpm", 100))]
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(b)
-		b.pressed.connect(func(): AudioManager.play_bgm(tid, 0.35))
+		var play_tid: String = tid
+		b.pressed.connect(func() -> void: AudioManager.play_bgm(play_tid, 0.35))
 		grid.add_child(b)
+		if first_track_btn == null:
+			first_track_btn = b
 
 	var close_btn := Button.new()
-	close_btn.text = "Close Music Hall"
+	close_btn.text = "Close Music Hall [Esc]"
 	UITheme.style_button(close_btn, UITheme.BORDER_CRIMSON)
-	close_btn.pressed.connect(func():
-		AudioManager.play_bgm("bgm_title", 0.5)
-		_sound_panel.queue_free()
-		_sound_panel = null
-	)
+	close_btn.pressed.connect(_close_sound_panel)
 	vb.add_child(close_btn)
+
+	if first_track_btn != null:
+		first_track_btn.call_deferred("grab_focus")
+	else:
+		close_btn.call_deferred("grab_focus")

@@ -20,19 +20,26 @@ var _arena: Control
 var _fx_layer: Control
 var _boss_box: VBoxContainer
 var _boss_sprite: TextureRect
-var _boss_base_pos: Vector2 = Vector2(118.0, 178.0)
+var _boss_base_pos: Vector2 = Vector2(118.0, 192.0)
 var _boss_name_lbl: Label
 var _boss_phase_lbl: Label
+var _boss_badge_holder: CenterContainer
 var _boss_bar: ProgressBar
 var _boss_hp_lbl: Label
 
 var _squad_tabs_row: HBoxContainer
 var _hero_grid: GridContainer
-var _hero_cards: Dictionary = {}          # uid -> {card, portrait, hp_bar, hp_lbl, base_pos, name, id, max_hp}
+var _hero_cards: Dictionary = {}          # uid -> {card, portrait, sprite, hp_bar, hp_lbl, badge_row, base_pos, name, id, max_hp}
 
 var _log_lbl: RichTextLabel
 var _actions: HBoxContainer
 var _unite_bar: HBoxContainer
+
+var _telegraph_banner: PanelContainer
+var _telegraph_lbl: Label
+var _telegraph_pulse_tween: Tween = null
+var _boss_charge_tween: Tween = null
+var _arena_shake_tween: Tween = null
 
 var _unite_overlay: Control
 var _unite_strip: PanelContainer
@@ -40,12 +47,21 @@ var _unite_portraits_box: HBoxContainer
 var _unite_name_lbl: Label
 var _unite_callout_lbl: Label
 
+var _squad_cutin_overlay: Control
+var _squad_cutin_strip: PanelContainer
+var _squad_cutin_sprites_box: HBoxContainer
+var _squad_cutin_tag_lbl: Label
+var _squad_cutin_title_lbl: Label
+var _squad_cutin_sub_lbl: Label
+
 var _phase_overlay: Control
 var _phase_panel: PanelContainer
 var _phase_title_lbl: Label
 var _phase_text_lbl: Label
 
 var _boss_idle_tween: Tween = null
+var _last_telegraph_warning: String = ""
+var _last_phase_signal_num: int = 1
 
 
 func _ready() -> void:
@@ -56,6 +72,8 @@ func _ready() -> void:
 	var boss_ids: Array = ctx.get("boss_ids", ["boss_malakor_vanguard"])
 	AudioManager.play_bgm("bgm_battle_raid_vanguard", 0.3)
 	engine.start_raid_battle(squads, boss_ids)
+	engine.boss_telegraph_started.connect(_on_boss_telegraph_started)
+	engine.boss_phase_changed.connect(_on_boss_phase_changed)
 
 	for i in range(engine.raid_squads.size()):
 		var sq: Array = engine.raid_squads[i]
@@ -75,6 +93,18 @@ func _ready() -> void:
 		if dlg != "":
 			engine.battle_log.append(dlg)
 			_refresh_log()
+
+
+func _on_boss_telegraph_started(boss_name: String, skill_name: String, warning_text: String) -> void:
+	_last_telegraph_warning = warning_text
+	if _telegraph_lbl != null:
+		_telegraph_lbl.text = "⚠ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [boss_name.to_upper(), skill_name.to_upper()]
+
+
+func _on_boss_phase_changed(_boss_name: String, phase: int, _bark: String) -> void:
+	_last_phase_signal_num = maxi(_last_phase_signal_num, phase)
+	var ph_idx: int = maxi(1, phase - 1)
+	_triggered_phases[ph_idx] = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -169,13 +199,13 @@ func _build_ui() -> void:
 	_build_boss_stage()
 
 	var right_panel: PanelContainer = PanelContainer.new()
-	right_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.12, 0.80), UITheme.BORDER_GOLD, 8, 2, 12, 10))
-	right_panel.position = Vector2(540.0, 162.0)
-	right_panel.size = Vector2(716.0, 336.0)
+	right_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.12, 0.80), UITheme.BORDER_GOLD, 8, 2, 12, 8))
+	right_panel.position = Vector2(540.0, 196.0)
+	right_panel.size = Vector2(716.0, 310.0)
 	_arena.add_child(right_panel)
 
 	var right_vb: VBoxContainer = VBoxContainer.new()
-	right_vb.add_theme_constant_override("separation", 6)
+	right_vb.add_theme_constant_override("separation", 5)
 	right_panel.add_child(right_vb)
 
 	var squad_hdr: Label = UITheme.make_label("ACTIVE RAID SQUAD  (FRONT ROW  |  BACK ROW)", 13, UITheme.TEXT_GOLD)
@@ -186,7 +216,7 @@ func _build_ui() -> void:
 	_hero_grid.columns = 2
 	_hero_grid.size_flags_vertical = SIZE_EXPAND_FILL
 	_hero_grid.add_theme_constant_override("h_separation", 10)
-	_hero_grid.add_theme_constant_override("v_separation", 8)
+	_hero_grid.add_theme_constant_override("v_separation", 6)
 	right_vb.add_child(_hero_grid)
 
 	# Floating FX Layer
@@ -201,8 +231,8 @@ func _build_ui() -> void:
 	bot.set_anchors_preset(PRESET_BOTTOM_WIDE)
 	bot.offset_left = 24
 	bot.offset_right = -24
-	bot.offset_top = -208
-	bot.offset_bottom = -14
+	bot.offset_top = -204
+	bot.offset_bottom = -12
 	add_child(bot)
 
 	var bvb: VBoxContainer = VBoxContainer.new()
@@ -226,7 +256,9 @@ func _build_ui() -> void:
 	_unite_bar.visible = false
 	bvb.add_child(_unite_bar)
 
+	_build_telegraph_banner()
 	_build_unite_overlay()
+	_build_squad_cutin_overlay()
 	_build_phase_overlay()
 
 
@@ -242,17 +274,17 @@ func _build_boss_stage() -> void:
 	var boss_id: String = str(boss.get("id", "boss_malakor_vanguard"))
 
 	var wrap: Control = Control.new()
-	wrap.custom_minimum_size = Vector2(240.0, 236.0)
+	wrap.custom_minimum_size = Vector2(240.0, 214.0)
 	_boss_box.add_child(wrap)
 
 	var aura: Panel = Panel.new()
-	aura.size = Vector2(204.0, 32.0)
-	aura.position = Vector2(18.0, 198.0)
+	aura.size = Vector2(204.0, 30.0)
+	aura.position = Vector2(18.0, 178.0)
 	var aura_sb: StyleBoxFlat = StyleBoxFlat.new()
 	aura_sb.bg_color = Color(0.55, 0.08, 0.12, 0.48)
 	aura_sb.border_color = Color(0.95, 0.28, 0.30, 0.65)
 	aura_sb.set_border_width_all(2)
-	aura_sb.set_corner_radius_all(16)
+	aura_sb.set_corner_radius_all(15)
 	aura.add_theme_stylebox_override("panel", aura_sb)
 	wrap.add_child(aura)
 
@@ -262,8 +294,8 @@ func _build_boss_stage() -> void:
 		_boss_sprite.texture = load(sp_path)
 	elif ResourceLoader.exists("res://assets/art/sprites/enemies/boss_malakor_vanguard.png"):
 		_boss_sprite.texture = load("res://assets/art/sprites/enemies/boss_malakor_vanguard.png")
-	_boss_sprite.position = Vector2(10.0, 4.0)
-	_boss_sprite.size = Vector2(220.0, 220.0)
+	_boss_sprite.position = Vector2(18.0, 2.0)
+	_boss_sprite.size = Vector2(204.0, 204.0)
 	_boss_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_boss_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_boss_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -273,11 +305,94 @@ func _build_boss_stage() -> void:
 	_boss_phase_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_box.add_child(_boss_phase_lbl)
 
+	_boss_badge_holder = CenterContainer.new()
+	_boss_badge_holder.custom_minimum_size = Vector2(0, 22)
+	_boss_box.add_child(_boss_badge_holder)
+
 	if not _headless:
 		_boss_idle_tween = create_tween()
 		_boss_idle_tween.set_loops()
 		_boss_idle_tween.tween_property(_boss_sprite, "position:y", 0.0, 0.95).set_trans(Tween.TRANS_SINE)
-		_boss_idle_tween.tween_property(_boss_sprite, "position:y", 8.0, 0.95).set_trans(Tween.TRANS_SINE)
+		_boss_idle_tween.tween_property(_boss_sprite, "position:y", 7.0, 0.95).set_trans(Tween.TRANS_SINE)
+
+
+func _build_telegraph_banner() -> void:
+	_telegraph_banner = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.28, 0.04, 0.04, 0.95)
+	sb.border_color = Color(1.0, 0.48, 0.16, 1.0)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	_telegraph_banner.add_theme_stylebox_override("panel", sb)
+	_telegraph_banner.set_anchors_preset(PRESET_CENTER_TOP)
+	_telegraph_banner.offset_left = -490
+	_telegraph_banner.offset_right = 490
+	_telegraph_banner.offset_top = 152
+	_telegraph_banner.offset_bottom = 192
+	_telegraph_banner.mouse_filter = MOUSE_FILTER_IGNORE
+	_telegraph_banner.visible = false
+	add_child(_telegraph_banner)
+
+	_telegraph_lbl = _make_outlined_label("", 15, Color(1.0, 0.88, 0.40, 1.0), 4)
+	_telegraph_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_telegraph_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_telegraph_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_telegraph_banner.add_child(_telegraph_lbl)
+
+
+func _build_squad_cutin_overlay() -> void:
+	_squad_cutin_overlay = Control.new()
+	_squad_cutin_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	_squad_cutin_overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	_squad_cutin_overlay.visible = false
+	add_child(_squad_cutin_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(PRESET_FULL_RECT)
+	dim.color = Color(0.03, 0.02, 0.06, 0.52)
+	dim.mouse_filter = MOUSE_FILTER_IGNORE
+	_squad_cutin_overlay.add_child(dim)
+
+	_squad_cutin_strip = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.08, 0.19, 0.97)
+	sb.border_color = UITheme.BORDER_GOLD
+	sb.border_width_top = 4
+	sb.border_width_bottom = 4
+	sb.content_margin_left = 36
+	sb.content_margin_right = 36
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	_squad_cutin_strip.add_theme_stylebox_override("panel", sb)
+	_squad_cutin_strip.size = Vector2(1280, 174)
+	_squad_cutin_strip.position = Vector2(1280, 232)
+	_squad_cutin_overlay.add_child(_squad_cutin_strip)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	_squad_cutin_strip.add_child(vb)
+
+	_squad_cutin_tag_lbl = _make_outlined_label("⚑  NIGHT RAID SQUAD ROTATION  ⚑", 14, Color(1.0, 0.86, 0.44, 1.0), 3)
+	_squad_cutin_tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_squad_cutin_tag_lbl)
+
+	_squad_cutin_title_lbl = _make_outlined_label("", 28, Color(1.0, 0.94, 0.62, 1.0), 5)
+	_squad_cutin_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_squad_cutin_title_lbl)
+
+	_squad_cutin_sprites_box = HBoxContainer.new()
+	_squad_cutin_sprites_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_squad_cutin_sprites_box.add_theme_constant_override("separation", 12)
+	vb.add_child(_squad_cutin_sprites_box)
+
+	_squad_cutin_sub_lbl = _make_outlined_label("", 14, UITheme.TEXT_CREAM, 3)
+	_squad_cutin_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_squad_cutin_sub_lbl)
 
 
 func _build_unite_overlay() -> void:
@@ -376,8 +491,11 @@ func _show_main_actions() -> void:
 	for c in _actions.get_children():
 		c.queue_free()
 
+	var boss: Dictionary = _get_primary_boss()
+	var boss_charging: bool = bool(boss.get("alive", false)) and bool(boss.get("charging_ultimate", false))
+
 	var b_smart: Button = Button.new()
-	b_smart.text = "Smart Tactical Volley"
+	b_smart.text = "Smart Volley (Auto-Guard)" if boss_charging else "Smart Tactical Volley"
 	b_smart.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(b_smart, UITheme.BORDER_GOLD)
 	b_smart.pressed.connect(func() -> void:
@@ -396,15 +514,25 @@ func _show_main_actions() -> void:
 	)
 	_actions.add_child(b_all)
 
+	var b_def: Button = Button.new()
+	b_def.text = "🛡 DEFEND ALL!" if boss_charging else "🛡 Defend All"
+	b_def.size_flags_horizontal = SIZE_EXPAND_FILL
+	UITheme.style_button(b_def, Color(0.42, 0.88, 1.0, 1.0) if boss_charging else UITheme.BORDER_GOLD)
+	b_def.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_block_clang")
+		_execute_round_mode("defend", {})
+	)
+	_actions.add_child(b_def)
+
 	var unites: Array[Dictionary] = engine.get_available_unites()
 	var b_unite: Button = Button.new()
 	b_unite.size_flags_horizontal = SIZE_EXPAND_FILL
 	if unites.is_empty():
-		b_unite.text = "Unite Attack (None Ready)"
+		b_unite.text = "Unite (None)"
 		b_unite.disabled = true
 		UITheme.style_button(b_unite, UITheme.BORDER_GOLD)
 	else:
-		b_unite.text = "★ Unite Attack! (%d)" % unites.size()
+		b_unite.text = "★ Unite! (%d)" % unites.size()
 		UITheme.style_button(b_unite, Color(0.95, 0.65, 0.22, 1.0))
 		b_unite.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_confirm")
@@ -414,14 +542,17 @@ func _show_main_actions() -> void:
 
 	var has_next_squad: bool = engine.current_raid_squad + 1 < engine.raid_squads.size()
 	var b_rot: Button = Button.new()
-	b_rot.text = "Rotate Squad %d In" % (engine.current_raid_squad + 2) if has_next_squad else "Final Squad Deployed"
+	b_rot.text = "Rotate Squad %d" % (engine.current_raid_squad + 2) if has_next_squad else "Final Squad"
 	b_rot.size_flags_horizontal = SIZE_EXPAND_FILL
 	b_rot.disabled = not has_next_squad
 	UITheme.style_button(b_rot, UITheme.BORDER_GOLD)
 	b_rot.pressed.connect(func() -> void: _rotate_squad_manually())
 	_actions.add_child(b_rot)
 
-	b_smart.call_deferred("grab_focus")
+	if boss_charging:
+		b_def.call_deferred("grab_focus")
+	else:
+		b_smart.call_deferred("grab_focus")
 
 
 func _open_unite_selector(unites: Array[Dictionary]) -> void:
@@ -467,10 +598,11 @@ func _rotate_squad_manually() -> void:
 	_squad_alive_cache[engine.current_raid_squad] = _count_active_alive()
 	if engine.advance_raid_squad():
 		_busy = true
-		AudioManager.play_sfx("sfx_war_horn")
 		_refresh_all()
 		if not _headless:
-			await _play_phase_banner("SQUAD ROTATION", "Squad %d charges through the smoke to relieve the vanguard!" % (engine.current_raid_squad + 1))
+			await _play_squad_rotation_cutin(engine.current_raid_squad)
+		else:
+			AudioManager.play_sfx("sfx_war_horn")
 		_busy = false
 		_show_main_actions()
 
@@ -492,7 +624,13 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 		_visual_hp[str(e["uid"])] = int(e["hp"])
 
 	var prev_squad: int = engine.current_raid_squad
-	var cmds: Array[Dictionary] = engine.build_auto_commands("attack" if mode == "attack" else "smart")
+	var cmds: Array[Dictionary] = []
+	if mode == "defend":
+		for a in engine.allies:
+			if bool(a.get("alive", false)):
+				cmds.append({"actor_uid": str(a["uid"]), "type": "defend"})
+	else:
+		cmds = engine.build_auto_commands("attack" if mode == "attack" else "smart")
 
 	if mode == "unite" and not unite_dict.is_empty():
 		var boss: Dictionary = _get_primary_boss()
@@ -589,14 +727,50 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				if not _headless:
 					await _play_unite_cutin(str(ev.get("name", "Unite Attack")), txt)
 			"boss_phase":
+				var ph_num: int = int(ev.get("phase", 2))
+				_triggered_phases[maxi(1, ph_num - 1)] = true
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(12.0, 0.36)
+				_refresh_boss_badges()
 				if not _headless:
-					await _play_phase_banner("%s — PHASE SHIFT" % boss_name.to_upper(), txt)
-			"raid_rotate":
+					await _play_phase_banner("⚠  %s — PHASE %d ENRAGE!  ⚠" % [boss_name.to_upper(), ph_num], txt)
+			"boss_telegraph":
 				AudioManager.play_sfx("sfx_war_horn")
+				_shake_arena(7.5, 0.24)
+				_spawn_popup_at(_boss_box.position + Vector2(120.0, 20.0), "CHARGING!", Color(1.0, 0.54, 0.18, 1.0), 26, true, "boss")
+				_refresh_telegraph_banner()
+				_refresh_boss_badges()
 				if not _headless:
-					await _play_phase_banner("REINFORCEMENTS ARRIVE!", txt)
+					await get_tree().create_timer(0.32).timeout
+			"boss_ultimate_banner":
+				_kill_telegraph_tweens()
+				if _telegraph_banner != null:
+					_telegraph_banner.visible = false
+				AudioManager.play_sfx("sfx_war_horn")
+				_shake_arena(15.0, 0.38)
+				_animate_raid_lunge(true, {})
+				if not _headless:
+					await _play_phase_banner("★  %s — ULTIMATE  ★" % boss_name.to_upper(), txt)
+			"boss_ultimate_hit":
+				var was_guarded: bool = bool(ev.get("guarded", false))
+				if was_guarded:
+					AudioManager.play_sfx("sfx_block_clang")
+					_animate_hero_hit(hero_card_info, Color(0.65, 1.75, 2.2, 1.0))
+					_spawn_popup_over_hero(hero_card_info, "GUARDED! -%d" % amount, Color(0.48, 0.96, 1.0, 1.0), 21, false)
+				else:
+					AudioManager.play_sfx("sfx_heavy_strike")
+					_animate_hero_hit(hero_card_info, Color(2.2, 0.45, 0.30, 1.0))
+					_spawn_popup_over_hero(hero_card_info, "-%d!" % amount, Color(1.0, 0.34, 0.22, 1.0), 25, true)
+					_shake_arena(10.0, 0.22)
+				if not _headless:
+					await get_tree().create_timer(0.16).timeout
+			"raid_rotate":
+				_refresh_squad_tabs()
+				_refresh_hero_cards()
+				if not _headless:
+					await _play_squad_rotation_cutin(engine.current_raid_squad)
+				else:
+					AudioManager.play_sfx("sfx_war_horn")
 			"crit":
 				AudioManager.play_sfx("sfx_crit_hit")
 				_animate_raid_lunge(actor_name == boss_name, actor_card_info)
@@ -656,6 +830,28 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					_spawn_popup_at(_boss_box.position + Vector2(120.0, 36.0), "MISS", Color(0.76, 0.76, 0.80, 0.95), 19, false, "boss")
 				else:
 					_spawn_popup_over_hero(hero_card_info, "MISS", Color(0.76, 0.76, 0.80, 0.95), 18, false)
+				if not _headless:
+					await get_tree().create_timer(0.10).timeout
+			"defend":
+				AudioManager.play_sfx("sfx_block_clang")
+				if not actor_card_info.is_empty():
+					_spawn_popup_over_hero(actor_card_info, "GUARD", Color(0.50, 0.92, 1.0, 1.0), 18, false)
+				if not _headless:
+					await get_tree().create_timer(0.08).timeout
+			"buff":
+				AudioManager.play_sfx("sfx_buff_up")
+				_animate_hero_hit(hero_card_info, Color(0.85, 1.6, 0.85, 1.0))
+				_spawn_popup_over_hero(hero_card_info, "BUFF!", Color(0.98, 0.88, 0.44, 1.0), 18, false)
+				if not _headless:
+					await get_tree().create_timer(0.08).timeout
+			"dot":
+				if hits_boss:
+					_animate_boss_hit(Color(1.4, 0.6, 1.8, 1.0))
+					_spawn_popup_at(_boss_box.position + Vector2(120.0, 34.0), "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 20, false, "boss")
+					_update_visual_boss_hp(-amount)
+				else:
+					_animate_hero_hit(hero_card_info, Color(1.4, 0.6, 1.8, 1.0))
+					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 19, false)
 				if not _headless:
 					await get_tree().create_timer(0.10).timeout
 
@@ -774,7 +970,191 @@ func _refresh_all() -> void:
 
 	_refresh_squad_tabs()
 	_refresh_hero_cards()
+	_refresh_boss_badges()
+	_refresh_telegraph_banner()
 	_refresh_log()
+
+
+func _kill_telegraph_tweens() -> void:
+	if _telegraph_pulse_tween != null and _telegraph_pulse_tween.is_valid():
+		_telegraph_pulse_tween.kill()
+	_telegraph_pulse_tween = null
+	if _boss_charge_tween != null and _boss_charge_tween.is_valid():
+		_boss_charge_tween.kill()
+	_boss_charge_tween = null
+	var boss: Dictionary = _get_primary_boss()
+	if _boss_sprite != null and is_instance_valid(_boss_sprite) and bool(boss.get("alive", true)):
+		_boss_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+
+func _refresh_telegraph_banner() -> void:
+	_kill_telegraph_tweens()
+	var charging_boss: Dictionary = {}
+	for e in engine.enemies:
+		if bool(e.get("alive", false)) and bool(e.get("charging_ultimate", false)):
+			charging_boss = e
+			break
+
+	if charging_boss.is_empty():
+		if _telegraph_banner != null:
+			_telegraph_banner.visible = false
+		return
+
+	var b_name: String = str(charging_boss.get("name", "GENERAL MALAKOR")).to_upper()
+	var s_name: String = str(charging_boss.get("charged_skill_name", "ASHEN CATACLYSM")).to_upper()
+	_telegraph_lbl.text = "⚠ %s IS CHARGING %s — USE DEFEND NEXT TURN!" % [b_name, s_name]
+	_telegraph_banner.visible = true
+	_telegraph_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+	if not _headless:
+		_telegraph_pulse_tween = create_tween()
+		_telegraph_pulse_tween.set_loops()
+		_telegraph_pulse_tween.tween_property(_telegraph_banner, "modulate", Color(1.25, 0.76, 0.62, 0.92), 0.42)
+		_telegraph_pulse_tween.tween_property(_telegraph_banner, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.42)
+
+		if _boss_sprite != null and is_instance_valid(_boss_sprite):
+			_boss_sprite.modulate = Color(1.48, 0.68, 0.32, 1.0)
+			_boss_charge_tween = create_tween()
+			_boss_charge_tween.set_loops()
+			_boss_charge_tween.tween_property(_boss_sprite, "modulate", Color(1.78, 0.46, 0.24, 1.0), 0.40)
+			_boss_charge_tween.tween_property(_boss_sprite, "modulate", Color(1.28, 0.86, 0.42, 1.0), 0.40)
+
+
+func _refresh_boss_badges() -> void:
+	if _boss_badge_holder == null or not is_instance_valid(_boss_badge_holder):
+		return
+	for c in _boss_badge_holder.get_children():
+		c.queue_free()
+	var boss: Dictionary = _get_primary_boss()
+	if boss.is_empty() or not bool(boss.get("alive", false)):
+		return
+	var row: HBoxContainer = _make_status_badge_row(boss)
+	if row.visible:
+		_boss_badge_holder.add_child(row)
+
+
+func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 3)
+	var badges: Array = engine.get_unit_status_badges(unit)
+	row.visible = not badges.is_empty()
+	for b_var in badges:
+		var b: Dictionary = b_var
+		var lbl_text: String = str(b.get("label", ""))
+		var turns: int = int(b.get("turns", 0))
+		var col: Color = b.get("color", Color(0.8, 0.8, 0.9, 1.0))
+		var pill_text: String = lbl_text
+		if turns > 0 and turns < 50 and lbl_text != "CHARGE!":
+			pill_text = "%s:%d" % [lbl_text, turns]
+		var pill: PanelContainer = PanelContainer.new()
+		pill.add_theme_stylebox_override("panel", _make_compact_style(col.darkened(0.68), col, 5, 1, 5, 1))
+		var plbl: Label = _make_outlined_label(pill_text, 10, col.lightened(0.28), 2)
+		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pill.add_child(plbl)
+		row.add_child(pill)
+	return row
+
+
+func _get_squad_cutin_info(squad_idx: int) -> Dictionary:
+	match squad_idx:
+		0:
+			return {
+				"headline": "SQUAD I — THE ASHEN VANGUARD TAKES THE FIELD!",
+				"sub": "Kaelen's spearhead charges straight into Malakor's iron line!",
+				"accent": UITheme.BORDER_GOLD,
+			}
+		1:
+			return {
+				"headline": "SQUAD II — THE CRIMSON FLANK ENTERS THE FRAY!",
+				"sub": "Fresh blades crash through the red lantern smoke to relieve the vanguard!",
+				"accent": Color(0.95, 0.36, 0.32, 1.0),
+			}
+		2:
+			return {
+				"headline": "SQUAD III — THE SILVER GUARD TAKES THE FIELD!",
+				"sub": "The final banner surges forward — finish the Scourge of Vaelor!",
+				"accent": Color(0.56, 0.86, 1.0, 1.0),
+			}
+		_:
+			return {
+				"headline": "SQUAD %d — REINFORCEMENTS ENTER THE FRAY!" % (squad_idx + 1),
+				"sub": "Allied Stars surge onto the field beneath the Ashen Banner!",
+				"accent": UITheme.BORDER_GOLD,
+			}
+
+
+func _play_squad_rotation_cutin(squad_idx: int) -> void:
+	var info: Dictionary = _get_squad_cutin_info(squad_idx)
+	var accent: Color = info["accent"]
+	_squad_cutin_title_lbl.text = str(info["headline"])
+	_squad_cutin_sub_lbl.text = str(info["sub"])
+	_squad_cutin_tag_lbl.add_theme_color_override("font_color", accent)
+
+	var sb: StyleBoxFlat = _squad_cutin_strip.get_theme_stylebox("panel")
+	if sb != null:
+		sb.border_color = accent
+
+	for c in _squad_cutin_sprites_box.get_children():
+		c.queue_free()
+
+	for a in engine.allies:
+		var sid: String = str(a["id"])
+		var frame: PanelContainer = PanelContainer.new()
+		frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.06, 0.05, 0.10, 0.96), accent, 5, 2, 3, 3))
+		var sp: TextureRect = TextureRect.new()
+		sp.custom_minimum_size = Vector2(56, 56)
+		sp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.texture = _load_hero_battle_texture(sid)
+		frame.add_child(sp)
+		_squad_cutin_sprites_box.add_child(frame)
+
+	AudioManager.play_sfx("sfx_war_horn")
+	AudioManager.play_sfx("sfx_cavalry_charge")
+
+	_squad_cutin_overlay.visible = true
+	_squad_cutin_strip.position = Vector2(1280.0, 232.0)
+	var tw_in: Tween = create_tween()
+	tw_in.tween_property(_squad_cutin_strip, "position:x", 0.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw_in.finished
+	_shake_arena(9.0, 0.24)
+	await get_tree().create_timer(1.10).timeout
+	var tw_out: Tween = create_tween()
+	tw_out.tween_property(_squad_cutin_strip, "position:x", -1280.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await tw_out.finished
+	_squad_cutin_overlay.visible = false
+
+
+func _load_texture_safe(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res_tex: Texture2D = load(path)
+		if res_tex != null:
+			return res_tex
+	if FileAccess.file_exists(path):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func _load_hero_battle_texture(star_id: String) -> Texture2D:
+	var battle_path: String = "res://assets/art/sprites/battle_heroes/%s.png" % star_id
+	var btex: Texture2D = _load_texture_safe(battle_path)
+	if btex != null:
+		return btex
+	var sp_path: String = "res://assets/art/sprites/heroes/%s.png" % star_id
+	var tex: Texture2D = _load_texture_safe(sp_path)
+	if tex != null:
+		var atlas: AtlasTexture = AtlasTexture.new()
+		atlas.atlas = tex
+		if tex.get_height() == 192:
+			atlas.region = Rect2(0, 144, 48, 48)
+		else:
+			atlas.region = Rect2(0, 128, 32, 32)
+		return atlas
+	return DataRegistry.get_portrait_texture(star_id)
 
 
 func _refresh_squad_tabs() -> void:
@@ -858,44 +1238,51 @@ func _refresh_hero_cards() -> void:
 		card.add_child(hb)
 
 		var pt_frame: PanelContainer = PanelContainer.new()
-		pt_frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.06, 0.05, 0.09, 1.0), bdr, 4, 2, 2, 2))
+		pt_frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.06, 0.05, 0.10, 1.0), bdr, 5, 2, 2, 2))
 		hb.add_child(pt_frame)
 
-		var pt: TextureRect = TextureRect.new()
-		pt.custom_minimum_size = Vector2(58, 58)
-		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		pt.texture = DataRegistry.get_portrait_texture(str(a["id"]))
+		var sp_rect: TextureRect = TextureRect.new()
+		sp_rect.custom_minimum_size = Vector2(64, 64)
+		sp_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sp_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sp_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp_rect.texture = _load_hero_battle_texture(str(a["id"]))
 		if not alive:
-			pt.modulate = Color(0.42, 0.36, 0.42, 0.55)
-		pt_frame.add_child(pt)
+			sp_rect.modulate = Color(0.42, 0.36, 0.42, 0.55)
+		pt_frame.add_child(sp_rect)
 
 		var vb: VBoxContainer = VBoxContainer.new()
 		vb.size_flags_horizontal = SIZE_EXPAND_FILL
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 3)
+		vb.add_theme_constant_override("separation", 2)
 		hb.add_child(vb)
 
 		var row_ch: String = str(a["row"]).left(1).to_upper()
 		vb.add_child(UITheme.make_label("%s [%s/%s]" % [str(a["name"]), row_ch, str(a["range"])], 14, UITheme.TEXT_GOLD if alive else UITheme.TEXT_MUTED))
 
 		var hp_bar: ProgressBar = _make_hp_bar(max_hp_val, hp_val, false)
-		hp_bar.custom_minimum_size = Vector2(0, 8)
+		hp_bar.custom_minimum_size = Vector2(0, 7)
 		vb.add_child(hp_bar)
 
 		var hp_col: Color = UITheme.HP_GREEN if hp_ratio > 0.45 else (UITheme.HP_WARN if hp_ratio > 0.22 else UITheme.HP_DANGER)
 		var hp_lbl: Label = UITheme.make_label("HP %d/%d   MP %d/%d/%d/%d" % [
 			hp_val, max_hp_val, int(a["mp"][0]), int(a["mp"][1]), int(a["mp"][2]), int(a["mp"][3])
-		], 12, hp_col if alive else UITheme.HP_DANGER)
+		], 11, hp_col if alive else UITheme.HP_DANGER)
 		vb.add_child(hp_lbl)
+
+		var badge_row: HBoxContainer = _make_status_badge_row(a)
+		badge_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		if badge_row.visible:
+			vb.add_child(badge_row)
 
 		_hero_grid.add_child(card)
 		_hero_cards[uid] = {
 			"card": card,
-			"portrait": pt,
+			"portrait": sp_rect,
+			"sprite": sp_rect,
 			"hp_bar": hp_bar,
 			"hp_lbl": hp_lbl,
+			"badge_row": badge_row,
 			"name": str(a["name"]),
 			"id": str(a["id"]),
 			"max_hp": max_hp_val,
@@ -998,15 +1385,18 @@ func _spawn_popup_at(base_pos: Vector2, text: String, col: Color, font_size: int
 func _shake_arena(magnitude: float, duration: float) -> void:
 	if _headless or _arena == null:
 		return
-	var tw: Tween = create_tween()
+	if _arena_shake_tween != null and _arena_shake_tween.is_valid():
+		_arena_shake_tween.kill()
+	_arena.position = Vector2.ZERO
+	_arena_shake_tween = create_tween()
 	var steps: int = 6
 	var step_t: float = duration / float(steps)
 	for i in range(steps):
 		var decay: float = 1.0 - float(i) / float(steps)
 		var sx: float = (magnitude if (i % 2 == 0) else -magnitude) * decay
 		var sy: float = (magnitude * 0.45 if (i % 3 == 0) else -magnitude * 0.35) * decay
-		tw.tween_property(_arena, "position", Vector2(sx, sy), step_t)
-	tw.tween_property(_arena, "position", Vector2.ZERO, step_t)
+		_arena_shake_tween.tween_property(_arena, "position", Vector2(sx, sy), step_t)
+	_arena_shake_tween.tween_property(_arena, "position", Vector2.ZERO, step_t)
 
 
 func _find_hero_card(uid: String, hname: String) -> Dictionary:

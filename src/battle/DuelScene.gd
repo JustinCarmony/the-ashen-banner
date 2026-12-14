@@ -11,7 +11,299 @@ var _in_opening: bool = false
 
 var _stage: Control
 var _fx_layer: Control
+var _vfx_layer: DuelVFXLayer
 var _clash_flash: ColorRect
+var _stage_shake_tween: Tween = null
+var _p_idle_tween: Tween = null
+var _e_idle_tween: Tween = null
+
+
+class DuelVFXLayer extends Control:
+	var _headless_mode: bool = false
+	var _slashes: Array = []
+	var _rings: Array = []
+	var _sparks: Array = []
+	var _embers: Array = []
+	var _mercy_level: int = 0
+	var _ember_accum: float = 0.0
+	var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+	func _ready() -> void:
+		_headless_mode = DisplayServer.get_name() == "headless"
+		_rng.randomize()
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func set_mercy_ember_level(level: int) -> void:
+		_mercy_level = clampi(level, 0, 3)
+		if _headless_mode:
+			_embers.clear()
+			return
+		if _mercy_level == 0:
+			_embers.clear()
+			queue_redraw()
+		else:
+			var burst_n: int = 10 + _mercy_level * 8
+			for _i in range(burst_n):
+				_spawn_single_ember(true)
+			queue_redraw()
+
+	func spawn_clash_burst(center: Vector2, is_wild: bool, is_counter: bool) -> void:
+		if _headless_mode:
+			return
+		var slash_col: Color = Color(1.0, 0.45, 0.22, 1.0) if is_wild else (Color(0.55, 0.94, 1.0, 1.0) if is_counter else Color(1.0, 0.94, 0.65, 1.0))
+		var slash_len: float = 152.0 if is_wild else 118.0
+		_slashes.append({
+			"pos": center,
+			"angle": -0.62,
+			"length": slash_len,
+			"width": 7.0 if is_wild else 5.0,
+			"color": slash_col,
+			"age": 0.0,
+			"life": 0.30,
+		})
+		_slashes.append({
+			"pos": center + Vector2(8.0, -6.0),
+			"angle": 0.56,
+			"length": slash_len * 0.86,
+			"width": 5.5 if is_wild else 4.0,
+			"color": Color(1.0, 0.98, 0.90, 1.0),
+			"age": 0.0,
+			"life": 0.26,
+		})
+		var spark_count: int = 24 if is_wild else 16
+		for _i in range(spark_count):
+			var ang: float = _rng.randf_range(0.0, TAU)
+			var spd: float = _rng.randf_range(160.0, 440.0 if is_wild else 320.0)
+			var scol: Color = Color(1.0, 0.62, 0.24, 1.0) if (is_wild and _rng.randf() < 0.5) else (Color(0.65, 0.95, 1.0, 1.0) if (is_counter and _rng.randf() < 0.45) else Color(1.0, 0.95, 0.62, 1.0))
+			_sparks.append({
+				"pos": center + Vector2(_rng.randf_range(-10.0, 10.0), _rng.randf_range(-10.0, 10.0)),
+				"vel": Vector2(cos(ang) * spd, sin(ang) * spd - 40.0),
+				"size": _rng.randf_range(2.5, 5.2),
+				"color": scol,
+				"age": 0.0,
+				"life": _rng.randf_range(0.24, 0.46),
+			})
+		queue_redraw()
+
+	func spawn_shield_ring(center: Vector2, is_parry: bool) -> void:
+		if _headless_mode:
+			return
+		_rings.append({
+			"pos": center,
+			"r0": 26.0,
+			"r1": 108.0 if is_parry else 86.0,
+			"width": 5.0 if is_parry else 3.5,
+			"color": Color(0.45, 0.92, 1.0, 0.95),
+			"sides": 6,
+			"age": 0.0,
+			"life": 0.38,
+		})
+		if is_parry:
+			_rings.append({
+				"pos": center,
+				"r0": 18.0,
+				"r1": 134.0,
+				"width": 3.5,
+				"color": Color(1.0, 0.90, 0.44, 0.95),
+				"sides": 24,
+				"age": 0.0,
+				"life": 0.44,
+			})
+			for i in range(12):
+				var ang: float = (TAU / 12.0) * float(i)
+				_sparks.append({
+					"pos": center + Vector2(cos(ang) * 28.0, sin(ang) * 28.0),
+					"vel": Vector2(cos(ang) * 240.0, sin(ang) * 240.0),
+					"size": 3.8,
+					"color": Color(0.75, 0.98, 1.0, 1.0),
+					"age": 0.0,
+					"life": 0.34,
+				})
+		queue_redraw()
+
+	func spawn_mercy_burst(center: Vector2) -> void:
+		if _headless_mode:
+			return
+		_rings.append({
+			"pos": center,
+			"r0": 24.0,
+			"r1": 280.0,
+			"width": 6.0,
+			"color": Color(1.0, 0.90, 0.46, 0.95),
+			"sides": 32,
+			"age": 0.0,
+			"life": 0.78,
+		})
+		_rings.append({
+			"pos": center,
+			"r0": 12.0,
+			"r1": 190.0,
+			"width": 4.0,
+			"color": Color(1.0, 0.98, 0.80, 0.95),
+			"sides": 8,
+			"age": 0.0,
+			"life": 0.65,
+		})
+		for _i in range(42):
+			var ang: float = _rng.randf_range(0.0, TAU)
+			var spd: float = _rng.randf_range(90.0, 310.0)
+			_sparks.append({
+				"pos": center,
+				"vel": Vector2(cos(ang) * spd, sin(ang) * spd - 35.0),
+				"size": _rng.randf_range(3.0, 6.2),
+				"color": Color(1.0, _rng.randf_range(0.80, 0.96), _rng.randf_range(0.32, 0.64), 1.0),
+				"age": 0.0,
+				"life": _rng.randf_range(0.55, 0.95),
+			})
+		queue_redraw()
+
+	func _spawn_single_ember(initial: bool) -> void:
+		var band_x: float = _rng.randf_range(220.0, 1060.0)
+		if _mercy_level == 1 and _rng.randf() < 0.65:
+			band_x = _rng.randf_range(240.0, 760.0)
+		var start_y: float = _rng.randf_range(270.0, 480.0) if initial else _rng.randf_range(440.0, 495.0)
+		_embers.append({
+			"pos": Vector2(band_x, start_y),
+			"vx": _rng.randf_range(-18.0, 18.0),
+			"vy": _rng.randf_range(-68.0, -34.0) * (1.0 + float(_mercy_level - 1) * 0.22),
+			"phase": _rng.randf_range(0.0, TAU),
+			"size": _rng.randf_range(2.2, 4.4 + float(_mercy_level) * 0.7),
+			"age": _rng.randf_range(0.0, 0.6) if initial else 0.0,
+			"life": _rng.randf_range(1.4, 2.5),
+		})
+
+	func _process(delta: float) -> void:
+		if _headless_mode:
+			return
+		var dirty: bool = false
+		if _mercy_level > 0:
+			var rate: float = 10.0 if _mercy_level == 1 else (22.0 if _mercy_level == 2 else 36.0)
+			_ember_accum += delta * rate
+			while _ember_accum >= 1.0:
+				_ember_accum -= 1.0
+				if _embers.size() < 90:
+					_spawn_single_ember(false)
+			dirty = true
+
+		var next_slashes: Array = []
+		for s_var in _slashes:
+			var s: Dictionary = s_var
+			s["age"] = float(s["age"]) + delta
+			if float(s["age"]) < float(s["life"]):
+				next_slashes.append(s)
+				dirty = true
+		if next_slashes.size() != _slashes.size():
+			dirty = true
+		_slashes = next_slashes
+
+		var next_rings: Array = []
+		for r_var in _rings:
+			var r: Dictionary = r_var
+			r["age"] = float(r["age"]) + delta
+			if float(r["age"]) < float(r["life"]):
+				next_rings.append(r)
+				dirty = true
+		if next_rings.size() != _rings.size():
+			dirty = true
+		_rings = next_rings
+
+		var next_sparks: Array = []
+		for sp_var in _sparks:
+			var sp: Dictionary = sp_var
+			var age: float = float(sp["age"]) + delta
+			if age < float(sp["life"]):
+				var vel: Vector2 = sp["vel"]
+				vel.y += 320.0 * delta
+				sp["vel"] = vel
+				var pos: Vector2 = sp["pos"]
+				sp["pos"] = pos + vel * delta
+				sp["age"] = age
+				next_sparks.append(sp)
+				dirty = true
+		if next_sparks.size() != _sparks.size():
+			dirty = true
+		_sparks = next_sparks
+
+		var next_embers: Array = []
+		for em_var in _embers:
+			var em: Dictionary = em_var
+			var age: float = float(em["age"]) + delta
+			if age < float(em["life"]):
+				var pos: Vector2 = em["pos"]
+				var sway: float = sin(age * 3.4 + float(em["phase"])) * 18.0
+				pos.x += (float(em["vx"]) + sway) * delta
+				pos.y += float(em["vy"]) * delta
+				em["pos"] = pos
+				em["age"] = age
+				next_embers.append(em)
+				dirty = true
+		if next_embers.size() != _embers.size():
+			dirty = true
+		_embers = next_embers
+
+		if dirty:
+			queue_redraw()
+
+	func _draw() -> void:
+		if _headless_mode:
+			return
+		for em_var in _embers:
+			var em: Dictionary = em_var
+			var t: float = clampf(float(em["age"]) / maxf(0.01, float(em["life"])), 0.0, 1.0)
+			var alpha: float = sin(t * PI) * (0.55 if _mercy_level == 1 else 0.88)
+			var pos: Vector2 = em["pos"]
+			var sz: float = float(em["size"])
+			draw_circle(pos, sz * 1.9, Color(1.0, 0.72, 0.24, alpha * 0.28))
+			draw_circle(pos, sz, Color(1.0, 0.90, 0.48, alpha))
+			draw_circle(pos, sz * 0.45, Color(1.0, 0.98, 0.85, alpha))
+
+		for r_var in _rings:
+			var r: Dictionary = r_var
+			var t: float = clampf(float(r["age"]) / maxf(0.01, float(r["life"])), 0.0, 1.0)
+			var ease_t: float = 1.0 - pow(1.0 - t, 2.2)
+			var rad: float = lerpf(float(r["r0"]), float(r["r1"]), ease_t)
+			var col: Color = r["color"]
+			col.a *= (1.0 - t)
+			var pos: Vector2 = r["pos"]
+			var sides: int = int(r["sides"])
+			var w: float = maxf(1.2, float(r["width"]) * (1.0 - t * 0.55))
+			var pts: PackedVector2Array = PackedVector2Array()
+			for i in range(sides + 1):
+				var a: float = (TAU / float(sides)) * float(i) + t * 0.4
+				pts.append(pos + Vector2(cos(a) * rad, sin(a) * rad))
+			draw_polyline(pts, col, w, true)
+			var glow_col: Color = col
+			glow_col.a *= 0.35
+			draw_polyline(pts, glow_col, w * 2.4, true)
+
+		for s_var in _slashes:
+			var s: Dictionary = s_var
+			var t: float = clampf(float(s["age"]) / maxf(0.01, float(s["life"])), 0.0, 1.0)
+			var alpha: float = 1.0 - t
+			var pos: Vector2 = s["pos"]
+			var ang: float = float(s["angle"])
+			var half_len: float = float(s["length"]) * (0.45 + 0.65 * minf(1.0, t * 3.0)) * 0.5
+			var dir: Vector2 = Vector2(cos(ang), sin(ang))
+			var p0: Vector2 = pos - dir * half_len
+			var p1: Vector2 = pos + dir * half_len
+			var col: Color = s["color"]
+			var glow: Color = Color(col.r, col.g, col.b, alpha * 0.45)
+			var core: Color = Color(1.0, 0.99, 0.94, alpha)
+			draw_line(p0, p1, glow, float(s["width"]) * 3.0 * (1.0 - t * 0.4), true)
+			draw_line(p0, p1, Color(col.r, col.g, col.b, alpha), float(s["width"]) * (1.0 - t * 0.45), true)
+			draw_line(p0.lerp(p1, 0.15), p0.lerp(p1, 0.85), core, maxf(1.5, float(s["width"]) * 0.45), true)
+
+		for sp_var in _sparks:
+			var sp: Dictionary = sp_var
+			var t: float = clampf(float(sp["age"]) / maxf(0.01, float(sp["life"])), 0.0, 1.0)
+			var alpha: float = 1.0 - t
+			var pos: Vector2 = sp["pos"]
+			var vel: Vector2 = sp["vel"]
+			var col: Color = sp["color"]
+			col.a = alpha
+			var tail: Vector2 = pos - vel.normalized() * minf(22.0, vel.length() * 0.045)
+			draw_line(tail, pos, col, maxf(1.4, float(sp["size"]) * 0.72), true)
+			draw_circle(pos, float(sp["size"]) * 0.55, Color(1.0, 1.0, 0.95, alpha))
 
 var _p_bar: ProgressBar
 var _p_hp_lbl: Label
@@ -83,13 +375,13 @@ func _build_ui() -> void:
 	_build_twin_seals_aura()
 	_build_fighter_sprites()
 
-	# Top HP Bars + Portraits + Center Duel Crest
+	# Top HP Bars + Portraits + Center Duel Crest (framed cleanly beneath 28px letterbox bar)
 	var top: HBoxContainer = HBoxContainer.new()
 	top.set_anchors_preset(PRESET_TOP_WIDE)
 	top.offset_left = 28
 	top.offset_right = -28
-	top.offset_top = 16
-	top.offset_bottom = 124
+	top.offset_top = 34
+	top.offset_bottom = 136
 	top.add_theme_constant_override("separation", 16)
 	add_child(top)
 
@@ -137,8 +429,8 @@ func _build_ui() -> void:
 	_tell_panel.set_anchors_preset(PRESET_TOP_WIDE)
 	_tell_panel.offset_left = 190
 	_tell_panel.offset_right = -190
-	_tell_panel.offset_top = 136
-	_tell_panel.offset_bottom = 260
+	_tell_panel.offset_top = 144
+	_tell_panel.offset_bottom = 258
 	add_child(_tell_panel)
 
 	var tvb: VBoxContainer = VBoxContainer.new()
@@ -167,11 +459,15 @@ func _build_ui() -> void:
 	_stance_banner.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_stance_banner)
 
-	# Floating FX Layer & Full-Screen Clash Flash
+	# Floating FX Layer, Procedural Clash VFX Layer & Full-Screen Clash Flash
 	_fx_layer = Control.new()
 	_fx_layer.set_anchors_preset(PRESET_FULL_RECT)
 	_fx_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_fx_layer)
+
+	_vfx_layer = DuelVFXLayer.new()
+	_vfx_layer.set_anchors_preset(PRESET_FULL_RECT)
+	_fx_layer.add_child(_vfx_layer)
 
 	_clash_flash = ColorRect.new()
 	_clash_flash.set_anchors_preset(PRESET_FULL_RECT)
@@ -179,14 +475,14 @@ func _build_ui() -> void:
 	_clash_flash.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_clash_flash)
 
-	# Bottom Command + Stance Triangle + Clash Result Panel
+	# Bottom Command + Stance Triangle + Clash Result Panel (framed cleanly above 28px letterbox bar)
 	var bot: PanelContainer = PanelContainer.new()
 	bot.add_theme_stylebox_override("panel", _make_compact_style(UITheme.BG_DARK, UITheme.BORDER_GOLD, 6, 2, 18, 12))
 	bot.set_anchors_preset(PRESET_BOTTOM_WIDE)
 	bot.offset_left = 48
 	bot.offset_right = -48
-	bot.offset_top = -196
-	bot.offset_bottom = -16
+	bot.offset_top = -208
+	bot.offset_bottom = -34
 	add_child(bot)
 
 	var bvb: VBoxContainer = VBoxContainer.new()
@@ -210,6 +506,43 @@ func _build_ui() -> void:
 	_btn_box = HBoxContainer.new()
 	_btn_box.add_theme_constant_override("separation", 14)
 	bvb.add_child(_btn_box)
+
+	_build_letterbox_bars()
+
+
+func _build_letterbox_bars() -> void:
+	# Crisp 28px PS1 Suikoden II cinematic letterbox framing with 1px gold hairline borders
+	var top_bar: ColorRect = ColorRect.new()
+	top_bar.set_anchors_preset(PRESET_TOP_WIDE)
+	top_bar.offset_top = 0
+	top_bar.offset_bottom = 28
+	top_bar.color = Color(0.03, 0.02, 0.05, 0.96)
+	top_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(top_bar)
+
+	var top_line: ColorRect = ColorRect.new()
+	top_line.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	top_line.offset_top = -1
+	top_line.offset_bottom = 0
+	top_line.color = UITheme.BORDER_GOLD
+	top_line.mouse_filter = MOUSE_FILTER_IGNORE
+	top_bar.add_child(top_line)
+
+	var bot_bar: ColorRect = ColorRect.new()
+	bot_bar.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	bot_bar.offset_top = -28
+	bot_bar.offset_bottom = 0
+	bot_bar.color = Color(0.03, 0.02, 0.05, 0.96)
+	bot_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(bot_bar)
+
+	var bot_line: ColorRect = ColorRect.new()
+	bot_line.set_anchors_preset(PRESET_TOP_WIDE)
+	bot_line.offset_top = 0
+	bot_line.offset_bottom = 1
+	bot_line.color = UITheme.BORDER_GOLD
+	bot_line.mouse_filter = MOUSE_FILTER_IGNORE
+	bot_bar.add_child(bot_line)
 
 
 func _build_fighter_sprites() -> void:
@@ -270,6 +603,20 @@ func _build_fighter_sprites() -> void:
 	e_tag.size = Vector2(244.0, 22.0)
 	e_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_e_sprite_box.add_child(e_tag)
+
+	# Subtle stance-breathing idle bob when live
+	if not _headless:
+		var p_y0: float = _p_sprite.position.y
+		_p_idle_tween = create_tween()
+		_p_idle_tween.set_loops()
+		_p_idle_tween.tween_property(_p_sprite, "position:y", p_y0 - 4.0, 0.85).set_trans(Tween.TRANS_SINE)
+		_p_idle_tween.tween_property(_p_sprite, "position:y", p_y0 + 1.0, 0.85).set_trans(Tween.TRANS_SINE)
+
+		var e_y0: float = _e_sprite.position.y
+		_e_idle_tween = create_tween()
+		_e_idle_tween.set_loops()
+		_e_idle_tween.tween_property(_e_sprite, "position:y", e_y0 + 1.0, 0.92).set_trans(Tween.TRANS_SINE)
+		_e_idle_tween.tween_property(_e_sprite, "position:y", e_y0 - 4.0, 0.92).set_trans(Tween.TRANS_SINE)
 
 
 func _build_twin_seals_aura() -> void:
@@ -471,6 +818,9 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 		_stance_banner.text = "✦  THE TWIN SEALS RESONATE  ✦"
 		_stance_banner.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56, 1.0))
 		_stance_banner.visible = true
+		if _vfx_layer != null:
+			_vfx_layer.set_mercy_ember_level(3)
+			_vfx_layer.spawn_mercy_burst(Vector2(640.0, 380.0))
 		_flash_screen(Color(1.0, 0.92, 0.55, 0.78), 0.55)
 		_shake_stage(9.0, 0.40)
 		await get_tree().create_timer(0.85).timeout
@@ -493,11 +843,36 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 	tw_in.tween_property(_e_sprite_box, "position:x", _e_base_pos.x + e_lunge, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw_in.finished
 
-	# Impact Clash Flash & Screen Shake!
 	var is_wild_impact: bool = p_stance == "wild" or e_stance == "wild"
-	var flash_col: Color = Color(1.0, 0.52, 0.28, 0.55) if is_wild_impact else Color(1.0, 0.96, 0.82, 0.50)
+	var is_p_counter: bool = p_stance == "defend" and e_stance == "attack"
+	var is_e_counter: bool = e_stance == "defend" and p_stance == "attack"
+	var is_heavy_clash: bool = is_wild_impact or is_p_counter or is_e_counter or (p_dmg > 0 and e_dmg > 0)
+
+	# Shield-ring flash on Defend / Counter & weapon slash spark bursts at clash point
+	var p_center: Vector2 = _p_sprite_box.position + Vector2(92.0, 92.0)
+	var e_center: Vector2 = _e_sprite_box.position + Vector2(98.0, 92.0)
+	var clash_mid: Vector2 = p_center.lerp(e_center, 0.5)
+	if _vfx_layer != null:
+		if p_stance == "defend":
+			_vfx_layer.spawn_shield_ring(p_center, is_p_counter)
+		if e_stance == "defend":
+			_vfx_layer.spawn_shield_ring(e_center, is_e_counter)
+		if p_dmg > 0 or e_dmg > 0:
+			var burst_pos: Vector2 = clash_mid
+			if e_dmg > 0 and p_dmg == 0:
+				burst_pos = clash_mid.lerp(e_center, 0.45)
+			elif p_dmg > 0 and e_dmg == 0:
+				burst_pos = clash_mid.lerp(p_center, 0.45)
+			_vfx_layer.spawn_clash_burst(burst_pos, is_wild_impact, is_p_counter or is_e_counter)
+
+	# Crisp hit-freeze pause on heavy clashes for unmistakable impact weight
+	if is_heavy_clash:
+		await get_tree().create_timer(0.065).timeout
+
+	# Impact Clash Flash & Screen Shake!
+	var flash_col: Color = Color(1.0, 0.52, 0.28, 0.55) if is_wild_impact else (Color(0.58, 0.94, 1.0, 0.46) if (is_p_counter or is_e_counter) else Color(1.0, 0.96, 0.82, 0.50))
 	_flash_screen(flash_col, 0.24)
-	_shake_stage(15.0 if is_wild_impact else 10.0, 0.28)
+	_shake_stage(16.0 if is_wild_impact else (12.0 if is_heavy_clash else 9.0), 0.30 if is_wild_impact else 0.24)
 
 	# Hit flashes & floating damage/parry popups
 	if e_dmg > 0:
@@ -539,6 +914,8 @@ func _update_mercy_aura() -> void:
 		_mercy_pulse_tween = null
 
 	var cnt: int = engine.consecutive_mercy_defends
+	if _vfx_layer != null:
+		_vfx_layer.set_mercy_ember_level(cnt)
 	if cnt <= 0:
 		_mercy_whisper_lbl.text = ""
 		if _headless:
@@ -688,6 +1065,7 @@ func _load_hero_duel_texture(star_id: String, face_right: bool) -> Texture2D:
 
 
 func _load_opponent_sprite(opp_id: String) -> Dictionary:
+	# 1. Dedicated 64x64 Retro Diffusion battle hero sprites (face left by default)
 	var battle_path: String = "res://assets/art/sprites/battle_heroes/%s.png" % opp_id
 	var btex: Texture2D = _load_texture_safe(battle_path)
 	if btex != null:
@@ -696,20 +1074,36 @@ func _load_opponent_sprite(opp_id: String) -> Dictionary:
 			"flip_h": false,
 			"is_boss_sprite": false,
 		}
-	var hero_path: String = "res://assets/art/sprites/heroes/%s.png" % opp_id
-	if ResourceLoader.exists(hero_path) or FileAccess.file_exists(hero_path):
+	# 2. Dedicated boss sprites (res://assets/art/sprites/bosses/<id>.png)
+	var boss_dir_path: String = "res://assets/art/sprites/bosses/%s.png" % opp_id
+	var boss_dir_tex: Texture2D = _load_texture_safe(boss_dir_path)
+	if boss_dir_tex != null:
 		return {
-			"texture": _load_hero_duel_texture(opp_id, false),
-			"flip_h": false,
-			"is_boss_sprite": false,
+			"texture": boss_dir_tex,
+			"flip_h": true,
+			"is_boss_sprite": true,
 		}
-	var enemy_path: String = "res://assets/art/sprites/enemies/%s.png" % opp_id
+	# 3. Dedicated 128x128 boss/enemy sprites (including duel boss aliases like malakor & cassian)
+	var boss_aliases: Dictionary = {
+		"malakor": "boss_malakor_vanguard",
+		"cassian": "boss_cassian_falk",
+	}
+	var enemy_sprite_id: String = str(boss_aliases.get(opp_id, opp_id))
+	var enemy_path: String = "res://assets/art/sprites/enemies/%s.png" % enemy_sprite_id
 	var etex: Texture2D = _load_texture_safe(enemy_path)
 	if etex != null:
 		return {
 			"texture": etex,
 			"flip_h": true,
 			"is_boss_sprite": true,
+		}
+	# 4. Walk sprite sheet fallback (left-facing row)
+	var hero_path: String = "res://assets/art/sprites/heroes/%s.png" % opp_id
+	if ResourceLoader.exists(hero_path) or FileAccess.file_exists(hero_path):
+		return {
+			"texture": _load_hero_duel_texture(opp_id, false),
+			"flip_h": false,
+			"is_boss_sprite": false,
 		}
 	return _load_hero_duel_sprite("soren", false)
 
@@ -734,15 +1128,18 @@ func _flash_sprite(sp: CanvasItem, flash_col: Color, tint_col: Color) -> void:
 func _shake_stage(magnitude: float, duration: float) -> void:
 	if _headless or _stage == null:
 		return
-	var tw: Tween = create_tween()
+	if _stage_shake_tween != null and _stage_shake_tween.is_valid():
+		_stage_shake_tween.kill()
+	_stage.position = Vector2.ZERO
+	_stage_shake_tween = create_tween()
 	var steps: int = 6
 	var step_t: float = duration / float(steps)
 	for i in range(steps):
 		var decay: float = 1.0 - float(i) / float(steps)
 		var sx: float = (magnitude if (i % 2 == 0) else -magnitude) * decay
 		var sy: float = (magnitude * 0.45 if (i % 3 == 0) else -magnitude * 0.35) * decay
-		tw.tween_property(_stage, "position", Vector2(sx, sy), step_t)
-	tw.tween_property(_stage, "position", Vector2.ZERO, step_t)
+		_stage_shake_tween.tween_property(_stage, "position", Vector2(sx, sy), step_t)
+	_stage_shake_tween.tween_property(_stage, "position", Vector2.ZERO, step_t)
 
 
 func _spawn_duel_popup(pos: Vector2, text: String, col: Color, font_size: int, is_big: bool) -> void:
