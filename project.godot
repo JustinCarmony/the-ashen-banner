@@ -10,7 +10,7 @@ config/description="A 108-Star Political Fantasy RPG inspired by Suikoden II. Ra
 config/version="1.0.0"
 run/main_scene="res://src/ui/TitleScene.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://assets/art/ui/app_icon.png"
 
 [autoload]
 

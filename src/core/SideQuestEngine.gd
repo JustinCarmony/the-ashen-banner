@@ -146,11 +146,18 @@ static func advance_stage(quest_id: String) -> Dictionary:
 	var q: Dictionary = get_quest(quest_id)
 	if q.is_empty():
 		return {"ok": false, "reason": "not_found", "quest_id": quest_id}
-	if get_quest_status(quest_id) == "completed":
+	var prev_status: String = get_quest_status(quest_id)
+	if prev_status == "completed":
 		return {"ok": false, "reason": "already_completed", "quest_id": quest_id}
 	var stage: Dictionary = get_current_stage(quest_id)
 	if stage.is_empty():
 		return {"ok": false, "reason": "no_remaining_stage", "quest_id": quest_id}
+
+	var was_newly_started: bool = (prev_status == "available")
+	var completed_stage_idx: int = int(stage.get("stage_index", 0))
+	var total_stages: int = maxi(1, int(stage.get("total_stages", 1)))
+	var giver_id: String = str(q.get("giver_star_id", ""))
+	var region_name: String = str(q.get("region", ""))
 
 	var stage_flag: String = str(stage.get("flag", ""))
 	if stage_flag != "":
@@ -163,6 +170,7 @@ static func advance_stage(quest_id: String) -> Dictionary:
 		GameState.set_flag(DONE_FLAG_PREFIX + quest_id, true)
 		if str(GameState.flags.get(TRACKED_QUEST_FLAG, "")) == quest_id:
 			GameState.flags.erase(TRACKED_QUEST_FLAG)
+			EventBus.story_flag_changed.emit(TRACKED_QUEST_FLAG, "")
 
 		var reward_potch: int = int(q.get("reward_potch", 0))
 		if reward_potch > 0:
@@ -178,6 +186,8 @@ static func advance_stage(quest_id: String) -> Dictionary:
 			GameState.add_item(iid, 1)
 			granted_items.append(iid)
 			var it_def: Dictionary = DataRegistry.items.get(iid, {})
+			if it_def.is_empty() and DataRegistry.runes.has(iid):
+				it_def = DataRegistry.runes.get(iid, {})
 			item_names.append(str(it_def.get("name", iid)))
 
 		var reward_star_raw: Variant = q.get("reward_star_id", null)
@@ -205,9 +215,18 @@ static func advance_stage(quest_id: String) -> Dictionary:
 			"ok": true,
 			"quest_id": quest_id,
 			"title": title,
+			"region": region_name,
+			"giver_star_id": giver_id,
+			"summary": str(q.get("summary", "")),
 			"completed_stage": stage,
+			"stage_index": completed_stage_idx,
+			"stage_number": completed_stage_idx + 1,
+			"total_stages": total_stages,
 			"quest_completed": true,
+			"auto_tracked": false,
 			"next_stage": {},
+			"next_map_id": "",
+			"next_map_name": "",
 			"reward_potch": reward_potch,
 			"reward_items": granted_items,
 			"reward_item_names": item_names,
@@ -216,6 +235,11 @@ static func advance_stage(quest_id: String) -> Dictionary:
 			"star_recruited": star_recruited_now,
 			"lore_epilogue": str(q.get("lore_epilogue", "")),
 		}
+
+	var auto_tracked: bool = false
+	if was_newly_started and get_tracked_quest_id() == "":
+		set_tracked_quest_id(quest_id)
+		auto_tracked = true
 
 	var prog: Dictionary = get_stage_progress(quest_id)
 	var next_map_id: String = str(next_stage.get("map_id", ""))
@@ -233,9 +257,18 @@ static func advance_stage(quest_id: String) -> Dictionary:
 		"ok": true,
 		"quest_id": quest_id,
 		"title": title,
+		"region": region_name,
+		"giver_star_id": giver_id,
+		"summary": str(q.get("summary", "")),
 		"completed_stage": stage,
+		"stage_index": completed_stage_idx,
+		"stage_number": completed_stage_idx + 1,
+		"total_stages": total_stages,
 		"quest_completed": false,
+		"auto_tracked": auto_tracked,
 		"next_stage": next_stage,
+		"next_map_id": next_map_id,
+		"next_map_name": next_map_name,
 		"reward_potch": 0,
 		"reward_items": [],
 		"reward_item_names": [],
@@ -274,10 +307,73 @@ static func get_active_stages_on_map(map_id: String) -> Array[Dictionary]:
 				"total_stages": int(stage.get("total_stages", 1)),
 				"map_id": map_id,
 				"objective": str(stage.get("objective", "")),
+				"speaker": str(stage.get("speaker", "")),
+				"spoken_line": str(stage.get("spoken_line", "")),
 				"flag": str(stage.get("flag", "")),
 				"quest": q,
 			})
 	return out
+
+
+static func get_tracked_quest_summary() -> Dictionary:
+	var tid: String = get_tracked_quest_id()
+	if tid == "":
+		return {}
+	var q: Dictionary = get_quest(tid)
+	var stage: Dictionary = get_current_stage(tid)
+	if q.is_empty() or stage.is_empty():
+		return {}
+	var prog: Dictionary = get_stage_progress(tid)
+	var target_mid: String = str(stage.get("map_id", ""))
+	var target_meta: Dictionary = DataRegistry.maps.get(target_mid, {})
+	var target_mname: String = str(target_meta.get("name", target_mid))
+	var stage_idx: int = int(stage.get("stage_index", 0))
+	var total_st: int = maxi(1, int(stage.get("total_stages", prog.get("total", 1))))
+	return {
+		"quest_id": tid,
+		"title": str(q.get("title", tid)),
+		"region": str(q.get("region", "")),
+		"giver_star_id": str(q.get("giver_star_id", "")),
+		"stage_index": stage_idx,
+		"stage_number": stage_idx + 1,
+		"completed_stages": int(prog.get("completed", 0)),
+		"total_stages": total_st,
+		"target_map_id": target_mid,
+		"target_map_name": target_mname,
+		"objective": str(stage.get("objective", "")),
+		"is_on_current_map": (target_mid == GameState.current_map),
+	}
+
+
+static func get_giver_portrait_texture(giver_id: String) -> Texture2D:
+	if giver_id == "" or not DataRegistry.stars.has(giver_id):
+		return null
+	var direct_path: String = "res://assets/art/portraits/%s.png" % giver_id
+	if ResourceLoader.exists(direct_path):
+		return load(direct_path) as Texture2D
+	var prefixed_path: String = "res://assets/art/portraits/portrait_%s.png" % giver_id
+	if ResourceLoader.exists(prefixed_path):
+		return load(prefixed_path) as Texture2D
+	return null
+
+
+static func get_giver_info(giver_id: String) -> Dictionary:
+	if giver_id != "" and DataRegistry.stars.has(giver_id):
+		var sdef: Dictionary = DataRegistry.stars[giver_id]
+		return {
+			"id": giver_id,
+			"name": str(sdef.get("name", giver_id)),
+			"title": str(sdef.get("title", "Star of Destiny")),
+			"constellation": str(sdef.get("constellation", "")),
+			"is_star": true,
+		}
+	return {
+		"id": giver_id,
+		"name": "Regional Chronicle",
+		"title": "Silver-Weir Commission",
+		"constellation": "",
+		"is_star": false,
+	}
 
 
 static func get_completed_count() -> int:
@@ -314,6 +410,8 @@ static func format_rewards_summary(q: Dictionary) -> String:
 		if iid == "":
 			continue
 		var it_def: Dictionary = DataRegistry.items.get(iid, {})
+		if it_def.is_empty() and DataRegistry.runes.has(iid):
+			it_def = DataRegistry.runes.get(iid, {})
 		item_names.append(str(it_def.get("name", iid)))
 	if not item_names.is_empty():
 		parts.append(", ".join(item_names))

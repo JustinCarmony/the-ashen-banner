@@ -1,0 +1,180 @@
+<div align="center">
+  <img src="assets/art/ui/app_icon.png" alt="The Ashen Banner Emblem" width="160" />
+  <h1>THE ASHEN BANNER</h1>
+  <p><strong>A 108-Star Political Fantasy RPG built in Godot 4.7</strong></p>
+  <p><em>"A banner stitched from ash does not ask who burned the house. It asks who will rebuild the hearth."</em><br />— Strategist Elena Maris</p>
+</div>
+
+---
+
+**The Ashen Banner** is an original 20-hour political fantasy RPG inspired by the emotional intimacy, grand wartime sweep, and living headquarters fantasy of *Suikoden II*.
+
+Carved in two by the glacial **Silver-Weir River**, the southern **Free League of Orenthia** and the northern **Vaelorian Hegemony** stand on the brink of total war—haunted by the memory of the Great Winter Famine thirty years prior. When a false-flag massacre shatters a border ceasefire, two sworn childhood friends, **Kaelen Vance** and **Soren Halstead**, awaken the mythic **Twin Ancient Covenants**—the *Seal of Ember* and the *Seal of Crown*—and find themselves drawn onto opposite sides of history.
+
+Raise the Ashen Banner over the ruined river-island stronghold of **Fortress Alabaster**, unite **108 Stars of Destiny**, command armies across eight tactical campaigns, face rivals in psychological 1v1 duels, and decide whether the Silver-Weir Basin will be ruled by iron or mended by hearthfire.
+
+---
+
+## Visual Showcase
+
+| 1v1 Tactical Duel (`duel_07`) | Grand Siege of Ironcrown (`war_08`) |
+| :---: | :---: |
+| ![1v1 Duel Preview](harness/screenshots/duel_soren_preview.png) | ![Tactical War Battle Preview](harness/screenshots/war_battle_preview.png) |
+
+| 6-Hero & 18-Hero Night Raid Combat | 108 Stars of Destiny Portrait Roster |
+| :---: | :---: |
+| ![Battle Preview](harness/screenshots/battle_boss_malakor_vanguard.png) | ![108 Stars Portrait Sheet](harness/screenshots/sheet_108_portraits.png) |
+
+### 10 Bespoke Dungeon Architectures
+![10 Bespoke Dungeons Showcase](harness/screenshots/showcase_10_dungeons.png)
+
+---
+
+## Key Features at a Glance
+
+- **108 Living Stars of Destiny**: 36 Heavenly and 72 Earthly Stars, each with a custom hand-painted bust portrait (113 portraits total including 5 major antagonists), personal recruitment arc, castle role, and individualized epilogue. **81 Stars are directly combat-playable** with bespoke `64×64` Retro Diffusion battle action sprites (82 total including Soren).
+- **Deep 6-Hero Tactical Combat + 3-Party / 18-Hero Night Raid**:
+  - Front/back row formation with `S`/`M`/`L` weapon ranges and 11-element procedural spell VFX.
+  - **60 Unite Attacks** pairing companions by lore and affinity.
+  - **45 Runes**, **79 Spells**, and **54 Passives** across elemental, martial, support, and True Seal tiers.
+  - Climactic Act III **3-Party / 18-Hero Night Raid** where three 6-hero squads rotate against Prince Malakor's Iron Vanguard.
+- **7 Scripted 1v1 Psychological Duels**: Cinematic letterboxed duels driven by an *Attack / Defend / Wild Attack* stance triangle and character-specific dialogue tells.
+- **8 Tactical Grid Army War Battles**: Turn-based battalion warfare featuring Infantry, Cavalry, Archer, Mage, Navy, and Support divisions, terrain defense bonuses, **+25% Flanking bonuses**, capture objectives, and War Runes.
+- **Fortress Alabaster — 4-Tier Living Castle HQ**: Transform a crumbling river-island keep into a bustling capital with Blacksmith (Lv 1–16), Rune Atelier, Appraisal Desk, Tavern Crown-Dice, Bathhouse banter, Grand Library, **6 Iron Skillet cooking rivals**, **18 Companion Bonds**, Blink Mirror fast-travel, and the **Stone Tablet of Embers**.
+- **34 Hand-Crafted World Maps**: 8 distinct regional zones, **10 bespoke dungeon architectures** plus the Vault of Covenants, **11 dungeon rune-switch puzzles** (21 switches & 11 secret vaults), **14 monument lore plaques**, **24 multi-stage side quests**, and **12 World Codex scrolls**.
+- **95 Mastered Audio Assets**: **40 seamless orchestral BGM tracks** (shifting dynamically by region, wartime phase, and dramatic set-piece) plus **55 SFX**.
+- **Complete Narrative & Replayability**: **243/243 wired dialogue scenes** (~92,400+ words, zero orphaned scenes), **3 endings**, **New Game+** legacy carry-over, and **3 difficulty modes** (**Story**, **Classic**, **Tactician**).
+
+---
+
+## macOS Installation & Gatekeeper Instructions
+
+The release archive (`export_builds/TheAshenBanner-macOS.zip`) ships as a **Universal Binary** supporting both **Apple Silicon (`arm64`)** and **Intel (`x86_64`)** Macs running **macOS 11.0 (Big Sur) or later**.
+
+Because the indie build is distributed outside the Mac App Store without Apple notarization, macOS Gatekeeper will quarantine the extracted `.app` bundle on first download. Clear the quarantine attribute once after unzipping:
+
+```bash
+unzip TheAshenBanner-macOS.zip
+xattr -cr "The Ashen Banner.app"
+open "The Ashen Banner.app"
+```
+
+> **Alternative GUI method**: Right-click (or Control-click) **The Ashen Banner.app** in Finder, choose **Open**, and confirm **Open** in the dialog. You may also move `The Ashen Banner.app` into `/Applications` after clearing quarantine.
+
+---
+
+## Running from Source (Godot 4.7.2)
+
+### Prerequisites
+- **Godot Engine 4.7.2** (`GL Compatibility` renderer, 2D pixel-crisp `1280×720` viewport)
+- Optional (for verification & asset tooling): **Python 3.11+** with `Pillow`
+
+### Launch in the Editor or CLI
+```bash
+# Import resources once cleanly in headless mode
+godot --headless --path . --import --quit
+
+# Launch the game directly from the project root
+godot --path .
+
+# Or open the project in the Godot Editor
+godot --editor --path .
+```
+
+The main entry scene is `res://src/ui/TitleScene.tscn`.
+
+---
+
+## Controls
+
+Full plug-and-play support for **Keyboard**, **Mouse**, and **Gamepads** (DualSense, Xbox Wireless, Switch Pro — auto-bound at runtime via `src/core/GamepadBinder.gd`).
+
+| Action | Keyboard | Mouse | Gamepad (PS / Xbox / Switch) |
+| :--- | :--- | :--- | :--- |
+| **Move / Navigate** | `W` `A` `S` `D` or `Arrow Keys` | Click UI / Tiles | Left Stick or D-Pad |
+| **Sprint** *(Hold)* | `Shift` | — | `Square` / `X` / `Y` or `L1` / `LB` |
+| **Interact / Confirm / Advance** | `Space`, `Enter`, or `Z` | Left-Click | `Cross` / `A` / `B` |
+| **Cancel / Back** | `Esc` or `X` | Right-Click | `Circle` / `B` / `A` |
+| **Pause Menu** | `Esc` | Menu Button | `Options` / `Start` or `Triangle` / `Y` |
+| **Illustrated World Map** | `M` *(on field/overworld)* | Map HUD | — |
+| **Hearthside Campfire Talk** | `H` *(when available)* | Campfire Prompt | — |
+| **Switch Menu Tabs** | `Q` / `E` | Click Tab | `L1` / `R1` (`LB` / `RB`) |
+
+---
+
+## Spoiler-Free 108-Star & True Ending Guide
+
+*The Ashen Banner* is designed so attentive players can unite all **108 Stars of Destiny** without a spreadsheet or unfair secret lockouts:
+
+1. **No Hidden Early Lockouts**: Every optional Star remains recruitable across Acts I–III until the clearly telegraphed **Point of No Return** at **Chapter 16 (*Eve of Ironcrown*)**. The game explicitly warns you before crossing that threshold.
+2. **Consult Detective Nyx Veil's Caseboard**: Once you recruit private investigator **Nyx Veil** and establish her desk at **Fortress Alabaster**, visit her **Silhouette Caseboard** anytime. It tracks every unrecruited Star with regional rumors, prerequisite hints, and **Point-of-No-Return (PONR)** alerts so nobody slips through the cracks.
+3. **Check the Stone Tablet of Embers & Fortress Alabaster Tier IV**: Inspect the **Stone Tablet of Embers** in Fortress Alabaster's Great Hall to view your constellation progress. Reaching **Fortress Alabaster Tier IV** in Act III unlocks the final wing of castle facilities, side quests, and late-game recruits—revisit your docks, market wing, gardens, bathhouse, and tavern after each castle upgrade!
+4. **Explore Every Dungeon & Side Quest**: Keep an eye out for glowing **rune switches** inside the 10 bespoke dungeons (opening hidden vaults), inspect **monument lore plaques**, and clear **Chef Rowan's Iron Skillet** cook-off challenges and **side quests** before Chapter 16.
+5. **Remember the Vow of the Willow Tree**: Uniting all **108 Stars** before Chapter 16 is only half of earning the True Ending. In the climactic final confrontation, remember what the *Seal of Ember* truly represents—sometimes the hardest courage in war is **refusing to strike the final blow**.
+
+---
+
+## Engineering, Verification Harness & Critic Loop
+
+*The Ashen Banner* was engineered with a deterministic, DAG-driven build pipeline, an automated multi-layer verification harness, and a recorded **15-cycle visual, narrative, audio, and QA critic loop**.
+
+### Architecture & Tooling
+- **16-Node Build DAG** (`harness/graph.json`, `harness/graph_runner.py`): Tracks dependencies across world lore, 108-Star registries, combat/economy data, 34 map compilations, art/sprite/audio pipelines, Godot runtime engines, and final macOS export.
+- **Multi-Stage Visual & QA Critic Loop** (`harness/critic_cycles.json`, `harness/critic_loop.py`): 15 audited critic cycles covering Nano Banana 3 portraits/backdrops/CGs, Retro Diffusion 64×64 battle heroes & bosses, 10 bespoke dungeon layouts, narrative canon consistency (0 errors/warnings), 7,187 → 11,412-assertion runtime stress sweeps, and multi-difficulty Monte Carlo combat balancing.
+- **Visual Preview & Contact-Sheet Renderer** (`tools/render_previews.py`): Generates deterministic screenshots of real tilemaps, 6-hero battles, 1v1 duels, `war_08` tactical grids, the 10-dungeon architecture sheet, and full 108-Star/boss contact sheets.
+
+### Verification Suite (12 Automated Gates & 11,400+ Godot Assertions)
+
+| Gate | Command / Target | What It Verifies |
+| :--- | :--- | :--- |
+| **L0** | `harness/graph_runner.py validate` | Acyclic 16-node build DAG integrity & output artifacts |
+| **L1** | `harness/verify_game_graphs.py --check all` | World graph connectivity, 20-chapter story DAG, 108-Star recruitment & ending reachability |
+| **L1b** | `harness/verify_narrative.py` | 108-Star canon continuity, portrait/BGM refs, BBCode validity, 0 errors/warnings |
+| **L1c** | `harness/verify_reachability.py` | 24 side quests, 60 Unite Attacks, 108-Star reachability & BFS map walkability |
+| **L1d** | `harness/verify_dialogue_wiring.py --strict` | 243/243 dialogue scenes 100% wired (0 orphaned scenes) |
+| **L2** | `tests/TestRunner.tscn -- --suite all` | Core Godot unit tests & headless campaign playthroughs (all 3 endings) |
+| **L2b** | `tests/DeepRunner.tscn` | **11,400+ automated Godot runtime assertions** across Combat, Duels, Army, Castle, Side Quests, Cooking, Runes & Saves |
+| **L3** | `harness/balance_sim.py --verify` | Boss curves, rubber-band XP, economy & War AI across Story / Classic / Tactician |
+| **L4** | `art_pipeline`, `sprite_pipeline`, `audio_pipeline`, `map_compiler` | 100% asset integrity across portraits, CGs, backdrops, 82 battle sprites, tilesets, 95 audio files & 34 maps |
+
+### Common Developer Commands
+
+```bash
+# Run the full 12-gate verification suite (L0 -> L4 + 11,400+ Godot assertions)
+python3 harness/verify.py --full
+
+# Run the full 1,560-trial multi-difficulty Monte Carlo combat & war balance sweep
+python3 harness/balance_sim.py --monte-carlo
+
+# Re-render all showcase previews, duel/war mockups, 10-dungeon sheet & contact sheets
+python3 tools/render_previews.py --all
+```
+
+---
+
+## Project Structure
+
+```text
+the-ashen-banner/
+├── project.godot              # Godot 4.7 project config & app icon wiring
+├── export_presets.cfg         # Universal macOS (.app / .icns) export preset
+├── DESIGN_BIBLE.md            # Canonical lore, 20-chapter spine & mechanical pillars
+├── assets/
+│   ├── art/                   # Portraits, battle heroes, enemies, tilesets, backdrops, CGs & UI/icons
+│   └── audio/                 # 40 seamless orchestral BGM tracks & 55 SFX
+├── data/                      # Declarative JSON data (108 Stars, combat, duels, war, maps, dialogue, quests, lore)
+├── src/
+│   ├── autoload/              # EventBus, DataRegistry, GameState, AudioManager, SaveManager, SceneRouter
+│   ├── core/                  # CombatEngine, DuelEngine, ArmyEngine, CastleEngine, SideQuestEngine, GamepadBinder
+│   ├── battle/                # BattleScene, RaidBattleScene, DuelScene, ArmyBattleScene
+│   ├── world/                 # MapScene (exploration, rune puzzles, plaques, overworld, war atmosphere)
+│   ├── castle/                # CastleFacilityUI (Smithy, Runes, Cooking, Dice, Nyx Caseboard, Library, Bathhouse)
+│   └── ui/                    # TitleScene, PauseMenu, DialogueBox, EpilogueScene, UITheme
+├── tests/                     # TestRunner & DeepRunner (11,400+ headless Godot assertions)
+├── tools/                     # Art/sprite/audio pipelines, map_compiler, render_previews.py
+└── harness/                   # verify.py, balance_sim.py, graph_runner.py, critic_cycles.json & screenshots/
+```
+
+---
+
+*Copyright © 2026 Justin Carmony. Built with Godot 4.7.*

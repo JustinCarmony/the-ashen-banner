@@ -164,6 +164,10 @@ var _toast_lbl: Label
 var _toast_serial: int = 0
 var _minimap_panel: PanelContainer
 var _minimap: MinimapCanvas
+var _top_right_hud_stack: VBoxContainer = null
+var _quest_tracker_pill: PanelContainer = null
+var _quest_tracker_title_lbl: Label = null
+var _quest_tracker_hint_lbl: Label = null
 var _chatter_panel: PanelContainer
 var _chatter_portrait: TextureRect
 var _chatter_portrait_frame: PanelContainer
@@ -209,6 +213,62 @@ var _plaque_modal_visible: bool = false
 var _gold_flash_layer: CanvasLayer = null
 var _gold_flash_rect: ColorRect = null
 var _gold_flash_tween: Tween = null
+
+# Side-Quest Event Card / Spoken Exchange Modal
+var _sq_modal_layer: CanvasLayer = null
+var _sq_modal_panel: PanelContainer = null
+var _sq_eyebrow_lbl: Label = null
+var _sq_stage_badge_panel: PanelContainer = null
+var _sq_stage_badge_lbl: Label = null
+var _sq_portrait_frame: PanelContainer = null
+var _sq_portrait_tex: TextureRect = null
+var _sq_crest_icon: Control = null
+var _sq_speaker_lbl: Label = null
+var _sq_speaker_sub_lbl: Label = null
+var _sq_title_lbl: Label = null
+var _sq_body_lbl: RichTextLabel = null
+var _sq_footer_panel: PanelContainer = null
+var _sq_footer_title_lbl: Label = null
+var _sq_footer_body_lbl: RichTextLabel = null
+var _sq_modal_visible: bool = false
+var _suppress_next_sq_toast: bool = false
+
+
+class QuestCrestVisual extends Control:
+	var accent_color: Color = Color(0.92, 0.76, 0.36, 1.0)
+	var core_color: Color = Color(0.42, 0.94, 1.0, 1.0)
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var r: float = minf(size.x, size.y) * 0.42
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.09, 0.08, 1.0), true)
+		# Soft outer halo
+		draw_circle(c, r * 1.08, Color(accent_color.r, accent_color.g, accent_color.b, 0.14))
+		draw_arc(c, r, 0.0, TAU, 36, accent_color, 2.4)
+		draw_arc(c, r * 0.78, 0.0, TAU, 32, Color(accent_color.r, accent_color.g, accent_color.b, 0.55), 1.4)
+		# Ornate 4-point compass banner star
+		var pts: PackedVector2Array = PackedVector2Array([
+			c + Vector2(0.0, -r * 0.88),
+			c + Vector2(r * 0.24, -r * 0.24),
+			c + Vector2(r * 0.88, 0.0),
+			c + Vector2(r * 0.24, r * 0.24),
+			c + Vector2(0.0, r * 0.88),
+			c + Vector2(-r * 0.24, r * 0.24),
+			c + Vector2(-r * 0.88, 0.0),
+			c + Vector2(-r * 0.24, -r * 0.24),
+		])
+		draw_colored_polygon(pts, Color(accent_color.r, accent_color.g, accent_color.b, 0.88))
+		# Center glowing cyan-gold diamond
+		var dr: float = r * 0.32
+		var dia: PackedVector2Array = PackedVector2Array([
+			c + Vector2(0.0, -dr),
+			c + Vector2(dr, 0.0),
+			c + Vector2(0.0, dr),
+			c + Vector2(-dr, 0.0),
+		])
+		draw_colored_polygon(dia, Color(0.06, 0.22, 0.30, 0.96))
+		draw_polyline(PackedVector2Array([dia[0], dia[1], dia[2], dia[3], dia[0]]), core_color, 2.0)
+		draw_circle(c, dr * 0.32, core_color)
 
 
 class QuestMarkerVisual extends Node2D:
@@ -587,6 +647,8 @@ func _exit_tree() -> void:
 		EventBus.castle_tier_upgraded.disconnect(_on_castle_tier_upgraded)
 	if EventBus.ending_triggered.is_connected(_on_ending_triggered):
 		EventBus.ending_triggered.disconnect(_on_ending_triggered)
+	if EventBus.story_flag_changed.is_connected(_on_story_flag_changed):
+		EventBus.story_flag_changed.disconnect(_on_story_flag_changed)
 
 
 func _connect_global_signals() -> void:
@@ -597,6 +659,12 @@ func _connect_global_signals() -> void:
 	EventBus.star_recruited.connect(_on_star_recruited)
 	EventBus.castle_tier_upgraded.connect(_on_castle_tier_upgraded)
 	EventBus.ending_triggered.connect(_on_ending_triggered)
+	EventBus.story_flag_changed.connect(_on_story_flag_changed)
+
+
+func _on_story_flag_changed(flag_name: String, _value: Variant) -> void:
+	if flag_name == SideQuestEngine.TRACKED_QUEST_FLAG or flag_name.begins_with("flag_sq") or flag_name.begins_with(SideQuestEngine.DONE_FLAG_PREFIX):
+		_refresh_quest_tracker_pill()
 
 
 func _on_party_changed() -> void:
@@ -1859,7 +1927,9 @@ func _build_hud() -> void:
 	menu_btn.pressed.connect(_toggle_pause_menu)
 	hb.add_child(menu_btn)
 
-	# Corner Minimap Overlay (Top-Right below HUD bar)
+	# Top-Right HUD Stack (Active Side-Quest Tracker Pill + Corner Minimap)
+	_build_top_right_hud_stack()
+	_build_quest_tracker_pill()
 	_build_minimap()
 
 	# Bottom Interact Hint
@@ -1904,6 +1974,7 @@ func _build_hud() -> void:
 	_build_chapter_title_card()
 	_build_world_map_overlay()
 	_build_plaque_modal()
+	_build_side_quest_modal()
 	_build_gold_flash_overlay()
 
 	_refresh_hud()
@@ -1921,6 +1992,76 @@ func _on_sub_overlay_closed() -> void:
 	_refresh_hud()
 
 
+func _build_top_right_hud_stack() -> void:
+	_top_right_hud_stack = VBoxContainer.new()
+	_top_right_hud_stack.anchor_left = 1.0
+	_top_right_hud_stack.anchor_right = 1.0
+	_top_right_hud_stack.anchor_top = 0.0
+	_top_right_hud_stack.anchor_bottom = 0.0
+	_top_right_hud_stack.offset_left = -332.0
+	_top_right_hud_stack.offset_right = -14.0
+	_top_right_hud_stack.offset_top = 74.0
+	_top_right_hud_stack.offset_bottom = 360.0
+	_top_right_hud_stack.add_theme_constant_override("separation", 8)
+	_top_right_hud_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_layer.add_child(_top_right_hud_stack)
+
+
+func _build_quest_tracker_pill() -> void:
+	_quest_tracker_pill = PanelContainer.new()
+	var pill_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.07, 0.08, 0.14, 0.88), UITheme.BORDER_GOLD, 10, 2)
+	pill_sb.content_margin_left = 12
+	pill_sb.content_margin_right = 12
+	pill_sb.content_margin_top = 7
+	pill_sb.content_margin_bottom = 7
+	_quest_tracker_pill.add_theme_stylebox_override("panel", pill_sb)
+	_quest_tracker_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_quest_tracker_pill.custom_minimum_size = Vector2(228.0, 0.0)
+	_quest_tracker_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quest_tracker_pill.visible = false
+	_top_right_hud_stack.add_child(_quest_tracker_pill)
+
+	var pvb: VBoxContainer = VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 2)
+	pvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quest_tracker_pill.add_child(pvb)
+
+	_quest_tracker_title_lbl = UITheme.make_label("", 13, UITheme.TEXT_GOLD)
+	_quest_tracker_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_quest_tracker_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pvb.add_child(_quest_tracker_title_lbl)
+
+	_quest_tracker_hint_lbl = UITheme.make_label("", 12, Color(0.56, 0.94, 1.0, 0.96))
+	_quest_tracker_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_quest_tracker_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pvb.add_child(_quest_tracker_hint_lbl)
+
+
+func _refresh_quest_tracker_pill() -> void:
+	if _quest_tracker_pill == null or not is_instance_valid(_quest_tracker_pill):
+		return
+	var summary: Dictionary = SideQuestEngine.get_tracked_quest_summary()
+	if summary.is_empty():
+		_quest_tracker_pill.visible = false
+		return
+	var q_title: String = str(summary.get("title", ""))
+	var target_mname: String = str(summary.get("target_map_name", ""))
+	var st_num: int = int(summary.get("stage_number", 1))
+	var st_tot: int = int(summary.get("total_stages", 1))
+	var is_here: bool = bool(summary.get("is_on_current_map", false))
+
+	_quest_tracker_title_lbl.text = "◆ %s" % q_title
+	_quest_tracker_hint_lbl.text = "-> %s · Stage %d/%d" % [target_mname, st_num, st_tot]
+	var border_col: Color = Color(0.38, 0.92, 1.0, 0.96) if is_here else UITheme.BORDER_GOLD
+	var pill_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.07, 0.08, 0.14, 0.88), border_col, 10, 2)
+	pill_sb.content_margin_left = 12
+	pill_sb.content_margin_right = 12
+	pill_sb.content_margin_top = 7
+	pill_sb.content_margin_bottom = 7
+	_quest_tracker_pill.add_theme_stylebox_override("panel", pill_sb)
+	_quest_tracker_pill.visible = true
+
+
 func _build_minimap() -> void:
 	_minimap_panel = PanelContainer.new()
 	var sb := UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.78), UITheme.BORDER_GOLD, 6, 2)
@@ -1930,20 +2071,14 @@ func _build_minimap() -> void:
 	sb.content_margin_bottom = 6
 	_minimap_panel.add_theme_stylebox_override("panel", sb)
 	_minimap_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_minimap_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 
 	var aspect: float = float(maxi(1, width)) / float(maxi(1, height))
 	var map_w: float = 176.0
 	var map_h: float = clampf(map_w / aspect, 96.0, 148.0)
 
-	_minimap_panel.anchor_left = 1.0
-	_minimap_panel.anchor_right = 1.0
-	_minimap_panel.anchor_top = 0.0
-	_minimap_panel.anchor_bottom = 0.0
-	_minimap_panel.offset_left = -(map_w + 26.0)
-	_minimap_panel.offset_right = -14.0
-	_minimap_panel.offset_top = 74.0
-	_minimap_panel.offset_bottom = 74.0 + map_h + 30.0
-	_hud_layer.add_child(_minimap_panel)
+	_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 30.0)
+	_top_right_hud_stack.add_child(_minimap_panel)
 
 	var mvb := VBoxContainer.new()
 	mvb.add_theme_constant_override("separation", 3)
@@ -2041,21 +2176,17 @@ func _refresh_hud() -> void:
 		return
 	_stats_lbl.text = "Stars: %d/108  •  Castle T%d  •  %d Potch   " % [GameState.get_star_count(), GameState.castle_tier, GameState.potch]
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
-	var base_obj: String = "Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))]
-	var tracked_id: String = SideQuestEngine.get_tracked_quest_id()
-	if tracked_id != "":
-		var tq: Dictionary = SideQuestEngine.get_quest(tracked_id)
-		var tst: Dictionary = SideQuestEngine.get_current_stage(tracked_id)
-		if not tq.is_empty() and not tst.is_empty():
-			var dmid: String = str(tst.get("map_id", ""))
-			var dmname: String = str(DataRegistry.maps.get(dmid, {}).get("name", dmid))
-			base_obj += "   |   ! Tracked: %s (%s)" % [str(tq.get("title", tracked_id)), dmname]
-	_obj_lbl.text = base_obj
+	_obj_lbl.text = "Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))]
+	_refresh_quest_tracker_pill()
 	if _hearth_btn != null:
 		_hearth_btn.visible = _has_unplayed_chapter_campfire()
 
 
 func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
+	if _suppress_next_sq_toast and (icon_type == "quest_stage" or icon_type == "quest_complete"):
+		_suppress_next_sq_toast = false
+		_refresh_hud()
+		return
 	if icon_type == "star":
 		AudioManager.play_sfx("sfx_star_recruited")
 		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
@@ -2210,6 +2341,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 		elif event.is_action_pressed("cancel"):
 			_close_world_map()
+			get_viewport().set_input_as_handled()
+		return
+
+	if _sq_modal_visible:
+		var is_sq_click: bool = (event is InputEventMouseButton) and (event as InputEventMouseButton).pressed
+		if event.is_action_pressed("interact") or event.is_action_pressed("cancel") or event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept") or is_sq_click:
+			_close_side_quest_modal()
 			get_viewport().set_input_as_handled()
 		return
 
@@ -2384,40 +2522,13 @@ func _try_interact() -> void:
 		"side_quest":
 			var qm: Dictionary = near["data"]
 			var qid: String = str(qm.get("quest_id", ""))
-			var qtitle: String = str(qm.get("title", qid))
-			var stage_obj: String = str(qm.get("objective", ""))
-			var giver_id: String = str(qm.get("giver_star_id", ""))
+			_suppress_next_sq_toast = true
 			var res: Dictionary = SideQuestEngine.advance_stage(qid)
+			_suppress_next_sq_toast = false
 			if bool(res.get("ok", false)):
-				var portrait_id: String = giver_id if giver_id != "" else _get_party_leader_id()
-				if bool(res.get("quest_completed", false)):
-					var rew_bits: Array[String] = []
-					var r_potch: int = int(res.get("reward_potch", 0))
-					if r_potch > 0:
-						rew_bits.append("+%d Potch" % r_potch)
-					var r_inames: Array = res.get("reward_item_names", [])
-					if r_inames.size() > 0:
-						var r_inames_str: Array[String] = []
-						for nm_v in r_inames:
-							r_inames_str.append(str(nm_v))
-						rew_bits.append("Items: " + ", ".join(r_inames_str))
-					if bool(res.get("star_recruited", false)):
-						rew_bits.append("★ %s joined The Ashen Banner!" % str(res.get("reward_star_name", "")))
-					var epilogue: String = str(res.get("lore_epilogue", ""))
-					var body_txt: String = "%s\n\n[color=#f5d270]Rewards: %s[/color]" % [
-						epilogue if epilogue != "" else stage_obj,
-						"  •  ".join(rew_bits) if not rew_bits.is_empty() else "Chronicle Complete",
-					]
-					_show_chatter(portrait_id, "Side Quest Complete: %s" % qtitle, "Regional Chronicle Completed!", body_txt)
-				else:
-					var nxt: Dictionary = res.get("next_stage", {})
-					var nxt_mid: String = str(nxt.get("map_id", ""))
-					var nxt_mname: String = str(DataRegistry.maps.get(nxt_mid, {}).get("name", nxt_mid))
-					var nxt_obj: String = str(nxt.get("objective", ""))
-					var body_txt: String = "Completed: %s\n\n[color=#66f2ff]Next Destination (%s):[/color] %s" % [stage_obj, nxt_mname, nxt_obj]
-					_show_chatter(portrait_id, qtitle, "Side Quest Stage Completed!", body_txt)
 				_spawn_side_quest_markers()
 				_refresh_hud()
+				_open_side_quest_modal(res, qm)
 		"npc":
 			var npc: Dictionary = near["data"]
 			var dlg_id: String = str(npc.get("dialogue_id", ""))
@@ -3475,3 +3586,325 @@ func _close_plaque_modal() -> void:
 	_ui_locked = false
 	if _plaque_modal_layer != null:
 		_plaque_modal_layer.visible = false
+
+
+# =============================================================================
+# SIDE-QUEST EVENT CARD / SPOKEN EXCHANGE MODAL
+# =============================================================================
+
+func _build_side_quest_modal() -> void:
+	_sq_modal_layer = CanvasLayer.new()
+	_sq_modal_layer.layer = 46
+	_sq_modal_layer.visible = false
+	add_child(_sq_modal_layer)
+
+	var dimmer: ColorRect = ColorRect.new()
+	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dimmer.color = Color(0.03, 0.02, 0.05, 0.76)
+	_sq_modal_layer.add_child(dimmer)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sq_modal_layer.add_child(center)
+
+	_sq_modal_panel = PanelContainer.new()
+	_sq_modal_panel.custom_minimum_size = Vector2(780, 420)
+	var card_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.13, 0.09, 0.98), Color(0.90, 0.74, 0.36, 1.0), 10, 3)
+	card_sb.content_margin_left = 28
+	card_sb.content_margin_right = 28
+	card_sb.content_margin_top = 20
+	card_sb.content_margin_bottom = 18
+	_sq_modal_panel.add_theme_stylebox_override("panel", card_sb)
+	center.add_child(_sq_modal_panel)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 12)
+	_sq_modal_panel.add_child(root_vb)
+
+	# Top Eyebrow + Stage Badge Row
+	var top_hb: HBoxContainer = HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 10)
+	root_vb.add_child(top_hb)
+
+	_sq_eyebrow_lbl = UITheme.make_label("❖  REGIONAL SIDE QUEST", 13, Color(0.92, 0.78, 0.44, 0.96))
+	_sq_eyebrow_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_hb.add_child(_sq_eyebrow_lbl)
+
+	_sq_stage_badge_panel = PanelContainer.new()
+	var badge_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.19, 0.26, 0.96), Color(0.42, 0.92, 1.0, 0.96), 8, 2)
+	badge_sb.content_margin_left = 12
+	badge_sb.content_margin_right = 12
+	badge_sb.content_margin_top = 3
+	badge_sb.content_margin_bottom = 3
+	_sq_stage_badge_panel.add_theme_stylebox_override("panel", badge_sb)
+	top_hb.add_child(_sq_stage_badge_panel)
+
+	_sq_stage_badge_lbl = UITheme.make_label("Stage 1 of 3", 13, Color(0.75, 0.98, 1.0, 1.0))
+	_sq_stage_badge_panel.add_child(_sq_stage_badge_lbl)
+
+	var top_rule: ColorRect = ColorRect.new()
+	top_rule.custom_minimum_size = Vector2(0, 2)
+	top_rule.color = Color(0.84, 0.68, 0.34, 0.78)
+	root_vb.add_child(top_rule)
+
+	# Middle Row: Portrait / Crest + Narrative Spoken Exchange
+	var mid_hb: HBoxContainer = HBoxContainer.new()
+	mid_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_hb.add_theme_constant_override("separation", 18)
+	root_vb.add_child(mid_hb)
+
+	var port_vb: VBoxContainer = VBoxContainer.new()
+	port_vb.add_theme_constant_override("separation", 5)
+	port_vb.custom_minimum_size = Vector2(158, 0)
+	mid_hb.add_child(port_vb)
+
+	_sq_portrait_frame = PanelContainer.new()
+	var p_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.09, 0.07, 0.08, 1.0), UITheme.BORDER_GOLD, 6, 2)
+	p_sb.content_margin_left = 4
+	p_sb.content_margin_right = 4
+	p_sb.content_margin_top = 4
+	p_sb.content_margin_bottom = 4
+	_sq_portrait_frame.add_theme_stylebox_override("panel", p_sb)
+	_sq_portrait_frame.custom_minimum_size = Vector2(148, 148)
+	port_vb.add_child(_sq_portrait_frame)
+
+	_sq_portrait_tex = TextureRect.new()
+	_sq_portrait_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sq_portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_sq_portrait_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_sq_portrait_frame.add_child(_sq_portrait_tex)
+
+	_sq_crest_icon = QuestCrestVisual.new()
+	_sq_crest_icon.custom_minimum_size = Vector2(140, 140)
+	_sq_crest_icon.visible = false
+	_sq_portrait_frame.add_child(_sq_crest_icon)
+
+	_sq_speaker_lbl = UITheme.make_label("", 13, UITheme.TEXT_GOLD)
+	_sq_speaker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sq_speaker_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	port_vb.add_child(_sq_speaker_lbl)
+
+	_sq_speaker_sub_lbl = UITheme.make_label("", 11, UITheme.TEXT_MUTED)
+	_sq_speaker_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sq_speaker_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	port_vb.add_child(_sq_speaker_sub_lbl)
+
+	var text_vb: VBoxContainer = VBoxContainer.new()
+	text_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	text_vb.add_theme_constant_override("separation", 8)
+	mid_hb.add_child(text_vb)
+
+	_sq_title_lbl = UITheme.make_label("", 24, Color(0.99, 0.90, 0.56, 1.0))
+	_sq_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_vb.add_child(_sq_title_lbl)
+
+	_sq_body_lbl = RichTextLabel.new()
+	_sq_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sq_body_lbl.custom_minimum_size = Vector2(520, 140)
+	_sq_body_lbl.bbcode_enabled = true
+	_sq_body_lbl.fit_content = false
+	_sq_body_lbl.add_theme_font_size_override("normal_font_size", 16)
+	_sq_body_lbl.add_theme_font_size_override("italics_font_size", 17)
+	_sq_body_lbl.add_theme_color_override("default_color", Color(0.96, 0.91, 0.80, 1.0))
+	text_vb.add_child(_sq_body_lbl)
+
+	# Bottom Showcase Panel: Next Objective OR Glowing QUEST COMPLETE! Rewards
+	_sq_footer_panel = PanelContainer.new()
+	var foot_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.07, 0.12, 0.16, 0.96), Color(0.34, 0.88, 0.98, 0.95), 8, 2)
+	foot_sb.content_margin_left = 16
+	foot_sb.content_margin_right = 16
+	foot_sb.content_margin_top = 10
+	foot_sb.content_margin_bottom = 10
+	_sq_footer_panel.add_theme_stylebox_override("panel", foot_sb)
+	root_vb.add_child(_sq_footer_panel)
+
+	var foot_vb: VBoxContainer = VBoxContainer.new()
+	foot_vb.add_theme_constant_override("separation", 4)
+	_sq_footer_panel.add_child(foot_vb)
+
+	_sq_footer_title_lbl = UITheme.make_label("", 15, Color(0.56, 0.96, 1.0, 1.0))
+	_sq_footer_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	foot_vb.add_child(_sq_footer_title_lbl)
+
+	_sq_footer_body_lbl = RichTextLabel.new()
+	_sq_footer_body_lbl.bbcode_enabled = true
+	_sq_footer_body_lbl.fit_content = true
+	_sq_footer_body_lbl.scroll_active = false
+	_sq_footer_body_lbl.add_theme_font_size_override("normal_font_size", 15)
+	_sq_footer_body_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
+	foot_vb.add_child(_sq_footer_body_lbl)
+
+	var hint_lbl: Label = UITheme.make_label("Press [SPACE / ENTER / ESC] or Click to continue", 12, UITheme.TEXT_MUTED)
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_vb.add_child(hint_lbl)
+
+
+func _open_side_quest_modal(res: Dictionary, marker_data: Dictionary = {}) -> void:
+	if _sq_modal_layer == null:
+		return
+	var qtitle: String = str(res.get("title", marker_data.get("title", "Side Quest")))
+	var region_name: String = str(res.get("region", ""))
+	var giver_id: String = str(res.get("giver_star_id", marker_data.get("giver_star_id", "")))
+	var completed_stage_v: Variant = res.get("completed_stage", {})
+	var completed_stage: Dictionary = completed_stage_v as Dictionary if typeof(completed_stage_v) == TYPE_DICTIONARY else {}
+	var stage_num: int = int(res.get("stage_number", int(marker_data.get("stage_index", 0)) + 1))
+	var total_stages: int = maxi(1, int(res.get("total_stages", marker_data.get("total_stages", 1))))
+	var is_complete: bool = bool(res.get("quest_completed", false))
+	var auto_tracked: bool = bool(res.get("auto_tracked", false))
+
+	var giver_info: Dictionary = SideQuestEngine.get_giver_info(giver_id)
+	var speaker_name: String = str(completed_stage.get("speaker", ""))
+	if speaker_name == "":
+		speaker_name = str(giver_info.get("name", "Regional Chronicle"))
+	var speaker_title: String = str(giver_info.get("title", ""))
+	var spoken_line: String = str(completed_stage.get("spoken_line", ""))
+	var stage_obj: String = str(completed_stage.get("objective", marker_data.get("objective", "")))
+
+	# Portrait (Star portrait if available, otherwise atmospheric Quest Crest icon)
+	var ptex: Texture2D = SideQuestEngine.get_giver_portrait_texture(giver_id)
+	if ptex != null:
+		_sq_portrait_tex.texture = ptex
+		_sq_portrait_tex.visible = true
+		_sq_crest_icon.visible = false
+	else:
+		_sq_portrait_tex.texture = null
+		_sq_portrait_tex.visible = false
+		_sq_crest_icon.visible = true
+		_sq_crest_icon.queue_redraw()
+
+	_sq_speaker_lbl.text = speaker_name
+	_sq_speaker_sub_lbl.text = speaker_title
+	_sq_speaker_sub_lbl.visible = speaker_title != ""
+	_sq_title_lbl.text = qtitle
+
+	var body_parts: Array[String] = []
+	if spoken_line != "":
+		body_parts.append("[color=#fff5dc][i]\"%s\"[/i][/color]" % spoken_line)
+
+	if is_complete:
+		var epilogue: String = str(res.get("lore_epilogue", ""))
+		if epilogue != "":
+			body_parts.append("[color=#e8dcc2]%s[/color]" % epilogue)
+		elif stage_obj != "":
+			body_parts.append("[color=#e8dcc2]%s[/color]" % stage_obj)
+		_sq_body_lbl.text = "\n\n".join(body_parts)
+
+		# Glowing Sovereign Gold Completion Theme
+		var done_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.18, 0.14, 0.08, 0.98), Color(1.0, 0.86, 0.36, 1.0), 10, 3)
+		done_sb.content_margin_left = 28
+		done_sb.content_margin_right = 28
+		done_sb.content_margin_top = 20
+		done_sb.content_margin_bottom = 18
+		_sq_modal_panel.add_theme_stylebox_override("panel", done_sb)
+
+		_sq_eyebrow_lbl.text = "★  QUEST COMPLETE!%s" % (("  •  " + region_name.to_upper()) if region_name != "" else "")
+		_sq_eyebrow_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44, 1.0))
+
+		var b_done_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.30, 0.22, 0.06, 0.98), Color(1.0, 0.88, 0.40, 1.0), 8, 2)
+		b_done_sb.content_margin_left = 12
+		b_done_sb.content_margin_right = 12
+		b_done_sb.content_margin_top = 3
+		b_done_sb.content_margin_bottom = 3
+		_sq_stage_badge_panel.add_theme_stylebox_override("panel", b_done_sb)
+		_sq_stage_badge_lbl.text = "Stage %d of %d · COMPLETE" % [total_stages, total_stages]
+		_sq_stage_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.62, 1.0))
+
+		var f_done_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.20, 0.14, 0.06, 0.98), Color(1.0, 0.88, 0.42, 1.0), 8, 2)
+		f_done_sb.content_margin_left = 16
+		f_done_sb.content_margin_right = 16
+		f_done_sb.content_margin_top = 10
+		f_done_sb.content_margin_bottom = 10
+		_sq_footer_panel.add_theme_stylebox_override("panel", f_done_sb)
+
+		_sq_footer_title_lbl.text = "★  QUEST COMPLETE!  —  REWARDS CLAIMED"
+		_sq_footer_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44, 1.0))
+
+		var rew_chips: Array[String] = []
+		var r_potch: int = int(res.get("reward_potch", 0))
+		if r_potch > 0:
+			rew_chips.append("[color=#ffe07a]+%d Potch[/color]" % r_potch)
+		var r_inames_v: Variant = res.get("reward_item_names", [])
+		if typeof(r_inames_v) == TYPE_ARRAY:
+			var r_inames: Array = r_inames_v as Array
+			for nm_v in r_inames:
+				var nm: String = str(nm_v)
+				if nm != "":
+					rew_chips.append("[color=#8ef4d8]+%s[/color]" % nm)
+		var star_recruited: bool = bool(res.get("star_recruited", false))
+		var r_star_name: String = str(res.get("reward_star_name", ""))
+		if star_recruited and r_star_name != "":
+			rew_chips.append("[color=#ffea78]★ Star Recruited: %s![/color]" % r_star_name)
+		elif r_star_name != "":
+			rew_chips.append("[color=#f5d270]★ Star Ally: %s[/color]" % r_star_name)
+
+		_sq_footer_body_lbl.text = "   •   ".join(rew_chips) if not rew_chips.is_empty() else "[color=#f5d270]Regional Chronicle Honored[/color]"
+
+		# Celebratory SFX fanfare + subtle gold flash
+		if star_recruited:
+			AudioManager.play_sfx("sfx_star_recruited")
+		else:
+			AudioManager.play_sfx("sfx_chest_open")
+		_trigger_gold_camera_pulse()
+	else:
+		if stage_obj != "":
+			body_parts.append("[color=#d8ccb4]▸ Completed: %s[/color]" % stage_obj)
+		_sq_body_lbl.text = "\n\n".join(body_parts)
+
+		# Parchment-and-Gold Active Stage Theme
+		var act_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.13, 0.09, 0.98), Color(0.90, 0.74, 0.36, 1.0), 10, 3)
+		act_sb.content_margin_left = 28
+		act_sb.content_margin_right = 28
+		act_sb.content_margin_top = 20
+		act_sb.content_margin_bottom = 18
+		_sq_modal_panel.add_theme_stylebox_override("panel", act_sb)
+
+		_sq_eyebrow_lbl.text = "❖  REGIONAL SIDE QUEST%s" % (("  •  " + region_name.to_upper()) if region_name != "" else "")
+		_sq_eyebrow_lbl.add_theme_color_override("font_color", Color(0.92, 0.78, 0.44, 0.96))
+
+		var b_act_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.19, 0.26, 0.96), Color(0.42, 0.92, 1.0, 0.96), 8, 2)
+		b_act_sb.content_margin_left = 12
+		b_act_sb.content_margin_right = 12
+		b_act_sb.content_margin_top = 3
+		b_act_sb.content_margin_bottom = 3
+		_sq_stage_badge_panel.add_theme_stylebox_override("panel", b_act_sb)
+		_sq_stage_badge_lbl.text = "Stage %d of %d" % [stage_num, total_stages]
+		_sq_stage_badge_lbl.add_theme_color_override("font_color", Color(0.75, 0.98, 1.0, 1.0))
+
+		var f_act_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.07, 0.12, 0.16, 0.96), Color(0.34, 0.88, 0.98, 0.95), 8, 2)
+		f_act_sb.content_margin_left = 16
+		f_act_sb.content_margin_right = 16
+		f_act_sb.content_margin_top = 10
+		f_act_sb.content_margin_bottom = 10
+		_sq_footer_panel.add_theme_stylebox_override("panel", f_act_sb)
+
+		var nxt_v: Variant = res.get("next_stage", {})
+		var nxt: Dictionary = nxt_v as Dictionary if typeof(nxt_v) == TYPE_DICTIONARY else {}
+		var nxt_mid: String = str(res.get("next_map_id", nxt.get("map_id", "")))
+		var nxt_mname: String = str(res.get("next_map_name", ""))
+		if nxt_mname == "" and nxt_mid != "":
+			var nxt_meta: Dictionary = DataRegistry.maps.get(nxt_mid, {})
+			nxt_mname = str(nxt_meta.get("name", nxt_mid))
+		var nxt_obj: String = str(nxt.get("objective", ""))
+		var verb: String = "Continue in" if nxt_mid == map_id else "Travel to"
+		var track_note: String = "   •   ◆ Tracking in HUD" if auto_tracked else ""
+		_sq_footer_title_lbl.text = "▸ Next: %s %s%s" % [verb, nxt_mname, track_note]
+		_sq_footer_title_lbl.add_theme_color_override("font_color", Color(0.56, 0.96, 1.0, 1.0))
+		_sq_footer_body_lbl.text = "[color=#e8f6ff]%s[/color]" % nxt_obj
+
+		AudioManager.play_sfx("sfx_save_chime")
+
+	_sq_modal_visible = true
+	_ui_locked = true
+	_sq_modal_layer.visible = true
+
+
+func _close_side_quest_modal() -> void:
+	if not _sq_modal_visible:
+		return
+	AudioManager.play_sfx("sfx_cancel")
+	_sq_modal_visible = false
+	_ui_locked = false
+	if _sq_modal_layer != null:
+		_sq_modal_layer.visible = false
+	_refresh_hud()
