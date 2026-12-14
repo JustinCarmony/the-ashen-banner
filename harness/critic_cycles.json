@@ -579,6 +579,16 @@
       "findings": 5,
       "fixed": 5,
       "summary": "Wave 59-60 (Phase 2): Audited 121 live-DOM views across 1280x720, 1280x800 (Mac 16:10), 1707x720 (Ultrawide), and 1920x1080 (0 P0s, 0 crashes, 0 orphan leaks, 0 true overlaps); converted Cooking Showdown into crisp 5x2 course grids with all 30/30 recipes & FIRE THE SKILLETS above the fold, moved Inn post-Rest + Morale Temp HP confirmation banner inline below Rest & Full Heal, raised disabled button contrast to WCAG AA (~5.8:1) in UITheme.style_button, compacted ArmyBattleScene _unit_lbl so War Rune name & uses never truncate at 1280px, and made BattleScene item picker buttons mechanics-first -> 51/51 UILayoutAuditRunner, 29/29 live-DOM PNG re-renders visually verified, 18/18 CI gates PASS."
+    },
+    {
+      "cycle": 59,
+      "ts": 1797276927,
+      "domain": "docs_accuracy_and_isolated_pck_rc_audit",
+      "reviewer": "Neon Docs Accuracy Syncer + macOS Isolated PCK Cold-Boot Auditor",
+      "score": 10.0,
+      "findings": 2,
+      "fixed": 2,
+      "summary": "Wave 61 (Phase 3 Pre-Freeze): Synchronized README.md and DESIGN_BIBLE.md with exact commit d83280f live stats (165,093 authored words, 17.49h/25.00h/41.45h playtime, 58 critic cycles, 46,729 Godot assertions, 121 live-DOM views, 17/17 verified screenshot links, macOS Gatekeeper & 16:10 Retina launch guide, full Keyboard/Controller table, Cassian Falk & Elena Maris canon sync). Exported fresh Release-Candidate Universal macOS .app (131.11 MiB ZIP, 75.84 MiB .pck, 1,339 entries, 0 leaks, CFBundleSignature=????) and passed full isolated --main-pack cold-boot from empty temp dir (7/7 scenes, 497/497 art, 95/95 audio, 2/2 shaders, 81/81 JSON, atomic save/load -> 0 errors, 0 warnings)."
     }
   ]
 }
