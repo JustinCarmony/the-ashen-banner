@@ -45,7 +45,7 @@
         {
           "speaker_id": "",
           "speaker": "Gorge Watchman",
-          "text": "Look at the wax dripping off those lantern poles—we're lit up bright as hearth-targets against the dark canyon wall, and the night-jars stopped calling twenty minutes ago. My knuckles always ache like this right before sleet or ambush.",
+          "text": "Look at the wax dripping off those lantern poles—we're lit up bright as hearth-targets against the dark canyon wall, and the night-jars stopped calling a quarter-hour ago. My knuckles always ache like this right before sleet or ambush.",
           "choices": [
             {
               "text": "Did you hear anything down by the lower gorge water?",
@@ -112,7 +112,7 @@
           "speaker_id": "",
           "speaker": "Old Shrine Caretaker",
           "require_flag": "flag_npc_willow_vow",
-          "text": "Bark bends where marble cracks, child. Every time an army burns a bridge along the Silver-Weir, willow shoots push right back through the soot come April. Keep your hands open, Kaelen—a fist can only break what it holds."
+          "text": "Bark bends where marble cracks, child. Every time an army burns a bridge along the Silver-Weir, willow shoots push right back through the soot come spring. Keep your hands open, Kaelen—a fist can only break what it holds."
         },
         {
           "speaker_id": "",
@@ -208,7 +208,7 @@
         {
           "speaker_id": "",
           "speaker": "Village Schoolmaster",
-          "text": "Seven years old, Kaelen, and their small ears already tell the crisp ring of warhorse shoes from the slow clump of plow mares pulling turnip carts. No child in the Silver-Weir Basin ought to learn that lesson before they learn long division."
+          "text": "Seven years old, Kaelen, and their small ears already tell the crisp ring of warhorse shoes from the slow clump of plow mares pulling turnip carts. No child in the Silver-Weir Basin ought to learn that lesson before they learn sums on a slate."
         },
         {
           "speaker_id": "",
@@ -218,7 +218,7 @@
         {
           "speaker_id": "",
           "speaker": "Village Schoolmaster",
-          "text": "Somebody has to guard the memory of what an ordinary Tuesday sounds like while you young folk carry steel to win it back. Come visit the classroom when the banners come down—they'd rather hear stories about bridges than sieges."
+          "text": "Somebody has to guard the memory of what an ordinary market day sounds like while you young folk carry steel to win it back. Come visit the classroom when the banners come down—they'd rather hear stories about bridges than sieges."
         }
       ]
     },
@@ -331,7 +331,7 @@
           "speaker_id": "",
           "speaker": "Sunhaven Spice Peddler",
           "require_flag": "flag_npc_shp01_saffron",
-          "text": "Barely a pinch gets past the road tolls! Heard a loud, big-hearted cook up in Cedarvale Town—Rowan Emberkettle—is practically begging passing caravans for a bundle of Sunhaven saffron so he can finish his refugee stew. If you're bound upriver, pack a pouch!"
+          "text": "Barely a pinch gets past the road tolls! Heard a loud, big-hearted cook up in Cedarvale Town—Rowan Emberkettle—is all but begging passing caravans for a bundle of Sunhaven saffron so he can finish his refugee stew. If you're bound upriver, pack a pouch!"
         },
         {
           "speaker_id": "",
@@ -381,7 +381,7 @@
           "speaker_id": "",
           "speaker": "Refugee Mother",
           "require_flag": "flag_npc_sunhaven_mother_safe",
-          "text": "Thank you, lad—truly. Hearing someone swear the road won't close lets me breathe for the first time since Tuesday. Walk careful out there; a boy with gentle eyes like yours shouldn't have to shoulder a whole war."
+          "text": "Thank you, lad—truly. Hearing someone swear the road won't close lets me breathe for the first time in three days. Walk careful out there; a boy with gentle eyes like yours shouldn't have to shoulder a whole war."
         },
         {
           "speaker_id": "",
@@ -427,7 +427,7 @@
         {
           "speaker_id": "",
           "speaker": "Harbor Dockmaster",
-          "text": "[i]slaps a salt-warped clipboard against a rusty iron mooring bollard[/i] Look down the west slip—twelve honest estuary fishing caravels padlocked to the granite bollards because their skippers can't scrape together Senator Corvus's brand-new 'river defense surcharge.'"
+          "text": "[i]slaps a salt-warped tally-board against a rusty iron mooring bollard[/i] Look down the west slip—twelve honest estuary fishing caravels padlocked to the granite bollards because their skippers can't scrape together Senator Corvus's brand-new 'river-defense levy.'"
         },
         {
           "speaker_id": "",
@@ -545,7 +545,7 @@
         {
           "speaker_id": "",
           "speaker": "River Merchant",
-          "text": "[i]soothes a restless dray-mule stamping in the red bank-mud[/i] Easy, girl—don't kick the shafts! Three loaded wagons of Cedarvale madder-dyed wool stuck right here on the south landing since Tuesday morning!"
+          "text": "[i]soothes a restless dray-mule stamping in the red bank-mud[/i] Easy, girl—don't kick the shafts! Three loaded wagons of Cedarvale madder-dyed wool stuck right here on the south landing for three mornings!"
         },
         {
           "speaker_id": "",
@@ -623,12 +623,12 @@
         {
           "speaker_id": "",
           "speaker": "Runaway Dock-Apprentice",
-          "text": "When Lord Corvus slapped a 'conscription buyout' levy on dock apprentices—ten times what a boy makes in a season—the rich merchants' sons stayed home sipping chilled peach wine while our crew got dragged off toward the border."
+          "text": "When Lord Corvus slapped a 'conscription ransom' levy on dock apprentices—ten times what a boy makes in a season—the rich merchants' sons stayed home sipping chilled peach wine while our crew got dragged off toward the border."
         },
         {
           "speaker_id": "",
           "speaker": "Runaway Dock-Apprentice",
-          "text": "So I stole a leaky cedar dinghy at low tide and rowed till my palms bled straight into Corsair Cove. Out here, everybody dips from the same hot clam-and-cod stewpot, everybody splits the salvage share honest, and Captain Vesper Vane actually remembers my name without squinting at a ledger."
+          "text": "So I stole a leaky cedar dinghy at low tide and rowed till my palms bled straight into Corsair Cove. Out here, everybody dips from the same hot clam-and-cod stewpot, everybody splits the salvage share honest, and Captain Vesper Vane remembers my name without squinting at a ledger."
         },
         {
           "speaker_id": "",
@@ -646,7 +646,7 @@
         {
           "speaker_id": "",
           "speaker": "Cedarvale Cider Brewer",
-          "text": "[i]turns the oak screw of a cider press as crisp, tart golden juice streams into a coopered barrel[/i] Breathe that in—pressed fifty casks of golden pippin cider from the west terrace before the first frost bit. Normally by mid-October we'd be stringing paper stars across Cedarvale square and dancing till the fiddles snap a gut-string."
+          "text": "[i]turns the oak screw of a cider press as crisp, tart golden juice streams into a coopered barrel[/i] Breathe that in—pressed fifty casks of golden pippin cider from the west terrace before the first frost bit. Normally by mid-autumn we'd be stringing paper stars across Cedarvale square and dancing till the fiddles snap a gut-string."
         },
         {
           "speaker_id": "",
@@ -752,17 +752,17 @@
         {
           "speaker_id": "",
           "speaker": "Silk-Cloak Grain Speculator",
-          "text": "War is not a tragedy, young man—it is merely an accelerated market correction! Thirty winters ago, keeping the Emerald Bridge river-locks firmly bolted preserved Orenthian bond yields right through an inconvenient northern frost."
+          "text": "War is not a tragedy, young man—it is merely a brisk rebalancing of trade! Thirty winters ago, keeping the Emerald Bridge river-locks firmly bolted preserved Orenthian grain-note returns right through an inconvenient northern frost."
         },
         {
           "speaker_id": "",
           "speaker": "Silk-Cloak Grain Speculator",
-          "text": "And look at the tally-board this morning: Lord Corvus's emergency grain certificates climbed another forty percent before noon! Why, three brokerage houses in the Upper Colonnade have already ordered chilled Sunhaven vintages to toast the quarter's dividend."
+          "text": "And look at the tally-board this morning: Lord Corvus's emergency grain certificates climbed another two-fifths before noon! Why, three counting-houses in the Upper Colonnade have already ordered chilled Sunhaven vintages to toast the season's profits."
         },
         {
           "speaker_id": "",
           "speaker": "Silk-Cloak Grain Speculator",
-          "text": "Honestly, you rustic frontier folk never appreciate disciplined fiscal stewardship. Now do move along—I have a luncheon at the Rotunda terrace, and the aroma of woodsmoke clings most unpleasantly to your scarf."
+          "text": "Honestly, you rustic frontier folk never appreciate disciplined stewardship of coin. Now do move along—I have a luncheon at the Rotunda terrace, and the aroma of woodsmoke clings most unpleasantly to your scarf."
         }
       ]
     },
@@ -796,13 +796,13 @@
           "speaker_id": "",
           "speaker": "Canal-Quarter Pamphleteer",
           "require_flag": "flag_npc_osc02_proof",
-          "text": "Down in the flooded Senate Undercroft! Assistant archivist Julian Quill swore he hid the original Winter-30 Famine Relief Ledgers in the iron tax-vaults before Corvus's torch-men could burn 'em—and rooftop burglar Vex Sparrow's been casing Corvus's private firewood strongroom for the canal orphanages!"
+          "text": "Down in the flooded Senate Undercroft! Assistant archivist Julian Quill swore he hid the original Great Winter Famine relief ledgers in the iron tax-vaults before Corvus's torch-men could burn 'em—and rooftop burglar Vex Sparrow's been casing Corvus's private firewood strongroom for the canal orphanages!"
         },
         {
           "speaker_id": "",
           "speaker": "Canal-Quarter Pamphleteer",
           "require_flag": "flag_npc_osc02_allies",
-          "text": "More every dusk! Town crier Phoebe Bell shouts our headlines from the canal bridges, balladeer Lysandre Lute turns our broadsheets into tavern ballads, cellist Orpheus Strings plays mourning airs by the rain-canal, and silk-tailor Cassia Loom stitches hidden pockets into resistance coats!"
+          "text": "More every dusk! Town crier Phoebe Bell cries our news from the canal bridges, balladeer Lysandre Lute turns our broadsheets into tavern ballads, cellist Orpheus Strings plays mourning airs by the rain-canal, and silk-tailor Cassia Loom stitches hidden pockets into resistance coats!"
         },
         {
           "speaker_id": "",
@@ -893,17 +893,17 @@
         {
           "speaker_id": "",
           "speaker": "Bridge Toll-Clerk",
-          "text": "[i]brushes chipped slate splinters off his ink-stained wooden ledger desk[/i] Three weeks ago I was stamping Cedarvale wheel-cheese receipts and sharing roasted chestnuts with northern iron-peddlers right through this shutter."
+          "text": "[i]brushes chipped slate splinters off his ink-stained wooden ledger desk[/i] Three weeks ago I was stamping Cedarvale wheel-cheese tallies and sharing roasted chestnuts with northern iron-peddlers right through this shutter."
         },
         {
           "speaker_id": "",
           "speaker": "Bridge Toll-Clerk",
-          "text": "Yesterday I crouched behind my oak toll-booth clutching my wife's hand while feathered arrows rattled off the roof slates like November hailstones and an overturned supply wagon burned ten paces from our door."
+          "text": "Yesterday I crouched behind my oak toll-booth clutching my wife's hand while feathered arrows rattled off the roof slates like early-winter hailstones and an overturned supply wagon burned ten paces from our door."
         },
         {
           "speaker_id": "",
           "speaker": "Bridge Toll-Clerk",
-          "text": "Yet I can't stop thinking about that young Vaelorian officer in the plain charcoal coat directing their withdrawal across the north arch. When our roof caught sparks, he reined his own heavy lancers hard sideways—literally blocking the road with his horse—so my wife and I could scramble clear to the stone parapet."
+          "text": "Yet I can't stop thinking about that young Vaelorian officer in the plain charcoal coat directing their withdrawal across the north arch. When our roof caught sparks, he reined his own heavy lancers hard sideways—blocking the road with his own horse—so my wife and I could scramble clear to the stone parapet."
         },
         {
           "speaker_id": "",
@@ -966,7 +966,7 @@
         {
           "speaker_id": "",
           "speaker": "Mirefen Lantern-Tender",
-          "text": "[i]snips charred whale-oil wick cleanly with brass shears, smelling of wet cypress and pitch[/i] Trim before sundown. Never late. Fog rolls off the peat-flats like wool curtains the minute the sun touches the reeds."
+          "text": "[i]snips charred whale-oil wick cleanly with brass shears, smelling of wet cypress and pitch[/i] Trim before sundown. Never late. Fog rolls off the peat-flats like wool curtains the moment the sun touches the reeds."
         },
         {
           "speaker_id": "",
@@ -994,7 +994,7 @@
         {
           "speaker_id": "",
           "speaker": "Mirefen Militia Grandmother",
-          "text": "[i]thumps the ash-shaft of a rusty, iron-winged boar-spear firmly against her stilt porch[/i] Wipe that smirk off your face, young man! My late husband pinned a six-foot tusked fen-boar with this spear forty summers back, and last Tuesday I chased two Vaelorian foragers clean off my chicken coop with the blunt ash end!"
+          "text": "[i]thumps the ash-shaft of a rusty, iron-winged boar-spear firmly against her stilt porch[/i] Wipe that smirk off your face, young man! My late husband pinned a six-foot tusked fen-boar with this spear forty summers back, and three nights back I chased two Vaelorian foragers clean off my chicken coop with the blunt ash end!"
         },
         {
           "speaker_id": "",
@@ -1022,7 +1022,7 @@
         {
           "speaker_id": "",
           "speaker": "Highspire Abbey Novice",
-          "text": "[i]cradles a stack of sun-bleached linen bandages fragrant with boiled lavender and mountain thyme[/i] Please tread lightly along the east cloister flagstones—we still have thirty fever patients resting since the catacomb blight was broken. Sister Magdalena says if your company hadn't purged those crypts in time, the green mist would have spilled straight down into the valley pastures."
+          "text": "[i]cradles sun-bleached linen bandages fragrant with boiled lavender and mountain thyme[/i] Tread lightly along the east cloister—thirty fever patients are still resting since the catacomb blight broke. Sister Magdalena says if your company hadn't purged those crypts in time, that green mist would have spilled down into the valley pastures."
         },
         {
           "speaker_id": "",
@@ -1095,12 +1095,12 @@
         {
           "speaker_id": "",
           "speaker": "Mountain Herb-Gatherer",
-          "text": "[i]sorts crisp sprigs of white frost-sage and bitterroot inside a woven willow creel[/i] Smell that sharp alpine resin? Only grows where snowmelt kisses south-facing granite above the treeline. Healers in both Sunhaven and Ironcrown swear by it for winter lung-fever."
+          "text": "[i]sorts crisp sprigs of white frost-sage and bitterroot inside a woven willow creel[/i] Smell that sharp high-peak resin? Only grows where snowmelt kisses south-facing granite above the treeline. Healers in both Sunhaven and Ironcrown swear by it for winter lung-fever."
         },
         {
           "speaker_id": "",
           "speaker": "Mountain Herb-Gatherer",
-          "text": "Before Prince Malakor sealed the highland passes with iron barricades, whole families used to walk down from Frostwatch every April carrying bundles of frost-sage, dried venison, and hand-loomed blankets to thank the Abbey healers."
+          "text": "Before Prince Malakor sealed the highland passes with iron barricades, whole families used to walk down from Frostwatch every spring carrying bundles of frost-sage, dried venison, and hand-loomed blankets to thank the Abbey healers."
         },
         {
           "speaker_id": "",
@@ -1173,7 +1173,7 @@
         {
           "speaker_id": "",
           "speaker": "Bastion Wall-Watchman",
-          "text": "I never once saw a siege column move like the one Soren Halstead brought through the clouds. Zero shouting, zero torch-waving—just grey ranks wheeling through mountain fog like oiled brass clockwork, silent as falling snow."
+          "text": "I never once saw a siege column move like the one Soren Halstead brought through the clouds. No shouting, no torch-waving—just grey ranks wheeling through mountain fog like oiled brass clockwork, silent as falling snow."
         },
         {
           "speaker_id": "",
@@ -1206,7 +1206,7 @@
         {
           "speaker_id": "",
           "speaker": "Highland Wool-Trader",
-          "text": "You lowlanders and northerners love arguing over imperial edicts and senate charters, while plain caravan folk just want to lead laden mules across the ridge before November blizzards bury the cobbles six feet deep."
+          "text": "You lowlanders and northerners love arguing over imperial edicts and senate charters, while plain caravan folk just want to lead laden mules across the ridge before winter blizzards bury the cobbles six feet deep."
         },
         {
           "speaker_id": "",
@@ -1224,12 +1224,12 @@
         {
           "speaker_id": "",
           "speaker": "Retired Ore-Miner",
-          "text": "[i]clears a rasping dust-cough and raps his knuckles against a thick riveted iron rib bolted along Shaft Four[/i] Hear that solid ring? No dry pine creaking under ten thousand tons of basalt. Foreman Durin Basalt led two hundred diggers in a three-day sit-down strike right across the ore rails to win those iron braces and clean air-vents."
+          "text": "[i]clears a rasping dust-cough and raps his knuckles against a thick riveted iron rib bolted along Shaft Four[/i] Hear that solid ring? No dry pine creaking under ten thousand tons of basalt. Foreman Durin Basalt led two hundred diggers in a three-day tools-down halt right across the ore rails to win those iron braces and clean air-vents."
         },
         {
           "speaker_id": "",
           "speaker": "Retired Ore-Miner",
-          "text": "Prince Malakor's imperial overseers demanded triple ore quotas for the Iron Vanguard and didn't care how many sixteen-year-old cart-pushers coughed black sulfur smoke until they dropped. And wouldn't you know—the minute Vaelor's wardens fled, crooked Orenthian ore-factors sneaked right in trying to rig the weighing scales with lead!",
+          "text": "Prince Malakor's imperial overseers demanded triple ore quotas for the Iron Vanguard and didn't care how many sixteen-year-old cart-pushers coughed black sulfur smoke until they dropped. And wouldn't you know—the moment Vaelor's wardens fled, crooked Orenthian ore-factors sneaked right in trying to rig the weighing scales with lead!",
           "choices": [
             {
               "text": "Who's working down in the deeper galleries right now?",
@@ -1245,7 +1245,7 @@
           "speaker_id": "",
           "speaker": "Retired Ore-Miner",
           "require_flag": "flag_npc_cp01_deep",
-          "text": "Blackpowder alchemist Brina Spark's inspecting sabotaged blasting caps along the drift, while down in Ember Foundry Depths, old furnace-master Vorn Ashbeard and a decent Vaelorian sapper named Albrecht Brenner have been bracing cracked timber props so nobody gets buried alive."
+          "text": "Blackpowder alchemist Brina Spark's inspecting sabotaged powder-fuses along the drift, while down in Ember Foundry Depths, old furnace-master Vorn Ashbeard and a decent Vaelorian sapper named Albrecht Brenner have been bracing cracked timber props so nobody gets buried alive."
         },
         {
           "speaker_id": "",
@@ -1297,17 +1297,17 @@
         {
           "speaker_id": "",
           "speaker": "Captured Vaelorian Conscript",
-          "text": "[i]flinches backward against the frosty stone wall, flour-pale knuckles trembling around a tin mug[/i] P-please don't strike me—I dropped my iron pike the very second the east gate splintered! I'm not even Iron Vanguard, sir—I bake braided rye loaves beside my father's oven in Frostwatch!"
+          "text": "[i]flinches backward against the frosty stone wall, flour-pale knuckles trembling around a tin mug[/i] P-please don't strike me—I dropped my iron pike the very heartbeat the east gate splintered! I'm not even Iron Vanguard, sir—I bake braided rye loaves beside my father's oven in Frostwatch!"
         },
         {
           "speaker_id": "",
           "speaker": "Captured Vaelorian Conscript",
-          "text": "Our garrison commissar swore Orenthian rebels burned Vaelorian prisoners alive to please the Senate! And down in the lower ice-cells, Captain Valeria Korr got thrown in chains just for yelling at Malakor's officers to stop starving us conscripts—while stable-master Oskar Rime snuck oats to our frostbitten horses."
+          "text": "Our garrison steward swore Orenthian rebels burned Vaelorian prisoners alive to please the Senate! And down in the lower ice-cells, Captain Valeria Korr got thrown in chains just for yelling at Malakor's officers to stop starving us conscripts—while stable-master Oskar Rime snuck oats to our frostbitten horses."
         },
         {
           "speaker_id": "",
           "speaker": "Captured Vaelorian Conscript",
-          "text": "...Wait. Is that—is that hot beef-and-barley broth and a clean wool blanket? Your red-haired sister just wrapped my sprained ankle with fresh linen and didn't even raise her voice. Nobody back in Frostwatch is going to believe southerners aren't monsters...",
+          "text": "...Wait. Is that—is that hot beef-and-barley broth and a clean wool blanket? Your auburn-haired sister just wrapped my sprained ankle with fresh linen and didn't even raise her voice. Nobody back in Frostwatch is going to believe southerners aren't monsters...",
           "choices": [
             {
               "text": "Finish your soup—once the pass is safe, we're sending every prisoner home to Frostwatch.",
@@ -1347,17 +1347,17 @@
         {
           "speaker_id": "",
           "speaker": "Imperial Quartermaster Clerk",
-          "text": "[i]warms a frost-stiff ink-nib over a tiny brass candle-tin before lifting his eyes[/i] Go ahead, Orenthian—inspect every storehouse tally on my clipboard. Every sack of winter oats, every keg of salt pork, every tallow dip weighed down to the half-ounce."
+          "text": "[i]warms a frost-stiff ink-nib over a tiny brass candle-tin before lifting his eyes[/i] Go ahead, Orenthian—inspect every storehouse tally on my tally-board. Every sack of winter oats, every keg of salt pork, every tallow dip weighed down to the half-ounce."
         },
         {
           "speaker_id": "",
           "speaker": "Imperial Quartermaster Clerk",
-          "text": "Down in Orenthia's sunlit cafés, your satirists laugh at Vaelor's grim obsession with grain ledgers and cold-cellar locks. Easy to joke about arithmetic when autumn apple trees grow outside your kitchen shutter."
+          "text": "Down in Orenthia's sunlit tea-houses, your satirists laugh at Vaelor's grim obsession with grain ledgers and cold-cellar locks. Easy to joke about arithmetic when autumn apple trees grow outside your kitchen shutter."
         },
         {
           "speaker_id": "",
           "speaker": "Imperial Quartermaster Clerk",
-          "text": "When your parents watched half a mountain valley freeze to death with hollow bellies thirty winters ago, a well-guarded granary stops being dry paperwork—it becomes scripture. Every bushel written in black ink is a child who survives February."
+          "text": "When your parents watched half a mountain valley freeze to death with hollow bellies thirty winters ago, a well-guarded granary stops being dry ledgers—it becomes scripture. Every bushel written in black ink is a child who survives deep winter."
         },
         {
           "speaker_id": "",
@@ -1402,7 +1402,7 @@
           "speaker_id": "",
           "speaker": "Frostwatch Granary Keeper",
           "require_flag": "flag_npc_fw01_elders",
-          "text": "Highland elder Ulfgar Ironhide guards our dwindling barrels like a grizzly bear, shield-smith Ingrid Snowforge hammers storm-braces for the roofs, woodcutter Torsten Crag clears the avalanche road, and skald Irina Icebloom sings beside the hearth so the young ones don't hear the wolves."
+          "text": "Highland elder Ulfgar Ironhide guards our dwindling barrels like a mountain bear, shield-smith Ingrid Snowforge hammers storm-braces for the roofs, woodcutter Torsten Crag clears the avalanche road, and skald Irina Icebloom sings beside the hearth so the young ones don't hear the wolves."
         },
         {
           "speaker_id": "",
@@ -1420,7 +1420,7 @@
         {
           "speaker_id": "",
           "speaker": "Vaelorian Grandmother",
-          "text": "[i]ladles steaming, resin-scented pale broth from an iron kettle crackling atop a birch-fed stove[/i] Sit down on that bench a minute, boy—your ash-grey scarf is stiff white with rime-frost, and no traveler freezes on my threshold, southern banner or not. Take the tin cup. It's barley and inner pine-bark today, with a pinch of mountain salt."
+          "text": "[i]ladles steaming, resin-scented pale broth from an iron kettle crackling atop a birch-fed stove[/i] Sit down on that bench a spell, boy—your ash-grey scarf is stiff white with rime-frost, and no traveler freezes on my threshold, southern banner or not. Take the tin cup. It's barley and inner pine-bark today, with a pinch of mountain salt."
         },
         {
           "speaker_id": "",
@@ -1508,7 +1508,7 @@
         {
           "speaker_id": "",
           "speaker": "Northern Signal-Tower Watcher",
-          "text": "My written standing order says light the alarm beacon the second any southern column clears Wolf Ridge. Yet three thousand ordinary bakery, tannery, and smithy families are huddled inside Ironcrown's lower stone wards tonight—and if I spark a street-by-street siege panic, half those rooftops burn."
+          "text": "My written standing order says light the alarm beacon the instant any southern column clears Wolf Ridge. Yet three thousand ordinary bakery, tannery, and smithy families are huddled inside Ironcrown's lower stone wards tonight—and if I spark a street-by-street siege panic, half those rooftops burn."
         },
         {
           "speaker_id": "",
@@ -1531,7 +1531,7 @@
         {
           "speaker_id": "",
           "speaker": "Vaelorian Refugee Blacksmith",
-          "text": "Common iron-smiths owed Soren honest gratitude—he smashed the hoarding grain-lords, hanged three commissars who stole conscripts' winter boots, and threw Malakor's grinning butchers out of the obsidian court. Yet you cannot hammer lasting peace out of endless conscription.",
+          "text": "Common iron-smiths owed Soren honest gratitude—he smashed the hoarding grain-lords, hanged three quartermasters who stole conscripts' winter boots, and threw Malakor's grinning butchers out of the obsidian court. Yet you cannot hammer lasting peace out of endless conscription.",
           "choices": [
             {
               "text": "What have folk inside Ironcrown's walls been seeing lately?",
@@ -1547,13 +1547,13 @@
           "speaker_id": "",
           "speaker": "Vaelorian Refugee Blacksmith",
           "require_flag": "flag_npc_ico02_walls",
-          "text": "A lonely lamp burning in the palace's highest window till four in the morning, every single night. Month by month Soren grew colder behind those obsidian pillars—like good steel quenched too fast in glacial water until the edge turns brittle and snaps at the first hard blow."
+          "text": "A lonely lamp burning in the palace's highest window through the last dark watch before dawn, night after night. Month by month Soren grew colder behind those obsidian pillars—like good steel quenched too fast in glacial water until the edge turns brittle and snaps at the first hard blow."
         },
         {
           "speaker_id": "",
           "speaker": "Vaelorian Refugee Blacksmith",
           "require_flag": "flag_npc_ico02_ravens",
-          "text": "Keep your voice low—that's old Edgar Crowquill's rookery! His white ravens sneak family letters straight across the siege lines every twilight. Word whispers the palace secret police locked Sergeant Dietrich Stahl's sister and little ones in a guarded stone mill nearby—Edgar's looking for brave hands to slip past the sentries."
+          "text": "Keep your voice low—that's old Edgar Crowquill's rookery! His white ravens sneak family letters straight across the siege lines every twilight. Word whispers the palace inquisitors locked Sergeant Dietrich Stahl's sister and little ones in a guarded stone mill nearby—Edgar's looking for brave hands to slip past the sentries."
         },
         {
           "speaker_id": "",
@@ -1581,7 +1581,7 @@
         {
           "speaker_id": "",
           "speaker": "Wounded Old-Guard Veteran",
-          "text": "Half the Third Legion threw their pitch-torches straight into the snowbanks the minute that courier finished speaking. You can order veteran soldiers to die for their homes; you can't order 'em to butcher a boy who spared their general."
+          "text": "Half the Third Legion threw their pitch-torches straight into the snowbanks the moment that courier finished speaking. You can order veteran soldiers to die for their homes; you can't order 'em to butcher a boy who spared their general."
         },
         {
           "speaker_id": "",

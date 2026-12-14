@@ -31,7 +31,11 @@ var _tactic_btn: Button
 var _speed_btn: Button
 var _cmd_panel: PanelContainer
 var _cmd_title: Label
+var _cmd_scroll: ScrollContainer = null
 var _cmd_list: VBoxContainer
+var _cmd_menu_mode: String = "none"      # "none", "main", "target", "rune", "unite", "item"
+var _active_cmd_buttons: Array[Button] = []
+var _main_cmd_actions: Dictionary = {}   # int/String hotkey -> Callable
 var _party_hud: GridContainer
 var _party_cards: Dictionary = {}      # uid -> {card, hp_bar, hp_lbl, max_hp}
 
@@ -798,6 +802,9 @@ func _exit_tree() -> void:
 	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
 		_battle_banner_tween.kill()
 	_battle_banner_tween = null
+	_active_cmd_buttons.clear()
+	_main_cmd_actions.clear()
+	_back_action = Callable()
 	_kill_telegraph_tweens()
 
 
@@ -890,33 +897,158 @@ func _refresh_tactic_button() -> void:
 	_tactic_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.80, 1.0))
 
 
+func _input(event: InputEvent) -> void:
+	if _handle_battle_input(event):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _handle_battle_input(event):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
+func _handle_battle_input(event: InputEvent) -> bool:
 	if _in_end_screen:
-		return
+		return false
+
+	# Always-available Battle Speed ([Tab] / RB) & Auto-Battle Tactic ([T] / LB)
 	if event is InputEventKey:
-		var kev: InputEventKey = event
-		if kev.pressed and not kev.echo:
-			if kev.keycode == KEY_TAB:
-				toggle_battle_speed()
-				get_viewport().set_input_as_handled()
-				return
-			if kev.keycode == KEY_T:
-				cycle_auto_tactic()
-				get_viewport().set_input_as_handled()
-				return
-			if _busy:
-				return
-			if kev.keycode == KEY_R:
-				if not _last_round_commands.is_empty():
+		var kev: InputEventKey = event as InputEventKey
+		if not kev.pressed or kev.echo:
+			return false
+		if kev.ctrl_pressed or kev.meta_pressed or kev.alt_pressed:
+			return false
+		var kc: Key = kev.keycode if kev.keycode != KEY_NONE else kev.physical_keycode
+		if kc == KEY_TAB:
+			toggle_battle_speed()
+			return true
+		if kc == KEY_T:
+			cycle_auto_tactic()
+			return true
+		if _busy:
+			return false
+		if kc == KEY_R:
+			if not _last_round_commands.is_empty():
+				AudioManager.play_sfx("sfx_confirm")
+				trigger_repeat_last_turn()
+				return true
+			return false
+		if kc == KEY_ESCAPE or kc == KEY_BACKSPACE or kev.is_action_pressed("cancel") or kev.is_action_pressed("ui_cancel"):
+			if _back_action.is_valid():
+				AudioManager.play_sfx("sfx_cancel")
+				_back_action.call()
+				return true
+			return false
+		if _cmd_menu_mode == "main":
+			var hotkey_id: Variant = null
+			match kc:
+				KEY_1, KEY_KP_1:
+					hotkey_id = 1
+				KEY_2, KEY_KP_2:
+					hotkey_id = 2
+				KEY_3, KEY_KP_3:
+					hotkey_id = 3
+				KEY_4, KEY_KP_4:
+					hotkey_id = 4
+				KEY_5, KEY_KP_5:
+					hotkey_id = 5
+				KEY_6, KEY_KP_6:
+					hotkey_id = 6
+				KEY_A:
+					hotkey_id = "A"
+			if hotkey_id != null and _main_cmd_actions.has(hotkey_id):
+				var cb_v: Variant = _main_cmd_actions[hotkey_id]
+				if cb_v is Callable and (cb_v as Callable).is_valid():
 					AudioManager.play_sfx("sfx_confirm")
-					trigger_repeat_last_turn()
-					get_viewport().set_input_as_handled()
-				return
-			if kev.keycode == KEY_ESCAPE or kev.is_action_pressed("cancel"):
-				if _back_action.is_valid():
-					AudioManager.play_sfx("sfx_cancel")
-					_back_action.call()
-					get_viewport().set_input_as_handled()
+					(cb_v as Callable).call()
+					return true
+			return false
+		if _cmd_menu_mode in ["target", "rune", "unite", "item"]:
+			if kc == KEY_UP or kc == KEY_W:
+				_step_submenu_focus(-1)
+				return true
+			if kc == KEY_DOWN or kc == KEY_S:
+				_step_submenu_focus(1)
+				return true
+			if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE:
+				_confirm_submenu_focus()
+				return true
+		return false
+
+	# Non-keyboard inputs (Gamepad / Right-Click comfort)
+	if event.is_action_pressed("quick_speed") or event.is_action_pressed("ui_page_down"):
+		toggle_battle_speed()
+		return true
+	if event.is_action_pressed("ui_page_up"):
+		cycle_auto_tactic()
+		return true
+	if _busy:
+		return false
+	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		if _back_action.is_valid():
+			AudioManager.play_sfx("sfx_cancel")
+			_back_action.call()
+			return true
+		return false
+	if _cmd_menu_mode in ["target", "rune", "unite", "item"]:
+		if event.is_action_pressed("ui_up"):
+			_step_submenu_focus(-1)
+			return true
+		if event.is_action_pressed("ui_down"):
+			_step_submenu_focus(1)
+			return true
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
+			_confirm_submenu_focus()
+			return true
+	return false
+
+
+func _get_enabled_cmd_buttons() -> Array[Button]:
+	var enabled: Array[Button] = []
+	for b in _active_cmd_buttons:
+		if is_instance_valid(b) and not b.disabled and b.visible:
+			enabled.append(b)
+	return enabled
+
+
+func _step_submenu_focus(delta_idx: int) -> void:
+	var enabled: Array[Button] = _get_enabled_cmd_buttons()
+	if enabled.is_empty():
+		return
+	var vp: Viewport = get_viewport()
+	var focused: Control = vp.gui_get_focus_owner() if vp != null else null
+	var cur_idx: int = -1
+	if focused is Button:
+		cur_idx = enabled.find(focused as Button)
+	var next_idx: int = 0
+	if cur_idx < 0:
+		next_idx = 0 if delta_idx >= 0 else enabled.size() - 1
+	else:
+		next_idx = (cur_idx + delta_idx + enabled.size()) % enabled.size()
+	var target_btn: Button = enabled[next_idx]
+	target_btn.grab_focus()
+	if _cmd_scroll != null and is_instance_valid(_cmd_scroll):
+		_cmd_scroll.ensure_control_visible(target_btn)
+
+
+func _confirm_submenu_focus() -> void:
+	var enabled: Array[Button] = _get_enabled_cmd_buttons()
+	if enabled.is_empty():
+		return
+	var vp: Viewport = get_viewport()
+	var focused: Control = vp.gui_get_focus_owner() if vp != null else null
+	var target_btn: Button = null
+	if focused is Button:
+		var fbtn: Button = focused as Button
+		if enabled.has(fbtn):
+			target_btn = fbtn
+	if target_btn == null:
+		target_btn = enabled[0]
+	target_btn.pressed.emit()
 
 
 func _build_ui(backdrop: String) -> void:
@@ -1035,15 +1167,15 @@ func _build_ui(backdrop: String) -> void:
 	_cmd_title = UITheme.make_label("Command", 18, UITheme.TEXT_GOLD)
 	cmd_vb.add_child(_cmd_title)
 
-	var cmd_scroll: ScrollContainer = ScrollContainer.new()
-	cmd_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	cmd_vb.add_child(cmd_scroll)
+	_cmd_scroll = ScrollContainer.new()
+	_cmd_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	cmd_vb.add_child(_cmd_scroll)
 	_cmd_list = VBoxContainer.new()
 	_cmd_list.size_flags_horizontal = SIZE_EXPAND_FILL
 	_cmd_list.add_theme_constant_override("separation", 5)
-	cmd_scroll.add_child(_cmd_list)
+	_cmd_scroll.add_child(_cmd_list)
 
-	var key_hint: Label = UITheme.make_label("Arrows/Click: Select  •  [R]: Repeat  •  [T]: Tactic  •  [Tab]: Speed  •  Esc: Back", 11, UITheme.TEXT_MUTED)
+	var key_hint: Label = UITheme.make_label("[1-6/A]: Cmd  •  [R]: Repeat  •  [T]: Tactic  •  [Tab]: Speed  •  Esc: Back", 11, UITheme.TEXT_MUTED)
 	key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cmd_vb.add_child(key_hint)
 
@@ -2095,6 +2227,8 @@ func _step_back_to_prev_ally() -> void:
 
 
 func _clear_cmd_list() -> void:
+	_active_cmd_buttons.clear()
+	_main_cmd_actions.clear()
 	for c in _cmd_list.get_children():
 		c.queue_free()
 
@@ -2109,34 +2243,51 @@ func _focus_first_enabled(buttons: Array[Button]) -> void:
 func _show_main_commands(ally: Dictionary) -> void:
 	_hide_enemy_intel()
 	_clear_cmd_list()
+	_cmd_menu_mode = "main"
 	_cmd_title.text = "Order for %s (%s Row, %s-Range)" % [str(ally["name"]), str(ally["row"]).capitalize(), str(ally["range"])]
 	if _queued_commands.size() > 0:
 		_back_action = func() -> void: _step_back_to_prev_ally()
 	else:
 		_back_action = Callable()
 
+	var attack_cb: Callable = func() -> void: _show_target_picker(ally, "attack", {}, func() -> void: _show_main_commands(ally))
+	var rune_cb: Callable = func() -> void: _show_rune_picker(ally)
+	var unite_cb: Callable = func() -> void: _show_unite_picker(ally)
+	var item_cb: Callable = func() -> void: _show_item_picker(ally)
+	var defend_cb: Callable = func() -> void:
+		_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "defend"})
+		_selected_ally_idx += 1
+		_advance_to_next_ally()
+	var auto_cb: Callable = func() -> void:
+		_queued_commands = engine.build_auto_commands("smart")
+		_run_round()
+
+	_main_cmd_actions[1] = attack_cb
+	_main_cmd_actions[2] = rune_cb
+	_main_cmd_actions[3] = unite_cb
+	_main_cmd_actions[4] = item_cb
+	_main_cmd_actions[5] = defend_cb
+	_main_cmd_actions[6] = auto_cb
+	_main_cmd_actions["A"] = auto_cb
+
 	var btns: Array[Button] = []
 	var row1: HBoxContainer = HBoxContainer.new()
 	row1.add_theme_constant_override("separation", 6)
 	_cmd_list.add_child(row1)
-	btns.append(_add_cmd_btn(row1, "Attack", func() -> void: _show_target_picker(ally, "attack", {}, func() -> void: _show_main_commands(ally))))
-	btns.append(_add_cmd_btn(row1, "Rune Magic", func() -> void: _show_rune_picker(ally)))
-	var unite_btn: Button = _add_cmd_btn(row1, "Unite!", func() -> void: _show_unite_picker(ally))
+	btns.append(_add_cmd_btn(row1, "[1] Attack", attack_cb))
+	btns.append(_add_cmd_btn(row1, "[2] Rune", rune_cb))
+	var unite_btn: Button = _add_cmd_btn(row1, "[3] Unite", unite_cb)
 	var avail_unites: Array[Dictionary] = engine.get_available_unites()
 	if not avail_unites.is_empty():
-		unite_btn.text = "Unite! (%d)" % avail_unites.size()
+		unite_btn.text = "[3] Unite (%d)" % avail_unites.size()
 		UITheme.style_button(unite_btn, UITheme.BORDER_CRIMSON)
 	btns.append(unite_btn)
 
 	var row2: HBoxContainer = HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 6)
 	_cmd_list.add_child(row2)
-	btns.append(_add_cmd_btn(row2, "Item", func() -> void: _show_item_picker(ally)))
-	btns.append(_add_cmd_btn(row2, "Defend", func() -> void:
-		_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "defend"})
-		_selected_ally_idx += 1
-		_advance_to_next_ally()
-	))
+	btns.append(_add_cmd_btn(row2, "[4] Item", item_cb))
+	btns.append(_add_cmd_btn(row2, "[5] Defend", defend_cb))
 	var flee_btn: Button = _add_cmd_btn(row2, "Flee", func() -> void:
 		_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "flee"})
 		_run_round()
@@ -2148,11 +2299,8 @@ func _show_main_commands(ally: Dictionary) -> void:
 	var row3: HBoxContainer = HBoxContainer.new()
 	row3.add_theme_constant_override("separation", 6)
 	_cmd_list.add_child(row3)
-	var auto_btn: Button = _add_cmd_btn(row3, "Auto", func() -> void:
-		_queued_commands = engine.build_auto_commands("smart")
-		_run_round()
-	)
-	auto_btn.tooltip_text = "Run Auto-Battle using active Tactic (%s) [Press T to cycle]" % CombatEngine.get_auto_tactic_label()
+	var auto_btn: Button = _add_cmd_btn(row3, "[6] Auto [A]", auto_cb)
+	auto_btn.tooltip_text = "Run Auto-Battle using active Tactic (%s) [Press 6 or A; T to cycle]" % CombatEngine.get_auto_tactic_label()
 	btns.append(auto_btn)
 	var repeat_btn: Button = _add_cmd_btn(row3, "↻ Repeat [R]", func() -> void:
 		trigger_repeat_last_turn()
@@ -2168,6 +2316,7 @@ func _show_main_commands(ally: Dictionary) -> void:
 	if _queued_commands.size() > 0:
 		btns.append(_add_cmd_btn(row3, "← Undo", func() -> void: _step_back_to_prev_ally()))
 
+	_active_cmd_buttons = btns
 	_focus_first_enabled(btns)
 
 
@@ -2400,6 +2549,7 @@ func _add_cmd_btn(parent: Container, text: String, cb: Callable) -> Button:
 
 func _show_target_picker(ally: Dictionary, action_type: String, payload: Dictionary, back_cb: Callable) -> void:
 	_clear_cmd_list()
+	_cmd_menu_mode = "target"
 	_cmd_title.text = "Select Target for %s" % str(ally["name"])
 	_back_action = back_cb
 
@@ -2462,12 +2612,14 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 	elif not is_ally_target and not first_enemy_target.is_empty():
 		show_enemy_intel(first_enemy_target)
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_active_cmd_buttons = btns
 	_focus_first_enabled(btns)
 
 
 func _show_rune_picker(ally: Dictionary) -> void:
 	_hide_enemy_intel()
 	_clear_cmd_list()
+	_cmd_menu_mode = "rune"
 	_cmd_title.text = "%s — Rune Spells" % str(ally["name"])
 	var back_cb: Callable = func() -> void: _show_main_commands(ally)
 	_back_action = back_cb
@@ -2489,12 +2641,14 @@ func _show_rune_picker(ally: Dictionary) -> void:
 		b.disabled = not bool(sp["can_cast"])
 		btns.append(b)
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_active_cmd_buttons = btns
 	_focus_first_enabled(btns)
 
 
 func _show_unite_picker(ally: Dictionary) -> void:
 	_hide_enemy_intel()
 	_clear_cmd_list()
+	_cmd_menu_mode = "unite"
 	_cmd_title.text = "Available Unite Attacks"
 	var back_cb: Callable = func() -> void: _show_main_commands(ally)
 	_back_action = back_cb
@@ -2518,12 +2672,14 @@ func _show_unite_picker(ally: Dictionary) -> void:
 		UITheme.style_button(b, UITheme.BORDER_CRIMSON)
 		btns.append(b)
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_active_cmd_buttons = btns
 	_focus_first_enabled(btns)
 
 
 func _show_item_picker(ally: Dictionary) -> void:
 	_hide_enemy_intel()
 	_clear_cmd_list()
+	_cmd_menu_mode = "item"
 	_cmd_title.text = "Use Item from Convoy"
 	var back_cb: Callable = func() -> void: _show_main_commands(ally)
 	_back_action = back_cb
@@ -2545,6 +2701,7 @@ func _show_item_picker(ally: Dictionary) -> void:
 	if item_count == 0:
 		_cmd_list.add_child(UITheme.make_label("No consumable items in Convoy.", 14, UITheme.TEXT_MUTED))
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_active_cmd_buttons = btns
 	_focus_first_enabled(btns)
 
 
@@ -2552,6 +2709,7 @@ func _run_round() -> void:
 	if _busy:
 		return
 	_busy = true
+	_cmd_menu_mode = "none"
 	_hide_enemy_intel()
 	_back_action = Callable()
 	_highlight_active_ally()

@@ -4882,7 +4882,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         tick = bandpass(rng.standard_normal(n), 2200.0, 6200.0) * np.exp(-t * 140.0) * 0.24
         sig = (body + tick) * np.clip(t / 0.0018, 0.0, 1.0)
         st = _sfx_stereo(sig, 0.0, rev_wet=0.07, rev_dec=0.45, room="tight", tail_pad=0.10)
-        return _master_sfx(st, -15.8, 0.78, warmth_db=1.0, width=1.18, fade_out_sec=0.045), {"category": "ui"}
+        return _master_sfx(st, -16.8, 0.58, warmth_db=1.0, width=1.18, fade_out_sec=0.045), {"category": "ui"}
 
     if sfx_id == "sfx_confirm":
         n = int(0.28 * SR)
@@ -4903,7 +4903,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
         padded = hall_reverb(padded, wet=0.16, decay=0.58, damp=0.34)
-        return _master_sfx(padded, -14.8, 0.78, sheen_db=1.2, width=1.22, fade_out_sec=0.07), {"category": "ui"}
+        return _master_sfx(padded, -16.0, 0.60, sheen_db=1.0, width=1.22, fade_out_sec=0.07), {"category": "ui"}
 
     if sfx_id == "sfx_cancel":
         n = int(0.21 * SR)
@@ -4940,7 +4940,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
         padded = hall_reverb(padded, wet=0.09, decay=0.46, damp=0.42)
-        return _master_sfx(padded, -14.2, 0.78, warmth_db=1.5, width=1.15, fade_out_sec=0.055), {"category": "ui"}
+        return _master_sfx(padded, -15.6, 0.60, warmth_db=1.5, width=1.15, fade_out_sec=0.055), {"category": "ui"}
 
     if sfx_id == "sfx_menu_open":
         n = int(0.30 * SR)
@@ -4956,7 +4956,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "medium")
         padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
         padded = hall_reverb(padded, wet=0.18, decay=0.60, damp=0.34)
-        return _master_sfx(padded, -14.8, 0.78, sheen_db=1.0, width=1.22, fade_out_sec=0.075), {"category": "ui"}
+        return _master_sfx(padded, -16.0, 0.60, sheen_db=0.8, width=1.22, fade_out_sec=0.075), {"category": "ui"}
 
     if sfx_id == "sfx_page_turn":
         # Crisp tactile medieval parchment rustle sliding L -> R
@@ -4982,7 +4982,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.08 * SR), 2))])
         padded = hall_reverb(padded, wet=0.08, decay=0.45, damp=0.42)
-        return _master_sfx(padded, -16.2, 0.78, sheen_db=1.6, width=1.28, fade_out_sec=0.055), {"category": "ui"}
+        return _master_sfx(padded, -16.6, 0.56, sheen_db=1.2, width=1.28, fade_out_sec=0.055), {"category": "ui"}
 
     if sfx_id == "sfx_save_chime":
         # Ethereal crystalline save chime with shimmering glass-bell cascade & harp halo
@@ -5041,7 +5041,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
         padded = hall_reverb(padded, wet=0.14, decay=0.54, damp=0.30)
-        return _master_sfx(padded, -14.2, 0.80, sheen_db=1.8, width=1.26, fade_out_sec=0.085), {"category": "ui"}
+        return _master_sfx(padded, -15.6, 0.58, sheen_db=1.2, width=1.26, fade_out_sec=0.085), {"category": "ui"}
 
     if sfx_id == "sfx_equip":
         # Supple leather strap + forged steel buckle snap + brief armor settle
@@ -5069,7 +5069,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
         padded = hall_reverb(padded, wet=0.12, decay=0.50, damp=0.35)
-        return _master_sfx(padded, -14.6, 0.78, warmth_db=1.2, width=1.20, fade_out_sec=0.06), {"category": "ui"}
+        return _master_sfx(padded, -16.0, 0.56, warmth_db=1.2, width=1.20, fade_out_sec=0.06), {"category": "ui"}
 
     if sfx_id == "sfx_text_blip":
         # Gentle, warm, non-fatiguing rounded wooden dialogue pip
@@ -5220,7 +5220,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st[:, 1] += (0.78 * brush_r + 0.22 * brush_l) * 0.62
         padded = np.vstack([st, np.zeros((int(0.08 * SR), 2))])
         padded = hall_reverb(padded, wet=0.06, decay=0.42, damp=0.45)
-        return _master_sfx(padded, -16.8, 0.74, warmth_db=1.4, width=1.24, fade_in_sec=0.004, fade_out_sec=0.055), {"category": "world"}
+        return _master_sfx(padded, -17.0, 0.56, warmth_db=1.4, width=1.24, fade_in_sec=0.004, fade_out_sec=0.055), {"category": "world"}
 
     if sfx_id == "sfx_footstep_stone":
         # Organic soft leather-sole cobblestone step with micro-grit & courtyard early reflections
@@ -5240,7 +5240,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "medium")
         padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
         padded = hall_reverb(padded, wet=0.16, decay=0.52, damp=0.38)
-        return _master_sfx(padded, -16.0, 0.76, warmth_db=1.2, width=1.22, fade_in_sec=0.0025, fade_out_sec=0.065), {"category": "world"}
+        return _master_sfx(padded, -15.0, 0.62, warmth_db=1.4, width=1.22, fade_in_sec=0.0025, fade_out_sec=0.065), {"category": "world"}
 
     # --- PHYSICAL COMBAT ---
     if sfx_id == "sfx_sword_slash":
@@ -5630,7 +5630,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.14 * SR), 2))])
         padded = hall_reverb(padded, wet=0.18, decay=0.58, damp=0.34)
-        return _master_sfx(padded, -14.4, 0.78, sheen_db=1.0, width=1.20, fade_out_sec=0.095), {"category": "item"}
+        return _master_sfx(padded, -15.6, 0.62, sheen_db=1.0, width=1.20, fade_out_sec=0.095), {"category": "item"}
 
     if sfx_id == "sfx_buff_up":
         # Uplifting aura empowerment: swirling C-maj9 celesta/harp + rising shimmer + lush pad halo
@@ -6236,7 +6236,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.10 * SR), 2))])
         padded = hall_reverb(padded, wet=0.14, decay=0.50, damp=0.34)
-        return _master_sfx(padded, -14.6, 0.78, sheen_db=1.2, width=1.24, fade_out_sec=0.09), {"category": "minigame"}
+        return _master_sfx(padded, -15.8, 0.54, sheen_db=0.8, width=1.24, fade_out_sec=0.09), {"category": "minigame"}
 
     if sfx_id == "sfx_cooking_sizzle":
         # Authentic hot cast-iron skillet sizzle: stereo sear hit + crisp high oil hiss + popping oil droplets!
@@ -6263,7 +6263,7 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         st = _sfx_early_reflections(st, "tight")
         padded = np.vstack([st, np.zeros((int(0.12 * SR), 2))])
         padded = hall_reverb(padded, wet=0.09, decay=0.44, damp=0.38)
-        return _master_sfx(padded, -14.2, 0.78, sheen_db=1.8, width=1.32, fade_out_sec=0.14), {"category": "minigame"}
+        return _master_sfx(padded, -16.0, 0.56, sheen_db=1.2, width=1.32, fade_out_sec=0.14), {"category": "minigame"}
 
     if sfx_id == "sfx_judge_bell":
         # Authentic bright resonant brass kitchen judge bell ("DING!") with acoustic doublet shimmer!
@@ -6294,16 +6294,35 @@ def synth_sfx(sfx_id: str) -> tuple[np.ndarray, dict[str, Any]]:
 # ---------------------------------------------------------------------------
 # Parallel Worker Entry Points
 # ---------------------------------------------------------------------------
+UI_FOLEY_SFX_IDS = {
+    "sfx_cursor",
+    "sfx_confirm",
+    "sfx_cancel",
+    "sfx_error",
+    "sfx_menu_open",
+    "sfx_page_turn",
+    "sfx_coin",
+    "sfx_equip",
+    "sfx_text_blip",
+    "sfx_footstep_grass",
+    "sfx_footstep_stone",
+    "sfx_door_open",
+    "sfx_potion_drink",
+    "sfx_dice_roll",
+    "sfx_cooking_sizzle",
+}
+
+
 def write_ogg_checked(stereo: np.ndarray, out_path: Path, quality: int = 5, max_decoded_peak: float = 0.94) -> dict[str, Any]:
     """Encode OGG Vorbis and guarantee decoded peak <= max_decoded_peak (compensates for MDCT overshoot)."""
     cur = stereo
     stats = {}
-    for _ in range(3):
+    for _ in range(4):
         write_ogg(cur, out_path, quality=quality)
         stats = analyze_ogg(out_path)
         if stats["peak"] <= max_decoded_peak:
             return stats
-        cur = cur * (0.88 / stats["peak"])
+        cur = cur * ((max_decoded_peak * 0.935) / stats["peak"])
     return stats
 
 
@@ -6341,7 +6360,10 @@ def _render_sfx_job(sfx_id: str) -> dict[str, Any]:
     t0 = time.time()
     stereo, meta = synth_sfx(sfx_id)
     out_path = SFX_DIR / f"{sfx_id}.ogg"
-    stats = write_ogg_checked(stereo, out_path, quality=5, max_decoded_peak=0.94)
+    if sfx_id in UI_FOLEY_SFX_IDS:
+        stats = write_ogg_checked(stereo, out_path, quality=7, max_decoded_peak=0.69)
+    else:
+        stats = write_ogg_checked(stereo, out_path, quality=5, max_decoded_peak=0.94)
     dt = round(time.time() - t0, 2)
     return {
         "kind": "sfx",

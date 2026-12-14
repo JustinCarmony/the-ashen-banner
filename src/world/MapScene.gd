@@ -3,7 +3,7 @@ extends Node2D
 
 const TILE_SIZE: int = 48
 const MOVE_SPEED: float = 220.0
-const SPRINT_MULT: float = 1.55
+const SPRINT_MULT: float = 1.38
 
 const SOLID_TILES: Array[int] = [4, 8, 9, 10, 12, 13, 14, 16, 17, 22, 24, 25, 27]
 const PATH_TILES: Array[int] = [2, 3, 5, 6, 7, 11, 15]
@@ -155,6 +155,7 @@ const AMBIENT_BARK_VIEWPORT_W: float = 1280.0
 const AMBIENT_BARK_VIEWPORT_H: float = 720.0
 
 const FOOTSTEP_INTERVAL_SEC: float = 0.34
+const SPRINT_FOOTSTEP_INTERVAL_SEC: float = 0.24
 const FOOTSTEP_VOLUME_OFFSET_DB: float = -7.0
 const STONE_FOOTSTEP_TILES: Array[int] = [3, 5, 6, 7, 11, 15]
 const STONE_FOOTSTEP_BIOMES: Array[String] = ["castle", "ruins", "city", "palace", "mountain", "port"]
@@ -268,6 +269,8 @@ var _hud_layer: CanvasLayer
 var _loc_lbl: Label
 var _obj_lbl: Label
 var _stats_lbl: Label
+var _interact_pill: PanelContainer = null
+var _interact_pill_style: StyleBoxFlat = null
 var _interact_hint: Label
 var _toast_panel: PanelContainer
 var _toast_lbl: Label
@@ -2308,6 +2311,8 @@ func _exit_tree() -> void:
 	_ambient_bark_speaker_lbl = null
 	_ambient_bark_text_lbl = null
 	_ambient_bark_layer = null
+	_interact_pill = null
+	_interact_pill_style = null
 
 
 func _connect_global_signals() -> void:
@@ -3031,9 +3036,11 @@ func _record_trail_sample() -> void:
 	_last_trail_pos = _player_pos
 
 
-func _update_followers(delta: float, player_moving: bool) -> void:
+func _update_followers(delta: float, player_moving: bool, is_sprinting: bool = false) -> void:
 	if _followers.is_empty() or _trail_positions.is_empty():
 		return
+	var follow_rate: float = 17.5 if is_sprinting else 14.0
+	var stride_rate: float = 11.2 if (player_moving and is_sprinting) else (9.5 if player_moving else 7.5)
 	for i in range(_followers.size()):
 		var f: Dictionary = _followers[i]
 		var fnode: Node2D = f["node"] as Node2D
@@ -3047,7 +3054,7 @@ func _update_followers(delta: float, player_moving: bool) -> void:
 		var diff: Vector2 = target_pos - cur_pos
 		var dist: float = diff.length()
 		if dist > 1.2:
-			var next_pos: Vector2 = cur_pos.lerp(target_pos, minf(1.0, delta * 14.0))
+			var next_pos: Vector2 = cur_pos.lerp(target_pos, minf(1.0, delta * follow_rate))
 			f["pos"] = next_pos
 			fnode.position = next_pos
 			var move_facing: int = target_facing
@@ -3056,7 +3063,7 @@ func _update_followers(delta: float, player_moving: bool) -> void:
 			elif absf(diff.y) > 0.2:
 				move_facing = 3 if diff.y < 0.0 else 0
 			f["facing"] = move_facing
-			var fa: float = float(f["anim_t"]) + delta * (9.5 if player_moving else 7.5)
+			var fa: float = float(f["anim_t"]) + delta * stride_rate
 			f["anim_t"] = fa
 			_set_character_sprite_frame(fsp, move_facing, int(fa))
 		else:
@@ -4026,13 +4033,34 @@ func _build_hud() -> void:
 	_build_quest_tracker_pill()
 	_build_minimap()
 
-	# Bottom Interact Hint
-	_interact_hint = UITheme.make_label("", 15, UITheme.TEXT_GOLD)
-	_interact_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_interact_hint.offset_top = -36
-	_interact_hint.offset_bottom = -8
+	# Contextual Floating Interact Signpost Pill (single reusable prompt, hidden when moving away or in modals)
+	_interact_pill = PanelContainer.new()
+	_interact_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_interact_pill.visible = false
+	_interact_pill.anchor_left = 0.0
+	_interact_pill.anchor_top = 0.0
+	_interact_pill.anchor_right = 0.0
+	_interact_pill.anchor_bottom = 0.0
+	_interact_pill.custom_minimum_size = Vector2(120.0, 30.0)
+	_interact_pill_style = StyleBoxFlat.new()
+	_interact_pill_style.bg_color = Color(0.08, 0.07, 0.12, 0.92)
+	_interact_pill_style.border_color = UITheme.BORDER_GOLD
+	_interact_pill_style.set_border_width_all(2)
+	_interact_pill_style.set_corner_radius_all(12)
+	_interact_pill_style.content_margin_left = 14
+	_interact_pill_style.content_margin_right = 14
+	_interact_pill_style.content_margin_top = 5
+	_interact_pill_style.content_margin_bottom = 5
+	_interact_pill_style.shadow_color = Color(0.02, 0.01, 0.04, 0.55)
+	_interact_pill_style.shadow_size = 5
+	_interact_pill.add_theme_stylebox_override("panel", _interact_pill_style)
+	_hud_layer.add_child(_interact_pill)
+
+	_interact_hint = UITheme.make_label("", 14, UITheme.TEXT_GOLD)
+	_interact_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_interact_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hud_layer.add_child(_interact_hint)
+	_interact_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_interact_pill.add_child(_interact_hint)
 
 	# Toast Notification Banner
 	_toast_panel = PanelContainer.new()
@@ -4279,6 +4307,7 @@ func _build_chatter_box() -> void:
 
 func _show_chatter(portrait_id: String, speaker_name: String, subtitle: String, body_text: String) -> void:
 	clear_ambient_bark()
+	_hide_interact_pill()
 	AudioManager.play_sfx("sfx_confirm")
 	_ui_locked = true
 	_chatter_speaker_lbl.text = speaker_name
@@ -4355,27 +4384,29 @@ func _physics_process(delta: float) -> void:
 	if _ui_locked:
 		if _ambient_bark_bubble != null and is_instance_valid(_ambient_bark_bubble) and _ambient_bark_bubble.visible:
 			clear_ambient_bark()
+		_hide_interact_pill()
 		_footstep_timer = minf(_footstep_timer, 0.06)
-		_update_followers(delta, false)
+		_update_followers(delta, false, false)
 		return
-	var dir := Vector2.ZERO
-	if Input.is_action_pressed("move_up"):
-		dir.y -= 1.0
-	if Input.is_action_pressed("move_down"):
-		dir.y += 1.0
-	if Input.is_action_pressed("move_left"):
-		dir.x -= 1.0
-	if Input.is_action_pressed("move_right"):
-		dir.x += 1.0
+	var input_dir: Vector2 = Vector2(
+		Input.get_axis("move_left", "move_right"),
+		Input.get_axis("move_up", "move_down")
+	)
+	if input_dir == Vector2.ZERO:
+		input_dir = Vector2(
+			Input.get_axis("ui_left", "ui_right"),
+			Input.get_axis("ui_up", "ui_down")
+		)
 
+	var is_sprinting: bool = Input.is_action_pressed("sprint")
 	var moved: bool = false
-	if dir != Vector2.ZERO:
-		dir = dir.normalized()
+	if input_dir != Vector2.ZERO:
+		var dir: Vector2 = input_dir.normalized()
 		if absf(dir.x) > absf(dir.y):
 			_facing = 1 if dir.x < 0.0 else 2
 		else:
 			_facing = 3 if dir.y < 0.0 else 0
-		var spd: float = MOVE_SPEED * (SPRINT_MULT if Input.is_action_pressed("sprint") else 1.0)
+		var spd: float = MOVE_SPEED * (SPRINT_MULT if is_sprinting else 1.0)
 		var next_pos: Vector2 = _player_pos + dir * spd * delta
 		if not _is_blocked_pixel(next_pos):
 			_player_pos = next_pos
@@ -4395,13 +4426,16 @@ func _physics_process(delta: float) -> void:
 			_player_node.position = _player_pos
 			GameState.player_tile = Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
 			_record_trail_sample()
-			_anim_t += delta * (10.5 if Input.is_action_pressed("sprint") else 8.0)
+			_anim_t += delta * (11.2 if is_sprinting else 8.0)
 			_update_player_frame(int(_anim_t))
+			var step_interval: float = SPRINT_FOOTSTEP_INTERVAL_SEC if is_sprinting else FOOTSTEP_INTERVAL_SEC
+			if _footstep_timer > step_interval:
+				_footstep_timer = step_interval
 			_footstep_timer -= delta
 			if _footstep_timer <= 0.0:
 				_last_footstep_sfx = resolve_footstep_sfx(GameState.player_tile.x, GameState.player_tile.y)
 				AudioManager.play_sfx(_last_footstep_sfx, FOOTSTEP_VOLUME_OFFSET_DB)
-				_footstep_timer = FOOTSTEP_INTERVAL_SEC
+				_footstep_timer = step_interval
 			_check_step_portal_and_encounters(spd * delta)
 		else:
 			_footstep_timer = minf(_footstep_timer, 0.06)
@@ -4410,7 +4444,7 @@ func _physics_process(delta: float) -> void:
 		_footstep_timer = minf(_footstep_timer, 0.06)
 		_update_player_frame(0)
 
-	_update_followers(delta, moved)
+	_update_followers(delta, moved, is_sprinting)
 	if DisplayServer.get_name() != "headless":
 		step_npc_living_world(delta)
 	_update_ambient_barks(delta, moved)
@@ -4471,20 +4505,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventKey:
 			var ke_cm: InputEventKey = event as InputEventKey
 			if ke_cm.pressed and not ke_cm.echo:
-				if ke_cm.keycode == KEY_F1 or ke_cm.physical_keycode == KEY_F1 or ke_cm.keycode == KEY_ESCAPE or ke_cm.physical_keycode == KEY_ESCAPE or ke_cm.keycode == KEY_SPACE or ke_cm.keycode == KEY_ENTER or ke_cm.keycode == KEY_KP_ENTER:
+				if ke_cm.keycode == KEY_F1 or ke_cm.physical_keycode == KEY_F1 or ke_cm.keycode == KEY_ESCAPE or ke_cm.physical_keycode == KEY_ESCAPE or ke_cm.keycode == KEY_SPACE or ke_cm.keycode == KEY_ENTER or ke_cm.keycode == KEY_KP_ENTER or ke_cm.keycode == KEY_BACKSPACE:
 					close_controls_modal()
 					get_viewport().set_input_as_handled()
 					return
-		elif event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu"):
+		elif event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu") or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 			close_controls_modal()
 			get_viewport().set_input_as_handled()
 		return
 
 	if _world_map_visible:
+		if event.is_action_pressed("map_toggle") or event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+			_close_world_map()
+			get_viewport().set_input_as_handled()
+			return
 		if event is InputEventKey:
 			var ke_wm: InputEventKey = event as InputEventKey
 			if ke_wm.pressed and not ke_wm.echo:
-				if ke_wm.keycode == KEY_M or ke_wm.physical_keycode == KEY_M or ke_wm.keycode == KEY_ESCAPE or ke_wm.physical_keycode == KEY_ESCAPE:
+				if ke_wm.keycode == KEY_M or ke_wm.physical_keycode == KEY_M or ke_wm.keycode == KEY_ESCAPE or ke_wm.physical_keycode == KEY_ESCAPE or ke_wm.keycode == KEY_BACKSPACE:
 					_close_world_map()
 					get_viewport().set_input_as_handled()
 					return
@@ -4501,9 +4539,20 @@ func _unhandled_input(event: InputEvent) -> void:
 						_on_world_map_travel_pressed()
 						get_viewport().set_input_as_handled()
 					return
-		elif event.is_action_pressed("cancel"):
-			_close_world_map()
-			get_viewport().set_input_as_handled()
+		else:
+			if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
+				_cycle_world_map_pin(-1)
+				get_viewport().set_input_as_handled()
+				return
+			if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
+				_cycle_world_map_pin(1)
+				get_viewport().set_input_as_handled()
+				return
+			if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+				if _world_map_travel_btn != null and not _world_map_travel_btn.disabled:
+					_on_world_map_travel_pressed()
+					get_viewport().set_input_as_handled()
+				return
 		return
 
 	if _sq_modal_visible:
@@ -4522,12 +4571,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if _chatter_panel != null and _chatter_panel.visible:
 		var is_click: bool = (event is InputEventMouseButton) and (event as InputEventMouseButton).pressed
-		if event.is_action_pressed("interact") or event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel") or is_click:
+		if event.is_action_pressed("interact") or event.is_action_pressed("cancel") or event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept") or is_click:
 			_close_chatter()
 			get_viewport().set_input_as_handled()
 		return
 
-	# Check [F1] for Controls Guide, [M] for Illustrated World Map, [H] for Hearthside Campfire Talk, and [F] for Dock Fishing
+	# Check [F1] Controls Guide, [M / X] Illustrated World Map, [H] Hearthside Talk, [F] Fishing, [N] Minimap, [V] Atmosphere
+	if event.is_action_pressed("map_toggle"):
+		if not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible and not is_fishing_open():
+			_toggle_world_map()
+			get_viewport().set_input_as_handled()
+			return
+
 	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo:
@@ -4587,51 +4642,90 @@ func _toggle_pause_menu() -> void:
 		_ui_locked = false
 	else:
 		clear_ambient_bark()
+		_hide_interact_pill()
 		_ui_locked = true
 		_pause_menu.open_menu()
 
 
+func _get_facing_vector() -> Vector2:
+	match _facing:
+		1:
+			return Vector2(-1.0, 0.0)
+		2:
+			return Vector2(1.0, 0.0)
+		3:
+			return Vector2(0.0, -1.0)
+		_:
+			return Vector2(0.0, 1.0)
+
+
+func _score_interactable_distance(target_pos: Vector2, facing_vec: Vector2, max_range: float) -> float:
+	var raw_d: float = _player_pos.distance_to(target_pos)
+	if raw_d >= max_range:
+		return 1e9
+	var align: float = 1.0
+	if raw_d > 1.0:
+		align = (target_pos - _player_pos).normalized().dot(facing_vec)
+	var facing_bonus: float = 14.0 if align > 0.35 else 0.0
+	return raw_d - facing_bonus
+
+
 func _find_nearby_interactable() -> Dictionary:
-	var pt: Vector2 = _player_pos
+	var facing_vec: Vector2 = _get_facing_vector()
+	var max_range: float = float(TILE_SIZE) * 1.45
 	var best: Dictionary = {}
-	var best_d: float = float(TILE_SIZE) * 1.45
+	var best_score: float = max_range + 1.0
 	for ch in _chests:
-		var d: float = pt.distance_to(Vector2(int(ch.get("x", 0)) * TILE_SIZE + 24, int(ch.get("y", 0)) * TILE_SIZE + 24))
-		if d < best_d:
-			best_d = d
-			best = {"kind": "chest", "data": ch}
+		var pos: Vector2 = Vector2(float(int(ch.get("x", 0)) * TILE_SIZE + 24), float(int(ch.get("y", 0)) * TILE_SIZE + 24))
+		var sc_d: float = _score_interactable_distance(pos, facing_vec, max_range)
+		if sc_d < best_score:
+			best_score = sc_d
+			best = {"kind": "chest", "data": ch, "world_pos": pos}
 	for sc in _secret_chests:
-		var d: float = pt.distance_to(Vector2(int(sc.get("x", 0)) * TILE_SIZE + 24, int(sc.get("y", 0)) * TILE_SIZE + 24))
-		if d < best_d:
-			best_d = d
-			best = {"kind": "secret_chest", "data": sc}
+		var pos: Vector2 = Vector2(float(int(sc.get("x", 0)) * TILE_SIZE + 24), float(int(sc.get("y", 0)) * TILE_SIZE + 24))
+		var sc_d: float = _score_interactable_distance(pos, facing_vec, max_range)
+		if sc_d < best_score:
+			best_score = sc_d
+			best = {"kind": "secret_chest", "data": sc, "world_pos": pos}
 	for sw in _puzzle_switches:
-		var d: float = pt.distance_to(Vector2(int(sw.get("x", 0)) * TILE_SIZE + 24, int(sw.get("y", 0)) * TILE_SIZE + 24))
-		if d < best_d:
-			best_d = d
-			best = {"kind": "puzzle_switch", "data": sw}
+		var pos: Vector2 = Vector2(float(int(sw.get("x", 0)) * TILE_SIZE + 24), float(int(sw.get("y", 0)) * TILE_SIZE + 24))
+		var sc_d: float = _score_interactable_distance(pos, facing_vec, max_range)
+		if sc_d < best_score:
+			best_score = sc_d
+			best = {"kind": "puzzle_switch", "data": sw, "world_pos": pos}
 	for pl in _plaques:
-		var d: float = pt.distance_to(Vector2(int(pl.get("x", 0)) * TILE_SIZE + 24, int(pl.get("y", 0)) * TILE_SIZE + 24))
-		if d < best_d:
-			best_d = d
-			best = {"kind": "plaque", "data": pl}
+		var pos: Vector2 = Vector2(float(int(pl.get("x", 0)) * TILE_SIZE + 24), float(int(pl.get("y", 0)) * TILE_SIZE + 24))
+		var sc_d: float = _score_interactable_distance(pos, facing_vec, max_range)
+		if sc_d < best_score:
+			best_score = sc_d
+			best = {"kind": "plaque", "data": pl, "world_pos": pos}
 	for fac in _facilities:
-		var d: float = pt.distance_to(Vector2(int(fac.get("x", 0)) * TILE_SIZE + 24, int(fac.get("y", 0)) * TILE_SIZE + 24))
-		if d < best_d:
-			best_d = d
-			best = {"kind": "facility", "data": fac}
+		var pos: Vector2 = Vector2(float(int(fac.get("x", 0)) * TILE_SIZE + 24), float(int(fac.get("y", 0)) * TILE_SIZE + 24))
+		var sc_d: float = _score_interactable_distance(pos, facing_vec, max_range)
+		if sc_d < best_score:
+			best_score = sc_d
+			best = {"kind": "facility", "data": fac, "world_pos": pos}
 	for npc in _npcs:
-		var d: float = pt.distance_to(Vector2(int(npc.get("x", 0)) * TILE_SIZE + 24, int(npc.get("y", 0)) * TILE_SIZE + 24))
-		if d < best_d:
-			best_d = d
-			best = {"kind": "npc", "data": npc}
+		var pos: Vector2 = Vector2(float(int(npc.get("x", 0)) * TILE_SIZE + 24), float(int(npc.get("y", 0)) * TILE_SIZE + 24))
+		if npc.has("node") and is_instance_valid(npc["node"]):
+			var nnode: Node2D = npc["node"] as Node2D
+			pos = nnode.position
+		var sc_d: float = _score_interactable_distance(pos, facing_vec, max_range)
+		if sc_d < best_score:
+			best_score = sc_d
+			best = {"kind": "npc", "data": npc, "world_pos": pos}
 	for qm in _quest_markers:
-		var d: float = pt.distance_to(Vector2(int(qm.get("x", 0)) * TILE_SIZE + 24, int(qm.get("y", 0)) * TILE_SIZE + 24))
-		if d < best_d:
-			best_d = d
-			best = {"kind": "side_quest", "data": qm}
+		var pos: Vector2 = Vector2(float(int(qm.get("x", 0)) * TILE_SIZE + 24), float(int(qm.get("y", 0)) * TILE_SIZE + 24))
+		var sc_d: float = _score_interactable_distance(pos, facing_vec, max_range)
+		if sc_d < best_score:
+			best_score = sc_d
+			best = {"kind": "side_quest", "data": qm, "world_pos": pos}
 	if best.is_empty() and _is_near_water_edge():
-		best = {"kind": "fishing_spot", "data": {"spot_id": map_id, "name": str(map_meta.get("name", "Silver-Weir Dock Pier"))}}
+		best = {
+			"kind": "fishing_spot",
+			"data": {"spot_id": map_id, "name": str(map_meta.get("name", "Silver-Weir Dock Pier"))},
+			"world_pos": _player_pos + facing_vec * (float(TILE_SIZE) * 0.55),
+		}
 	return best
 
 
@@ -4674,6 +4768,7 @@ func open_fishing_mini_game(spot_override: String = "") -> bool:
 	if _has_blocking_overlay_open():
 		return false
 	clear_ambient_bark()
+	_hide_interact_pill()
 	_ui_locked = true
 	_fishing_ui.start_fishing(target_spot)
 	return true
@@ -4695,44 +4790,104 @@ func _on_fishing_closed() -> void:
 	_update_interact_hint()
 
 
+func _hide_interact_pill() -> void:
+	if _interact_pill != null and is_instance_valid(_interact_pill):
+		_interact_pill.visible = false
+
+
+func _position_interact_pill(world_pos: Vector2) -> void:
+	if _interact_pill == null or not is_instance_valid(_interact_pill):
+		return
+	var vp: Viewport = get_viewport()
+	var vp_w: float = AMBIENT_BARK_VIEWPORT_W
+	var vp_h: float = AMBIENT_BARK_VIEWPORT_H
+	var screen_pos: Vector2 = world_pos
+	if vp != null:
+		var vrect: Rect2 = vp.get_visible_rect()
+		if vrect.size.x >= 320.0 and vrect.size.y >= 240.0:
+			vp_w = vrect.size.x
+			vp_h = vrect.size.y
+		screen_pos = vp.get_canvas_transform() * world_pos
+
+	_interact_pill.reset_size()
+	var min_sz: Vector2 = _interact_pill.get_combined_minimum_size()
+	var max_w: float = maxf(140.0, minf(420.0, vp_w - 32.0))
+	var bw: float = clampf(maxf(min_sz.x, _interact_pill.size.x), 120.0, max_w)
+	var bh: float = clampf(maxf(min_sz.y, _interact_pill.size.y), 30.0, 48.0)
+	_interact_pill.size = Vector2(bw, bh)
+
+	var desired_x: float = screen_pos.x - bw * 0.5
+	var desired_y: float = screen_pos.y - bh - 34.0
+	var margin_x: float = 16.0
+	var top_safe_y: float = 74.0
+	var bottom_safe_y: float = 16.0
+	var max_x: float = maxf(margin_x, vp_w - bw - margin_x)
+	var max_y: float = maxf(top_safe_y, vp_h - bh - bottom_safe_y)
+	_interact_pill.position = Vector2(
+		clampf(desired_x, margin_x, max_x),
+		clampf(desired_y, top_safe_y, max_y)
+	)
+
+
 func _update_interact_hint() -> void:
+	if _interact_pill == null or not is_instance_valid(_interact_pill) or _interact_hint == null or not is_instance_valid(_interact_hint):
+		return
+	if _ui_locked or _has_blocking_overlay_open():
+		_hide_interact_pill()
+		return
 	var near: Dictionary = _find_nearby_interactable()
-	var fish_hint: String = "  •  🎣 [F] Fish" if is_fishing_map() else ""
-	var hearth_hint: String = "  •  🔥 [H] Hearthside Talk!" if _has_unplayed_chapter_campfire() else ""
 	if near.is_empty():
-		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M: World Map  •  Esc: Menu  •  F1: Help" + fish_hint + hearth_hint
-	else:
-		var kind: String = str(near.get("kind", ""))
-		var d: Dictionary = near["data"]
-		if kind == "fishing_spot":
-			_interact_hint.text = "[SPACE / ENTER / F] 🎣 Cast Fishing Line at %s" % str(d.get("name", "the Silver-Weir")) + hearth_hint
-			return
-		if kind == "side_quest":
-			var qtitle: String = str(d.get("title", "Side Quest"))
-			var s_idx: int = int(d.get("stage_index", 0)) + 1
-			var s_tot: int = int(d.get("total_stages", 1))
-			_interact_hint.text = "[SPACE / ENTER] Side Quest: %s (Stage %d/%d)" % [qtitle, s_idx, s_tot] + hearth_hint
-			return
-		if kind == "plaque":
-			_interact_hint.text = "[Space] Read Plaque: %s" % str(d.get("title", "Monument Plaque")) + hearth_hint
-			return
-		if kind == "puzzle_switch":
-			var sw_lbl: String = str(d.get("label", "Rune Switch"))
-			if bool(d.get("activated", false)):
-				_interact_hint.text = "[SPACE / ENTER] %s (Ignited)" % sw_lbl + hearth_hint
+		_hide_interact_pill()
+		return
+
+	var key_tag: String = "[A]" if GamepadBinder.is_gamepad_connected() else "[Space]"
+	var kind: String = str(near.get("kind", ""))
+	var d: Dictionary = near["data"]
+	var accent: Color = UITheme.BORDER_GOLD
+	var prompt_text: String = ""
+
+	match kind:
+		"npc":
+			var npc_name: String = str(d.get("name", "Traveler"))
+			if bool(d.get("has_banter", false)):
+				prompt_text = "%s Talk: %s ✦" % [key_tag, npc_name]
 			else:
-				_interact_hint.text = "[SPACE / ENTER] Ignite %s" % sw_lbl + hearth_hint
-			return
-		if kind == "secret_chest":
-			_interact_hint.text = "[SPACE / ENTER] Open Secret Vault Chest" + hearth_hint
-			return
-		var lbl: String = str(d.get("name", d.get("label", "Treasure Chest")))
-		if kind == "facility" and _is_save_crystal_facility(d):
-			_interact_hint.text = "[SPACE / ENTER] ✦ Restore HP/MP & Save at %s" % lbl + hearth_hint
-		elif bool(d.get("has_banter", false)):
-			_interact_hint.text = "[SPACE / ENTER] Talk to %s  (✦ Fortress Banter Ready!)" % lbl + hearth_hint
-		else:
-			_interact_hint.text = "[SPACE / ENTER] Interact with %s" % lbl + hearth_hint
+				prompt_text = "%s Talk: %s" % [key_tag, npc_name]
+		"chest":
+			prompt_text = "%s Open Chest" % key_tag
+		"secret_chest":
+			prompt_text = "%s Open Vault Chest" % key_tag
+		"plaque":
+			prompt_text = "%s Read Plaque" % key_tag
+		"puzzle_switch":
+			accent = Color(0.38, 0.92, 1.0, 1.0)
+			if bool(d.get("activated", false)):
+				prompt_text = "%s Switch Ignited" % key_tag
+			else:
+				prompt_text = "%s Activate Switch" % key_tag
+		"facility":
+			if _is_save_crystal_facility(d):
+				accent = Color(0.42, 0.94, 1.0, 1.0)
+				prompt_text = "%s Save Crystal" % key_tag
+			else:
+				var fac_lbl: String = str(d.get("label", d.get("name", "Counter")))
+				prompt_text = "%s %s" % [key_tag, fac_lbl]
+		"side_quest":
+			accent = Color(0.42, 0.94, 1.0, 1.0)
+			prompt_text = "%s Quest: %s" % [key_tag, str(d.get("title", "Side Quest"))]
+		"fishing_spot":
+			accent = Color(0.38, 0.88, 0.96, 1.0)
+			prompt_text = "%s Cast Line" % key_tag
+		_:
+			var fallback_lbl: String = str(d.get("name", d.get("label", "Interact")))
+			prompt_text = "%s %s" % [key_tag, fallback_lbl]
+
+	if _interact_pill_style != null:
+		_interact_pill_style.border_color = accent
+	_interact_hint.text = prompt_text
+	_interact_pill.visible = true
+	var anchor_pos: Vector2 = near.get("world_pos", _player_pos)
+	_position_interact_pill(anchor_pos)
 
 
 func _try_interact() -> void:
@@ -4773,6 +4928,7 @@ func _try_interact() -> void:
 				_interact_with_save_crystal(fac)
 			else:
 				clear_ambient_bark()
+				_hide_interact_pill()
 				_ui_locked = true
 				_facility_ui.open_facility(str(fac.get("facility_type", "inn")), fac)
 		"fishing_spot":
@@ -4795,6 +4951,7 @@ func _try_interact() -> void:
 				var sid: String = str(npc["star_id"])
 				if dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
 					clear_ambient_bark()
+					_hide_interact_pill()
 					_ui_locked = true
 					_dialogue_box.play_scene(dlg_id)
 				elif QuestGraphEngine.is_star_recruitable_now(sid):
@@ -4814,6 +4971,7 @@ func _try_interact() -> void:
 				var banter_id: String = _find_unplayed_banter_for_star(fsid)
 				if banter_id != "" and DataRegistry.dialogues.has(banter_id):
 					clear_ambient_bark()
+					_hide_interact_pill()
 					GameState.set_flag("played_banter_" + banter_id, true)
 					_ui_locked = true
 					_dialogue_box.play_scene(banter_id)
@@ -4822,6 +4980,7 @@ func _try_interact() -> void:
 					_show_chatter(fsid, str(line_info["speaker"]), str(line_info["subtitle"]), str(line_info["text"]))
 			elif dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
 				clear_ambient_bark()
+				_hide_interact_pill()
 				_ui_locked = true
 				_dialogue_box.play_scene(dlg_id)
 			elif str(npc.get("chatter", "")) != "":
@@ -5942,6 +6101,7 @@ func _open_world_map() -> void:
 	if _world_map_layer == null:
 		return
 	clear_ambient_bark()
+	_hide_interact_pill()
 	AudioManager.play_sfx("sfx_menu_open")
 	_world_map_visible = true
 	_ui_locked = true
@@ -6620,6 +6780,7 @@ func _open_plaque_modal(pl: Dictionary) -> void:
 	if _plaque_modal_layer == null:
 		return
 	clear_ambient_bark()
+	_hide_interact_pill()
 	AudioManager.play_sfx("sfx_page_turn")
 	var pl_id: String = str(pl.get("id", ""))
 	if pl_id != "":
@@ -6797,6 +6958,7 @@ func _open_side_quest_modal(res: Dictionary, marker_data: Dictionary = {}) -> vo
 	if _sq_modal_layer == null:
 		return
 	clear_ambient_bark()
+	_hide_interact_pill()
 	var qtitle: String = str(res.get("title", marker_data.get("title", "Side Quest")))
 	var region_name: String = str(res.get("region", ""))
 	var giver_id: String = str(res.get("giver_star_id", marker_data.get("giver_star_id", "")))
@@ -6983,6 +7145,7 @@ func open_controls_modal() -> void:
 	if _controls_modal_layer == null or not is_instance_valid(_controls_modal_layer):
 		return
 	clear_ambient_bark()
+	_hide_interact_pill()
 	AudioManager.play_sfx("sfx_menu_open")
 	_controls_modal_visible = true
 	_ui_locked = true
@@ -7096,10 +7259,10 @@ func _build_controls_modal() -> void:
 	left_card.add_child(lvb)
 	lvb.add_child(UITheme.make_label("EXPLORATION & WORLD", 14, Color(0.98, 0.86, 0.48, 1.0)))
 
-	_add_controls_row(lvb, "WASD / Arrows / D-Pad", "Move (Hold Shift to Sprint)")
+	_add_controls_row(lvb, "WASD / Arrows / D-Pad", "Move (Hold Shift / B to Sprint)")
 	_add_controls_row(lvb, "Space / Enter / A", "Interact, Talk & Confirm")
-	_add_controls_row(lvb, "Esc / B", "Pause Menu & Cancel / Back")
-	_add_controls_row(lvb, "M", "Illustrated World Map & Fast Travel")
+	_add_controls_row(lvb, "Esc / Start / Y", "Pause Menu (Backspace / B: Back)")
+	_add_controls_row(lvb, "M / X (Square)", "Illustrated World Map & Fast Travel")
 	_add_controls_row(lvb, "N", "Toggle Corner Minimap On / Off")
 	_add_controls_row(lvb, "V", "Fortress Lighting (Dawn / Noon / Dusk)")
 	_add_controls_row(lvb, "H", "Chapter Hearthside Campfire Talk")
@@ -7119,8 +7282,8 @@ func _build_controls_modal() -> void:
 
 	_add_controls_row(rvb, "L", "Dialogue Backlog (In Cutscenes)")
 	_add_controls_row(rvb, "Q / E / L1 / R1", "Switch Menu & Facility Tabs")
-	_add_controls_row(rvb, "Tab", "Battle 2× Speed Toggle")
-	_add_controls_row(rvb, "R", "Battle Repeat Previous Turn")
+	_add_controls_row(rvb, "Tab / RB", "Battle 2× Speed Toggle (T / LB: Tactic)")
+	_add_controls_row(rvb, "1-6 / A / R", "Battle Commands, Auto & Repeat Turn")
 	_add_controls_row(rvb, "Mouse Click", "Select Pins, Tabs, Targets & Menus")
 	_add_controls_row(rvb, "Start / Select", "Gamepad Pause & Quick Navigation")
 
