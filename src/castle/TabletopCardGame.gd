@@ -8,6 +8,7 @@ signal game_closed
 signal match_finished(result: Dictionary)
 
 const CARD_DATA_PATH: String = "res://data/castle/card_game.json"
+const CARD_BANNER_EMBLEM_PATH: String = "res://assets/art/ui/icon_card_banner.png"
 const DECK_SIZE: int = 5
 const GRID_DIM: int = 3
 const TOTAL_CELLS: int = 9
@@ -969,6 +970,18 @@ func _build_ui() -> void:
 	var top_hb: HBoxContainer = HBoxContainer.new()
 	top_hb.add_theme_constant_override("separation", 10)
 	root_vb.add_child(top_hb)
+
+	var header_emblem: TextureRect = TextureRect.new()
+	header_emblem.custom_minimum_size = Vector2(36.0, 36.0)
+	header_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	header_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	header_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	header_emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if ResourceLoader.exists(CARD_BANNER_EMBLEM_PATH):
+		var emb_res: Resource = load(CARD_BANNER_EMBLEM_PATH)
+		if emb_res is Texture2D:
+			header_emblem.texture = emb_res as Texture2D
+	top_hb.add_child(header_emblem)
 
 	_header_title_lbl = UITheme.make_label("🃏 Banner & Crown — Tavern Tabletop Duel", 21, UITheme.TEXT_GOLD)
 	_header_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

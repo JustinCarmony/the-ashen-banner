@@ -131,11 +131,108 @@ const LIBRARY_CG_ENTRIES: Array[Dictionary] = [
 	{"id": "cg_ending_bad", "title": "Ending: The Burden Abandoned", "unlock_ending": "ending_bad"},
 ]
 
+const FACILITY_EMBLEMS: Dictionary = {
+	"card_game": "res://assets/art/ui/icon_card_banner.png",
+	"fishing": "res://assets/art/ui/icon_fishing_koi.png",
+	"suggestion_box": "res://assets/art/ui/icon_suggestion_letter.png",
+	"theater": "res://assets/art/ui/icon_theater_masks.png",
+	"blacksmith": "res://assets/art/ui/icon_forge_hammer.png",
+	"bounty_board": "res://assets/art/ui/icon_bounty_skull.png",
+	"crafting": "res://assets/art/ui/icon_alchemy_flask.png",
+	"medals": "res://assets/art/ui/icon_medal_starlight.png",
+}
+
+const CHINCHIRORIN_RIVALS: Array = [
+	{
+		"id": "pip",
+		"name": "Dockhand Pip",
+		"title": "Friendly Novice",
+		"portrait": "pippin_oar",
+		"min_wager": 100,
+		"max_wager": 500,
+		"wagers": [100, 250, 500],
+		"accent": Color(0.46, 0.86, 0.64, 1.0),
+		"quote": "Go easy on me, Captain — first bowl's warm from the harbor hearth!",
+	},
+	{
+		"id": "bram",
+		"name": "Quartermaster Bram",
+		"title": "Veteran Roller",
+		"portrait": "arthur_quarter",
+		"min_wager": 500,
+		"max_wager": 2000,
+		"wagers": [500, 1000, 2000],
+		"accent": Color(0.95, 0.76, 0.36, 1.0),
+		"quote": "Three casts, steady wrist — let's hear those ivory bones clatter on oak!",
+	},
+	{
+		"id": "seraphina",
+		"name": "High-Roller Seraphina",
+		"title": "Champion Shark",
+		"portrait": "seraphina",
+		"min_wager": 2000,
+		"max_wager": 5000,
+		"wagers": [2000, 3500, 5000],
+		"accent": Color(0.86, 0.48, 1.0, 1.0),
+		"quote": "High stakes only, Commander. Beat my bowl and claim the High-Roller Crown.",
+	},
+]
+
+const MUSIC_LINER_NOTES: Dictionary = {
+	"bgm_title": "Solo French horn, bowed cello, and harp arpeggios introduce Kaelen's Ashen Banner leitmotif against distant battlefield embers.",
+	"bgm_prologue_lanterns": "Delicate 3/4 acoustic lute, wooden flute, and muted strings evoke the final quiet festival before the border war ignites.",
+	"bgm_overworld": "Bright Celtic fiddle, marching snare, and brass countermelody carry the company across Orenthia's sunlit roads.",
+	"bgm_overworld_war": "Driving minor-key strings, war drums, and low trombones underscore a realm fractured by Vaelor's advance.",
+	"bgm_castle_t1": "Sparse chamber harp and wistful oboe echo through the weathered marble arches of newly claimed Fortress Alabaster.",
+	"bgm_castle_t2": "Warm clarinet, plucked lute, and steady hand-drums bloom as masons, smiths, and early Stars awaken the keep.",
+	"bgm_castle_t3": "Jubilant strings, tambourine, and brass flourishes celebrate a thriving river citadel bustling with markets and laughter.",
+	"bgm_castle_t4": "Full symphony orchestra, triumphant horns, and chiming bells crown Fortress Alabaster with all 108 Stars united.",
+	"bgm_town_peaceful": "Pastoral acoustic guitar, pastoral flute, and warm accordion paint the unhurried rhythm of village hearths.",
+	"bgm_port_sunhaven": "Breezy 6/8 mandolin, concertina, and gull-bright tin whistle dance along Sunhaven's sunlit harbor piers.",
+	"bgm_senate_city": "Stately harpsichord, pizzicato strings, and measured bassoon trace the whispered intrigues of the Marble Senate.",
+	"bgm_highland_frost": "Airy B-Dorian wind-flute, crystalline celesta, and sweeping cello drift across Silverfrost's windswept passes.",
+	"bgm_abbey_choir": "Reverent modal choir, pipe organ pedals, and tolling sanctuary bells guard the ancient First Seal.",
+	"bgm_tavern_dice": "Lively 6/8 fiddle, clapping bodhran, and clinking percussion fuel late-night Chinchirorin bowls in Dante's Tavern.",
+	"bgm_cooking_showdown": "Frantic xylophone, brass stabs, and sizzling cymbal crashes score Hai Yo's iron-skillet culinary duels.",
+	"bgm_dungeon_ruins": "Hollow stone marimba, low bass clarinet, and echoing harp drips descend into the flooded Reliquary vaults.",
+	"bgm_dungeon_cavern": "Smoldering Phrygian bowed bass, anvil chimes, and taut timpani rumble beneath volcanic obsidian caverns.",
+	"bgm_dungeon_marsh": "Haunting Eb-Dorian alto flute, misty tremolo strings, and muted chimes wind through the Ashfen fog.",
+	"bgm_imperial_palace": "Imperious pipe organ, iron-shod snare cadence, and searing brass proclaim Vaelor's gilded throne hall.",
+	"bgm_battle_normal": "Razor-sharp fiddle ostinato, snare rolls, and heroic horn calls drive standard 6-hero skirmishes across the frontier.",
+	"bgm_battle_boss": "Relentless double-time strings, choir accents, and blazing trumpets clash against Vaelor's deadliest warlords.",
+	"bgm_battle_raid_vanguard": "Pounding war taiko, urgent brass fanfares, and twin-party unison motifs surge through multi-party raid assaults.",
+	"bgm_duel_oath": "Tense shakuhachi breath, solitary taiko beats, and piercing solo violin frame one-on-one duels of honor.",
+	"bgm_war_drums": "Rolling kettle drums, field fifes, and sweeping brass chords command battalions across the tactical war grid.",
+	"bgm_war_desperate": "Furious minor brass, urgent choral stabs, and thunderous percussion rally the line at the darkest siege breach.",
+	"bgm_theme_soren": "Noble yet conflicted solo cello and muted French horn mirror Soren's torn loyalty between brotherhood and empire.",
+	"bgm_theme_liora": "Tender 3/4 piano, soaring violin, and golden harp embody Liora's steadfast vow beneath the Willow Shrine.",
+	"bgm_tragedy": "Weeping solo oboe, spare piano chords, and hushed strings linger in the quiet aftermath of irreparable loss.",
+	"bgm_hope_reunion": "Luminous strings, swelling horn harmonies, and warm chimes lift the dawn as separated comrades reunite.",
+	"bgm_final_boss": "Apocalyptic full choir, organ thunder, and dual-rune brass motifs collide in the Eclipse of the Twin Seals.",
+	"bgm_victory": "Exuberant trumpet fanfare, sparkling glockenspiel, and brisk strings salute every hard-won battlefield triumph.",
+	"bgm_gameover": "Somber lone horn and fading string harmonics lower the crimson banner in quiet elegy.",
+	"bgm_true_ending": "Radiant D-major strings, interwoven character leitmotifs, and soaring choir unite all 108 Stars in peace.",
+	"bgm_epilogue_108": "Nostalgic 3/4 music-box celesta, acoustic guitar, and warm orchestra turn the final pages of the Roll Call.",
+	"bgm_willow_shrine_memory": "Gossamer harp, solitary bamboo flute, and bittersweet string harmonies recall Kaelen, Soren, and Liora's childhood oath.",
+	"bgm_malakor_theme": "Brooding low brass, jagged harpsichord runs, and sinister cello herald Prince Malakor's ruthless ambition.",
+	"bgm_elena_war_room": "Crisp pizzicato strings, methodical woodwinds, and subtle snare ticks chart Elena's midnight strategic councils.",
+	"bgm_cinderpeak_forge": "Rhythmic hammer-on-anvil percussion, gritty fiddle, and Dorian brass glow with Cinderpeak's molten steel.",
+	"bgm_sunhaven_tavern": "Rollicking 6/8 lute, warm accordion, and foot-stomping bass welcome sailors and wanderers to Sunhaven's lanterns.",
+	"bgm_superboss_dragon": "Blistering 164-BPM string runs, sky-splitting brass, and thunderous choir challenge the mythic Ashen Dragon.",
+}
+
 var castle_engine: CastleEngine = CastleEngine.new()
 var _frame: PanelContainer
+var _title_emblem: TextureRect = null
 var _title: Label
 var _body: VBoxContainer
 var _close_btn: Button
+var _dice_rival_id: String = "pip"
+var _dice_win_streak: int = 0
+var _dice_last_round: Dictionary = {}
+var _dice_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _music_auto_cycle: bool = false
+var _music_auto_timer: float = 0.0
 var _cook_app: String = ""
 var _cook_main: String = ""
 var _cook_des: String = ""
@@ -189,8 +286,169 @@ var _atlas_return_to: String = "" # "" | war_room | library
 
 func _ready() -> void:
 	layer = 45
+	_dice_rng.randomize()
 	_build_ui()
 	visible = false
+
+
+func _process(delta: float) -> void:
+	if visible and _library_tab == "music" and _music_auto_cycle:
+		_music_auto_timer -= delta
+		if _music_auto_timer <= 0.0:
+			_step_music_track(1)
+
+
+func _exit_tree() -> void:
+	_music_auto_cycle = false
+	_music_auto_timer = 0.0
+	_cook_reveal_token += 1
+
+
+static func get_facility_emblem_paths() -> Dictionary:
+	return FACILITY_EMBLEMS.duplicate()
+
+
+static func get_chinchirorin_rivals() -> Array:
+	return CHINCHIRORIN_RIVALS.duplicate(true)
+
+
+static func evaluate_chinchirorin_hand(dice: Array) -> Dictionary:
+	if dice.size() < 3:
+		return {
+			"rank": 0,
+			"name": "No Hand (Reroll)",
+			"mult": 1,
+			"point": 0,
+			"is_bust": false,
+			"is_storm": false,
+			"is_triple": false,
+		}
+	var sorted_dice: Array[int] = [int(dice[0]), int(dice[1]), int(dice[2])]
+	sorted_dice.sort()
+	var a: int = sorted_dice[0]
+	var b: int = sorted_dice[1]
+	var c: int = sorted_dice[2]
+
+	if a == 1 and b == 1 and c == 1:
+		return {
+			"rank": 100,
+			"name": "Triple Ones Grand Jackpot (1-1-1)",
+			"mult": 5,
+			"point": 0,
+			"is_bust": false,
+			"is_storm": false,
+			"is_triple": true,
+		}
+	if a == b and b == c:
+		return {
+			"rank": 80 + a,
+			"name": "Triple %ds (%d-%d-%d)" % [a, a, a, a],
+			"mult": 3,
+			"point": a,
+			"is_bust": false,
+			"is_storm": false,
+			"is_triple": true,
+		}
+	if a == 4 and b == 5 and c == 6:
+		return {
+			"rank": 70,
+			"name": "Storm 4-5-6",
+			"mult": 2,
+			"point": 0,
+			"is_bust": false,
+			"is_storm": true,
+			"is_triple": false,
+		}
+	if a == 1 and b == 2 and c == 3:
+		return {
+			"rank": -10,
+			"name": "Bust 1-2-3",
+			"mult": 2,
+			"point": 0,
+			"is_bust": true,
+			"is_storm": false,
+			"is_triple": false,
+		}
+	if a == b:
+		return {
+			"rank": 10 + c,
+			"name": "Point %d" % c,
+			"mult": 1,
+			"point": c,
+			"is_bust": false,
+			"is_storm": false,
+			"is_triple": false,
+		}
+	if b == c:
+		return {
+			"rank": 10 + a,
+			"name": "Point %d" % a,
+			"mult": 1,
+			"point": a,
+			"is_bust": false,
+			"is_storm": false,
+			"is_triple": false,
+		}
+	return {
+		"rank": 0,
+		"name": "No Hand (Reroll)",
+		"mult": 1,
+		"point": 0,
+		"is_bust": false,
+		"is_storm": false,
+		"is_triple": false,
+	}
+
+
+static func get_music_liner_note(track_id: String, category: String = "", title: String = "") -> String:
+	if MUSIC_LINER_NOTES.has(track_id):
+		return str(MUSIC_LINER_NOTES[track_id])
+	var cat_l: String = category.to_lower()
+	match cat_l:
+		"castle":
+			return "Warm chamber strings and ceremonial brass celebrating the growing hearth of Fortress Alabaster."
+		"town":
+			return "Acoustic lute, woodwinds, and rustic rhythm capturing everyday life across Orenthia's settlements."
+		"battle", "duel":
+			return "Driving strings, martial percussion, and blazing brass motifs scored for decisive clashes of steel."
+		"war":
+			return "Thunderous war drums and sweeping orchestral horns commanding banners across the field."
+		"dungeon", "field":
+			return "Atmospheric modal woodwinds and shadowy low strings charting Orenthia's wilds and forgotten ruins."
+		"story", "character", "ending", "sacred":
+			return "Expressive solo melodies and intimate harmonies weaving the bonds and sacrifices of the 108 Stars."
+		"minigame":
+			return "Spirited tavern percussion and playful folk phrasing accompanying Fortress Alabaster's pastimes."
+		_:
+			return "Orchestral leitmotif arranged for %s in The Ashen Banner original soundtrack." % (title if title != "" else track_id)
+
+
+func _make_emblem_icon(path: String, size_px: int = 36) -> TextureRect:
+	var tr: TextureRect = TextureRect.new()
+	tr.custom_minimum_size = Vector2(float(size_px), float(size_px))
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if path != "" and ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Texture2D:
+			tr.texture = res as Texture2D
+	return tr
+
+
+func _set_header_emblem(emblem_key: String) -> void:
+	if _title_emblem == null:
+		return
+	var path: String = str(FACILITY_EMBLEMS.get(emblem_key, ""))
+	if path != "" and ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Texture2D:
+			_title_emblem.texture = res as Texture2D
+			_title_emblem.visible = true
+			return
+	_title_emblem.texture = null
+	_title_emblem.visible = false
 
 
 func _build_ui() -> void:
@@ -213,7 +471,11 @@ func _build_ui() -> void:
 	_frame.add_child(vb)
 
 	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
 	vb.add_child(top)
+	_title_emblem = _make_emblem_icon("", 34)
+	_title_emblem.visible = false
+	top.add_child(_title_emblem)
 	_title = UITheme.make_label("Facility", 23, UITheme.TEXT_GOLD)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_title)
@@ -243,6 +505,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _close() -> void:
 	_cook_reveal_token += 1
+	_music_auto_cycle = false
+	_music_auto_timer = 0.0
 	if _card_game_ui != null and is_instance_valid(_card_game_ui):
 		_card_game_ui.visible = false
 	AudioManager.play_sfx("sfx_cancel")
@@ -253,6 +517,7 @@ func _close() -> void:
 func _clear() -> void:
 	_cook_reveal_token += 1
 	_cook_result_box = null
+	_set_header_emblem("")
 	for c in _body.get_children():
 		c.queue_free()
 
@@ -503,6 +768,7 @@ func _open_hearthside_archive() -> void:
 
 func _open_blacksmith() -> void:
 	_clear()
+	_set_header_emblem("blacksmith")
 	_title.text = "Torin Ironbrow's Masterwork Forge  •  %d Potch" % GameState.potch
 
 	var active_hammer: Dictionary = castle_engine.get_active_forge_hammer()
@@ -538,6 +804,7 @@ func _open_blacksmith() -> void:
 
 	var title_row: HBoxContainer = HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 10)
+	title_row.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["blacksmith"]), 30))
 	var smith_lbl: Label = UITheme.make_label("Master Smith Torin Ironbrow — Alabaster Master Forge", 16, UITheme.TEXT_GOLD)
 	smith_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(smith_lbl)
@@ -1525,35 +1792,372 @@ func _add_course_selector(label_txt: String, list: Array, selected_id: String, o
 	_body.add_child(grid)
 
 
+func _get_chinchirorin_rival(rival_id: String) -> Dictionary:
+	for r_v in CHINCHIRORIN_RIVALS:
+		if typeof(r_v) == TYPE_DICTIONARY:
+			var rd: Dictionary = r_v as Dictionary
+			if str(rd.get("id", "")) == rival_id:
+				return rd
+	return CHINCHIRORIN_RIVALS[0] as Dictionary
+
+
+func _roll_chinchirorin_bowl() -> Dictionary:
+	var final_dice: Array[int] = [1, 3, 5]
+	var final_eval: Dictionary = evaluate_chinchirorin_hand(final_dice)
+	var attempts_used: int = 0
+	for attempt in range(1, 4):
+		attempts_used = attempt
+		var rolled: Array[int] = [
+			_dice_rng.randi_range(1, 6),
+			_dice_rng.randi_range(1, 6),
+			_dice_rng.randi_range(1, 6),
+		]
+		var ev: Dictionary = evaluate_chinchirorin_hand(rolled)
+		final_dice = rolled
+		final_eval = ev
+		if int(ev.get("rank", 0)) != 0:
+			break
+	return {
+		"dice": final_dice,
+		"eval": final_eval,
+		"attempts": attempts_used,
+	}
+
+
+func _chinchirorin_hand_color(ev: Dictionary) -> Color:
+	var rank: int = int(ev.get("rank", 0))
+	if rank >= 100:
+		return Color(1.0, 0.88, 0.36, 1.0)
+	if bool(ev.get("is_triple", false)):
+		return Color(1.0, 0.74, 0.30, 1.0)
+	if bool(ev.get("is_storm", false)):
+		return Color(0.42, 0.94, 0.74, 1.0)
+	if bool(ev.get("is_bust", false)):
+		return UITheme.HP_DANGER
+	if rank > 0:
+		return UITheme.TEXT_CREAM
+	return UITheme.TEXT_MUTED
+
+
+func _play_chinchirorin_round(rival_id: String, wager: int) -> Dictionary:
+	var rival: Dictionary = _get_chinchirorin_rival(rival_id)
+	var min_w: int = int(rival.get("min_wager", 100))
+	var max_w: int = int(rival.get("max_wager", 500))
+	if wager < min_w or wager > max_w:
+		return {"ok": false, "reason": "Wager must be between %d and %d Potch for %s." % [min_w, max_w, str(rival.get("name", "Rival"))]}
+	if GameState.potch < wager:
+		return {"ok": false, "reason": "Insufficient Potch for a %d Potch wager!" % wager}
+
+	var p_roll: Dictionary = _roll_chinchirorin_bowl()
+	var r_roll: Dictionary = _roll_chinchirorin_bowl()
+	var p_eval: Dictionary = p_roll["eval"] as Dictionary
+	var r_eval: Dictionary = r_roll["eval"] as Dictionary
+	var p_rank: int = int(p_eval.get("rank", 0))
+	var r_rank: int = int(r_eval.get("rank", 0))
+	var r_name: String = str(rival.get("name", "Rival"))
+
+	var outcome: String = "draw"
+	var net_delta: int = 0
+	var mult_used: int = 1
+	var jackpot_hit: bool = false
+	var summary: String = ""
+
+	if p_rank > r_rank:
+		outcome = "win"
+		mult_used = maxi(int(p_eval.get("mult", 1)), 2 if bool(r_eval.get("is_bust", false)) else 1)
+		net_delta = wager * mult_used
+		GameState.add_potch(net_delta)
+		GameState.dice_winnings += net_delta
+		_dice_win_streak += 1
+		if bool(p_eval.get("is_triple", false)) or bool(p_eval.get("is_storm", false)):
+			jackpot_hit = true
+			var prev_jp: int = int(GameState.flags.get("dice_jackpots_won", 0))
+			GameState.set_flag("dice_jackpots_won", prev_jp + 1)
+		if str(rival.get("id", "")) == "seraphina":
+			GameState.set_flag("dice_high_roller_beaten", true)
+		var jp_tag: String = "  ★ JACKPOT!" if jackpot_hit else ""
+		summary = "VICTORY (%dx)! Your %s beats %s's %s — Won +%d Potch!%s" % [
+			mult_used, str(p_eval.get("name", "")), r_name, str(r_eval.get("name", "")), net_delta, jp_tag
+		]
+		AudioManager.play_sfx("sfx_crit_hit" if jackpot_hit else "sfx_confirm")
+	elif p_rank < r_rank:
+		outcome = "loss"
+		mult_used = maxi(int(r_eval.get("mult", 1)), 2 if bool(p_eval.get("is_bust", false)) else 1)
+		var raw_loss: int = wager * mult_used
+		var actual_loss: int = mini(GameState.potch, raw_loss)
+		net_delta = -actual_loss
+		GameState.add_potch(-actual_loss)
+		_dice_win_streak = 0
+		summary = "DEFEAT (%dx)! %s's %s beats your %s — Lost %d Potch." % [
+			mult_used, r_name, str(r_eval.get("name", "")), str(p_eval.get("name", "")), actual_loss
+		]
+		AudioManager.play_sfx("sfx_cancel")
+	else:
+		outcome = "draw"
+		net_delta = 0
+		summary = "DRAW! Both rolled %s — %d Potch wager returned." % [str(p_eval.get("name", "")), wager]
+		AudioManager.play_sfx("sfx_cursor")
+
+	return {
+		"ok": true,
+		"rival_id": str(rival.get("id", "")),
+		"rival_name": r_name,
+		"wager": wager,
+		"outcome": outcome,
+		"mult": mult_used,
+		"net_delta": net_delta,
+		"jackpot_hit": jackpot_hit,
+		"player": p_roll,
+		"rival": r_roll,
+		"summary": summary,
+	}
+
+
+func _build_dice_tray_panel(owner_label: String, owner_col: Color, dice_arr: Array, hand_eval: Dictionary, attempts: int) -> PanelContainer:
+	var faces: Array[String] = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"]
+	var tray: PanelContainer = PanelContainer.new()
+	tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h_col: Color = _chinchirorin_hand_color(hand_eval) if not hand_eval.is_empty() else owner_col
+	var tsb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.07, 0.04, 0.94), h_col, 8, 2)
+	tsb.content_margin_left = 10
+	tsb.content_margin_right = 10
+	tsb.content_margin_top = 8
+	tsb.content_margin_bottom = 8
+	tray.add_theme_stylebox_override("panel", tsb)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	tray.add_child(vb)
+
+	var head_lbl: Label = UITheme.make_label(owner_label, 13, owner_col)
+	head_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(head_lbl)
+
+	var dice_hb: HBoxContainer = HBoxContainer.new()
+	dice_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	dice_hb.add_theme_constant_override("separation", 10)
+	vb.add_child(dice_hb)
+
+	for i in range(3):
+		var die_tile: PanelContainer = PanelContainer.new()
+		die_tile.custom_minimum_size = Vector2(54, 54)
+		var dsb: StyleBoxFlat = UITheme.make_panel_style(
+			Color(0.95, 0.91, 0.80, 0.98) if dice_arr.size() >= 3 else Color(0.18, 0.13, 0.09, 0.90),
+			h_col if dice_arr.size() >= 3 else Color(0.42, 0.32, 0.22, 0.85),
+			7,
+			2
+		)
+		die_tile.add_theme_stylebox_override("panel", dsb)
+		var face_txt: String = "?"
+		var face_col: Color = UITheme.TEXT_MUTED
+		if i < dice_arr.size():
+			var v: int = clampi(int(dice_arr[i]), 1, 6)
+			face_txt = faces[v]
+			face_col = Color(0.76, 0.12, 0.14, 1.0) if v == 1 else Color(0.10, 0.09, 0.12, 1.0)
+		var die_lbl: Label = UITheme.make_label(face_txt, 34, face_col)
+		die_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		die_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		die_tile.add_child(die_lbl)
+		dice_hb.add_child(die_tile)
+
+	var callout_txt: String = "Ready to roll..."
+	if not hand_eval.is_empty():
+		var mult_i: int = int(hand_eval.get("mult", 1))
+		var mult_s: String = (" [%dx]" % mult_i) if mult_i > 1 else ""
+		var att_s: String = (" · Roll %d/3" % attempts) if attempts > 0 else ""
+		callout_txt = "%s%s%s" % [str(hand_eval.get("name", "No Hand")), mult_s, att_s]
+	var call_lbl: Label = UITheme.make_label(callout_txt, 13, h_col)
+	call_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	call_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(call_lbl)
+	return tray
+
+
+func _open_minigame_dice() -> void:
+	_open_dice()
+
+
 func _open_dice() -> void:
 	_clear()
+	_set_header_emblem("card_game")
 	AudioManager.play_bgm("bgm_tavern_dice", 0.35)
+	var cur_rival: Dictionary = _get_chinchirorin_rival(_dice_rival_id)
+	var jackpots_won: int = int(GameState.flags.get("dice_jackpots_won", 0))
+	var high_roller_beaten: bool = GameState.has_flag("dice_high_roller_beaten")
 	_title.text = "Dante's Crown-Dice Tavern (Chinchirorin)  •  %d Potch" % GameState.potch
-	_body.add_child(UITheme.make_label("Classic 3-Dice Tavern Rules: Triples (3x), 4-5-6 Crown Run (2x), Paired Point beats lower point, 1-2-3 loses 2x!", 14, UITheme.TEXT_MUTED))
-	var faces := ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"]
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	for wager in [100, 500, 1500, 5000]:
-		var b := Button.new()
-		b.text = "Wager %d Potch" % wager
-		UITheme.style_button(b)
-		var w: int = wager
-		b.pressed.connect(func():
-			AudioManager.play_sfx("sfx_dice_roll")
-			var res := castle_engine.play_crown_dice(w)
-			_title.text = "Dante's Crown-Dice Tavern  •  %d Potch" % GameState.potch
-			if res.get("ok", false):
-				var pd: Array = res["player"]["dice"]
-				var dd: Array = res["dealer"]["dice"]
-				var p_str := "%s%s%s" % [faces[pd[0]], faces[pd[1]], faces[pd[2]]]
-				var d_str := "%s%s%s" % [faces[dd[0]], faces[dd[1]], faces[dd[2]]]
-				_body.add_child(UITheme.make_label("You %s vs Dante %s — %s" % [p_str, d_str, res["summary"]], 16, UITheme.TEXT_GOLD))
-			else:
-				_body.add_child(UITheme.make_label(str(res.get("reason", "Cannot wager")), 15, UITheme.HP_DANGER))
+
+	# Rules & Live Tally Strip
+	var stats_card: PanelContainer = PanelContainer.new()
+	stats_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.14, 0.09, 0.06, 0.96), UITheme.BORDER_GOLD, 7, 2))
+	var stats_vb: VBoxContainer = VBoxContainer.new()
+	stats_vb.add_theme_constant_override("separation", 4)
+	stats_card.add_child(stats_vb)
+	var rules_lbl: Label = UITheme.make_label(
+		"Suikoden Chinchirorin Bowl: Triple 1s = 5x Grand Jackpot  •  Triples = 3x  •  Storm 4-5-6 = 2x  •  Pair+Point = 1x  •  Bust 1-2-3 = Pay 2x  •  Up to 3 casts per hand!",
+		12,
+		UITheme.TEXT_CREAM
+	)
+	rules_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats_vb.add_child(rules_lbl)
+
+	var tally_hb: HBoxContainer = HBoxContainer.new()
+	tally_hb.add_theme_constant_override("separation", 14)
+	stats_vb.add_child(tally_hb)
+	tally_hb.add_child(UITheme.make_label("💰 Purse: %d Potch" % GameState.potch, 13, UITheme.TEXT_GOLD))
+	tally_hb.add_child(UITheme.make_label("🔥 Win Streak: %d" % _dice_win_streak, 13, Color(1.0, 0.72, 0.32, 1.0) if _dice_win_streak > 0 else UITheme.TEXT_MUTED))
+	tally_hb.add_child(UITheme.make_label("★ Jackpots Won: %d" % jackpots_won, 13, Color(0.96, 0.84, 0.36, 1.0)))
+	tally_hb.add_child(UITheme.make_label(
+		"👑 High-Roller Crown: EARNED" if high_roller_beaten else "👑 High-Roller Crown: Beat Seraphina",
+		13,
+		UITheme.HP_GREEN if high_roller_beaten else UITheme.TEXT_MUTED
+	))
+	_body.add_child(stats_card)
+
+	# 3 Escalating Tavern Rivals Selector Row
+	var rivals_hb: HBoxContainer = HBoxContainer.new()
+	rivals_hb.add_theme_constant_override("separation", 8)
+	_body.add_child(rivals_hb)
+	for r_v in CHINCHIRORIN_RIVALS:
+		var r: Dictionary = r_v as Dictionary
+		var rid: String = str(r.get("id", "pip"))
+		var rname: String = str(r.get("name", rid))
+		var rtitle: String = str(r.get("title", ""))
+		var rmin: int = int(r.get("min_wager", 100))
+		var rmax: int = int(r.get("max_wager", 500))
+		var racc: Color = r.get("accent", UITheme.BORDER_GOLD) as Color
+		var is_sel: bool = (rid == _dice_rival_id)
+		var r_card: PanelContainer = PanelContainer.new()
+		r_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.22, 0.14, 0.08, 0.98) if is_sel else Color(0.11, 0.08, 0.07, 0.92),
+			racc if is_sel else Color(0.38, 0.32, 0.28, 0.85),
+			7,
+			2 if is_sel else 1
+		))
+		var r_hb: HBoxContainer = HBoxContainer.new()
+		r_hb.add_theme_constant_override("separation", 8)
+		r_card.add_child(r_hb)
+
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(46, 46)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(str(r.get("portrait", "dante")))
+		r_hb.add_child(pt)
+
+		var r_vb: VBoxContainer = VBoxContainer.new()
+		r_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r_vb.add_theme_constant_override("separation", 2)
+		r_hb.add_child(r_vb)
+		var crown_s: String = " ★" if (rid == "seraphina" and high_roller_beaten) else ""
+		r_vb.add_child(UITheme.make_label("%s%s" % [rname, crown_s], 13, racc if is_sel else UITheme.TEXT_CREAM))
+		r_vb.add_child(UITheme.make_label("%s · %d–%d Potch" % [rtitle, rmin, rmax], 11, UITheme.TEXT_MUTED))
+
+		var pick_b: Button = Button.new()
+		pick_b.text = "Active" if is_sel else "Challenge"
+		pick_b.disabled = is_sel
+		UITheme.style_button(pick_b, racc if is_sel else UITheme.BORDER_CRIMSON)
+		pick_b.add_theme_font_size_override("font_size", 11)
+		var cap_rid: String = rid
+		pick_b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_cursor")
+			_dice_rival_id = cap_rid
+			_dice_last_round = {}
+			_open_dice()
 		)
-		hb.add_child(b)
-	_body.add_child(hb)
+		r_vb.add_child(pick_b)
+		rivals_hb.add_child(r_card)
+
+	# Styled Carved-Oak Wooden Dice Bowl
+	var bowl_panel: PanelContainer = PanelContainer.new()
+	var bowl_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.20, 0.12, 0.06, 0.98), UITheme.BORDER_GOLD, 14, 3)
+	bowl_sb.content_margin_left = 14
+	bowl_sb.content_margin_right = 14
+	bowl_sb.content_margin_top = 12
+	bowl_sb.content_margin_bottom = 12
+	bowl_panel.add_theme_stylebox_override("panel", bowl_sb)
+	var bowl_vb: VBoxContainer = VBoxContainer.new()
+	bowl_vb.add_theme_constant_override("separation", 10)
+	bowl_panel.add_child(bowl_vb)
+
+	var bowl_hdr: HBoxContainer = HBoxContainer.new()
+	bowl_hdr.add_theme_constant_override("separation", 8)
+	bowl_vb.add_child(bowl_hdr)
+	var r_acc_cur: Color = cur_rival.get("accent", UITheme.BORDER_GOLD) as Color
+	var bowl_title: Label = UITheme.make_label(
+		"🎲 Carved-Oak Chinchirorin Bowl  —  vs %s (%s)" % [str(cur_rival.get("name", "Rival")), str(cur_rival.get("title", ""))],
+		15,
+		r_acc_cur
+	)
+	bowl_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bowl_hdr.add_child(bowl_title)
+	bowl_vb.add_child(UITheme.make_label("\"%s\"" % str(cur_rival.get("quote", "")), 12, Color(0.92, 0.85, 0.72, 0.94)))
+
+	var p_dice: Array = []
+	var p_eval: Dictionary = {}
+	var p_att: int = 0
+	var r_dice: Array = []
+	var r_eval: Dictionary = {}
+	var r_att: int = 0
+	if bool(_dice_last_round.get("ok", false)) and str(_dice_last_round.get("rival_id", "")) == _dice_rival_id:
+		var pr: Dictionary = _dice_last_round.get("player", {}) as Dictionary
+		var rr: Dictionary = _dice_last_round.get("rival", {}) as Dictionary
+		p_dice = pr.get("dice", []) as Array
+		p_eval = pr.get("eval", {}) as Dictionary
+		p_att = int(pr.get("attempts", 0))
+		r_dice = rr.get("dice", []) as Array
+		r_eval = rr.get("eval", {}) as Dictionary
+		r_att = int(rr.get("attempts", 0))
+
+	var trays_hb: HBoxContainer = HBoxContainer.new()
+	trays_hb.add_theme_constant_override("separation", 10)
+	bowl_vb.add_child(trays_hb)
+	trays_hb.add_child(_build_dice_tray_panel("YOUR ROLL (Crimson Banner)", UITheme.TEXT_GOLD, p_dice, p_eval, p_att))
+	var vs_lbl: Label = UITheme.make_label("VS", 18, UITheme.BORDER_GOLD)
+	vs_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	trays_hb.add_child(vs_lbl)
+	trays_hb.add_child(_build_dice_tray_panel("%s's ROLL" % str(cur_rival.get("name", "Rival")).to_upper(), r_acc_cur, r_dice, r_eval, r_att))
+
+	# Outcome Callout Banner inside the Wooden Bowl
+	if not _dice_last_round.is_empty():
+		var out_str: String = str(_dice_last_round.get("outcome", ""))
+		var out_col: Color = UITheme.HP_GREEN if out_str == "win" else (UITheme.HP_DANGER if out_str == "loss" else UITheme.TEXT_GOLD)
+		if not bool(_dice_last_round.get("ok", false)):
+			out_col = UITheme.HP_DANGER
+		var out_msg: String = str(_dice_last_round.get("summary", _dice_last_round.get("reason", "")))
+		var out_panel: PanelContainer = PanelContainer.new()
+		out_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.09, 0.06, 0.05, 0.96), out_col, 6, 2))
+		var out_lbl: Label = UITheme.make_label(out_msg, 14, out_col)
+		out_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		out_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		out_panel.add_child(out_lbl)
+		bowl_vb.add_child(out_panel)
+
+	# Wager Action Buttons for Selected Rival
+	var wager_hb: HBoxContainer = HBoxContainer.new()
+	wager_hb.add_theme_constant_override("separation", 8)
+	bowl_vb.add_child(wager_hb)
+	var rival_wagers: Array = cur_rival.get("wagers", [100, 250, 500]) as Array
+	for w_v in rival_wagers:
+		var w_amt: int = int(w_v)
+		var b: Button = Button.new()
+		b.text = "🎲 Roll for %d Potch" % w_amt
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = (GameState.potch < w_amt)
+		UITheme.style_button(b, r_acc_cur if not b.disabled else Color(0.32, 0.28, 0.28, 0.85))
+		var cap_w: int = w_amt
+		var cap_id: String = _dice_rival_id
+		b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_dice_roll")
+			_dice_last_round = _play_chinchirorin_round(cap_id, cap_w)
+			_open_dice()
+		)
+		wager_hb.add_child(b)
+	_body.add_child(bowl_panel)
+
 	_body.add_child(_build_card_game_quick_card("dice"))
+	_body.add_child(_build_suggestion_box_quick_card())
 	_body.add_child(_build_bounty_board_quick_card())
 	if _is_fortress_theater_available():
 		_body.add_child(_build_theater_quick_card())
@@ -1626,7 +2230,11 @@ func _build_card_game_quick_card(return_to: String = "dice") -> PanelContainer:
 	info_vb.add_theme_constant_override("separation", 3)
 	hb.add_child(info_vb)
 
-	info_vb.add_child(UITheme.make_label(
+	var title_hb: HBoxContainer = HBoxContainer.new()
+	title_hb.add_theme_constant_override("separation", 8)
+	info_vb.add_child(title_hb)
+	title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["card_game"]), 26))
+	title_hb.add_child(UITheme.make_label(
 		"🃏 Banner & Crown (Card Duel · %d/%d Rivals)" % [beaten, total_rivals],
 		15,
 		UITheme.TEXT_GOLD
@@ -2063,8 +2671,15 @@ func _open_gallery(tab: String = "") -> void:
 		if norm_tab != "books":
 			_selected_book_id = ""
 			_book_page_idx = 0
+		if norm_tab != "music":
+			_music_auto_cycle = false
+			_music_auto_timer = 0.0
 		_library_tab = norm_tab
 	_clear()
+	if _library_tab == "medals" or _library_tab == "achievements":
+		_set_header_emblem("medals")
+	else:
+		_set_header_emblem("fishing")
 	_title.text = "Fortress Alabaster Library — Archives, Bestiary, Music Hall & Hall of Embers"
 
 	var bond_scenes: Array[Dictionary] = _load_companion_bond_scenes()
@@ -2129,6 +2744,30 @@ func _open_gallery(tab: String = "") -> void:
 		_open_suggestion_box()
 	)
 	_body.add_child(b_lib_sbox)
+
+	# Library Fishing & Campaign Mastery Emblem Ribbon
+	var fish_caught_cnt: int = _count_caught_fish_static()
+	var lib_mastery_card: PanelContainer = PanelContainer.new()
+	lib_mastery_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.08, 0.12, 0.17, 0.94), Color(0.36, 0.78, 0.92, 0.90), 6, 1))
+	var lm_hb: HBoxContainer = HBoxContainer.new()
+	lm_hb.add_theme_constant_override("separation", 10)
+	lib_mastery_card.add_child(lm_hb)
+	lm_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["fishing"]), 28))
+	var fish_lbl: Label = UITheme.make_label(
+		"Silver-Weir Angler's Log: %d / 16 Species Caught" % fish_caught_cnt,
+		13,
+		Color(0.56, 0.94, 1.0, 1.0)
+	)
+	fish_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lm_hb.add_child(fish_lbl)
+	lm_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["medals"]), 26))
+	lm_hb.add_child(UITheme.make_label(
+		"Hall of Embers: %d / %d Medals" % [medals_earned, medals_total],
+		13,
+		UITheme.TEXT_GOLD
+	))
+	_body.add_child(lib_mastery_card)
+
 	_body.add_child(_build_unite_codex_quick_card("library"))
 	_body.add_child(_build_region_atlas_quick_card("library"))
 	if _is_fortress_theater_available():
@@ -3446,30 +4085,135 @@ func _restore_current_map_bgm() -> void:
 	AudioManager.play_bgm(bgm_id, 0.4)
 
 
+func _get_filtered_music_tracks(tracks: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for tr_d in tracks:
+		var cat: String = str(tr_d.get("category", "bgm")).to_lower()
+		if _music_filter == "town_castle" and not (cat in ["castle", "town", "minigame", "title"]):
+			continue
+		if _music_filter == "battle_war" and not (cat in ["battle", "duel", "war", "fanfare"]):
+			continue
+		if _music_filter == "story_char" and not (cat in ["story", "character", "ending", "sacred"]):
+			continue
+		if _music_filter == "dungeon_field" and not (cat in ["dungeon", "field", "overworld"]):
+			continue
+		out.append(tr_d)
+	return out
+
+
+func _get_track_cycle_duration(tr_d: Dictionary) -> float:
+	var dur_f: float = float(tr_d.get("duration", 30.0))
+	if dur_f <= 1.0:
+		return 30.0
+	return clampf(dur_f, 12.0, 45.0)
+
+
+func _step_music_track(delta: int) -> void:
+	var all_tracks: Array[Dictionary] = _get_audio_manifest_tracks()
+	var pool: Array[Dictionary] = _get_filtered_music_tracks(all_tracks)
+	if pool.is_empty():
+		pool = all_tracks
+	if pool.is_empty():
+		return
+	var now_id: String = AudioManager.current_bgm_id
+	var cur_idx: int = -1
+	for i in range(pool.size()):
+		if str(pool[i].get("id", "")) == now_id:
+			cur_idx = i
+			break
+	var next_idx: int = 0
+	if cur_idx < 0:
+		next_idx = 0 if delta >= 0 else pool.size() - 1
+	else:
+		next_idx = (cur_idx + delta) % pool.size()
+		if next_idx < 0:
+			next_idx += pool.size()
+	var next_tr: Dictionary = pool[next_idx]
+	var next_id: String = str(next_tr.get("id", ""))
+	if next_id != "":
+		AudioManager.play_bgm(next_id, 0.35)
+		if _music_auto_cycle:
+			_music_auto_timer = _get_track_cycle_duration(next_tr)
+	if visible and _library_tab == "music":
+		_open_gallery("music")
+
+
 func _render_library_music_tab(tracks: Array[Dictionary]) -> void:
 	var now_id: String = AudioManager.current_bgm_id
 	var now_title: String = now_id
+	var now_cat: String = ""
+	var now_dur: float = 30.0
 	for tr_d in tracks:
 		if str(tr_d.get("id", "")) == now_id:
 			now_title = str(tr_d.get("title", now_id))
+			now_cat = str(tr_d.get("category", ""))
+			now_dur = _get_track_cycle_duration(tr_d)
 			break
 
+	var now_card: PanelContainer = PanelContainer.new()
+	now_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.14, 0.11, 0.20, 0.96), UITheme.BORDER_GOLD, 7, 2))
+	var now_vb: VBoxContainer = VBoxContainer.new()
+	now_vb.add_theme_constant_override("separation", 6)
+	now_card.add_child(now_vb)
+
 	var now_bar: HBoxContainer = HBoxContainer.new()
-	now_bar.add_theme_constant_override("separation", 10)
+	now_bar.add_theme_constant_override("separation", 8)
+	now_vb.add_child(now_bar)
 	var now_lbl: Label = UITheme.make_label("♪ Now Playing: %s" % (now_title if now_title != "" else "Silence"), 15, UITheme.TEXT_GOLD)
 	now_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	now_bar.add_child(now_lbl)
+
+	var prev_b: Button = Button.new()
+	prev_b.text = "⏮ Prev"
+	UITheme.style_button(prev_b)
+	prev_b.add_theme_font_size_override("font_size", 13)
+	prev_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_cursor")
+		_step_music_track(-1)
+	)
+	now_bar.add_child(prev_b)
+
+	var next_b: Button = Button.new()
+	next_b.text = "⏭ Next"
+	UITheme.style_button(next_b)
+	next_b.add_theme_font_size_override("font_size", 13)
+	next_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_cursor")
+		_step_music_track(1)
+	)
+	now_bar.add_child(next_b)
+
+	var cycle_b: Button = Button.new()
+	cycle_b.text = "🔁 Auto-Cycle: ON" if _music_auto_cycle else "🔁 Auto-Cycle: OFF"
+	UITheme.style_button(cycle_b, UITheme.BORDER_GOLD if _music_auto_cycle else UITheme.BORDER_CRIMSON)
+	cycle_b.add_theme_font_size_override("font_size", 13)
+	var cap_dur: float = now_dur
+	cycle_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_confirm")
+		_music_auto_cycle = not _music_auto_cycle
+		_music_auto_timer = cap_dur if _music_auto_cycle else 0.0
+		_open_gallery("music")
+	)
+	now_bar.add_child(cycle_b)
+
 	var restore_b: Button = Button.new()
 	restore_b.text = "Restore Area Music"
 	UITheme.style_button(restore_b)
 	restore_b.add_theme_font_size_override("font_size", 13)
 	restore_b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_confirm")
+		_music_auto_cycle = false
+		_music_auto_timer = 0.0
 		_restore_current_map_bgm()
 		_open_gallery("music")
 	)
 	now_bar.add_child(restore_b)
-	_body.add_child(now_bar)
+
+	var now_note_txt: String = get_music_liner_note(now_id, now_cat, now_title) if now_id != "" else "Select any track below or enable Auto-Cycle to tour all 40 orchestral themes of The Ashen Banner."
+	var now_note_lbl: Label = UITheme.make_label("🎼 Liner Note: %s" % now_note_txt, 12, Color(0.90, 0.86, 0.78, 0.96))
+	now_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	now_vb.add_child(now_note_lbl)
+	_body.add_child(now_card)
 
 	var fbar: HBoxContainer = HBoxContainer.new()
 	fbar.add_theme_constant_override("separation", 6)
@@ -3549,13 +4293,24 @@ func _render_library_music_tab(tracks: Array[Dictionary]) -> void:
 		if not sub_bits.is_empty():
 			meta_vb.add_child(UITheme.make_label("  •  ".join(sub_bits), 12, UITheme.TEXT_MUTED))
 
+		var liner_lbl: Label = UITheme.make_label(
+			get_music_liner_note(tid, cat, ttitle),
+			11,
+			Color(0.84, 0.81, 0.74, 0.92) if is_playing else Color(0.72, 0.70, 0.76, 0.88)
+		)
+		liner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		meta_vb.add_child(liner_lbl)
+
 		var play_b: Button = Button.new()
 		play_b.text = "♪ Playing" if is_playing else "▶ Play"
 		UITheme.style_button(play_b, UITheme.BORDER_GOLD if is_playing else UITheme.BORDER_CRIMSON)
 		play_b.add_theme_font_size_override("font_size", 14)
 		var target_tid: String = tid
+		var target_dur: float = _get_track_cycle_duration(tr_d)
 		play_b.pressed.connect(func() -> void:
 			AudioManager.play_bgm(target_tid, 0.35)
+			if _music_auto_cycle:
+				_music_auto_timer = target_dur
 			_open_gallery("music")
 		)
 		hb.add_child(play_b)
@@ -4554,8 +5309,67 @@ func _letter_category_label(cat: String) -> String:
 		_: return cat.to_upper()
 
 
+func _build_suggestion_box_quick_card() -> PanelContainer:
+	var unlocked_letters: Array[Dictionary] = get_unlocked_letters()
+	var unread_letters: int = count_unread_letters()
+	var total_letters: int = maxi(48, get_suggestion_box_letters().size())
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.20, 0.12, 0.08, 0.96),
+		UITheme.BORDER_GOLD if unread_letters > 0 else Color(0.76, 0.34, 0.24, 0.95),
+		8,
+		2
+	))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var emb_frame: PanelContainer = PanelContainer.new()
+	emb_frame.custom_minimum_size = Vector2(56, 56)
+	emb_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.11, 0.06, 0.04, 0.98),
+		UITheme.BORDER_GOLD,
+		6,
+		2
+	))
+	emb_frame.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["suggestion_box"]), 44))
+	hb.add_child(emb_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	info_vb.add_child(UITheme.make_label(
+		"✉ Fortress Suggestion Box (%d/%d Letters · %d Unread)" % [unlocked_letters.size(), total_letters, unread_letters],
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var sub_lbl: Label = UITheme.make_label(
+		"Check wax-sealed notes dropped by your Stars in the tavern hall — comedy, hearthside warmth, tactics, clues, and quiet confessions.",
+		12,
+		UITheme.TEXT_CREAM
+	)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.text = "✉ Open Letters"
+	open_b.custom_minimum_size = Vector2(168, 46)
+	UITheme.style_button(open_b, UITheme.BORDER_GOLD if unread_letters > 0 else UITheme.BORDER_CRIMSON)
+	open_b.add_theme_font_size_override("font_size", 14)
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_suggestion_box()
+	)
+	hb.add_child(open_b)
+	return card
+
+
 func _open_suggestion_box() -> void:
 	_clear()
+	_set_header_emblem("suggestion_box")
 	var all_letters: Array[Dictionary] = get_suggestion_box_letters()
 	var unlocked_letters: Array[Dictionary] = get_unlocked_letters()
 	var total_cnt: int = all_letters.size()
@@ -4569,9 +5383,14 @@ func _open_suggestion_box() -> void:
 	# Wooden Box Header Banner
 	var hdr_card: PanelContainer = PanelContainer.new()
 	hdr_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.20, 0.12, 0.08, 0.96), Color(0.76, 0.22, 0.22, 1.0), 8, 2))
+	var hdr_hb: HBoxContainer = HBoxContainer.new()
+	hdr_hb.add_theme_constant_override("separation", 12)
+	hdr_card.add_child(hdr_hb)
+	hdr_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["suggestion_box"]), 44))
 	var hdr_vb: VBoxContainer = VBoxContainer.new()
+	hdr_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_vb.add_theme_constant_override("separation", 4)
-	hdr_card.add_child(hdr_vb)
+	hdr_hb.add_child(hdr_vb)
 	hdr_vb.add_child(UITheme.make_label(
 		"✉ Wooden Suggestion Box of Fortress Alabaster  •  %d / %d Unlocked  •  %d Unread" % [unlocked_cnt, total_cnt, unread_cnt],
 		16,
@@ -5135,7 +5954,11 @@ func _build_theater_quick_card() -> PanelContainer:
 	hb.add_child(info_vb)
 
 	var score_suffix: String = ("  •  Top Review: %d/100" % top_score) if top_score > 0 else "  •  Opening Night Ready!"
-	info_vb.add_child(UITheme.make_label(
+	var th_title_hb: HBoxContainer = HBoxContainer.new()
+	th_title_hb.add_theme_constant_override("separation", 8)
+	info_vb.add_child(th_title_hb)
+	th_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["theater"]), 26))
+	th_title_hb.add_child(UITheme.make_label(
 		"🎭 Fortress Theater — Plays Staged: %d / %d%s" % [staged_cnt, total_plays, score_suffix],
 		15,
 		UITheme.TEXT_GOLD
@@ -5555,6 +6378,7 @@ func complete_theater_performance(play: Dictionary, cast_map: Dictionary) -> Dic
 func _open_theater(mode: String = "lobby") -> void:
 	_theater_mode = mode
 	_clear()
+	_set_header_emblem("theater")
 	var plays: Array[Dictionary] = get_theater_plays()
 	var staged_cnt: int = count_staged_theater_plays()
 	var total_plays: int = maxi(4, plays.size())
@@ -5618,7 +6442,11 @@ func _render_theater_lobby() -> void:
 	hdr_vb.add_theme_constant_override("separation", 4)
 	hdr_hb.add_child(hdr_vb)
 
-	hdr_vb.add_child(UITheme.make_label(
+	var stage_title_hb: HBoxContainer = HBoxContainer.new()
+	stage_title_hb.add_theme_constant_override("separation", 8)
+	hdr_vb.add_child(stage_title_hb)
+	stage_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["theater"]), 30))
+	stage_title_hb.add_child(UITheme.make_label(
 		"🎭 Grand Velvet Stage of Fortress Alabaster  •  Plays Staged: %d / %d" % [staged_cnt, total_plays],
 		17,
 		UITheme.TEXT_GOLD
@@ -6619,7 +7447,11 @@ func _build_bounty_board_quick_card() -> PanelContainer:
 	hb.add_child(info_vb)
 
 	var unclaimed_suffix: String = ("  •  🏆 %d Reward%s Ready!" % [unclaimed_cnt, "" if unclaimed_cnt == 1 else "s"]) if unclaimed_cnt > 0 else ""
-	info_vb.add_child(UITheme.make_label(
+	var bb_title_hb: HBoxContainer = HBoxContainer.new()
+	bb_title_hb.add_theme_constant_override("separation", 8)
+	info_vb.add_child(bb_title_hb)
+	bb_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["bounty_board"]), 26))
+	bb_title_hb.add_child(UITheme.make_label(
 		"⚔️ Fortress Bounty Board (%d/%d)%s" % [cleared_cnt, total_hunts, unclaimed_suffix],
 		15,
 		UITheme.TEXT_GOLD
@@ -6648,6 +7480,7 @@ func _build_bounty_board_quick_card() -> PanelContainer:
 
 func _open_bounty_board() -> void:
 	_clear()
+	_set_header_emblem("bounty_board")
 	var hunts: Array[Dictionary] = get_monster_hunts()
 	var total_hunts: int = hunts.size()
 	var cleared_cnt: int = count_cleared_bounties()
@@ -6715,7 +7548,11 @@ func _open_bounty_board() -> void:
 	head_vb.add_theme_constant_override("separation", 4)
 	head_hb.add_child(head_vb)
 
-	head_vb.add_child(UITheme.make_label(
+	var head_title_hb: HBoxContainer = HBoxContainer.new()
+	head_title_hb.add_theme_constant_override("separation", 8)
+	head_vb.add_child(head_title_hb)
+	head_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["bounty_board"]), 28))
+	head_title_hb.add_child(UITheme.make_label(
 		"Fortress Alabaster Elite Monster Hunts  •  Cleared: %d / %d  •  Active Party Avg Lv.%d" % [cleared_cnt, total_hunts, avg_lv],
 		15,
 		UITheme.TEXT_GOLD
@@ -7329,7 +8166,11 @@ func _build_crafting_quick_card(default_filter: String = "all") -> PanelContaine
 
 	var ready_tag: String = ("  •  ✦ %d Craftable Now!" % ready_cnt) if ready_cnt > 0 else ""
 	var title_txt: String = "⚒ Fortress Workshop & Rune Synthesis (%d/%d Crafted)%s" % [crafted_cnt, total_cnt, ready_tag]
-	info_vb.add_child(UITheme.make_label(title_txt, 15, UITheme.TEXT_GOLD))
+	var cr_title_hb: HBoxContainer = HBoxContainer.new()
+	cr_title_hb.add_theme_constant_override("separation", 8)
+	info_vb.add_child(cr_title_hb)
+	cr_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["crafting"]), 26))
+	cr_title_hb.add_child(UITheme.make_label(title_txt, 15, UITheme.TEXT_GOLD))
 
 	var sub_txt: String = "Distill potent Apothecary elixirs with Soraya Al-Mansur & Mireille Halstead, forge masterwork Armory gear with Torin Ironbrow & Halvard Rivet, and synthesize rare Runes with Seraphina Dusk."
 	if default_filter == "armory":
@@ -7356,8 +8197,13 @@ func _build_crafting_quick_card(default_filter: String = "all") -> PanelContaine
 	return card
 
 
+func _open_workshop() -> void:
+	_open_crafting()
+
+
 func _open_crafting() -> void:
 	_clear()
+	_set_header_emblem("crafting")
 	var recipes: Array[Dictionary] = get_crafting_recipes()
 	var total_cnt: int = recipes.size()
 	var crafted_cnt: int = count_crafted_recipes()
@@ -7409,7 +8255,11 @@ func _open_crafting() -> void:
 	head_vb.add_theme_constant_override("separation", 4)
 	head_hb.add_child(head_vb)
 
-	head_vb.add_child(UITheme.make_label(
+	var craft_title_hb: HBoxContainer = HBoxContainer.new()
+	craft_title_hb.add_theme_constant_override("separation", 8)
+	head_vb.add_child(craft_title_hb)
+	craft_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["crafting"]), 28))
+	craft_title_hb.add_child(UITheme.make_label(
 		"Fortress Alabaster Master Artisans  •  Fortress Tier %d  •  %d / %d Recipes Crafted" % [GameState.castle_tier, crafted_cnt, total_cnt],
 		15,
 		UITheme.TEXT_GOLD
@@ -9247,6 +10097,7 @@ func _render_library_medals_tab() -> void:
 	top_hb.add_theme_constant_override("separation", 10)
 	head_vb.add_child(top_hb)
 
+	top_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["medals"]), 34))
 	var h_title: Label = UITheme.make_label("🏆 HALL OF EMBERS — CAMPAIGN ACHIEVEMENTS & MEDALS", 16, UITheme.TEXT_GOLD)
 	h_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(h_title)
@@ -9257,6 +10108,33 @@ func _render_library_medals_tab() -> void:
 		UITheme.HP_GREEN if earned_medals >= total_medals and total_medals > 0 else UITheme.TEXT_GOLD
 	)
 	top_hb.add_child(count_lbl)
+
+	# 16-Pillar Mastery Card Header Strip (with Starlight Medal & Silver-Weir Koi emblems)
+	var mastery_card: PanelContainer = PanelContainer.new()
+	mastery_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.09, 0.08, 0.14, 0.94), Color(0.84, 0.68, 0.98, 0.90), 6, 1))
+	var mc_hb: HBoxContainer = HBoxContainer.new()
+	mc_hb.add_theme_constant_override("separation", 10)
+	mastery_card.add_child(mc_hb)
+	mc_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["medals"]), 26))
+	var mc_lbl: Label = UITheme.make_label(
+		"16-Pillar Campaign Mastery Ledger  •  Stars: %d/108  •  Medals: %d/%d  •  Bounties: %d/12  •  Theater: %d/4  •  Cards: %d/%d" % [
+			GameState.get_star_count(),
+			earned_medals,
+			total_medals,
+			count_cleared_bounties(),
+			count_staged_theater_plays(),
+			TabletopCardGameScript.get_beaten_rival_count(),
+			TabletopCardGameScript.get_total_rival_count(),
+		],
+		12,
+		UITheme.TEXT_CREAM
+	)
+	mc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mc_hb.add_child(mc_lbl)
+	mc_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["fishing"]), 24))
+	mc_hb.add_child(UITheme.make_label("Angler: %d/16" % _count_caught_fish_static(), 12, Color(0.56, 0.94, 1.0, 1.0)))
+	head_vb.add_child(mastery_card)
 
 	var pbar: ProgressBar = ProgressBar.new()
 	pbar.custom_minimum_size = Vector2(0, 14)

@@ -13,6 +13,7 @@ enum State {
 }
 
 const SPECIES_DATA_PATH: String = "res://data/castle/fishing_species.json"
+const FISHING_KOI_EMBLEM_PATH: String = "res://assets/art/ui/icon_fishing_koi.png"
 const DEFAULT_SPOT_ID: String = "fortress_docks_garden"
 
 const RARITY_WEIGHTS: Dictionary = {
@@ -717,6 +718,18 @@ func _build_ui() -> void:
 	var head_hb: HBoxContainer = HBoxContainer.new()
 	head_hb.add_theme_constant_override("separation", 10)
 	root_vb.add_child(head_hb)
+
+	var dock_emblem: TextureRect = TextureRect.new()
+	dock_emblem.custom_minimum_size = Vector2(40.0, 40.0)
+	dock_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dock_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dock_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	dock_emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if ResourceLoader.exists(FISHING_KOI_EMBLEM_PATH):
+		var koi_res: Resource = load(FISHING_KOI_EMBLEM_PATH)
+		if koi_res is Texture2D:
+			dock_emblem.texture = koi_res as Texture2D
+	head_hb.add_child(dock_emblem)
 
 	var title_vb: VBoxContainer = VBoxContainer.new()
 	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL

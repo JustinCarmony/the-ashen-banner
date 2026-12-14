@@ -20,7 +20,8 @@ extends RefCounted
 ## all 24 Hall of Embers Campaign Achievements (0->24 Progressive Unlock, Tier Distribution, Progress Text & Epilogue Chronicle), 6-Family Weapon-Type Slash VFX (BattleScene & RaidBattleScene), & Animated World Water Shimmer / Save-Crystal Beacons (0 Orphan Leaks),
 ## War Sand-Table Replay Archive (8 Campaigns & Victory Tracking), Tactical Grid Undo Move (ArmyBattleScene), Duel Flawless Honors (80% HP & Mercy True Ending), Live Medal Unlock Toast (Single-Fire Dedup), & NG+ Legacy vs. Fresh Title Selector (0 Orphan Leaks),
 ## Unite Attack Codex & 1-Click Squad Loader (CastleFacilityUI), 3 Saved Party Formation Presets & Auto-Build Balanced Squad (GameState & PauseMenu), & Minimap Toggle [N], Legend & Location Ribbon (MapScene, 0 Orphan Leaks),
-## Banner & Crown 3x3 Tabletop Card Mini-Game (24 Cards, 6 Tavern Rivals, Deterministic N/E/S/W & Double/Triple Flips, 6/6 Simulated Matches, Save/Load, 0 Orphan Leaks) & All 12 Cross-Star Trio/Quartet Fortress Banters (Both Choice Branches).
+## Banner & Crown 3x3 Tabletop Card Mini-Game (24 Cards, 6 Tavern Rivals, Deterministic N/E/S/W & Double/Triple Flips, 6/6 Simulated Matches, Save/Load, 0 Orphan Leaks) & All 12 Cross-Star Trio/Quartet Fortress Banters (Both Choice Branches),
+## Wave 27 Auto-Battle Tactical AI Modes (Balanced / All-Out / Conserve MP / Heal First + Save/Load), Cartographer Clara Meridian's 7-Region Political Atlas (34 Maps, 108 Stars, 24 Side Quests, 11 Dungeon Puzzles + CastleFacilityUI 0 Leaks), & 8 Bespoke 64x64 PS1 UI Pixel Emblems.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -107,6 +108,7 @@ func run_all() -> Dictionary:
 	test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus()
 	test_29_unite_squad_loader_presets3_auto_sort_minimap_ribbon()
 	test_30_banner_and_crown_card_game_and_12_trio_banters()
+	_test_suite_31_wave27_tactics_atlas_emblems()
 
 	return {
 		"passed": passed,
@@ -8886,3 +8888,576 @@ func test_30_banner_and_crown_card_game_and_12_trio_banters() -> void:
 
 	AudioManager.stop_bgm()
 	print("  -> Verified Banner & Crown 3x3 Card Game (24 cards, 8 starters, 6 rivals, N/E/S/W + Tie + Double/Triple Flips, 6/6 simulated matches, Potch & card_owned/rival flags, Save/Load, 0 orphan leaks) and all 12 Cross-Star Trio/Quartet Fortress Banters (%d lines, %d choice scenes x 2 branches, %d unique Stars across all 4 Fortress wings)." % [total_trio_lines_checked, choice_scenes_verified, featured_stars.size()])
+
+
+# ==============================================================================
+# 31. WAVE 27: AUTO-BATTLE TACTICAL AI MODES, 7-REGION POLITICAL ATLAS & 8 UI EMBLEMS
+# ==============================================================================
+func _setup_wave27_tactics_party() -> void:
+	GameState.new_game()
+	for sid_add in ["garrick", "brennan", "talia", "mireille"]:
+		GameState.recruit_star(sid_add, false)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "garrick")
+	GameState.set_formation_slot(2, "brennan")
+	GameState.set_formation_slot(3, "liora")
+	GameState.set_formation_slot(4, "talia")
+	GameState.set_formation_slot(5, "mireille")
+	for sid_lv in GameState.get_active_party_ids():
+		GameState.award_xp(sid_lv, 20000)
+		GameState.recalculate_character_stats(sid_lv, true)
+
+	# Equip deterministic tactical runes covering fire offense, healing, revive, and shields
+	var rune_loadout: Dictionary = {
+		"mireille": "rune_fire",
+		"talia": "rune_water",
+		"liora": "rune_flowing",
+		"brennan": "rune_shield",
+	}
+	for sid_k_v in rune_loadout.keys():
+		var sid_k: String = str(sid_k_v)
+		var st_d: Dictionary = GameState.roster_state[sid_k] as Dictionary
+		var runes_d: Dictionary = st_d["runes"] as Dictionary
+		runes_d["head"] = str(rune_loadout[sid_k])
+		runes_d["right_hand"] = ""
+		runes_d["left_hand"] = ""
+		st_d["mp"] = [9, 9, 9, 9]
+		st_d["max_mp"] = [9, 9, 9, 9]
+
+
+func _test_suite_31_wave27_tactics_atlas_emblems() -> void:
+	var sname: String = "31_Wave27_Tactics_Atlas_Emblems"
+	print("\n[Suite 31] Wave 27: Auto-Battle Tactical AI Modes, Clara Meridian's 7-Region Political Atlas & 8 Bespoke 64x64 UI Pixel Emblems...")
+
+	var suite_orphans_start: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var tree_root: Window = null
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		tree_root = (ml as SceneTree).root
+
+	# --------------------------------------------------------------------------
+	# 1. Auto-Battle Tactical AI Modes (CombatEngine)
+	# --------------------------------------------------------------------------
+	var expected_tactic_labels: Array[String] = ["Balanced", "All-Out", "Conserve MP", "Heal First"]
+	_assert(CombatEngine.AUTO_TACTIC_NAMES.size() == 4, "CombatEngine.AUTO_TACTIC_NAMES defines exactly 4 modes (got %d)" % CombatEngine.AUTO_TACTIC_NAMES.size(), sname)
+	for ti in range(expected_tactic_labels.size()):
+		var exp_lbl: String = expected_tactic_labels[ti]
+		_assert(CombatEngine.AUTO_TACTIC_NAMES[ti] == exp_lbl, "AUTO_TACTIC_NAMES[%d] == '%s' (got '%s')" % [ti, exp_lbl, CombatEngine.AUTO_TACTIC_NAMES[ti]], sname)
+		_assert(CombatEngine.get_auto_tactic_label(ti) == exp_lbl, "get_auto_tactic_label(%d) == '%s'" % [ti, exp_lbl], sname)
+	_assert(CombatEngine.AUTO_TACTIC_BALANCED == 0 and CombatEngine.AUTO_TACTIC_ALL_OUT == 1 and CombatEngine.AUTO_TACTIC_CONSERVE_MP == 2 and CombatEngine.AUTO_TACTIC_HEAL_FIRST == 3, "CombatEngine tactic enum constants match 0..3", sname)
+	_assert(CombatEngine.AUTO_TACTIC_FLAG == "auto_tactic_mode", "CombatEngine.AUTO_TACTIC_FLAG == 'auto_tactic_mode'", sname)
+	_assert(CombatEngine.get_auto_tactic_label(99) == "Heal First", "get_auto_tactic_label(99) clamps cleanly to 'Heal First'", sname)
+
+	# 1A. Default state, 2 full wrap-around cycles (0->1->2->3->0), strict TYPE_INT persistence & clamping
+	GameState.new_game()
+	_assert(CombatEngine.get_auto_tactic_mode() == 0, "Fresh game defaults to Balanced tactic (0)", sname)
+	_assert(CombatEngine.get_auto_tactic_label() == "Balanced", "Fresh game tactic label defaults to 'Balanced'", sname)
+
+	var cycle_expected: Array[int] = [1, 2, 3, 0, 1, 2, 3, 0]
+	for cyc_idx in range(cycle_expected.size()):
+		var exp_m: int = cycle_expected[cyc_idx]
+		var got_m: int = CombatEngine.cycle_auto_tactic_mode()
+		var raw_flag_v: Variant = GameState.flags.get("auto_tactic_mode", null)
+		_assert(got_m == exp_m, "cycle_auto_tactic_mode() step %d returns %d (got %d)" % [cyc_idx + 1, exp_m, got_m], sname)
+		_assert(CombatEngine.get_auto_tactic_mode() == exp_m, "get_auto_tactic_mode() matches %d after cycle step %d" % [exp_m, cyc_idx + 1], sname)
+		_assert(typeof(raw_flag_v) == TYPE_INT, "GameState.flags['auto_tactic_mode'] stored strictly as TYPE_INT on cycle step %d (got type %d)" % [cyc_idx + 1, typeof(raw_flag_v)], sname)
+		_assert(int(raw_flag_v) == exp_m, "GameState.flags['auto_tactic_mode'] value == %d" % exp_m, sname)
+		_assert(CombatEngine.get_auto_tactic_label() == expected_tactic_labels[exp_m], "get_auto_tactic_label() updates to '%s'" % expected_tactic_labels[exp_m], sname)
+
+	# Out-of-range clamping (-5, -1, 4, 99) + direct valid sets (0..3)
+	var clamp_cases: Array = [
+		{"in": -5, "out": 0},
+		{"in": -1, "out": 0},
+		{"in": 0, "out": 0},
+		{"in": 1, "out": 1},
+		{"in": 2, "out": 2},
+		{"in": 3, "out": 3},
+		{"in": 4, "out": 3},
+		{"in": 99, "out": 3},
+	]
+	for cc_v in clamp_cases:
+		var cc: Dictionary = cc_v as Dictionary
+		var in_val: int = int(cc["in"])
+		var exp_val: int = int(cc["out"])
+		var set_ret: int = CombatEngine.set_auto_tactic_mode(in_val)
+		var stored_v: Variant = GameState.flags.get("auto_tactic_mode", null)
+		_assert(set_ret == exp_val, "set_auto_tactic_mode(%d) clamps to %d (got %d)" % [in_val, exp_val, set_ret], sname)
+		_assert(CombatEngine.get_auto_tactic_mode() == exp_val, "get_auto_tactic_mode() returns %d after set(%d)" % [exp_val, in_val], sname)
+		_assert(typeof(stored_v) == TYPE_INT and int(stored_v) == exp_val, "set_auto_tactic_mode(%d) stores strict TYPE_INT %d" % [in_val, exp_val], sname)
+
+	# Corrupted string / float flag resilience
+	GameState.flags["auto_tactic_mode"] = "corrupted_value"
+	_assert(CombatEngine.get_auto_tactic_mode() == 0, "Corrupted string flag falls back cleanly to Balanced (0)", sname)
+	GameState.flags["auto_tactic_mode"] = 2.0
+	var from_float: int = CombatEngine.get_auto_tactic_mode()
+	_assert(typeof(from_float) == TYPE_INT and from_float == 2, "JSON-deserialized float 2.0 resolves cleanly to int 2", sname)
+
+	# 1B. Conserve MP (mode 2): 0 rune commands even when wounded; guards telegraphed boss ultimates; 0 MP spent
+	_setup_wave27_tactics_party()
+	CombatEngine.set_auto_tactic_mode(CombatEngine.AUTO_TACTIC_CONSERVE_MP)
+	var ce_cmp: CombatEngine = CombatEngine.new(31001)
+	ce_cmp.start_battle(GameState.party_formation, ["en_vaelor_scout", "boss_red_lantern_captain"], true)
+	for e_d in ce_cmp.enemies:
+		e_d["max_hp"] = 50000
+		e_d["hp"] = 50000
+		e_d["str"] = 0
+		e_d["mag"] = 0
+		e_d["skills"] = []
+	# Wound an ally heavily (< 30% HP) to prove Conserve MP still refuses to spend MP
+	ce_cmp.allies[0]["hp"] = maxi(1, int(float(int(ce_cmp.allies[0]["max_hp"])) * 0.25))
+	var cmp_cmds: Array[Dictionary] = ce_cmp.build_auto_commands("smart")
+	_assert(cmp_cmds.size() == 6, "Conserve MP generates commands for all 6 living allies (got %d)" % cmp_cmds.size(), sname)
+	var cmp_rune_cnt: int = 0
+	var cmp_unite_cnt: int = 0
+	var cmp_attack_cnt: int = 0
+	for cmd in cmp_cmds:
+		var ctype: String = str(cmd.get("type", ""))
+		if ctype == "rune":
+			cmp_rune_cnt += 1
+		elif ctype == "unite":
+			cmp_unite_cnt += 1
+		elif ctype == "attack":
+			cmp_attack_cnt += 1
+		_assert(ctype == "attack" or ctype == "defend", "Conserve MP only emits 'attack' or 'defend' (got '%s')" % ctype, sname)
+	_assert(cmp_rune_cnt == 0, "Conserve MP emits strictly 0 'rune' commands across all 6 allies (got %d)" % cmp_rune_cnt, sname)
+	_assert(cmp_unite_cnt == 0, "Conserve MP emits 0 'unite' commands (got %d)" % cmp_unite_cnt, sname)
+	_assert(cmp_attack_cnt >= 3, "Conserve MP still attacks with eligible front/ranged fighters (%d attacks)" % cmp_attack_cnt, sname)
+
+	# Snapshot MP pools before executing Conserve MP round and verify zero MP spent on any ally
+	var cmp_mp_before: Array = []
+	for a_d in ce_cmp.allies:
+		cmp_mp_before.append((a_d["mp"] as Array).duplicate())
+	ce_cmp.execute_round(cmp_cmds)
+	for ai in range(ce_cmp.allies.size()):
+		var a_d: Dictionary = ce_cmp.allies[ai]
+		_check_combatant_valid(a_d, "Conserve MP post-round", sname)
+		var mp_arr: Array = a_d["mp"] as Array
+		var pre_mp_arr: Array = cmp_mp_before[ai] as Array
+		_assert(mp_arr == pre_mp_arr, "Conserve MP spent 0 MP on %s (%s vs %s)" % [str(a_d["id"]), str(mp_arr), str(pre_mp_arr)], sname)
+
+	# Conserve MP vs telegraphed boss ultimate: ALL 6 living allies must defend!
+	ce_cmp.enemies[1]["charging_ultimate"] = true
+	var cmp_guard_cmds: Array[Dictionary] = ce_cmp.build_auto_commands("conserve_mp")
+	_assert(cmp_guard_cmds.size() == 6, "Conserve MP telegraphed-ultimate emits 6 commands", sname)
+	for cmd in cmp_guard_cmds:
+		_assert(str(cmd.get("type", "")) == "defend", "Conserve MP guards telegraphed boss ultimate for %s (got '%s')" % [str(cmd.get("actor_uid", "")), str(cmd.get("type", ""))], sname)
+
+	# 1C. All-Out (mode 1): prioritizes Unite Attacks with ZERO duplicate participant booking + targets elemental weakness with runes
+	_setup_wave27_tactics_party()
+	CombatEngine.set_auto_tactic_mode(CombatEngine.AUTO_TACTIC_ALL_OUT)
+	var ce_ao: CombatEngine = CombatEngine.new(31002)
+	ce_ao.start_battle(GameState.party_formation, ["en_vaelor_scout", "boss_red_lantern_captain"], true)
+	for e_d in ce_ao.enemies:
+		e_d["max_hp"] = 50000
+		e_d["hp"] = 50000
+		e_d["str"] = 0
+		e_d["mag"] = 0
+		e_d["skills"] = []
+	for a_d in ce_ao.allies:
+		a_d["spd"] = 500
+	var ao_avail_unites: Array[Dictionary] = ce_ao.get_available_unites()
+	_assert(ao_avail_unites.size() >= 3, "All-Out test squad unlocks >= 3 overlapping Unite Attacks (got %d)" % ao_avail_unites.size(), sname)
+
+	var ao_cmds: Array[Dictionary] = ce_ao.build_auto_commands("smart")
+	var ao_unite_cnt: int = 0
+	var ao_booked_stars: Dictionary = {}
+	var ao_dup_participant: bool = false
+	var ao_mireille_hit_fire_weak: bool = false
+	var uid_to_star: Dictionary = {}
+	for a_d in ce_ao.allies:
+		uid_to_star[str(a_d["uid"])] = str(a_d["id"])
+
+	for cmd in ao_cmds:
+		var ctype: String = str(cmd.get("type", ""))
+		var actor_uid: String = str(cmd.get("actor_uid", ""))
+		var actor_star: String = str(uid_to_star.get(actor_uid, ""))
+		if ctype == "unite":
+			ao_unite_cnt += 1
+			var u_d: Dictionary = cmd.get("unite", {}) as Dictionary
+			var reqs: Array = u_d.get("required_stars", []) as Array
+			for r_v in reqs:
+				var r_sid: String = str(r_v)
+				if ao_booked_stars.has(r_sid):
+					ao_dup_participant = true
+				ao_booked_stars[r_sid] = true
+		else:
+			if ao_booked_stars.has(actor_star):
+				ao_dup_participant = true
+			ao_booked_stars[actor_star] = true
+			if actor_star == "mireille" and ctype == "rune":
+				var sp_d: Dictionary = cmd.get("spell", {}) as Dictionary
+				var sp_elem: String = str(sp_d.get("element", "")).to_lower()
+				if sp_elem == "fire":
+					ao_mireille_hit_fire_weak = true
+
+	_assert(ao_unite_cnt >= 1, "All-Out prioritizes available Unite Attack(s) (emitted %d)" % ao_unite_cnt, sname)
+	_assert(not ao_dup_participant, "All-Out assigns ZERO duplicate Unite/action participants across overlapping Unites", sname)
+	_assert(ao_booked_stars.size() == 6, "All-Out accounts for all 6 living allies cleanly (got %d)" % ao_booked_stars.size(), sname)
+	_assert(ao_mireille_hit_fire_weak, "All-Out targets fire-weak enemies with Mireille's fire rune spell", sname)
+
+	# Execute All-Out round and confirm Unite Banner fires + enemy HP drops cleanly
+	var ao_hp_before: int = int(ce_ao.enemies[0]["hp"]) + int(ce_ao.enemies[1]["hp"])
+	var ao_evs: Array[Dictionary] = ce_ao.execute_round(ao_cmds)
+	var ao_saw_unite_banner: bool = false
+	for ev in ao_evs:
+		if str(ev.get("type", "")) == "unite_banner":
+			ao_saw_unite_banner = true
+	var ao_hp_after: int = int(ce_ao.enemies[0]["hp"]) + int(ce_ao.enemies[1]["hp"])
+	_assert(ao_saw_unite_banner, "All-Out round executes Unite Attack and emits 'unite_banner'", sname)
+	_assert(ao_hp_after < ao_hp_before, "All-Out round deals substantial damage (%d -> %d)" % [ao_hp_before, ao_hp_after], sname)
+	for c_all in ce_ao.allies + ce_ao.enemies:
+		_check_combatant_valid(c_all, "All-Out post-round", sname)
+
+	# 1D. Heal First (mode 3): revives downed allies first, heals/shields wounded allies < 75% HP, cleanses ailments, guards telegraphs
+	_setup_wave27_tactics_party()
+	CombatEngine.set_auto_tactic_mode(CombatEngine.AUTO_TACTIC_HEAL_FIRST)
+	var ce_hf_rev: CombatEngine = CombatEngine.new(31003)
+	ce_hf_rev.start_battle(GameState.party_formation, ["en_vaelor_scout", "boss_red_lantern_captain"], true)
+	for e_d in ce_hf_rev.enemies:
+		e_d["max_hp"] = 50000
+		e_d["hp"] = 50000
+		e_d["str"] = 0
+		e_d["mag"] = 0
+		e_d["skills"] = []
+	# Knock out Kaelen (index 0)
+	ce_hf_rev.allies[0]["hp"] = 0
+	ce_hf_rev.allies[0]["alive"] = false
+	var hf_rev_cmds: Array[Dictionary] = ce_hf_rev.build_auto_commands("smart")
+	var hf_saw_revive_cmd: bool = false
+	for cmd in hf_rev_cmds:
+		if str(cmd.get("type", "")) == "rune":
+			var sp_d: Dictionary = cmd.get("spell", {}) as Dictionary
+			if str(sp_d.get("effect", "")).contains("revive"):
+				hf_saw_revive_cmd = true
+	_assert(hf_saw_revive_cmd, "Heal First prioritizes reviving downed ally (Kaelen) via revive rune spell", sname)
+	ce_hf_rev.execute_round(hf_rev_cmds)
+	_assert(bool(ce_hf_rev.allies[0]["alive"]) and int(ce_hf_rev.allies[0]["hp"]) > 0, "Heal First revive execution restores downed Kaelen to alive with HP > 0 (hp=%d)" % int(ce_hf_rev.allies[0]["hp"]), sname)
+
+	# Heal First on wounded allies at 60% & 65% HP (< 75% threshold, > Balanced 45% threshold) -> heal + shield
+	var ce_hf_w: CombatEngine = CombatEngine.new(31004)
+	ce_hf_w.start_battle(GameState.party_formation, ["en_vaelor_scout", "boss_red_lantern_captain"], true)
+	ce_hf_w.allies[0]["hp"] = maxi(1, int(float(int(ce_hf_w.allies[0]["max_hp"])) * 0.60))
+	ce_hf_w.allies[1]["hp"] = maxi(1, int(float(int(ce_hf_w.allies[1]["max_hp"])) * 0.65))
+	var hf_w_cmds: Array[Dictionary] = ce_hf_w.build_auto_commands("heal_first")
+	var hf_heal_casts: int = 0
+	var hf_shield_casts: int = 0
+	for cmd in hf_w_cmds:
+		if str(cmd.get("type", "")) == "rune":
+			var eff_s: String = str((cmd.get("spell", {}) as Dictionary).get("effect", ""))
+			if eff_s.contains("heal"):
+				hf_heal_casts += 1
+			if eff_s.contains("shield") or eff_s.contains("barrier") or eff_s == "invulnerable_one_hit" or eff_s == "taunt_and_def_up":
+				hf_shield_casts += 1
+	_assert(hf_heal_casts >= 2, "Heal First triggers heal spells when allies are at 60-65%% HP (< 75%% threshold; got %d)" % hf_heal_casts, sname)
+	_assert(hf_shield_casts >= 1, "Heal First triggers shield spell (Brennan) when allies are < 75%% HP (got %d)" % hf_shield_casts, sname)
+
+	# Heal First cleanses poisoned ally even at 95% HP
+	var ce_hf_cln: CombatEngine = CombatEngine.new(31005)
+	ce_hf_cln.start_battle(GameState.party_formation, ["en_vaelor_scout"], false)
+	(ce_hf_cln.allies[0]["statuses"] as Dictionary)["poison"] = 3
+	var hf_cln_cmds: Array[Dictionary] = ce_hf_cln.build_auto_commands("smart", CombatEngine.AUTO_TACTIC_HEAL_FIRST)
+	var hf_cleanse_casts: int = 0
+	for cmd in hf_cln_cmds:
+		if str(cmd.get("type", "")) == "rune":
+			if str((cmd.get("spell", {}) as Dictionary).get("effect", "")).contains("cleanse"):
+				hf_cleanse_casts += 1
+	_assert(hf_cleanse_casts >= 1, "Heal First casts cleanse spell for poisoned ally even above 75%% HP (got %d)" % hf_cleanse_casts, sname)
+
+	# Heal First guards telegraphed boss ultimates when party is healthy
+	var ce_hf_grd: CombatEngine = CombatEngine.new(31006)
+	ce_hf_grd.start_battle(GameState.party_formation, ["boss_red_lantern_captain"], true)
+	ce_hf_grd.enemies[0]["charging_ultimate"] = true
+	var hf_grd_cmds: Array[Dictionary] = ce_hf_grd.build_auto_commands("heal_first")
+	_assert(hf_grd_cmds.size() == 6, "Heal First telegraphed-ultimate emits 6 commands", sname)
+	for cmd in hf_grd_cmds:
+		_assert(str(cmd.get("type", "")) == "defend", "Heal First guards telegraphed ultimate when healthy (got '%s')" % str(cmd.get("type", "")), sname)
+
+	# 1E. Balanced (mode 0): guards telegraphed ultimates, heals critically wounded (< 45% HP), does NOT panic-heal at 60% HP, attacks/casts otherwise
+	_setup_wave27_tactics_party()
+	CombatEngine.set_auto_tactic_mode(CombatEngine.AUTO_TACTIC_BALANCED)
+	var ce_bal: CombatEngine = CombatEngine.new(31007)
+	ce_bal.start_battle(GameState.party_formation, ["en_vaelor_scout", "boss_red_lantern_captain"], true)
+
+	# 60% HP -> Balanced stays on offense (0 heals)
+	ce_bal.allies[0]["hp"] = maxi(1, int(float(int(ce_bal.allies[0]["max_hp"])) * 0.60))
+	var bal_60_cmds: Array[Dictionary] = ce_bal.build_auto_commands("balanced")
+	var bal_60_heals: int = 0
+	var bal_60_attacks: int = 0
+	for cmd in bal_60_cmds:
+		var ctype: String = str(cmd.get("type", ""))
+		if ctype == "attack":
+			bal_60_attacks += 1
+		elif ctype == "rune" and str((cmd.get("spell", {}) as Dictionary).get("effect", "")).contains("heal"):
+			bal_60_heals += 1
+	_assert(bal_60_heals == 0 and bal_60_attacks >= 3, "Balanced does not panic-heal at 60%% HP (heals=%d, attacks=%d)" % [bal_60_heals, bal_60_attacks], sname)
+
+	# 30% HP (< 45% threshold) -> Balanced heals critically wounded ally!
+	ce_bal.allies[0]["hp"] = maxi(1, int(float(int(ce_bal.allies[0]["max_hp"])) * 0.30))
+	var bal_crit_cmds: Array[Dictionary] = ce_bal.build_auto_commands("smart")
+	var bal_crit_heals: int = 0
+	for cmd in bal_crit_cmds:
+		if str(cmd.get("type", "")) == "rune" and str((cmd.get("spell", {}) as Dictionary).get("effect", "")).contains("heal"):
+			bal_crit_heals += 1
+			_assert(str(cmd.get("target_uid", "")) == str(ce_bal.allies[0]["uid"]), "Balanced targets critically wounded ally (%s)" % str(ce_bal.allies[0]["uid"]), sname)
+	_assert(bal_crit_heals >= 2, "Balanced heals critically wounded (< 45%% HP) ally (heals=%d)" % bal_crit_heals, sname)
+
+	# Healthy party + telegraphed ultimate -> Balanced defends all 6 allies
+	ce_bal.allies[0]["hp"] = int(ce_bal.allies[0]["max_hp"])
+	ce_bal.enemies[1]["charging_ultimate"] = true
+	var bal_grd_cmds: Array[Dictionary] = ce_bal.build_auto_commands("smart")
+	_assert(bal_grd_cmds.size() == 6, "Balanced telegraphed-ultimate emits 6 commands", sname)
+	for cmd in bal_grd_cmds:
+		_assert(str(cmd.get("type", "")) == "defend", "Balanced guards telegraphed ultimate for %s (got '%s')" % [str(cmd.get("actor_uid", "")), str(cmd.get("type", ""))], sname)
+
+	# 1F. Save / Load Round-Trip Persistence across all 4 tactic modes (Slot 11)
+	var tactic_save_slot: int = 11
+	for m_mode in range(4):
+		GameState.new_game()
+		GameState.potch = 7777 + m_mode
+		GameState.set_flag("flag_wave27_tactic_canary", true)
+		var set_res: int = CombatEngine.set_auto_tactic_mode(m_mode)
+		_assert(set_res == m_mode and typeof(GameState.flags.get("auto_tactic_mode", null)) == TYPE_INT, "Pre-save auto_tactic_mode=%d stored strictly as TYPE_INT" % m_mode, sname)
+		_assert(SaveManager.save_game(tactic_save_slot), "SaveManager.save_game(11) succeeds for tactic mode %d" % m_mode, sname)
+		GameState.new_game()
+		_assert(CombatEngine.get_auto_tactic_mode() == 0, "new_game() resets tactic mode to 0 prior to reload", sname)
+		_assert(SaveManager.load_game(tactic_save_slot), "SaveManager.load_game(11) succeeds for tactic mode %d" % m_mode, sname)
+		var loaded_mode: int = CombatEngine.get_auto_tactic_mode()
+		_assert(typeof(loaded_mode) == TYPE_INT and loaded_mode == m_mode, "Save/Load preserves auto_tactic_mode == %d as int (got %d)" % [m_mode, loaded_mode], sname)
+		_assert(CombatEngine.get_auto_tactic_label() == expected_tactic_labels[m_mode], "Save/Load preserves tactic label '%s'" % expected_tactic_labels[m_mode], sname)
+		_assert(GameState.has_flag("flag_wave27_tactic_canary") and GameState.potch == 7777 + m_mode, "Save/Load preserves companion flags & Potch alongside tactic mode %d" % m_mode, sname)
+		var post_cyc: int = CombatEngine.cycle_auto_tactic_mode()
+		_assert(post_cyc == (m_mode + 1) % 4 and typeof(GameState.flags.get("auto_tactic_mode", null)) == TYPE_INT, "Post-load cycle_auto_tactic_mode() wraps %d -> %d as strict TYPE_INT" % [m_mode, (m_mode + 1) % 4], sname)
+	SaveManager.delete_save(tactic_save_slot)
+
+	# --------------------------------------------------------------------------
+	# 2. Cartographer Clara Meridian's 7-Region Political Atlas (DataRegistry & CastleFacilityUI)
+	# --------------------------------------------------------------------------
+	_assert(DataRegistry.region_atlas.size() == 7, "DataRegistry.region_atlas has exactly 7 regions (got %d)" % DataRegistry.region_atlas.size(), sname)
+	_assert(DataRegistry.maps.size() == 34, "DataRegistry.maps contains all 34 world_graph maps (got %d)" % DataRegistry.maps.size(), sname)
+
+	var seen_region_ids: Dictionary = {}
+	var union_maps: Dictionary = {}
+	var region_map_sets: Dictionary = {}
+	var dup_map_in_atlas: bool = false
+
+	for reg_v in DataRegistry.region_atlas:
+		_assert(typeof(reg_v) == TYPE_DICTIONARY, "region_atlas entry is Dictionary", sname)
+		if typeof(reg_v) != TYPE_DICTIONARY:
+			continue
+		var reg: Dictionary = reg_v as Dictionary
+		var rid: String = str(reg.get("id", "")).strip_edges()
+		var rname: String = str(reg.get("name", "")).strip_edges()
+		var rfac: String = str(reg.get("faction_control", "")).strip_edges()
+		var rclim: String = str(reg.get("climate", "")).strip_edges()
+		var rtrade: String = str(reg.get("trade_specialty", "")).strip_edges()
+		var rsum: String = str(reg.get("strategic_summary", "")).strip_edges()
+		var rnote: String = str(reg.get("traveler_note", "")).strip_edges()
+
+		_assert(rid != "" and not seen_region_ids.has(rid), "Region '%s' has unique non-empty id" % rid, sname)
+		seen_region_ids[rid] = reg
+		_assert(rname != "" and rfac != "" and rclim != "" and rtrade != "", "Region '%s' has non-empty name/faction_control/climate/trade_specialty" % rid, sname)
+		_assert(rsum.length() >= 40 and rnote.length() >= 40, "Region '%s' has substantive strategic_summary & Clara traveler_note" % rid, sname)
+		for txt_f in [rname, rfac, rclim, rtrade, rsum, rnote]:
+			_assert(not txt_f.contains("*"), "Region '%s' prose contains zero raw '*'" % rid, sname)
+			_assert(_is_bbcode_italics_balanced(txt_f), "Region '%s' prose has balanced [i]...[/i] BBCode" % rid, sname)
+
+		var lms_v: Variant = reg.get("notable_landmarks", [])
+		var lms: Array = lms_v as Array if typeof(lms_v) == TYPE_ARRAY else []
+		_assert(lms.size() >= 3, "Region '%s' lists >= 3 notable_landmarks (got %d)" % [rid, lms.size()], sname)
+		for lm_v in lms:
+			var lm_s: String = str(lm_v).strip_edges()
+			_assert(lm_s != "" and not lm_s.contains("*"), "Region '%s' landmark '%s' non-empty & clean" % [rid, lm_s], sname)
+
+		var mids_v: Variant = reg.get("map_ids", [])
+		var mids: Array = mids_v as Array if typeof(mids_v) == TYPE_ARRAY else []
+		_assert(mids.size() >= 3, "Region '%s' maps array has >= 3 maps (got %d)" % [rid, mids.size()], sname)
+		var r_mset: Dictionary = {}
+		var hub_count: int = 0
+		for mid_v in mids:
+			var mid: String = str(mid_v).strip_edges()
+			_assert(DataRegistry.maps.has(mid), "Region '%s' map '%s' exists in DataRegistry.maps" % [rid, mid], sname)
+			if union_maps.has(mid):
+				dup_map_in_atlas = true
+			union_maps[mid] = rid
+			r_mset[mid] = true
+			var m_meta_v: Variant = DataRegistry.maps.get(mid, {})
+			if typeof(m_meta_v) == TYPE_DICTIONARY and bool((m_meta_v as Dictionary).get("fast_travel", false)):
+				hub_count += 1
+		region_map_sets[rid] = r_mset
+		_assert(hub_count >= 1, "Region '%s' includes >= 1 fast-travel hub map in its map_ids (got %d)" % [rid, hub_count], sname)
+
+	_assert(not dup_map_in_atlas, "Zero duplicate map IDs across the 7 regions", sname)
+	_assert(union_maps.size() == 34, "Exact 34/34 unique map union across the 7 regions (got %d)" % union_maps.size(), sname)
+
+	# Verify EVERY SINGLE ONE of the 34 maps resolves via DataRegistry.get_region_dossier_for_map(map_id)
+	var all_map_keys: Array = DataRegistry.maps.keys()
+	all_map_keys.sort()
+	for mid_k_v in all_map_keys:
+		var mid_k: String = str(mid_k_v)
+		var doss: Dictionary = DataRegistry.get_region_dossier_for_map(mid_k)
+		_assert(not doss.is_empty(), "get_region_dossier_for_map('%s') returns non-empty dossier" % mid_k, sname)
+		_assert(str(doss.get("id", "")) != "" and str(doss.get("name", "")) != "", "Map '%s' dossier has non-empty id & name" % mid_k, sname)
+		_assert(str(doss.get("traveler_note", "")).strip_edges() != "" and str(doss.get("strategic_summary", "")).strip_edges() != "", "Map '%s' dossier has non-empty traveler_note & strategic_summary" % mid_k, sname)
+		var d_mids_v: Variant = doss.get("map_ids", [])
+		var d_mids: Array = d_mids_v as Array if typeof(d_mids_v) == TYPE_ARRAY else []
+		_assert(d_mids.has(mid_k), "Map '%s' dossier.map_ids contains '%s'" % [mid_k, mid_k], sname)
+
+	# Negative lookup guards
+	_assert(DataRegistry.get_region_dossier_for_map("").is_empty(), "get_region_dossier_for_map('') returns empty Dictionary", sname)
+	_assert(DataRegistry.get_region_dossier_for_map("nonexistent_map_xyz").is_empty(), "get_region_dossier_for_map('nonexistent_map_xyz') returns empty Dictionary", sname)
+
+	# Exact 108/108 Star partition across the 7 regions
+	var union_stars: Dictionary = {}
+	for sid_v in DataRegistry.star_recruitment.keys():
+		var sid: String = str(sid_v)
+		var node: Dictionary = DataRegistry.star_recruitment[sid] as Dictionary
+		var smap: String = str(node.get("map_id", ""))
+		var sdoss: Dictionary = DataRegistry.get_region_dossier_for_map(smap)
+		_assert(not sdoss.is_empty() and DataRegistry.stars.has(sid), "Star '%s' (map '%s') maps cleanly to a region dossier" % [sid, smap], sname)
+		union_stars[sid] = str(sdoss.get("id", ""))
+	_assert(union_stars.size() == 108, "Exact 108/108 unique Stars partitioned across the 7 regions (got %d)" % union_stars.size(), sname)
+
+	# Exact 24/24 Side Quest partition across the 7 regions
+	var union_quests: Dictionary = {}
+	for q_v in DataRegistry.side_quests:
+		var q: Dictionary = q_v as Dictionary
+		var qid: String = str(q.get("id", ""))
+		var qmap: String = str(q.get("giver_map", ""))
+		var qstages_v: Variant = q.get("stages", [])
+		if typeof(qstages_v) == TYPE_ARRAY and not (qstages_v as Array).is_empty():
+			var st0: Dictionary = (qstages_v as Array)[0] as Dictionary
+			var s0_m: String = str(st0.get("map_id", ""))
+			if s0_m != "":
+				qmap = s0_m
+		var qdoss: Dictionary = DataRegistry.get_region_dossier_for_map(qmap)
+		_assert(qid != "" and not qdoss.is_empty(), "Side quest '%s' (map '%s') maps cleanly to a region dossier" % [qid, qmap], sname)
+		union_quests[qid] = str(qdoss.get("id", ""))
+	_assert(union_quests.size() == 24, "Exact 24/24 unique Side Quests partitioned across the 7 regions (got %d)" % union_quests.size(), sname)
+
+	# Exact 11/11 Dungeon Puzzle partition across the 7 regions
+	var union_puzzles: Dictionary = {}
+	var puzzle_map_set: Dictionary = {}
+	for bp_mid_v in DataRegistry.map_blueprints.keys():
+		var bp_mid: String = str(bp_mid_v)
+		var bp: Dictionary = DataRegistry.map_blueprints[bp_mid] as Dictionary
+		var pzs_v: Variant = bp.get("puzzles", [])
+		if typeof(pzs_v) != TYPE_ARRAY:
+			continue
+		for pz_v in (pzs_v as Array):
+			if typeof(pz_v) != TYPE_DICTIONARY:
+				continue
+			var pz: Dictionary = pz_v as Dictionary
+			var pz_id: String = str(pz.get("id", "puzzle_" + bp_mid))
+			var pzdoss: Dictionary = DataRegistry.get_region_dossier_for_map(bp_mid)
+			_assert(not pzdoss.is_empty() and not union_puzzles.has(pz_id), "Dungeon puzzle '%s' (map '%s') maps uniquely to a region dossier" % [pz_id, bp_mid], sname)
+			union_puzzles[pz_id] = str(pzdoss.get("id", ""))
+			puzzle_map_set[bp_mid] = true
+	_assert(union_puzzles.size() == 11 and puzzle_map_set.size() == 11, "Exact 11/11 unique Dungeon Puzzles partitioned across 11 maps in the 7 regions (puzzles=%d, maps=%d)" % [union_puzzles.size(), puzzle_map_set.size()], sname)
+
+	# 2B. CastleFacilityUI Cartographer's Atlas live metrics + UI open/render/close (0 orphan leaks)
+	GameState.new_game()
+	var orphans_before_atlas: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var atlas_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(atlas_ui)
+
+	var sum_m_maps: int = 0
+	var sum_m_stars: int = 0
+	var sum_m_quests: int = 0
+	var sum_m_puzzles: int = 0
+	var sum_m_hubs: int = 0
+	for reg_v in DataRegistry.region_atlas:
+		var reg: Dictionary = reg_v as Dictionary
+		var rid: String = str(reg.get("id", ""))
+		var r_mset: Dictionary = region_map_sets[rid] as Dictionary
+		var m: Dictionary = atlas_ui.get_region_atlas_metrics(reg)
+		sum_m_maps += int(m.get("map_count", 0))
+		sum_m_stars += int(m.get("stars_total", 0))
+		sum_m_quests += int(m.get("quests_total", 0))
+		sum_m_puzzles += int(m.get("puzzles_total", 0))
+		var hubs_arr: Array = m.get("all_hubs", []) as Array
+		_assert(hubs_arr.size() >= 1, "CastleFacilityUI metrics for '%s' reports >= 1 fast-travel hub (got %d)" % [rid, hubs_arr.size()], sname)
+		for h_v in hubs_arr:
+			var h_mid: String = str(h_v)
+			_assert(DataRegistry.maps.has(h_mid) and r_mset.has(h_mid), "Region '%s' hub '%s' exists in DataRegistry.maps and belongs to region's map_ids" % [rid, h_mid], sname)
+			sum_m_hubs += 1
+
+	_assert(sum_m_maps == 34, "CastleFacilityUI atlas metrics sum to exact 34 maps (got %d)" % sum_m_maps, sname)
+	_assert(sum_m_stars == 108, "CastleFacilityUI atlas metrics sum to exact 108 Stars (got %d)" % sum_m_stars, sname)
+	_assert(sum_m_quests == 24, "CastleFacilityUI atlas metrics sum to exact 24 Side Quests (got %d)" % sum_m_quests, sname)
+	_assert(sum_m_puzzles == 11, "CastleFacilityUI atlas metrics sum to exact 11 Dungeon Puzzles (got %d)" % sum_m_puzzles, sname)
+	_assert(sum_m_hubs >= 7, "CastleFacilityUI atlas metrics expose %d fast-travel hubs across 7 regions" % sum_m_hubs, sname)
+
+	# Recruit all 108 Stars + solve all 11 dungeon puzzles and confirm live metrics reflect 108/108 & 11/11
+	for s_v in DataRegistry.stars_ordered:
+		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+	for pz_id_k_v in union_puzzles.keys():
+		GameState.set_flag("flag_" + str(pz_id_k_v) + "_solved", true)
+	var sum_rec_after: int = 0
+	var sum_puz_after: int = 0
+	for reg_v in DataRegistry.region_atlas:
+		var m_full: Dictionary = atlas_ui.get_region_atlas_metrics(reg_v as Dictionary)
+		sum_rec_after += int(m_full.get("stars_recruited", 0))
+		sum_puz_after += int(m_full.get("puzzles_solved", 0))
+	_assert(sum_rec_after == 108, "Live atlas metrics reflect 108/108 recruited Stars (got %d)" % sum_rec_after, sname)
+	_assert(sum_puz_after == 11, "Live atlas metrics reflect 11/11 solved Dungeon Puzzles (got %d)" % sum_puz_after, sname)
+
+	# Open & render Cartographer's Atlas UI in both War Room and Library return modes
+	for ret_m in ["war_room", "library"]:
+		atlas_ui.open_facility("region_atlas", {"return_to": ret_m})
+		_assert(atlas_ui.visible, "CastleFacilityUI Cartographer's Atlas opens visibly (return_to='%s')" % ret_m, sname)
+		var a_labels: Array[String] = []
+		var a_buttons: Array[String] = []
+		_collect_active_ui_texts(atlas_ui, a_labels, a_buttons)
+		for reg_v in DataRegistry.region_atlas:
+			var rname_chk: String = str((reg_v as Dictionary).get("name", ""))
+			_assert(_labels_contain_substring(a_labels, rname_chk), "Cartographer's Atlas (%s) renders region '%s'" % [ret_m, rname_chk], sname)
+
+	atlas_ui._close()
+	_assert(not atlas_ui.visible, "CastleFacilityUI Cartographer's Atlas closes cleanly via _close()", sname)
+	if tree_root != null and atlas_ui.get_parent() == tree_root:
+		tree_root.remove_child(atlas_ui)
+	atlas_ui.free()
+	var orphans_after_atlas: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_atlas == orphans_before_atlas, "CastleFacilityUI Cartographer's Atlas frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_atlas, orphans_after_atlas], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. All 8 New 64x64 PS1 UI Pixel Emblems (res://assets/art/ui/icon_*.png)
+	# --------------------------------------------------------------------------
+	var emblem_paths: Array[String] = [
+		"res://assets/art/ui/icon_card_banner.png",
+		"res://assets/art/ui/icon_fishing_koi.png",
+		"res://assets/art/ui/icon_suggestion_letter.png",
+		"res://assets/art/ui/icon_theater_masks.png",
+		"res://assets/art/ui/icon_forge_hammer.png",
+		"res://assets/art/ui/icon_bounty_skull.png",
+		"res://assets/art/ui/icon_alchemy_flask.png",
+		"res://assets/art/ui/icon_medal_starlight.png",
+	]
+	_assert(emblem_paths.size() == 8, "Verifying all 8 bespoke 64x64 PS1 UI pixel emblems", sname)
+	for epath in emblem_paths:
+		_assert(FileAccess.file_exists(epath), "UI emblem exists on disk: %s" % epath, sname)
+		_assert(ResourceLoader.exists(epath), "UI emblem exists in ResourceLoader: %s" % epath, sname)
+		var loaded_res: Resource = ResourceLoader.load(epath)
+		_assert(loaded_res != null and loaded_res is Texture2D, "UI emblem loads as valid Texture2D: %s" % epath, sname)
+		if loaded_res is Texture2D:
+			var tex: Texture2D = loaded_res as Texture2D
+			_assert(tex.get_width() == 64, "UI emblem %s width == 64 (got %d)" % [epath, tex.get_width()], sname)
+			_assert(tex.get_height() == 64, "UI emblem %s height == 64 (got %d)" % [epath, tex.get_height()], sname)
+			var img: Image = tex.get_image()
+			_assert(img != null and img.get_width() == 64 and img.get_height() == 64, "UI emblem %s Image is valid 64x64" % epath, sname)
+			var opaque_pixels: int = 0
+			if img != null:
+				for py in range(0, 64, 4):
+					for px in range(0, 64, 4):
+						if img.get_pixel(px, py).a > 0.05:
+							opaque_pixels += 1
+			_assert(opaque_pixels > 0, "UI emblem %s has non-empty visible artwork (sampled opaque=%d)" % [epath, opaque_pixels], sname)
+
+	# Cleanly restore GameState & AudioManager and verify 0 orphan leaks across Suite 31
+	GameState.new_game()
+	AudioManager.stop_bgm()
+	_assert(CombatEngine.get_auto_tactic_mode() == 0, "Suite 31 cleanup restores default auto_tactic_mode == 0", sname)
+	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(suite_orphans_end == suite_orphans_start, "Suite 31 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
+	print("  -> Verified Wave 27 Auto-Battle Tactical AI Modes (Balanced / All-Out / Conserve MP / Heal First + Save/Load across all 4 modes), Clara Meridian's 7-Region Political Atlas (34/34 maps, 108/108 Stars, 24/24 Side Quests, 11/11 Dungeon Puzzles + CastleFacilityUI 0 orphan leaks), and all 8 bespoke 64x64 PS1 UI pixel emblems.")

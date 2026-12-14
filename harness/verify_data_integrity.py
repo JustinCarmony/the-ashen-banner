@@ -746,6 +746,161 @@ def main() -> int:
     rep_card.check(cg_rival_ranks == set(range(1, 7)), f"Card rival ranks do not cover 1..6 exactly (got {sorted(cg_rival_ranks)})")
     reports.append(rep_card)
 
+    # 18. data/lore/region_atlas.json (Clara Meridian's 7-Region Political Atlas) & 8 New 64x64 UI Pixel Emblems
+    rep_atlas = DbReport("lore/region_atlas.json")
+    atlas_doc = load_json("data/lore/region_atlas.json")
+    atlas_regions = atlas_doc.get("regions", [])
+    rep_atlas.records = len(atlas_regions)
+    rep_atlas.check(len(atlas_regions) == 7, f"Expected 7 regions in region_atlas.json, got {len(atlas_regions)}")
+
+    atlas_title = str(atlas_doc.get("title", "")).strip()
+    atlas_author = str(atlas_doc.get("author", "")).strip()
+    atlas_author_id = str(atlas_doc.get("author_id", "")).strip()
+    atlas_author_num = atlas_doc.get("author_star_number")
+    rep_atlas.check(bool(atlas_title), "region_atlas.title missing/empty")
+    rep_atlas.check(bool(atlas_author), "region_atlas.author missing/empty")
+    rep_atlas.check(atlas_author_id in star_ids, f"region_atlas.author_id '{atlas_author_id}' not in stars_108.json")
+    if atlas_author_id in star_by_id:
+        exp_num = int(star_by_id[atlas_author_id].get("star_number", 0))
+        rep_atlas.check(atlas_author_num == exp_num, f"region_atlas.author_star_number {atlas_author_num!r} != {exp_num}")
+        rep_atlas.check(read_png_size(portrait_dir / f"portrait_{atlas_author_id}.png") is not None, f"region_atlas author portrait missing for '{atlas_author_id}'")
+    for top_s in (atlas_title, atlas_author):
+        rep_atlas.check("*" not in top_s, f"region_atlas header contains raw '*': {top_s[:60]}")
+        rep_atlas.check(has_balanced_italics(top_s), f"region_atlas header has unbalanced [i]...[/i]")
+
+    world_map_by_id: dict[str, dict[str, Any]] = {
+        str(m["id"]): m for m in world_maps if isinstance(m, dict) and "id" in m
+    }
+    region_ids: set[str] = set()
+    map_to_region: dict[str, str] = {}
+    atlas_map_list: list[str] = []
+
+    for reg in atlas_regions:
+        rid = str(reg.get("id", "")).strip()
+        rep_atlas.check(bool(rid) and rid not in region_ids, f"Invalid/duplicate region id: '{rid}'")
+        region_ids.add(rid)
+
+        for req_f in ("name", "faction_control", "climate", "trade_specialty", "strategic_summary", "traveler_note"):
+            fval = str(reg.get(req_f, "")).strip()
+            rep_atlas.check(bool(fval), f"Region {rid} missing/empty field '{req_f}'")
+
+        # Explicit narrative prose hygiene on traveler_note (Clara's margin note) & strategic_summary
+        for prose_f in ("traveler_note", "strategic_summary"):
+            ptxt = str(reg.get(prose_f, ""))
+            rep_atlas.check("*" not in ptxt, f"Region {rid}.{prose_f} contains raw '*'")
+            rep_atlas.check(has_balanced_italics(ptxt), f"Region {rid}.{prose_f} has unbalanced [i]...[/i]")
+
+        landmarks = reg.get("notable_landmarks", [])
+        rep_atlas.check(isinstance(landmarks, list) and len(landmarks) > 0, f"Region {rid} notable_landmarks empty or invalid")
+        if isinstance(landmarks, list):
+            for lm in landmarks:
+                rep_atlas.check(bool(str(lm).strip()), f"Region {rid} contains empty landmark")
+
+        reg_maps = reg.get("map_ids", [])
+        rep_atlas.check(isinstance(reg_maps, list) and len(reg_maps) > 0, f"Region {rid} map_ids empty or invalid")
+        reg_hub_count = 0
+        if isinstance(reg_maps, list):
+            for mid_raw in reg_maps:
+                mid = str(mid_raw).strip()
+                rep_atlas.check(mid in map_ids, f"Region {rid} map_id '{mid}' not in world_graph.json")
+                rep_atlas.check(mid not in map_to_region, f"Region {rid} duplicates map_id '{mid}' (already in '{map_to_region.get(mid, '')}')")
+                atlas_map_list.append(mid)
+                if mid not in map_to_region:
+                    map_to_region[mid] = rid
+                if mid in world_map_by_id and bool(world_map_by_id[mid].get("fast_travel", False)):
+                    reg_hub_count += 1
+        rep_atlas.check(reg_hub_count >= 1, f"Region {rid} must include >= 1 fast_travel hub map from world_graph.json (got {reg_hub_count})")
+
+        # Prose hygiene across all strings in region record
+        for s_txt in collect_strings(reg):
+            rep_atlas.check("*" not in s_txt, f"Region {rid} contains raw '*': {s_txt[:60]}")
+            rep_atlas.check(has_balanced_italics(s_txt), f"Region {rid} has unbalanced [i]...[/i]")
+
+    # Exact 34/34 map partition of world_graph.json
+    atlas_map_set = set(atlas_map_list)
+    rep_atlas.check(len(map_ids) == 34, f"Expected 34 maps in world_graph.json, got {len(map_ids)}")
+    rep_atlas.check(len(atlas_map_list) == 34 and len(atlas_map_set) == 34, f"Expected exact 34 unique maps across 7 regions (total={len(atlas_map_list)}, unique={len(atlas_map_set)})")
+    rep_atlas.check(atlas_map_set == map_ids, f"Region atlas map partition mismatch vs world_graph.json (missing={sorted(map_ids - atlas_map_set)}, unknown={sorted(atlas_map_set - map_ids)})")
+
+    # Exact 108/108 Star partition across the 7 regions (via star_recruitment_graph.json)
+    srg_nodes = load_json("data/graphs/star_recruitment_graph.json").get("nodes", [])
+    rep_atlas.check(len(srg_nodes) == 108, f"Expected 108 nodes in star_recruitment_graph.json, got {len(srg_nodes)}")
+    srg_seen_stars: set[str] = set()
+    region_star_counts: dict[str, int] = {rid: 0 for rid in region_ids}
+    for snode in srg_nodes:
+        sid = str(snode.get("star_id", "")).strip()
+        smap = str(snode.get("map_id", "")).strip()
+        rep_atlas.check(sid in star_ids and sid not in srg_seen_stars, f"Star recruitment node invalid/duplicate star_id '{sid}'")
+        srg_seen_stars.add(sid)
+        rep_atlas.check(smap in map_to_region, f"Star '{sid}' map_id '{smap}' does not resolve to any region in region_atlas.json")
+        if smap in map_to_region:
+            region_star_counts[map_to_region[smap]] += 1
+    rep_atlas.check(srg_seen_stars == star_ids, f"Star partition mismatch vs stars_108.json (missing={sorted(star_ids - srg_seen_stars)}, unknown={sorted(srg_seen_stars - star_ids)})")
+    rep_atlas.check(sum(region_star_counts.values()) == 108, f"Expected 108/108 Stars partitioned across 7 regions, got {sum(region_star_counts.values())}")
+
+    # Exact 24/24 Side Quest partition across the 7 regions (via side_quests.json)
+    sq_doc = load_json("data/quests/side_quests.json")
+    sq_list = sq_doc.get("side_quests", sq_doc.get("quests", []))
+    rep_atlas.check(len(sq_list) == 24, f"Expected 24 side quests in side_quests.json, got {len(sq_list)}")
+    sq_seen_ids: set[str] = set()
+    region_quest_counts: dict[str, int] = {rid: 0 for rid in region_ids}
+    for sq in sq_list:
+        qid = str(sq.get("id", "")).strip()
+        rep_atlas.check(bool(qid) and qid not in sq_seen_ids, f"Invalid/duplicate side quest id: '{qid}'")
+        sq_seen_ids.add(qid)
+        qmap = str(sq.get("giver_map", "")).strip()
+        stages = sq.get("stages", [])
+        if isinstance(stages, list) and stages and isinstance(stages[0], dict):
+            s0_map = str(stages[0].get("map_id", "")).strip()
+            if s0_map:
+                qmap = s0_map
+        rep_atlas.check(qmap in map_to_region, f"Side quest '{qid}' map '{qmap}' does not resolve to any region in region_atlas.json")
+        if qmap in map_to_region:
+            region_quest_counts[map_to_region[qmap]] += 1
+    rep_atlas.check(sum(region_quest_counts.values()) == 24, f"Expected 24/24 Side Quests partitioned across 7 regions, got {sum(region_quest_counts.values())}")
+
+    # Exact 11/11 Dungeon Puzzle partition across the 7 regions (via data/world/maps/*.json)
+    maps_bp_dir = DATA_DIR / "world" / "maps"
+    puzzle_ids: set[str] = set()
+    puzzle_maps: set[str] = set()
+    region_puzzle_counts: dict[str, int] = {rid: 0 for rid in region_ids}
+    for bp_path in sorted(maps_bp_dir.glob("*.json")):
+        bp_doc = json.loads(bp_path.read_text(encoding="utf-8"))
+        bp_mid = str(bp_doc.get("id", "")).strip()
+        for pz in bp_doc.get("puzzles", []):
+            if not isinstance(pz, dict):
+                continue
+            pzid = str(pz.get("id", f"puzzle_{bp_mid}")).strip()
+            rep_atlas.check(bool(pzid) and pzid not in puzzle_ids, f"Duplicate/invalid dungeon puzzle id '{pzid}' on map '{bp_mid}'")
+            puzzle_ids.add(pzid)
+            rep_atlas.check(bp_mid in map_ids and bp_mid in map_to_region, f"Dungeon puzzle '{pzid}' map '{bp_mid}' not in world_graph/region_atlas")
+            puzzle_maps.add(bp_mid)
+            if bp_mid in map_to_region:
+                region_puzzle_counts[map_to_region[bp_mid]] += 1
+    rep_atlas.check(len(puzzle_ids) == 11 and len(puzzle_maps) == 11, f"Expected 11 unique dungeon puzzles across 11 maps (puzzles={len(puzzle_ids)}, maps={len(puzzle_maps)})")
+    rep_atlas.check(sum(region_puzzle_counts.values()) == 11, f"Expected 11/11 dungeon puzzles partitioned across 7 regions, got {sum(region_puzzle_counts.values())}")
+
+    # Validate all 8 new 64x64 PS1 UI pixel emblems under assets/art/ui/
+    ui_dir = ASSETS_DIR / "art" / "ui"
+    required_ui_emblems = [
+        "icon_card_banner.png",
+        "icon_fishing_koi.png",
+        "icon_suggestion_letter.png",
+        "icon_theater_masks.png",
+        "icon_forge_hammer.png",
+        "icon_bounty_skull.png",
+        "icon_alchemy_flask.png",
+        "icon_medal_starlight.png",
+    ]
+    for emblem_name in required_ui_emblems:
+        epath = ui_dir / emblem_name
+        exists_nonempty = epath.is_file() and epath.stat().st_size > 0
+        rep_atlas.check(exists_nonempty, f"UI pixel emblem missing or empty: assets/art/ui/{emblem_name}")
+        esize = read_png_size(epath)
+        rep_atlas.check(esize == (64, 64), f"UI pixel emblem assets/art/ui/{emblem_name} must be valid 64x64 PNG (got {esize})")
+
+    reports.append(rep_atlas)
+
     # Print clean summary table
     print("=" * 86)
     print("THE ASHEN BANNER — CROSS-DATABASE INTEGRITY REPORT (L1e)")
@@ -785,7 +940,7 @@ def main() -> int:
                 print(f"  [FAIL] {r.name}: {e}")
         return 1
 
-    print(f"\n[OK] All cross-database & disk-asset integrity checks passed ({total_checks} checks, 0 errors).")
+    print(f"\n[OK] All cross-database & disk-asset integrity checks passed ({len(reports)} databases, {total_checks} checks, 0 errors, {total_warnings} warnings).")
     return 0
 
 

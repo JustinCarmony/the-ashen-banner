@@ -17,6 +17,10 @@ const FORTRESS_WINGS: Array[String] = [
 	"fortress_market_wing",
 	"fortress_docks_garden",
 ]
+const FORTRESS_ATMO_FLAG: String = "fortress_atmosphere_mode"
+const FORTRESS_ATMO_DAWN: int = 0
+const FORTRESS_ATMO_NOON: int = 1
+const FORTRESS_ATMO_DUSK: int = 2
 const SNOW_MAPS: Array[String] = [
 	"frostwatch_village",
 	"wolf_ridge_trail",
@@ -195,6 +199,10 @@ var _fortress_decor_layer: Node2D
 var _entity_layer: Node2D
 var _ambient_glow_layer: AmbientGlowLayer = null
 var _ambient_wildlife_layer: AmbientWildlifeLayer = null
+var _fortress_atmo_overlay: FortressAtmosphereOverlay = null
+var _fortress_world_tint: Color = Color(1.0, 1.0, 1.0, 1.0)
+var _restore_pulse_node: Node2D = null
+var _restore_pulse_tween: Tween = null
 var _npc_breath_t: float = 0.0
 var _fortress_lantern_tiles: Array[Vector2i] = []
 var _current_biome: String = "meadow"
@@ -274,6 +282,7 @@ var _fishing_ui: FishingMiniGameScript = null
 var _particles_node: CPUParticles2D
 var _hearth_btn: Button
 var _fish_btn: Button = null
+var _atmosphere_btn: Button = null
 var _map_btn: Button
 var _help_btn: Button = null
 
@@ -1396,7 +1405,7 @@ class AmbientWildlifeLayer extends Node2D:
 	func get_actor_count() -> int:
 		return actors.size()
 
-	func configure(mode: String, mw: int, mh: int) -> void:
+	func configure(mode: String, mw: int, mh: int, density_mult: float = 1.0) -> void:
 		wildlife_mode = mode
 		map_pixel_size = Vector2(float(maxi(1, mw) * TILE_SIZE), float(maxi(1, mh) * TILE_SIZE))
 		actors.clear()
@@ -1425,7 +1434,8 @@ class AmbientWildlifeLayer extends Node2D:
 					"scale": 0.88 + float(i % 4) * 0.11,
 				})
 		elif mode == "fireflies":
-			var ff_count: int = clampi(int((px_w * px_h) / 48000.0) + 12, 16, 26)
+			var base_ff: int = clampi(int((px_w * px_h) / 48000.0) + 12, 16, 26)
+			var ff_count: int = clampi(int(round(float(base_ff) * maxf(1.0, density_mult))), 16, 46)
 			for i in range(ff_count):
 				var hx: float = 48.0 + fmod(float(i * 193 + 47), maxf(120.0, px_w - 96.0))
 				var hy: float = 48.0 + fmod(float(i * 139 + 31), maxf(120.0, px_h - 96.0))
@@ -1594,6 +1604,179 @@ class AmbientWildlifeLayer extends Node2D:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+class FortressAtmosphereOverlay extends Node2D:
+	## Lightweight Fortress Alabaster time-of-day atmospheric pass (z_index = 11):
+	## Mode 0 (Golden Dawn): soft apricot-gold morning shimmer + diagonal sunbeam washes.
+	## Mode 1 (Sunlit Noon): hidden (zero draw overhead).
+	## Mode 2 (Lantern Dusk): warm amber lantern, brazier, window & save-crystal light halos.
+	var mode: int = FORTRESS_ATMO_NOON
+	var map_pixel_size: Vector2 = Vector2(1152.0, 864.0)
+	var dusk_lights: Array[Dictionary] = []
+	var anim_t: float = 0.0
+	var animate: bool = true
+
+	func _ready() -> void:
+		if DisplayServer.get_name() != "headless":
+			var add_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+			add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			material = add_mat
+
+	func get_atmosphere_mode() -> int:
+		return mode
+
+	func get_dusk_light_count() -> int:
+		return dusk_lights.size()
+
+	func configure(target_mode: int, mw: int, mh: int, g_grid: Array, p_grid: Array, extra_lanterns: Array[Vector2i]) -> void:
+		mode = clampi(target_mode, FORTRESS_ATMO_DAWN, FORTRESS_ATMO_DUSK)
+		map_pixel_size = Vector2(float(maxi(1, mw) * TILE_SIZE), float(maxi(1, mh) * TILE_SIZE))
+		dusk_lights.clear()
+		if mode == FORTRESS_ATMO_NOON or g_grid.is_empty():
+			visible = false
+			queue_redraw()
+			return
+		visible = true
+		if mode == FORTRESS_ATMO_DUSK:
+			var seen: Dictionary = {}
+			var s: float = float(TILE_SIZE)
+			for y in range(mini(mh, p_grid.size())):
+				var prow_v: Variant = p_grid[y]
+				if typeof(prow_v) != TYPE_ARRAY:
+					continue
+				var prow: Array = prow_v as Array
+				for x in range(mini(mw, prow.size())):
+					var pi: int = int(prow[x])
+					var lkind: String = ""
+					if pi == 20:
+						lkind = "lantern"
+					elif pi == 23:
+						lkind = "brazier"
+					elif pi == 29:
+						lkind = "crystal"
+					if lkind != "":
+						var tv: Vector2i = Vector2i(x, y)
+						seen[tv] = true
+						dusk_lights.append({
+							"pos": Vector2(float(x) * s + s * 0.5, float(y) * s + s * 0.5),
+							"kind": lkind,
+							"phase": float((x * 17 + y * 31) % 41) * 0.15,
+						})
+			for i in range(extra_lanterns.size()):
+				var ltv: Vector2i = extra_lanterns[i]
+				if seen.has(ltv):
+					continue
+				seen[ltv] = true
+				dusk_lights.append({
+					"pos": Vector2(float(ltv.x) * s + s * 0.5, float(ltv.y) * s + s * 0.5),
+					"kind": "lantern",
+					"phase": float(i) * 0.91,
+				})
+			for y in range(mini(mh, g_grid.size())):
+				var grow_v: Variant = g_grid[y]
+				if typeof(grow_v) != TYPE_ARRAY:
+					continue
+				var grow: Array = grow_v as Array
+				for x in range(mini(mw, grow.size())):
+					var gi: int = int(grow[x])
+					if gi == 9 or gi == 11:
+						var wtv: Vector2i = Vector2i(x, y)
+						if seen.has(wtv):
+							continue
+						seen[wtv] = true
+						dusk_lights.append({
+							"pos": Vector2(float(x) * s + s * 0.5, float(y) * s + s * 0.5),
+							"kind": "window",
+							"phase": float((x * 11 + y * 23) % 37) * 0.18,
+						})
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not animate or not visible:
+			return
+		anim_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		if not visible:
+			return
+		if mode == FORTRESS_ATMO_DAWN:
+			var shimmer: float = 0.048 + 0.018 * sin(anim_t * 1.15)
+			draw_rect(Rect2(Vector2.ZERO, map_pixel_size), Color(1.0, 0.88, 0.66, shimmer), true)
+			var beam_count: int = 6
+			var span_x: float = map_pixel_size.x + 260.0
+			var step_x: float = span_x / float(beam_count)
+			var h: float = map_pixel_size.y
+			for i in range(beam_count):
+				var bx: float = -160.0 + float(i) * step_x
+				var bw: float = 78.0 + float(i % 3) * 26.0
+				var slant: float = h * 0.42
+				var wave: float = 0.5 + 0.5 * sin(anim_t * 0.85 + float(i) * 1.1)
+				var alpha: float = 0.045 + 0.038 * wave
+				var poly: PackedVector2Array = PackedVector2Array([
+					Vector2(bx, 0.0),
+					Vector2(bx + bw, 0.0),
+					Vector2(bx + bw + slant, h),
+					Vector2(bx + slant, h),
+				])
+				draw_colored_polygon(poly, Color(1.0, 0.90, 0.64, alpha))
+		elif mode == FORTRESS_ATMO_DUSK:
+			for light in dusk_lights:
+				var pos_v: Variant = light.get("pos", Vector2.ZERO)
+				var pos: Vector2 = pos_v as Vector2 if pos_v is Vector2 else Vector2.ZERO
+				var kind: String = str(light.get("kind", "lantern"))
+				var ph: float = float(light.get("phase", 0.0))
+				var flick: float = 0.5 + 0.35 * sin(anim_t * 2.8 + ph) + 0.15 * sin(anim_t * 6.4 + ph * 1.7)
+				if kind == "brazier":
+					draw_circle(pos, 74.0 + 6.0 * flick, Color(1.0, 0.58, 0.16, 0.11 + 0.05 * flick))
+					draw_circle(pos, 46.0 + 4.0 * flick, Color(1.0, 0.74, 0.28, 0.16 + 0.06 * flick))
+					draw_circle(pos, 22.0 + 2.0 * flick, Color(1.0, 0.90, 0.54, 0.22 + 0.08 * flick))
+				elif kind == "window":
+					draw_circle(pos, 44.0 + 3.0 * flick, Color(1.0, 0.70, 0.24, 0.09 + 0.04 * flick))
+					draw_circle(pos, 22.0 + 2.0 * flick, Color(1.0, 0.84, 0.42, 0.15 + 0.05 * flick))
+					draw_rect(Rect2(pos.x - 8.0, pos.y - 10.0, 16.0, 18.0), Color(1.0, 0.88, 0.50, 0.18 + 0.06 * flick), true)
+				elif kind == "crystal":
+					draw_circle(pos, 58.0 + 4.5 * flick, Color(0.96, 0.84, 0.44, 0.08 + 0.04 * flick))
+					draw_circle(pos, 34.0 + 3.0 * flick, Color(0.56, 0.94, 1.0, 0.14 + 0.06 * flick))
+				else:
+					var lpos: Vector2 = pos + Vector2(0.0, -4.0)
+					draw_circle(lpos, 62.0 + 5.0 * flick, Color(1.0, 0.66, 0.20, 0.10 + 0.05 * flick))
+					draw_circle(lpos, 38.0 + 3.5 * flick, Color(1.0, 0.80, 0.34, 0.15 + 0.06 * flick))
+					draw_circle(lpos, 18.0 + 2.0 * flick, Color(1.0, 0.92, 0.56, 0.22 + 0.07 * flick))
+
+
+class SaveCrystalPulseVisual extends Node2D:
+	## Brief golden radial aura pulse & starburst motes spawned over the player tile on Save Crystal restore.
+	var progress: float = 0.0:
+		set(value):
+			progress = clampf(value, 0.0, 1.0)
+			queue_redraw()
+
+	func _ready() -> void:
+		if DisplayServer.get_name() != "headless":
+			var add_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+			add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			material = add_mat
+
+	func _draw() -> void:
+		var t: float = clampf(progress, 0.0, 1.0)
+		var env: float = sin(t * PI)
+		if env <= 0.01:
+			return
+		var outer_r: float = lerpf(12.0, 62.0, t)
+		var inner_r: float = lerpf(8.0, 42.0, t)
+		draw_circle(Vector2.ZERO, outer_r, Color(1.0, 0.84, 0.30, 0.22 * env))
+		draw_circle(Vector2.ZERO, inner_r, Color(1.0, 0.94, 0.62, 0.30 * env))
+		draw_arc(Vector2.ZERO, outer_r, 0.0, TAU, 40, Color(1.0, 0.90, 0.42, 0.82 * env), 3.2, true)
+		draw_arc(Vector2.ZERO, inner_r, 0.0, TAU, 36, Color(1.0, 0.98, 0.78, 0.90 * env), 1.8, true)
+		for i in range(8):
+			var ang: float = float(i) * (TAU / 8.0) + t * 1.4
+			var dist: float = lerpf(10.0, 46.0, t)
+			var mpos: Vector2 = Vector2(cos(ang) * dist, sin(ang) * dist * 0.72 - t * 18.0)
+			var mr: float = lerpf(3.2, 1.4, t)
+			draw_circle(mpos, mr * 1.6, Color(1.0, 0.82, 0.28, 0.36 * env))
+			draw_circle(mpos, mr, Color(1.0, 0.98, 0.78, 0.92 * env))
+
+
 func _ready() -> void:
 	var ctx: Dictionary = SceneRouter.pending_context
 	map_id = str(ctx.get("map_id", GameState.current_map))
@@ -1618,6 +1801,10 @@ func _ready() -> void:
 	_ambient_glow_layer.z_index = 6
 	_ambient_glow_layer.animate = DisplayServer.get_name() != "headless"
 	add_child(_ambient_glow_layer)
+	_fortress_atmo_overlay = FortressAtmosphereOverlay.new()
+	_fortress_atmo_overlay.z_index = 11
+	_fortress_atmo_overlay.animate = DisplayServer.get_name() != "headless"
+	add_child(_fortress_atmo_overlay)
 	_ambient_wildlife_layer = AmbientWildlifeLayer.new()
 	_ambient_wildlife_layer.z_index = 12
 	_ambient_wildlife_layer.animate = DisplayServer.get_name() != "headless"
@@ -1679,6 +1866,7 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	_clear_layer_children(_tile_layer)
 	_clear_layer_children(_fortress_decor_layer)
 	_clear_layer_children(_entity_layer)
+	_cleanup_restore_pulse()
 	_particles_node = null
 	_player_node = null
 	_player_sprite = null
@@ -1694,6 +1882,7 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	_spawn_player(spawn_id)
 	_rebuild_party_train()
 	_spawn_entities()
+	_apply_fortress_atmosphere_layers()
 	if _depth_overlay != null and is_instance_valid(_depth_overlay):
 		_depth_overlay.queue_redraw()
 	_rebuild_ambient_glow_layer()
@@ -1796,8 +1985,15 @@ func resolve_footstep_sfx(tx: int, ty: int) -> String:
 
 
 func _get_ambient_glow_intensity() -> float:
+	if map_id in FORTRESS_WINGS:
+		var fmode: int = get_fortress_atmosphere_mode()
+		if fmode == FORTRESS_ATMO_DUSK:
+			return 1.45
+		if fmode == FORTRESS_ATMO_DAWN:
+			return 0.78
+		return 1.0
 	var mtype: String = str(map_meta.get("map_type", ""))
-	if (map_id in FORTRESS_WINGS) or (map_id in ATMO_EMBER_MAPS) or (map_id in ATMO_TWILIGHT_MAPS) or (map_id in WAR_FRONTLINE_MAPS) or (mtype in WARM_LIT_MAP_TYPES):
+	if (map_id in ATMO_EMBER_MAPS) or (map_id in ATMO_TWILIGHT_MAPS) or (map_id in WAR_FRONTLINE_MAPS) or (mtype in WARM_LIT_MAP_TYPES):
 		return 1.0
 	if mtype in TOWN_LIT_MAP_TYPES:
 		return 0.68
@@ -1861,6 +2057,8 @@ func _rebuild_ambient_glow_layer() -> void:
 
 func _resolve_wildlife_mode(target_map_id: String = "") -> String:
 	var mid: String = target_map_id if target_map_id != "" else map_id
+	if (mid in FORTRESS_WINGS) and get_fortress_atmosphere_mode() == FORTRESS_ATMO_DUSK:
+		return "fireflies"
 	if mid in WILDLIFE_GULL_MAPS:
 		return "gulls"
 	if mid in WILDLIFE_FIREFLY_MAPS:
@@ -1874,7 +2072,8 @@ func _rebuild_ambient_wildlife_layer() -> void:
 	if _ambient_wildlife_layer == null or not is_instance_valid(_ambient_wildlife_layer):
 		return
 	var mode: String = _resolve_wildlife_mode(map_id)
-	_ambient_wildlife_layer.configure(mode, width, height)
+	var density_mult: float = 1.65 if ((map_id in FORTRESS_WINGS) and get_fortress_atmosphere_mode() == FORTRESS_ATMO_DUSK) else 1.0
+	_ambient_wildlife_layer.configure(mode, width, height, density_mult)
 
 
 func get_ambient_wildlife_layer() -> Node2D:
@@ -1887,6 +2086,141 @@ func get_depth_overlay() -> Node2D:
 
 func get_ambient_glow_layer() -> Node2D:
 	return _ambient_glow_layer
+
+
+func get_fortress_atmosphere_overlay() -> Node2D:
+	return _fortress_atmo_overlay
+
+
+static func _get_game_state_node() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var st: SceneTree = ml as SceneTree
+		if st.root != null:
+			return st.root.get_node_or_null("GameState")
+	return null
+
+
+static func get_fortress_atmosphere_mode() -> int:
+	var gs: Node = _get_game_state_node()
+	if gs == null:
+		return FORTRESS_ATMO_NOON
+	var flags_v: Variant = gs.get("flags")
+	if typeof(flags_v) != TYPE_DICTIONARY:
+		return FORTRESS_ATMO_NOON
+	var flags_d: Dictionary = flags_v as Dictionary
+	var raw: Variant = flags_d.get(FORTRESS_ATMO_FLAG, FORTRESS_ATMO_NOON)
+	var mode: int = FORTRESS_ATMO_NOON
+	if typeof(raw) == TYPE_INT or typeof(raw) == TYPE_FLOAT:
+		mode = int(raw)
+	return clampi(mode, FORTRESS_ATMO_DAWN, FORTRESS_ATMO_DUSK)
+
+
+static func get_fortress_atmosphere_label(mode: int = -1) -> String:
+	var m: int = get_fortress_atmosphere_mode() if mode < 0 else clampi(mode, FORTRESS_ATMO_DAWN, FORTRESS_ATMO_DUSK)
+	match m:
+		FORTRESS_ATMO_DAWN:
+			return "🌅 Dawn"
+		FORTRESS_ATMO_DUSK:
+			return "🏮 Dusk"
+		_:
+			return "☀ Noon"
+
+
+static func get_fortress_atmosphere_tint(mode: int = -1) -> Color:
+	var m: int = get_fortress_atmosphere_mode() if mode < 0 else clampi(mode, FORTRESS_ATMO_DAWN, FORTRESS_ATMO_DUSK)
+	match m:
+		FORTRESS_ATMO_DAWN:
+			return Color(1.06, 0.96, 0.88, 1.0)
+		FORTRESS_ATMO_DUSK:
+			return Color(0.76, 0.78, 0.94, 1.0)
+		_:
+			return Color(1.0, 1.0, 1.0, 1.0)
+
+
+static func _get_fortress_atmosphere_full_name(mode: int) -> String:
+	match clampi(mode, FORTRESS_ATMO_DAWN, FORTRESS_ATMO_DUSK):
+		FORTRESS_ATMO_DAWN:
+			return "Golden Dawn"
+		FORTRESS_ATMO_DUSK:
+			return "Lantern Dusk"
+		_:
+			return "Sunlit Noon"
+
+
+func is_fortress_map(target_map_id: String = "") -> bool:
+	var mid: String = target_map_id if target_map_id != "" else map_id
+	return mid in FORTRESS_WINGS
+
+
+func set_fortress_atmosphere_mode(mode: int) -> int:
+	var clamped: int = clampi(mode, FORTRESS_ATMO_DAWN, FORTRESS_ATMO_DUSK)
+	GameState.set_flag(FORTRESS_ATMO_FLAG, clamped)
+	_apply_fortress_atmosphere_visuals()
+	return clamped
+
+
+func cycle_fortress_atmosphere() -> int:
+	var next_mode: int = (get_fortress_atmosphere_mode() + 1) % 3
+	var applied: int = set_fortress_atmosphere_mode(next_mode)
+	AudioManager.play_sfx("sfx_cursor")
+	if is_fortress_map():
+		_show_toast(
+			"Fortress Alabaster Lighting",
+			"%s — %s  (Press [V] to cycle)" % [get_fortress_atmosphere_label(applied), _get_fortress_atmosphere_full_name(applied)],
+			"info"
+		)
+	return applied
+
+
+func _apply_fortress_atmosphere_layers() -> void:
+	var on_fortress: bool = is_fortress_map()
+	var fmode: int = get_fortress_atmosphere_mode()
+	var tint: Color = get_fortress_atmosphere_tint(fmode) if on_fortress else Color(1.0, 1.0, 1.0, 1.0)
+	_fortress_world_tint = tint
+	if _tile_layer != null and is_instance_valid(_tile_layer):
+		_tile_layer.modulate = tint
+	if _depth_overlay != null and is_instance_valid(_depth_overlay):
+		_depth_overlay.modulate = tint
+		if on_fortress:
+			_depth_overlay.is_moonlit_biome = (fmode == FORTRESS_ATMO_DUSK)
+			_depth_overlay.queue_redraw()
+	if _fortress_decor_layer != null and is_instance_valid(_fortress_decor_layer):
+		_fortress_decor_layer.modulate = tint
+	if _entity_layer != null and is_instance_valid(_entity_layer):
+		_entity_layer.modulate = tint
+	if _fortress_atmo_overlay != null and is_instance_valid(_fortress_atmo_overlay):
+		if on_fortress:
+			_fortress_atmo_overlay.configure(fmode, width, height, ground_grid, prop_grid, _fortress_lantern_tiles)
+		else:
+			_fortress_atmo_overlay.configure(FORTRESS_ATMO_NOON, width, height, [], [], [])
+
+
+func _apply_fortress_atmosphere_visuals() -> void:
+	_apply_fortress_atmosphere_layers()
+	_rebuild_ambient_glow_layer()
+	_rebuild_ambient_wildlife_layer()
+	if _player_node != null and is_instance_valid(_player_node):
+		_spawn_biome_particles()
+	_build_biome_atmosphere()
+	_refresh_atmosphere_button()
+
+
+func _refresh_atmosphere_button() -> void:
+	if _atmosphere_btn == null or not is_instance_valid(_atmosphere_btn):
+		return
+	var on_fortress: bool = is_fortress_map()
+	_atmosphere_btn.visible = on_fortress
+	if not on_fortress:
+		return
+	var fmode: int = get_fortress_atmosphere_mode()
+	_atmosphere_btn.text = "%s [V]" % get_fortress_atmosphere_label(fmode)
+	var border_col: Color = UITheme.BORDER_GOLD
+	if fmode == FORTRESS_ATMO_DAWN:
+		border_col = Color(1.0, 0.80, 0.44, 1.0)
+	elif fmode == FORTRESS_ATMO_DUSK:
+		border_col = Color(1.0, 0.68, 0.28, 1.0)
+	UITheme.style_button(_atmosphere_btn, border_col)
 
 
 func _exit_tree() -> void:
@@ -1923,6 +2257,10 @@ func _exit_tree() -> void:
 	if _location_ribbon_tween != null and _location_ribbon_tween.is_running():
 		_location_ribbon_tween.kill()
 	_location_ribbon_tween = null
+	if _restore_pulse_tween != null and _restore_pulse_tween.is_running():
+		_restore_pulse_tween.kill()
+	_restore_pulse_tween = null
+	_restore_pulse_node = null
 
 
 func _connect_global_signals() -> void:
@@ -2018,6 +2356,7 @@ func _on_castle_tier_upgraded(new_tier: int) -> void:
 	if map_id.begins_with("fortress_"):
 		AudioManager.play_bgm("bgm_castle_t%d" % clampi(new_tier, 1, 4), 0.6)
 		_rebuild_fortress_tier_decorations()
+		_apply_fortress_atmosphere_layers()
 		_rebuild_ambient_glow_layer()
 	_refresh_hud()
 
@@ -2206,22 +2545,27 @@ func _place_tile_sprite(parent: Node2D, tex: Texture2D, tile_idx: int, tx: int, 
 
 
 func _build_biome_atmosphere() -> void:
-	if _atmosphere_layer != null and is_instance_valid(_atmosphere_layer):
-		remove_child(_atmosphere_layer)
-		_atmosphere_layer.queue_free()
-	_atmosphere_layer = CanvasLayer.new()
-	_atmosphere_layer.layer = 10
-	add_child(_atmosphere_layer)
+	if _atmosphere_layer == null or not is_instance_valid(_atmosphere_layer):
+		_atmosphere_layer = CanvasLayer.new()
+		_atmosphere_layer.layer = 10
+		add_child(_atmosphere_layer)
 
-	_atmosphere_rect = ColorRect.new()
-	_atmosphere_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_atmosphere_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_atmosphere_rect.color = Color(1.0, 1.0, 1.0, 1.0)
-	_atmosphere_layer.add_child(_atmosphere_rect)
+	if _atmosphere_rect == null or not is_instance_valid(_atmosphere_rect):
+		_atmosphere_rect = ColorRect.new()
+		_atmosphere_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_atmosphere_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_atmosphere_rect.color = Color(1.0, 1.0, 1.0, 1.0)
+		_atmosphere_layer.add_child(_atmosphere_rect)
 
 	var is_war_front: bool = _is_wartime_act() and (map_id in WAR_FRONTLINE_MAPS)
+	var on_fortress: bool = map_id in FORTRESS_WINGS
+	var fortress_mode: int = get_fortress_atmosphere_mode() if on_fortress else FORTRESS_ATMO_NOON
 	if is_war_front:
 		_atmosphere_profile = "war_front_dusk"
+	elif on_fortress and fortress_mode == FORTRESS_ATMO_DAWN:
+		_atmosphere_profile = "fortress_dawn"
+	elif on_fortress and fortress_mode == FORTRESS_ATMO_DUSK:
+		_atmosphere_profile = "fortress_dusk"
 	elif map_id in ATMO_EMBER_MAPS:
 		_atmosphere_profile = "ember"
 	elif map_id in ATMO_GOLDEN_MAPS:
@@ -2235,6 +2579,7 @@ func _build_biome_atmosphere() -> void:
 
 	# Headless-safe: never attach screen-reading shaders when running headless
 	if DisplayServer.get_name() == "headless":
+		_atmosphere_rect.material = null
 		_atmosphere_rect.visible = false
 		return
 
@@ -2259,6 +2604,26 @@ func _build_biome_atmosphere() -> void:
 		mat.set_shader_parameter("warm_lift", 0.035)
 		mat.set_shader_parameter("dusk_gradient", 0.14)
 		mat.set_shader_parameter("lantern_pulse", 0.18)
+	elif on_fortress and fortress_mode == FORTRESS_ATMO_DAWN:
+		# Fortress Alabaster Golden Dawn apricot-gold morning shimmer
+		mat.set_shader_parameter("tint_color", Color(1.0, 0.91, 0.78, 0.24))
+		mat.set_shader_parameter("vignette_strength", 0.18)
+		mat.set_shader_parameter("vignette_radius", 0.58)
+		mat.set_shader_parameter("vignette_softness", 0.65)
+		mat.set_shader_parameter("vignette_color", Color(0.22, 0.14, 0.08, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.045)
+		mat.set_shader_parameter("dusk_gradient", 0.09)
+		mat.set_shader_parameter("lantern_pulse", 0.025)
+	elif on_fortress and fortress_mode == FORTRESS_ATMO_DUSK:
+		# Fortress Alabaster Lantern Dusk twilight indigo-amber mood
+		mat.set_shader_parameter("tint_color", Color(0.76, 0.78, 0.94, 0.30))
+		mat.set_shader_parameter("vignette_strength", 0.42)
+		mat.set_shader_parameter("vignette_radius", 0.48)
+		mat.set_shader_parameter("vignette_softness", 0.60)
+		mat.set_shader_parameter("vignette_color", Color(0.06, 0.05, 0.14, 1.0))
+		mat.set_shader_parameter("warm_lift", 0.02)
+		mat.set_shader_parameter("dusk_gradient", 0.13)
+		mat.set_shader_parameter("lantern_pulse", 0.10)
 	elif map_id in ATMO_EMBER_MAPS:
 		# Warm amber lantern dusk
 		mat.set_shader_parameter("tint_color", Color(1.0, 0.84, 0.62, 0.28))
@@ -3398,9 +3763,12 @@ func _spawn_biome_particles() -> void:
 		_particles_node = null
 
 	var biome: String = str(map_meta.get("biome", blueprint.get("biome", "meadow")))
+	var is_fortress_dusk: bool = (map_id in FORTRESS_WINGS) and (get_fortress_atmosphere_mode() == FORTRESS_ATMO_DUSK)
 	var mode: String = ""
 	if _is_wartime_act() and (map_id in WAR_FRONTLINE_MAPS):
 		mode = "war_embers"
+	elif is_fortress_dusk:
+		mode = "fireflies"
 	elif map_id in EMBER_MAPS:
 		mode = "embers"
 	elif biome == "snow" or map_id in SNOW_MAPS:
@@ -3408,7 +3776,7 @@ func _spawn_biome_particles() -> void:
 	elif biome == "marsh" or map_id in FIREFLY_MAPS:
 		mode = "fireflies"
 	_active_particle_mode = mode
-	if mode == "":
+	if mode == "" or _player_node == null or not is_instance_valid(_player_node):
 		return
 
 	var p := CPUParticles2D.new()
@@ -3478,8 +3846,8 @@ func _spawn_biome_particles() -> void:
 		])
 		grad.offsets = PackedFloat32Array([0.0, 0.18, 0.72, 1.0])
 	else:
-		# Soft golden fireflies
-		p.amount = 30
+		# Soft golden fireflies (boosted at Fortress Alabaster Lantern Dusk)
+		p.amount = 46 if is_fortress_dusk else 30
 		p.lifetime = 4.2
 		p.direction = Vector2(0.0, -1.0)
 		p.spread = 180.0
@@ -3558,6 +3926,18 @@ func _build_hud() -> void:
 		open_fishing_mini_game()
 	)
 	hb.add_child(_fish_btn)
+
+	_atmosphere_btn = Button.new()
+	_atmosphere_btn.text = "%s [V]" % get_fortress_atmosphere_label()
+	UITheme.style_button(_atmosphere_btn, UITheme.BORDER_GOLD)
+	_atmosphere_btn.visible = false
+	_atmosphere_btn.pressed.connect(func() -> void:
+		if _atmosphere_btn != null and is_instance_valid(_atmosphere_btn):
+			_atmosphere_btn.release_focus()
+		if is_fortress_map() and not _ui_locked and not _has_blocking_overlay_open():
+			cycle_fortress_atmosphere()
+	)
+	hb.add_child(_atmosphere_btn)
 
 	_map_btn = Button.new()
 	_map_btn.text = "Map [M]"
@@ -3867,6 +4247,7 @@ func _refresh_hud() -> void:
 		_hearth_btn.visible = _has_unplayed_chapter_campfire()
 	if _fish_btn != null:
 		_fish_btn.visible = is_fishing_map()
+	_refresh_atmosphere_button()
 
 
 func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
@@ -4107,6 +4488,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					toggle_minimap()
 					get_viewport().set_input_as_handled()
 					return
+			if ke.keycode == KEY_V or ke.physical_keycode == KEY_V:
+				if is_fortress_map() and not _ui_locked and not _has_blocking_overlay_open():
+					cycle_fortress_atmosphere()
+					get_viewport().set_input_as_handled()
+					return
 
 	if event.is_action_pressed("menu"):
 		if not _dialogue_box.visible and not _facility_ui.visible and not is_fishing_open():
@@ -4270,7 +4656,9 @@ func _update_interact_hint() -> void:
 			_interact_hint.text = "[SPACE / ENTER] Open Secret Vault Chest" + hearth_hint
 			return
 		var lbl: String = str(d.get("name", d.get("label", "Treasure Chest")))
-		if bool(d.get("has_banter", false)):
+		if kind == "facility" and _is_save_crystal_facility(d):
+			_interact_hint.text = "[SPACE / ENTER] ✦ Restore HP/MP & Save at %s" % lbl + hearth_hint
+		elif bool(d.get("has_banter", false)):
 			_interact_hint.text = "[SPACE / ENTER] Talk to %s  (✦ Fortress Banter Ready!)" % lbl + hearth_hint
 		else:
 			_interact_hint.text = "[SPACE / ENTER] Interact with %s" % lbl + hearth_hint
@@ -4310,8 +4698,11 @@ func _try_interact() -> void:
 		"facility":
 			var fac: Dictionary = near["data"]
 			turn_entity_to_face_player(fac)
-			_ui_locked = true
-			_facility_ui.open_facility(str(fac.get("facility_type", "inn")), fac)
+			if _is_save_crystal_facility(fac):
+				_interact_with_save_crystal(fac)
+			else:
+				_ui_locked = true
+				_facility_ui.open_facility(str(fac.get("facility_type", "inn")), fac)
 		"fishing_spot":
 			open_fishing_mini_game()
 		"side_quest":
@@ -4362,6 +4753,93 @@ func _try_interact() -> void:
 				var sp_id: String = str(npc.get("sprite_id", ""))
 				var role_txt: String = str(npc.get("role", "")).capitalize()
 				_show_chatter(sp_id, str(npc.get("name", "Traveler")), role_txt, str(npc.get("chatter", "")))
+
+
+func _is_save_crystal_facility(fac: Dictionary) -> bool:
+	var ftype: String = str(fac.get("facility_type", ""))
+	if ftype == "save_crystal" or ftype == "save_point":
+		return true
+	var lbl_l: String = str(fac.get("label", "")).to_lower()
+	if lbl_l.contains("save") and lbl_l.contains("crystal"):
+		return true
+	if ftype == "inn":
+		var fx: int = int(fac.get("x", -1))
+		var fy: int = int(fac.get("y", -1))
+		if fy >= 0 and fy < prop_grid.size():
+			var prow_v: Variant = prop_grid[fy]
+			if typeof(prow_v) == TYPE_ARRAY:
+				var prow: Array = prow_v as Array
+				if fx >= 0 and fx < prow.size() and int(prow[fx]) == 29:
+					return true
+	return false
+
+
+func _interact_with_save_crystal(_fac: Dictionary) -> void:
+	GameState.heal_party_full()
+	AudioManager.play_sfx("sfx_magic_heal")
+	_ui_locked = true
+	trigger_save_crystal_restore_pulse(true)
+	_show_toast("✦ Sanctum Save Crystal", "Party HP & MP fully restored! Chronicle ready to save.", "info")
+	_refresh_hud()
+
+
+func _open_save_menu_from_crystal() -> void:
+	if _pause_menu == null or not is_instance_valid(_pause_menu):
+		_ui_locked = false
+		return
+	_ui_locked = true
+	_pause_menu.open_menu()
+	if _pause_menu.has_method("_switch_tab"):
+		_pause_menu.call("_switch_tab", "save", false)
+
+
+func _cleanup_restore_pulse() -> void:
+	if _restore_pulse_tween != null and _restore_pulse_tween.is_running():
+		_restore_pulse_tween.kill()
+	_restore_pulse_tween = null
+	if _restore_pulse_node != null and is_instance_valid(_restore_pulse_node):
+		_restore_pulse_node.visible = false
+		_restore_pulse_node.queue_free()
+	_restore_pulse_node = null
+
+
+func trigger_save_crystal_restore_pulse(open_save_menu: bool = false) -> Node2D:
+	_cleanup_restore_pulse()
+	var pulse_root: Node2D = Node2D.new()
+	pulse_root.name = "SaveCrystalRestorePulse"
+	pulse_root.z_index = 16
+	pulse_root.position = _player_pos
+	add_child(pulse_root)
+	_restore_pulse_node = pulse_root
+
+	var vis: SaveCrystalPulseVisual = SaveCrystalPulseVisual.new()
+	vis.name = "GoldenAuraPulse"
+	pulse_root.add_child(vis)
+
+	var lbl: Label = UITheme.make_label("✦ HP & MP RESTORED ✦", 14, Color(1.0, 0.94, 0.56, 1.0))
+	lbl.name = "RestoredLabel"
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.custom_minimum_size = Vector2(220.0, 24.0)
+	lbl.position = Vector2(-110.0, -46.0)
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
+	pulse_root.add_child(lbl)
+
+	if DisplayServer.get_name() == "headless":
+		vis.progress = 0.5
+		if open_save_menu:
+			_open_save_menu_from_crystal()
+		return pulse_root
+
+	_restore_pulse_tween = create_tween()
+	_restore_pulse_tween.set_parallel(true)
+	_restore_pulse_tween.tween_property(vis, "progress", 1.0, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_restore_pulse_tween.tween_property(lbl, "position:y", -82.0, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_restore_pulse_tween.tween_property(lbl, "modulate:a", 0.0, 0.35).set_delay(0.70)
+	if open_save_menu:
+		_restore_pulse_tween.tween_callback(_open_save_menu_from_crystal).set_delay(0.55)
+	_restore_pulse_tween.chain().tween_callback(_cleanup_restore_pulse)
+	return pulse_root
 
 
 func _check_chapter_auto_scene() -> void:
@@ -6243,7 +6721,7 @@ func _build_controls_modal() -> void:
 	_controls_modal_layer.add_child(center)
 
 	_controls_modal_panel = PanelContainer.new()
-	_controls_modal_panel.custom_minimum_size = Vector2(880, 520)
+	_controls_modal_panel.custom_minimum_size = Vector2(880, 540)
 	var card_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.10, 0.08, 0.13, 0.98), UITheme.BORDER_GOLD, 10, 3)
 	card_sb.content_margin_left = 26
 	card_sb.content_margin_right = 26
@@ -6295,6 +6773,7 @@ func _build_controls_modal() -> void:
 	_add_controls_row(lvb, "Esc / B", "Pause Menu & Cancel / Back")
 	_add_controls_row(lvb, "M", "Illustrated World Map & Fast Travel")
 	_add_controls_row(lvb, "N", "Toggle Corner Minimap On / Off")
+	_add_controls_row(lvb, "V", "Fortress Lighting (Dawn / Noon / Dusk)")
 	_add_controls_row(lvb, "H", "Chapter Hearthside Campfire Talk")
 	_add_controls_row(lvb, "F", "Silver-Weir Fishing at Docks")
 	_add_controls_row(lvb, "F1", "Toggle Controls & Guide")
