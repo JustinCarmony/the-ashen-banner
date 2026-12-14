@@ -298,6 +298,7 @@ def scan_gd_scripts(known_ids: set[str]) -> dict[str, Any]:
         "has_recruit_archive_hook": has_recruit_archive_hook,
         "has_bond_archive_hook": bool(
             "core_18_bonds.json" in castle_ui_src
+            and "heaven_19_36_bonds.json" in castle_ui_src
             and ('begins_with("bond_")' in castle_ui_src or "_load_companion_bond_scenes" in castle_ui_src)
         ),
         "has_banter_star_hook": bool(
@@ -435,7 +436,10 @@ def audit_dialogue_wiring() -> dict[str, Any]:
             sc = meta["data"]
             cat = str(sc.get("category", "")).lower()
             is_bond = (
-                meta["file"] == "data/dialogue/bonds/core_18_bonds.json"
+                meta["file"] in {
+                    "data/dialogue/bonds/core_18_bonds.json",
+                    "data/dialogue/bonds/heaven_19_36_bonds.json",
+                }
                 or sid.startswith("bond_")
                 or sid.startswith("h2h_")
                 or cat in {"bond", "bonds", "heart_to_heart", "companion_bond"}

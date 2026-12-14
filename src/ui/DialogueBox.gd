@@ -1,45 +1,332 @@
 class_name DialogueBox
 extends CanvasLayer
-## Suikoden II-style portrait dialogue overlay with typewriter text, CG cutscene inserts, and branching choices.
+## Suikoden II-style dual-speaker portrait dialogue overlay with typewriter text,
+## theatrical CG crossfades, branching choices, and an in-scene Conversation Log [L].
 
 signal dialogue_completed(scene_id: String, outcome: Dictionary)
 
-var engine := DialogueEngine.new()
+const MAX_BACKLOG_ENTRIES: int = 40
+const CG_FADE_DURATION: float = 0.35
+const PORTRAIT_TWEEN_DURATION: float = 0.24
+const BLIP_CHAR_INTERVAL: int = 4
+
+const PORTRAIT_ACTIVE_MODULATE: Color = Color(1.0, 1.0, 1.0, 1.0)
+const PORTRAIT_DIM_MODULATE: Color = Color(0.52, 0.52, 0.58, 0.92)
+const PORTRAIT_ACTIVE_SCALE: Vector2 = Vector2(1.03, 1.03)
+const PORTRAIT_DIM_SCALE: Vector2 = Vector2(0.94, 0.94)
+const LEFT_ACTIVE_POS: Vector2 = Vector2(14.0, -8.0)
+const LEFT_DIM_POS: Vector2 = Vector2(-4.0, 8.0)
+const LEFT_ENTER_POS: Vector2 = Vector2(-24.0, 4.0)
+const RIGHT_ACTIVE_POS: Vector2 = Vector2(-14.0, -8.0)
+const RIGHT_DIM_POS: Vector2 = Vector2(4.0, 8.0)
+const RIGHT_ENTER_POS: Vector2 = Vector2(24.0, 4.0)
+
+const COLOR_GOLD_GLOW: Color = Color(1.0, 0.86, 0.44, 1.0)
+const COLOR_GOLD_SHADOW: Color = Color(0.96, 0.78, 0.30, 0.42)
+const COLOR_BORDER_DIM: Color = Color(0.45, 0.40, 0.34, 0.85)
+const COLOR_PARCHMENT_BG: Color = Color(0.93, 0.89, 0.80, 0.97)
+const COLOR_PARCHMENT_CARD: Color = Color(0.96, 0.93, 0.86, 0.96)
+const COLOR_PARCHMENT_CARD_ALT: Color = Color(0.91, 0.86, 0.76, 0.96)
+const COLOR_PARCHMENT_ACTIVE: Color = Color(0.98, 0.94, 0.82, 1.0)
+const COLOR_INK_DARK: Color = Color(0.15, 0.12, 0.09, 1.0)
+const COLOR_INK_SPEAKER: Color = Color(0.50, 0.13, 0.16, 1.0)
+const COLOR_INK_NARRATOR: Color = Color(0.38, 0.32, 0.25, 1.0)
+
+var engine: DialogueEngine = DialogueEngine.new()
+
 var _root: Control
+
+# Theatrical CG crossfade layer
+var _cg_layer: Control
+var _cg_backdrop: ColorRect
+var _cg_rect_prev: TextureRect
 var _cg_rect: TextureRect
+var _cg_vignette_outer: Panel
+var _cg_vignette_gold: Panel
+var _current_cg_id: String = ""
+var _cg_tween: Tween
+
+# Dual-speaker portrait stage (Left primary + Right conversation partner)
+var _portrait_stage: Control
+var _left_slot: Control
+var _left_card: PanelContainer
+var _left_portrait: TextureRect
+var _left_name_plate: PanelContainer
+var _left_name_lbl: Label
+var _right_slot: Control
+var _right_card: PanelContainer
+var _right_portrait: TextureRect
+var _right_name_plate: PanelContainer
+var _right_name_lbl: Label
+var _left_speaker_id: String = ""
+var _left_speaker_name: String = ""
+var _right_speaker_id: String = ""
+var _right_speaker_name: String = ""
+var _active_slot: String = ""
+var _last_speaker_slot: String = ""
+var _left_tween: Tween
+var _right_tween: Tween
+
+# Bottom dialogue box
 var _panel: PanelContainer
-var _portrait: TextureRect
+var _speaker_badge: PanelContainer
 var _speaker_lbl: Label
+var _log_btn: Button
 var _text_lbl: RichTextLabel
 var _choices_box: VBoxContainer
 var _prompt_lbl: Label
+var _caret_wrap: Control
+var _caret_lbl: Label
+
+# Typewriter & caret state
 var _full_text: String = ""
+var _parsed_text: String = ""
+var _total_visible_chars: int = 0
 var _shown_chars: float = 0.0
+var _last_visible_count: int = 0
+var _non_ws_count: int = 0
 var _typing: bool = false
 var _waiting_choice: bool = false
+var _caret_time: float = 0.0
+
+# In-scene Conversation Log [L] overlay & rolling backlog
+var _backlog: Array[Dictionary] = []
+var _backlog_open: bool = false
+var _backlog_overlay: Control
+var _backlog_dimmer: ColorRect
+var _backlog_modal: PanelContainer
+var _backlog_count_lbl: Label
+var _backlog_close_btn: Button
+var _backlog_scroll: ScrollContainer
+var _backlog_list: VBoxContainer
+var _pre_backlog_focus: Control
+
+# Cached styles for portrait cards & speaker nameplate
+var _style_card_active: StyleBoxFlat
+var _style_card_dim: StyleBoxFlat
+var _style_plate_active: StyleBoxFlat
+var _style_plate_dim: StyleBoxFlat
+var _style_badge_speaker: StyleBoxFlat
+var _style_badge_narrator: StyleBoxFlat
 
 
 func _ready() -> void:
 	layer = 50
+	_init_styles()
 	_build_ui()
 	visible = false
+
+
+func _is_headless() -> bool:
+	return DisplayServer.get_name() == "headless" or not is_inside_tree()
+
+
+func _init_styles() -> void:
+	_style_card_active = UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), COLOR_GOLD_GLOW, 8, 3)
+	_style_card_active.content_margin_left = 8
+	_style_card_active.content_margin_right = 8
+	_style_card_active.content_margin_top = 8
+	_style_card_active.content_margin_bottom = 8
+	_style_card_active.shadow_color = COLOR_GOLD_SHADOW
+	_style_card_active.shadow_size = 10
+
+	_style_card_dim = UITheme.make_panel_style(Color(0.08, 0.07, 0.12, 0.90), COLOR_BORDER_DIM, 8, 2)
+	_style_card_dim.content_margin_left = 8
+	_style_card_dim.content_margin_right = 8
+	_style_card_dim.content_margin_top = 8
+	_style_card_dim.content_margin_bottom = 8
+
+	_style_plate_active = UITheme.make_panel_style(Color(0.18, 0.12, 0.16, 0.98), COLOR_GOLD_GLOW, 4, 2)
+	_style_plate_active.content_margin_left = 8
+	_style_plate_active.content_margin_right = 8
+	_style_plate_active.content_margin_top = 3
+	_style_plate_active.content_margin_bottom = 3
+	_style_plate_active.shadow_color = Color(0.96, 0.78, 0.30, 0.32)
+	_style_plate_active.shadow_size = 4
+
+	_style_plate_dim = UITheme.make_panel_style(Color(0.10, 0.09, 0.14, 0.92), COLOR_BORDER_DIM, 4, 1)
+	_style_plate_dim.content_margin_left = 8
+	_style_plate_dim.content_margin_right = 8
+	_style_plate_dim.content_margin_top = 3
+	_style_plate_dim.content_margin_bottom = 3
+
+	_style_badge_speaker = UITheme.make_panel_style(Color(0.17, 0.11, 0.16, 0.96), COLOR_GOLD_GLOW, 5, 2)
+	_style_badge_speaker.content_margin_left = 14
+	_style_badge_speaker.content_margin_right = 14
+	_style_badge_speaker.content_margin_top = 4
+	_style_badge_speaker.content_margin_bottom = 4
+	_style_badge_speaker.shadow_color = Color(0.96, 0.78, 0.30, 0.30)
+	_style_badge_speaker.shadow_size = 6
+
+	_style_badge_narrator = UITheme.make_panel_style(Color(0.11, 0.10, 0.15, 0.88), COLOR_BORDER_DIM, 5, 1)
+	_style_badge_narrator.content_margin_left = 12
+	_style_badge_narrator.content_margin_right = 12
+	_style_badge_narrator.content_margin_top = 4
+	_style_badge_narrator.content_margin_bottom = 4
 
 
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
-	# Optional full-screen CG overlay for dramatic story beats
+	_build_cg_layer()
+	_build_portrait_stage()
+	_build_dialogue_panel()
+	_build_backlog_overlay()
+
+
+func _build_cg_layer() -> void:
+	_cg_layer = Control.new()
+	_cg_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cg_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cg_layer.visible = false
+	_root.add_child(_cg_layer)
+
+	_cg_backdrop = ColorRect.new()
+	_cg_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cg_backdrop.color = Color(0.03, 0.02, 0.05, 0.94)
+	_cg_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cg_layer.add_child(_cg_backdrop)
+
+	_cg_rect_prev = TextureRect.new()
+	_cg_rect_prev.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cg_rect_prev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_cg_rect_prev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_cg_rect_prev.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_cg_rect_prev.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cg_rect_prev.visible = false
+	_cg_layer.add_child(_cg_rect_prev)
+
 	_cg_rect = TextureRect.new()
 	_cg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_cg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_cg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_cg_rect.visible = false
-	_root.add_child(_cg_rect)
+	_cg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cg_layer.add_child(_cg_rect)
 
-	# Bottom dialogue box
+	# Theatrical dark matte edge vignette
+	_cg_vignette_outer = Panel.new()
+	_cg_vignette_outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cg_vignette_outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var outer_sb: StyleBoxFlat = StyleBoxFlat.new()
+	outer_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	outer_sb.border_color = Color(0.04, 0.03, 0.06, 0.62)
+	outer_sb.set_border_width_all(18)
+	_cg_vignette_outer.add_theme_stylebox_override("panel", outer_sb)
+	_cg_layer.add_child(_cg_vignette_outer)
+
+	# Subtle inset gold theatrical frame border
+	_cg_vignette_gold = Panel.new()
+	_cg_vignette_gold.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cg_vignette_gold.offset_left = 14
+	_cg_vignette_gold.offset_top = 14
+	_cg_vignette_gold.offset_right = -14
+	_cg_vignette_gold.offset_bottom = -14
+	_cg_vignette_gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gold_sb: StyleBoxFlat = StyleBoxFlat.new()
+	gold_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	gold_sb.border_color = Color(0.88, 0.72, 0.36, 0.78)
+	gold_sb.set_border_width_all(2)
+	gold_sb.set_corner_radius_all(4)
+	gold_sb.shadow_color = Color(0.85, 0.70, 0.34, 0.25)
+	gold_sb.shadow_size = 6
+	_cg_vignette_gold.add_theme_stylebox_override("panel", gold_sb)
+	_cg_layer.add_child(_cg_vignette_gold)
+
+
+func _build_portrait_stage() -> void:
+	_portrait_stage = Control.new()
+	_portrait_stage.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_portrait_stage.offset_left = 48
+	_portrait_stage.offset_right = -48
+	_portrait_stage.offset_top = -466
+	_portrait_stage.offset_bottom = -224
+	_portrait_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_portrait_stage)
+
+	# Left (Primary) portrait slot
+	_left_slot = Control.new()
+	_left_slot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_left_slot.offset_left = 8
+	_left_slot.offset_right = 216
+	_left_slot.offset_top = -234
+	_left_slot.offset_bottom = 0
+	_left_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_stage.add_child(_left_slot)
+
+	var left_widgets: Dictionary = _create_portrait_card()
+	_left_card = left_widgets["card"] as PanelContainer
+	_left_portrait = left_widgets["portrait"] as TextureRect
+	_left_name_plate = left_widgets["plate"] as PanelContainer
+	_left_name_lbl = left_widgets["name_lbl"] as Label
+	_left_card.visible = false
+	_left_slot.add_child(_left_card)
+
+	# Right (Conversation Partner) portrait slot
+	_right_slot = Control.new()
+	_right_slot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_right_slot.offset_left = -216
+	_right_slot.offset_right = -8
+	_right_slot.offset_top = -234
+	_right_slot.offset_bottom = 0
+	_right_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_stage.add_child(_right_slot)
+
+	var right_widgets: Dictionary = _create_portrait_card()
+	_right_card = right_widgets["card"] as PanelContainer
+	_right_portrait = right_widgets["portrait"] as TextureRect
+	_right_name_plate = right_widgets["plate"] as PanelContainer
+	_right_name_lbl = right_widgets["name_lbl"] as Label
+	_right_card.visible = false
+	_right_slot.add_child(_right_card)
+
+
+func _create_portrait_card() -> Dictionary:
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(208.0, 234.0)
+	card.size = Vector2(208.0, 234.0)
+	card.pivot_offset = Vector2(104.0, 234.0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override("panel", _style_card_dim)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(vb)
+
+	var portrait: TextureRect = TextureRect.new()
+	portrait.custom_minimum_size = Vector2(186.0, 182.0)
+	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(portrait)
+
+	var plate: PanelContainer = PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", _style_plate_dim)
+	vb.add_child(plate)
+
+	var name_lbl: Label = UITheme.make_label("", 13, UITheme.TEXT_GOLD)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(name_lbl)
+
+	return {
+		"card": card,
+		"portrait": portrait,
+		"plate": plate,
+		"name_lbl": name_lbl,
+	}
+
+
+func _build_dialogue_panel() -> void:
 	_panel = PanelContainer.new()
 	UITheme.style_panel(_panel, UITheme.BORDER_GOLD)
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -49,125 +336,570 @@ func _build_ui() -> void:
 	_panel.offset_bottom = -20
 	_root.add_child(_panel)
 
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 18)
-	_panel.add_child(hb)
-
-	# Framed painted portrait
-	var p_frame := PanelContainer.new()
-	UITheme.style_panel(p_frame, UITheme.BORDER_GOLD)
-	p_frame.custom_minimum_size = Vector2(180, 180)
-	hb.add_child(p_frame)
-
-	_portrait = TextureRect.new()
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	p_frame.add_child(_portrait)
-
-	var vb := VBoxContainer.new()
+	var vb: VBoxContainer = VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 6)
-	hb.add_child(vb)
+	_panel.add_child(vb)
 
-	_speaker_lbl = UITheme.make_label("", 22, UITheme.TEXT_GOLD)
-	vb.add_child(_speaker_lbl)
+	# Header bar: Glowing speaker nameplate on left + sleek "Log [L]" button on right
+	var header_hb: HBoxContainer = HBoxContainer.new()
+	header_hb.add_theme_constant_override("separation", 12)
+	vb.add_child(header_hb)
 
+	_speaker_badge = PanelContainer.new()
+	_speaker_badge.add_theme_stylebox_override("panel", _style_badge_speaker)
+	header_hb.add_child(_speaker_badge)
+
+	_speaker_lbl = UITheme.make_label("", 20, UITheme.TEXT_GOLD)
+	_speaker_badge.add_child(_speaker_lbl)
+
+	var header_spacer: Control = Control.new()
+	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_hb.add_child(header_spacer)
+
+	_log_btn = Button.new()
+	_log_btn.text = "Log [L]"
+	_log_btn.tooltip_text = "Open Conversation Log (L)"
+	_log_btn.focus_mode = Control.FOCUS_NONE
+	_log_btn.custom_minimum_size = Vector2(88.0, 30.0)
+	_style_log_button(_log_btn)
+	_log_btn.pressed.connect(func() -> void:
+		toggle_backlog()
+	)
+	header_hb.add_child(_log_btn)
+
+	# Dialogue body text (with full BBCode support, e.g. [i]...[/i])
 	_text_lbl = RichTextLabel.new()
 	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_text_lbl.bbcode_enabled = true
+	_text_lbl.scroll_active = false
 	_text_lbl.add_theme_font_size_override("normal_font_size", 19)
+	_text_lbl.add_theme_font_size_override("italics_font_size", 19)
+	_text_lbl.add_theme_font_size_override("bold_font_size", 19)
 	_text_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
 	vb.add_child(_text_lbl)
 
+	# Branching choice container
 	_choices_box = VBoxContainer.new()
 	_choices_box.add_theme_constant_override("separation", 6)
 	vb.add_child(_choices_box)
 
-	_prompt_lbl = UITheme.make_label("Press SPACE / ENTER to continue...", 13, UITheme.TEXT_MUTED)
+	# Bottom prompt + animated bouncing continue caret
+	var footer_hb: HBoxContainer = HBoxContainer.new()
+	footer_hb.alignment = BoxContainer.ALIGNMENT_END
+	footer_hb.add_theme_constant_override("separation", 6)
+	footer_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(footer_hb)
+
+	_prompt_lbl = UITheme.make_label("Press SPACE / ENTER to continue", 13, UITheme.TEXT_MUTED)
 	_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	vb.add_child(_prompt_lbl)
+	_prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer_hb.add_child(_prompt_lbl)
+
+	_caret_wrap = Control.new()
+	_caret_wrap.custom_minimum_size = Vector2(20.0, 20.0)
+	_caret_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer_hb.add_child(_caret_wrap)
+
+	_caret_lbl = UITheme.make_label("▾", 18, COLOR_GOLD_GLOW)
+	_caret_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caret_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caret_lbl.custom_minimum_size = Vector2(20.0, 20.0)
+	_caret_lbl.size = Vector2(20.0, 20.0)
+	_caret_lbl.visible = false
+	_caret_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_caret_wrap.add_child(_caret_lbl)
+
+
+func _style_log_button(btn: Button) -> void:
+	var normal: StyleBoxFlat = UITheme.make_panel_style(Color(0.12, 0.10, 0.17, 0.85), Color(0.68, 0.56, 0.30, 0.78), 4, 1)
+	normal.content_margin_left = 10
+	normal.content_margin_right = 10
+	normal.content_margin_top = 4
+	normal.content_margin_bottom = 4
+	var hover: StyleBoxFlat = UITheme.make_panel_style(Color(0.26, 0.13, 0.17, 0.96), COLOR_GOLD_GLOW, 4, 1)
+	hover.content_margin_left = 10
+	hover.content_margin_right = 10
+	hover.content_margin_top = 4
+	hover.content_margin_bottom = 4
+	var pressed: StyleBoxFlat = UITheme.make_panel_style(Color(0.38, 0.14, 0.19, 1.0), COLOR_GOLD_GLOW, 4, 1)
+	pressed.content_margin_left = 10
+	pressed.content_margin_right = 10
+	pressed.content_margin_top = 4
+	pressed.content_margin_bottom = 4
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
+	btn.add_theme_color_override("font_hover_color", UITheme.TEXT_GOLD)
+	btn.add_theme_color_override("font_pressed_color", COLOR_GOLD_GLOW)
+	btn.add_theme_font_size_override("font_size", 13)
+
+
+func _build_backlog_overlay() -> void:
+	_backlog_overlay = Control.new()
+	_backlog_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backlog_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backlog_overlay.visible = false
+	_root.add_child(_backlog_overlay)
+
+	_backlog_dimmer = ColorRect.new()
+	_backlog_dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backlog_dimmer.color = Color(0.03, 0.02, 0.05, 0.78)
+	_backlog_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backlog_dimmer.gui_input.connect(_on_backlog_dimmer_gui_input)
+	_backlog_overlay.add_child(_backlog_dimmer)
+
+	# Outer slate & antique-gold frame
+	_backlog_modal = PanelContainer.new()
+	var modal_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.09, 0.08, 0.13, 0.98), UITheme.BORDER_GOLD, 8, 2)
+	modal_sb.content_margin_left = 20
+	modal_sb.content_margin_right = 20
+	modal_sb.content_margin_top = 16
+	modal_sb.content_margin_bottom = 14
+	modal_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
+	modal_sb.shadow_size = 18
+	_backlog_modal.add_theme_stylebox_override("panel", modal_sb)
+	_backlog_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backlog_modal.offset_left = 136
+	_backlog_modal.offset_right = -136
+	_backlog_modal.offset_top = 48
+	_backlog_modal.offset_bottom = -48
+	_backlog_modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backlog_overlay.add_child(_backlog_modal)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10)
+	_backlog_modal.add_child(vb)
+
+	# Modal Header
+	var top_hb: HBoxContainer = HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 12)
+	vb.add_child(top_hb)
+
+	var title_lbl: Label = UITheme.make_label("Conversation Log", 22, UITheme.TEXT_GOLD)
+	top_hb.add_child(title_lbl)
+
+	_backlog_count_lbl = UITheme.make_label("", 13, UITheme.TEXT_MUTED)
+	_backlog_count_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	top_hb.add_child(_backlog_count_lbl)
+
+	var top_spacer: Control = Control.new()
+	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hb.add_child(top_spacer)
+
+	_backlog_close_btn = Button.new()
+	_backlog_close_btn.text = "Close [Esc]"
+	_backlog_close_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(_backlog_close_btn, UITheme.BORDER_GOLD)
+	_backlog_close_btn.add_theme_font_size_override("font_size", 14)
+	_backlog_close_btn.custom_minimum_size = Vector2(118.0, 34.0)
+	_backlog_close_btn.pressed.connect(func() -> void:
+		close_backlog()
+	)
+	top_hb.add_child(_backlog_close_btn)
+
+	# Gold hairline divider
+	var rule: ColorRect = ColorRect.new()
+	rule.custom_minimum_size = Vector2(0.0, 2.0)
+	rule.color = Color(0.85, 0.70, 0.34, 0.48)
+	vb.add_child(rule)
+
+	# Inner parchment scroll folio
+	var parchment_frame: PanelContainer = PanelContainer.new()
+	parchment_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parchment_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var parch_sb: StyleBoxFlat = UITheme.make_panel_style(COLOR_PARCHMENT_BG, Color(0.58, 0.45, 0.24, 0.90), 5, 2)
+	parch_sb.content_margin_left = 14
+	parch_sb.content_margin_right = 14
+	parch_sb.content_margin_top = 12
+	parch_sb.content_margin_bottom = 12
+	parchment_frame.add_theme_stylebox_override("panel", parch_sb)
+	vb.add_child(parchment_frame)
+
+	_backlog_scroll = ScrollContainer.new()
+	_backlog_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_backlog_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_backlog_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_backlog_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	parchment_frame.add_child(_backlog_scroll)
+
+	_backlog_list = VBoxContainer.new()
+	_backlog_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_backlog_list.add_theme_constant_override("separation", 8)
+	_backlog_scroll.add_child(_backlog_list)
+
+	# Footer hint
+	var footer_hint: Label = UITheme.make_label("Scroll: Mouse Wheel / Up & Down   •   Return to exact line: Esc / L", 13, UITheme.TEXT_MUTED)
+	footer_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(footer_hint)
 
 
 func play_scene(scene_id: String) -> bool:
 	if not engine.start_scene(scene_id):
 		return false
+	_close_backlog_silent()
+	_reset_portrait_stage()
+	_reset_cg_immediate()
 	visible = true
 	_render_current_line()
 	return true
 
 
-func _process(delta: float) -> void:
-	if not visible or not _typing:
-		return
-	_shown_chars += delta * 62.0 * GameState.text_speed
-	if int(_shown_chars) >= _full_text.length():
-		_text_lbl.visible_characters = -1
-		_typing = false
+func get_backlog() -> Array[Dictionary]:
+	return _backlog.duplicate(true)
+
+
+func is_backlog_open() -> bool:
+	return _backlog_open
+
+
+func toggle_backlog() -> void:
+	if _backlog_open:
+		close_backlog()
 	else:
-		_text_lbl.visible_characters = int(_shown_chars)
+		open_backlog()
+
+
+func open_backlog() -> void:
+	if not visible or _backlog_open:
+		return
+	_backlog_open = true
+	_pre_backlog_focus = null
+	if is_inside_tree() and get_viewport() != null:
+		var owner_ctrl: Control = get_viewport().gui_get_focus_owner()
+		if owner_ctrl != null and is_instance_valid(owner_ctrl):
+			_pre_backlog_focus = owner_ctrl
+			owner_ctrl.release_focus()
+	_rebuild_backlog_entries()
+	_backlog_overlay.visible = true
+	AudioManager.play_sfx("sfx_page_turn")
+	if not _is_headless():
+		call_deferred("_scroll_backlog_to_bottom")
+
+
+func close_backlog() -> void:
+	if not _backlog_open:
+		return
+	_backlog_open = false
+	_backlog_overlay.visible = false
+	AudioManager.play_sfx("sfx_cancel")
+	_restore_choice_focus()
+
+
+func _close_backlog_silent() -> void:
+	_backlog_open = false
+	_pre_backlog_focus = null
+	if _backlog_overlay != null:
+		_backlog_overlay.visible = false
+
+
+func _restore_choice_focus() -> void:
+	if not _waiting_choice or _choices_box == null:
+		_pre_backlog_focus = null
+		return
+	if _pre_backlog_focus != null and is_instance_valid(_pre_backlog_focus) and _pre_backlog_focus.is_inside_tree():
+		_pre_backlog_focus.grab_focus()
+	elif _choices_box.get_child_count() > 0:
+		var first_btn: Node = _choices_box.get_child(0)
+		if first_btn is Control:
+			(first_btn as Control).grab_focus()
+	_pre_backlog_focus = null
+
+
+func _on_backlog_dimmer_gui_input(event: InputEvent) -> void:
+	if not _backlog_open:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			close_backlog()
+			_mark_input_handled()
+
+
+func _rebuild_backlog_entries() -> void:
+	if _backlog_list == null:
+		return
+	for child: Node in _backlog_list.get_children():
+		child.queue_free()
+
+	var total: int = _backlog.size()
+	if _backlog_count_lbl != null:
+		var suffix: String = "line" if total == 1 else "lines"
+		_backlog_count_lbl.text = "(%d %s · last %d kept)" % [total, suffix, MAX_BACKLOG_ENTRIES]
+
+	if total == 0:
+		var empty_lbl: Label = UITheme.make_label("No lines recorded yet.", 15, COLOR_INK_NARRATOR)
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_backlog_list.add_child(empty_lbl)
+		return
+
+	for i: int in range(total):
+		var entry: Dictionary = _backlog[i]
+		var spk: String = str(entry.get("speaker", "Narrator"))
+		var txt: String = str(entry.get("text", ""))
+		var is_latest: bool = (i == total - 1)
+		var is_narr: bool = spk.to_lower() == "narrator"
+
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg: Color = COLOR_PARCHMENT_ACTIVE if is_latest else (COLOR_PARCHMENT_CARD if i % 2 == 0 else COLOR_PARCHMENT_CARD_ALT)
+		var border_col: Color = UITheme.BORDER_GOLD if is_latest else Color(0.76, 0.68, 0.52, 0.72)
+		var card_sb: StyleBoxFlat = StyleBoxFlat.new()
+		card_sb.bg_color = bg
+		card_sb.border_color = border_col
+		card_sb.border_width_left = 4 if is_latest else 2
+		card_sb.border_width_top = 1
+		card_sb.border_width_right = 1
+		card_sb.border_width_bottom = 1
+		card_sb.set_corner_radius_all(4)
+		card_sb.content_margin_left = 12
+		card_sb.content_margin_right = 12
+		card_sb.content_margin_top = 8
+		card_sb.content_margin_bottom = 8
+		card.add_theme_stylebox_override("panel", card_sb)
+		_backlog_list.add_child(card)
+
+		var entry_vb: VBoxContainer = VBoxContainer.new()
+		entry_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		entry_vb.add_theme_constant_override("separation", 3)
+		card.add_child(entry_vb)
+
+		var spk_col: Color = COLOR_INK_NARRATOR if is_narr else COLOR_INK_SPEAKER
+		var spk_text: String = spk + ("  ·  Current" if is_latest else "")
+		var spk_lbl: Label = UITheme.make_label(spk_text, 14, spk_col)
+		entry_vb.add_child(spk_lbl)
+
+		var body_rtl: RichTextLabel = RichTextLabel.new()
+		body_rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body_rtl.bbcode_enabled = true
+		body_rtl.fit_content = true
+		body_rtl.scroll_active = false
+		body_rtl.selection_enabled = false
+		body_rtl.add_theme_font_size_override("normal_font_size", 16)
+		body_rtl.add_theme_font_size_override("italics_font_size", 16)
+		body_rtl.add_theme_font_size_override("bold_font_size", 16)
+		body_rtl.add_theme_color_override("default_color", COLOR_INK_DARK)
+		body_rtl.text = txt
+		entry_vb.add_child(body_rtl)
+
+
+func _scroll_backlog_to_bottom() -> void:
+	if _backlog_scroll == null or not is_instance_valid(_backlog_scroll):
+		return
+	var vbar: VScrollBar = _backlog_scroll.get_v_scroll_bar()
+	if vbar != null:
+		_backlog_scroll.scroll_vertical = int(vbar.max_value)
+
+
+func _process(delta: float) -> void:
+	if not visible or _backlog_open:
+		return
+
+	if _typing:
+		_shown_chars += delta * 62.0 * GameState.text_speed
+		var target_chars: int = mini(int(_shown_chars), _total_visible_chars)
+		if target_chars > _last_visible_count:
+			var should_blip: bool = false
+			for ci: int in range(_last_visible_count, target_chars):
+				var ch: String = _parsed_text.substr(ci, 1)
+				if ch != " " and ch != "\t" and ch != "\n" and ch != "\r":
+					_non_ws_count += 1
+					if _non_ws_count % BLIP_CHAR_INTERVAL == 0:
+						should_blip = true
+			_last_visible_count = target_chars
+			if should_blip and not _is_headless():
+				AudioManager.play_sfx("sfx_text_blip")
+
+		if target_chars >= _total_visible_chars:
+			_finish_typing()
+		else:
+			_text_lbl.visible_characters = target_chars
+	elif not _waiting_choice and _caret_lbl != null and _caret_lbl.visible:
+		if not _is_headless():
+			_caret_time += delta
+			_caret_lbl.position.y = sin(_caret_time * 5.5) * 3.5
+			_caret_lbl.modulate.a = 0.72 + 0.28 * absf(cos(_caret_time * 2.75))
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not _backlog_open:
+		return
+
+	if event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if not ke.pressed:
+			return
+		var key_is_l: bool = (ke.keycode == KEY_L or ke.physical_keycode == KEY_L) and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed
+		if not ke.echo and (ke.keycode == KEY_ESCAPE or ke.physical_keycode == KEY_ESCAPE or key_is_l or event.is_action_pressed("cancel")):
+			close_backlog()
+			_mark_input_handled()
+			return
+		if ke.keycode == KEY_UP or ke.physical_keycode == KEY_UP or event.is_action_pressed("move_up"):
+			_scroll_backlog_by(-56)
+			_mark_input_handled()
+			return
+		if ke.keycode == KEY_DOWN or ke.physical_keycode == KEY_DOWN or event.is_action_pressed("move_down"):
+			_scroll_backlog_by(56)
+			_mark_input_handled()
+			return
+		if ke.keycode == KEY_PAGEUP or ke.physical_keycode == KEY_PAGEUP:
+			_scroll_backlog_by(-240)
+			_mark_input_handled()
+			return
+		if ke.keycode == KEY_PAGEDOWN or ke.physical_keycode == KEY_PAGEDOWN:
+			_scroll_backlog_by(240)
+			_mark_input_handled()
+			return
+		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+			# Block dialogue advancement while reading the Conversation Log
+			_mark_input_handled()
+			return
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or _waiting_choice:
+	if not visible:
 		return
-	if event.is_action_pressed("interact") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
-		get_viewport().set_input_as_handled()
+
+	if _backlog_open:
+		return
+
+	# [L] keyboard shortcut opens the Conversation Log even on choice lines
+	if event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			if ke.keycode == KEY_L or ke.physical_keycode == KEY_L:
+				open_backlog()
+				_mark_input_handled()
+				return
+
+	var is_left_click: bool = false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		is_left_click = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+
+	var is_interact: bool = event.is_action_pressed("interact") and not event.is_echo()
+
+	# Allow left-clicking the text box while typing on a choice line to finish typing immediately
+	if _waiting_choice:
+		if _typing and is_left_click:
+			_mark_input_handled()
+			_finish_typing()
+		return
+
+	if is_interact or is_left_click:
+		_mark_input_handled()
 		if _typing:
-			_text_lbl.visible_characters = -1
-			_typing = false
+			_finish_typing()
 		else:
 			AudioManager.play_sfx("sfx_confirm")
 			_advance(-1)
 
 
+func _scroll_backlog_by(delta_y: int) -> void:
+	if _backlog_scroll == null:
+		return
+	var next_val: int = maxi(0, _backlog_scroll.scroll_vertical + delta_y)
+	_backlog_scroll.scroll_vertical = next_val
+
+
+func _mark_input_handled() -> void:
+	if is_inside_tree() and get_viewport() != null:
+		get_viewport().set_input_as_handled()
+
+
+func _finish_typing() -> void:
+	_typing = false
+	_shown_chars = float(_total_visible_chars)
+	_last_visible_count = _total_visible_chars
+	_text_lbl.visible_characters = -1
+	_update_prompt_and_caret()
+
+
+func _update_prompt_and_caret() -> void:
+	if _waiting_choice:
+		_prompt_lbl.visible = false
+		_caret_lbl.visible = false
+		_caret_wrap.visible = false
+		return
+	_prompt_lbl.visible = true
+	_caret_wrap.visible = true
+	if _typing:
+		_prompt_lbl.text = "SPACE / CLICK to complete"
+		_caret_lbl.visible = false
+	else:
+		_prompt_lbl.text = "Press SPACE / ENTER to continue"
+		_caret_lbl.visible = true
+		_caret_time = 0.0
+		_caret_lbl.position.y = 0.0
+		_caret_lbl.modulate.a = 1.0
+
+
 func _render_current_line() -> void:
-	var ln := engine.get_current_line()
+	var ln: Dictionary = engine.get_current_line()
 	if ln.is_empty():
+		_close_backlog_silent()
+		_reset_cg_immediate()
+		_reset_portrait_stage()
 		visible = false
-		_cg_rect.visible = false
 		dialogue_completed.emit(engine.scene_id, engine.outcome)
 		return
 
-	# Optional CG & BGM cues
+	# Optional CG crossfade & BGM/SFX cues
 	if ln.has("cg") and str(ln["cg"]) != "":
-		var cg_tex := DataRegistry.get_cg_texture(str(ln["cg"]))
-		_cg_rect.texture = cg_tex
-		_cg_rect.visible = cg_tex != null
+		_show_cg(str(ln["cg"]))
 	elif ln.has("clear_cg") and bool(ln["clear_cg"]):
-		_cg_rect.visible = false
+		_clear_cg()
 	if ln.has("bgm") and str(ln["bgm"]) != "":
 		AudioManager.play_bgm(str(ln["bgm"]))
 	if ln.has("sfx") and str(ln["sfx"]) != "":
 		AudioManager.play_sfx(str(ln["sfx"]))
 
-	var spk_id := str(ln.get("speaker_id", ""))
-	var spk_name := str(ln.get("speaker", DataRegistry.stars.get(spk_id, {}).get("name", "Narrator")))
-	_speaker_lbl.text = spk_name
-	if spk_id != "" and spk_id != "narrator":
-		_portrait.texture = DataRegistry.get_portrait_texture(spk_id)
-		_portrait.get_parent().visible = true
-	else:
-		_portrait.get_parent().visible = false
+	# Resolve speaker identity and update Dual-Speaker Portrait Stage
+	var spk_id: String = str(ln.get("speaker_id", "")).strip_edges()
+	var star_data: Dictionary = DataRegistry.stars.get(spk_id, {})
+	var fallback_name: String = str(star_data.get("name", "Narrator"))
+	var spk_name: String = str(ln.get("speaker", fallback_name)).strip_edges()
+	if spk_name == "":
+		spk_name = "Narrator"
 
+	_update_speaker_stage(spk_id, spk_name)
+
+	# Prepare typewriter text (BBCode-aware visible character count)
 	_full_text = str(ln.get("text", ""))
 	_text_lbl.text = _full_text
+	_parsed_text = _text_lbl.get_parsed_text()
+	_total_visible_chars = _parsed_text.length()
 	_shown_chars = 0.0
+	_last_visible_count = 0
+	_non_ws_count = 0
 	_text_lbl.visible_characters = 0
-	_typing = true
+	_typing = _total_visible_chars > 0
 
-	for c in _choices_box.get_children():
+	# Record line into rolling in-memory Conversation Log
+	_record_backlog_line(spk_name, _full_text)
+
+	# Rebuild branching choices
+	for c: Node in _choices_box.get_children():
 		c.queue_free()
 	var choices: Array = ln.get("choices", [])
 	_waiting_choice = choices.size() > 0
-	_prompt_lbl.visible = not _waiting_choice
-	for idx in range(choices.size()):
+	for idx: int in range(choices.size()):
 		var ch: Dictionary = choices[idx]
-		var btn := Button.new()
+		var btn: Button = Button.new()
 		btn.text = "> " + str(ch.get("text", "Continue"))
 		UITheme.style_button(btn)
-		var c_idx := idx
-		btn.pressed.connect(func():
+		var c_idx: int = idx
+		btn.pressed.connect(func() -> void:
+			if _backlog_open:
+				return
 			AudioManager.play_sfx("sfx_confirm")
 			_waiting_choice = false
 			_advance(c_idx)
@@ -175,6 +907,269 @@ func _render_current_line() -> void:
 		_choices_box.add_child(btn)
 		if idx == 0:
 			btn.grab_focus()
+
+	if not _typing:
+		_finish_typing()
+	else:
+		_update_prompt_and_caret()
+
+
+func _record_backlog_line(speaker: String, text: String) -> void:
+	var entry: Dictionary = {
+		"speaker": speaker,
+		"text": text,
+	}
+	_backlog.append(entry)
+	while _backlog.size() > MAX_BACKLOG_ENTRIES:
+		_backlog.pop_front()
+
+
+func _reset_portrait_stage() -> void:
+	_kill_tween(_left_tween)
+	_kill_tween(_right_tween)
+	_left_tween = null
+	_right_tween = null
+	_left_speaker_id = ""
+	_left_speaker_name = ""
+	_right_speaker_id = ""
+	_right_speaker_name = ""
+	_active_slot = ""
+	_last_speaker_slot = ""
+	if _left_card != null:
+		_left_card.visible = false
+		_left_card.position = LEFT_DIM_POS
+		_left_card.scale = PORTRAIT_DIM_SCALE
+		_left_card.modulate = PORTRAIT_DIM_MODULATE
+		_left_portrait.texture = null
+		_left_name_lbl.text = ""
+	if _right_card != null:
+		_right_card.visible = false
+		_right_card.position = RIGHT_DIM_POS
+		_right_card.scale = PORTRAIT_DIM_SCALE
+		_right_card.modulate = PORTRAIT_DIM_MODULATE
+		_right_portrait.texture = null
+		_right_name_lbl.text = ""
+
+
+func _update_speaker_stage(spk_id: String, spk_name: String) -> void:
+	_speaker_lbl.text = spk_name
+
+	var is_narrator: bool = (spk_id == "" or spk_id.to_lower() == "narrator" or spk_name.to_lower() == "narrator")
+	var portrait_tex: Texture2D = null
+	if not is_narrator:
+		portrait_tex = DataRegistry.get_portrait_texture(spk_id)
+		if portrait_tex == null:
+			is_narrator = true
+
+	if is_narrator:
+		_speaker_badge.add_theme_stylebox_override("panel", _style_badge_narrator)
+		_speaker_lbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
+		_active_slot = ""
+		if _left_speaker_id != "":
+			_apply_slot_visual("left", false, false)
+		if _right_speaker_id != "":
+			_apply_slot_visual("right", false, false)
+		return
+
+	_speaker_badge.add_theme_stylebox_override("panel", _style_badge_speaker)
+	_speaker_lbl.add_theme_color_override("font_color", COLOR_GOLD_GLOW)
+
+	var entering_left: bool = false
+	var entering_right: bool = false
+
+	if spk_id == _left_speaker_id:
+		_left_speaker_name = spk_name
+		_left_portrait.texture = portrait_tex
+		_left_name_lbl.text = spk_name
+		_active_slot = "left"
+	elif spk_id == _right_speaker_id:
+		_right_speaker_name = spk_name
+		_right_portrait.texture = portrait_tex
+		_right_name_lbl.text = spk_name
+		_active_slot = "right"
+	elif _left_speaker_id == "":
+		_left_speaker_id = spk_id
+		_left_speaker_name = spk_name
+		_left_portrait.texture = portrait_tex
+		_left_name_lbl.text = spk_name
+		_active_slot = "left"
+		entering_left = true
+	elif _right_speaker_id == "":
+		_right_speaker_id = spk_id
+		_right_speaker_name = spk_name
+		_right_portrait.texture = portrait_tex
+		_right_name_lbl.text = spk_name
+		_active_slot = "right"
+		entering_right = true
+	else:
+		# Keep the previous distinct speaker visible on the opposite slot
+		var prev_slot: String = _last_speaker_slot if _last_speaker_slot != "" else "left"
+		if prev_slot == "left":
+			_right_speaker_id = spk_id
+			_right_speaker_name = spk_name
+			_right_portrait.texture = portrait_tex
+			_right_name_lbl.text = spk_name
+			_active_slot = "right"
+			entering_right = true
+		else:
+			_left_speaker_id = spk_id
+			_left_speaker_name = spk_name
+			_left_portrait.texture = portrait_tex
+			_left_name_lbl.text = spk_name
+			_active_slot = "left"
+			entering_left = true
+
+	_last_speaker_slot = _active_slot
+
+	if _left_speaker_id != "":
+		_apply_slot_visual("left", _active_slot == "left", entering_left)
+	if _right_speaker_id != "":
+		_apply_slot_visual("right", _active_slot == "right", entering_right)
+
+
+func _apply_slot_visual(slot: String, is_active: bool, is_entering: bool) -> void:
+	var is_left: bool = (slot == "left")
+	var card: PanelContainer = _left_card if is_left else _right_card
+	var plate: PanelContainer = _left_name_plate if is_left else _right_name_plate
+	var name_lbl: Label = _left_name_lbl if is_left else _right_name_lbl
+
+	card.visible = true
+	card.z_index = 2 if is_active else 1
+	card.add_theme_stylebox_override("panel", _style_card_active if is_active else _style_card_dim)
+	plate.add_theme_stylebox_override("panel", _style_plate_active if is_active else _style_plate_dim)
+	name_lbl.add_theme_color_override("font_color", COLOR_GOLD_GLOW if is_active else UITheme.TEXT_MUTED)
+
+	var target_pos: Vector2 = (LEFT_ACTIVE_POS if is_active else LEFT_DIM_POS) if is_left else (RIGHT_ACTIVE_POS if is_active else RIGHT_DIM_POS)
+	var target_scale: Vector2 = PORTRAIT_ACTIVE_SCALE if is_active else PORTRAIT_DIM_SCALE
+	var target_mod: Color = PORTRAIT_ACTIVE_MODULATE if is_active else PORTRAIT_DIM_MODULATE
+
+	if is_left:
+		_kill_tween(_left_tween)
+		_left_tween = null
+	else:
+		_kill_tween(_right_tween)
+		_right_tween = null
+
+	if _is_headless():
+		card.position = target_pos
+		card.scale = target_scale
+		card.modulate = target_mod
+		return
+
+	if is_entering:
+		card.position = LEFT_ENTER_POS if is_left else RIGHT_ENTER_POS
+		card.scale = PORTRAIT_DIM_SCALE
+		card.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.set_trans(Tween.TRANS_CUBIC)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "position", target_pos, PORTRAIT_TWEEN_DURATION)
+	tw.tween_property(card, "scale", target_scale, PORTRAIT_TWEEN_DURATION)
+	tw.tween_property(card, "modulate", target_mod, PORTRAIT_TWEEN_DURATION)
+	if is_left:
+		_left_tween = tw
+	else:
+		_right_tween = tw
+
+
+func _show_cg(cg_id: String) -> void:
+	var cg_tex: Texture2D = DataRegistry.get_cg_texture(cg_id)
+	if cg_tex == null:
+		return
+	if cg_id == _current_cg_id and _cg_layer.visible and _cg_rect.texture == cg_tex:
+		return
+
+	_kill_tween(_cg_tween)
+	_cg_tween = null
+
+	var had_cg: bool = _cg_layer.visible and _cg_rect.texture != null
+	_current_cg_id = cg_id
+
+	if _is_headless():
+		_cg_rect_prev.texture = null
+		_cg_rect_prev.visible = false
+		_cg_rect.texture = cg_tex
+		_cg_rect.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_cg_layer.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_cg_layer.visible = true
+		return
+
+	if had_cg:
+		# Smooth CG-to-CG crossfade without flashing the background
+		_cg_rect_prev.texture = _cg_rect.texture
+		_cg_rect_prev.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_cg_rect_prev.visible = true
+		_cg_rect.texture = cg_tex
+		_cg_rect.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		_cg_layer.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_cg_layer.visible = true
+		var tw: Tween = create_tween()
+		tw.set_trans(Tween.TRANS_SINE)
+		tw.set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(_cg_rect, "modulate:a", 1.0, CG_FADE_DURATION)
+		tw.tween_callback(func() -> void:
+			_cg_rect_prev.visible = false
+			_cg_rect_prev.texture = null
+		)
+		_cg_tween = tw
+	else:
+		_cg_rect_prev.visible = false
+		_cg_rect_prev.texture = null
+		_cg_rect.texture = cg_tex
+		_cg_rect.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_cg_layer.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		_cg_layer.visible = true
+		var tw: Tween = create_tween()
+		tw.set_trans(Tween.TRANS_SINE)
+		tw.set_ease(Tween.EASE_OUT)
+		tw.tween_property(_cg_layer, "modulate:a", 1.0, CG_FADE_DURATION)
+		_cg_tween = tw
+
+
+func _clear_cg() -> void:
+	_kill_tween(_cg_tween)
+	_cg_tween = null
+	_current_cg_id = ""
+	if not _cg_layer.visible:
+		return
+
+	if _is_headless():
+		_reset_cg_immediate()
+		return
+
+	var tw: Tween = create_tween()
+	tw.set_trans(Tween.TRANS_SINE)
+	tw.set_ease(Tween.EASE_IN)
+	tw.tween_property(_cg_layer, "modulate:a", 0.0, CG_FADE_DURATION)
+	tw.tween_callback(func() -> void:
+		_cg_layer.visible = false
+		_cg_rect.texture = null
+		_cg_rect_prev.texture = null
+		_cg_rect_prev.visible = false
+	)
+	_cg_tween = tw
+
+
+func _reset_cg_immediate() -> void:
+	_kill_tween(_cg_tween)
+	_cg_tween = null
+	_current_cg_id = ""
+	if _cg_layer != null:
+		_cg_layer.visible = false
+		_cg_layer.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	if _cg_rect != null:
+		_cg_rect.texture = null
+		_cg_rect.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	if _cg_rect_prev != null:
+		_cg_rect_prev.texture = null
+		_cg_rect_prev.visible = false
+
+
+func _kill_tween(tw: Tween) -> void:
+	if tw != null and tw.is_valid():
+		tw.kill()
 
 
 func _advance(choice_idx: int) -> void:

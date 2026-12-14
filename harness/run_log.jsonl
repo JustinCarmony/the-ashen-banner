@@ -96,3 +96,15 @@
 {"ts": 1797210472, "event": "verify_step", "name": "L4_audio_assets", "ok": true, "dt": 1.72}
 {"ts": 1797210472, "event": "verify_step", "name": "L4_world_maps", "ok": true, "dt": 0.07}
 {"ts": 1797210473, "event": "verify_step", "name": "L3_balance_sim", "ok": true, "dt": 0.09}
+{"ts": 1797211164, "event": "verify_step", "name": "L0_build_dag", "ok": true, "dt": 0.02}
+{"ts": 1797211164, "event": "verify_step", "name": "L1_game_graphs", "ok": true, "dt": 0.04}
+{"ts": 1797211164, "event": "verify_step", "name": "L1b_narrative_integrity", "ok": true, "dt": 0.34}
+{"ts": 1797211164, "event": "verify_step", "name": "L1c_quests_unites_reachability", "ok": true, "dt": 0.03}
+{"ts": 1797211164, "event": "verify_step", "name": "L1d_dialogue_wiring", "ok": true, "dt": 0.08}
+{"ts": 1797211165, "event": "verify_step", "name": "L2_godot_unit_and_playthrough", "ok": true, "dt": 0.81}
+{"ts": 1797211166, "event": "verify_step", "name": "L2b_godot_deep_7000_stress", "ok": true, "dt": 0.71}
+{"ts": 1797211166, "event": "verify_step", "name": "L4_art_assets", "ok": true, "dt": 0.05}
+{"ts": 1797211166, "event": "verify_step", "name": "L4_sprite_tileset_assets", "ok": true, "dt": 0.05}
+{"ts": 1797211168, "event": "verify_step", "name": "L4_audio_assets", "ok": true, "dt": 1.7}
+{"ts": 1797211168, "event": "verify_step", "name": "L4_world_maps", "ok": true, "dt": 0.06}
+{"ts": 1797211168, "event": "verify_step", "name": "L3_balance_sim", "ok": true, "dt": 0.08}

@@ -1273,33 +1273,44 @@ func _show_chronicle() -> void:
 
 
 func _get_core_bond_ids() -> Array[String]:
+	return _get_all_bond_ids()
+
+
+func _get_all_bond_ids() -> Array[String]:
 	if _bond_ids_loaded:
 		return _cached_bond_ids
 	_bond_ids_loaded = true
 	_cached_bond_ids.clear()
 	var seen: Dictionary = {}
-	var bond_path: String = "res://data/dialogue/bonds/core_18_bonds.json"
-	if FileAccess.file_exists(bond_path):
+	var bond_paths: Array[String] = [
+		"res://data/dialogue/bonds/core_18_bonds.json",
+		"res://data/dialogue/bonds/heaven_19_36_bonds.json",
+	]
+	for bond_path in bond_paths:
+		if not FileAccess.file_exists(bond_path):
+			continue
 		var raw_txt: String = FileAccess.get_file_as_string(bond_path)
-		if not raw_txt.is_empty():
-			var parsed: Variant = JSON.parse_string(raw_txt)
-			if typeof(parsed) == TYPE_DICTIONARY:
-				var pdict: Dictionary = parsed
-				var list_v: Variant = pdict.get("scenes", pdict.get("bonds", []))
-				if typeof(list_v) == TYPE_ARRAY:
-					for sc_v in (list_v as Array):
-						if typeof(sc_v) == TYPE_DICTIONARY:
-							var sc: Dictionary = sc_v
-							var bid: String = str(sc.get("id", ""))
-							if bid != "" and not seen.has(bid):
-								seen[bid] = true
-								_cached_bond_ids.append(bid)
-	if _cached_bond_ids.is_empty():
-		for dlg_id_v in DataRegistry.dialogues.keys():
-			var dlg_id: String = str(dlg_id_v)
-			if dlg_id.begins_with("bond_") and not seen.has(dlg_id):
-				seen[dlg_id] = true
-				_cached_bond_ids.append(dlg_id)
+		if raw_txt.is_empty():
+			continue
+		var parsed: Variant = JSON.parse_string(raw_txt)
+		if typeof(parsed) != TYPE_DICTIONARY:
+			continue
+		var pdict: Dictionary = parsed
+		var list_v: Variant = pdict.get("scenes", pdict.get("bonds", []))
+		if typeof(list_v) != TYPE_ARRAY:
+			continue
+		for sc_v in (list_v as Array):
+			if typeof(sc_v) == TYPE_DICTIONARY:
+				var sc: Dictionary = sc_v
+				var bid: String = str(sc.get("id", ""))
+				if bid != "" and not seen.has(bid):
+					seen[bid] = true
+					_cached_bond_ids.append(bid)
+	for dlg_id_v in DataRegistry.dialogues.keys():
+		var dlg_id: String = str(dlg_id_v)
+		if dlg_id.begins_with("bond_") and not seen.has(dlg_id):
+			seen[dlg_id] = true
+			_cached_bond_ids.append(dlg_id)
 	return _cached_bond_ids
 
 
@@ -1326,7 +1337,7 @@ func _count_monument_plaques_read() -> int:
 
 
 func _count_companion_bonds_forged() -> int:
-	var bond_ids: Array[String] = _get_core_bond_ids()
+	var bond_ids: Array[String] = _get_all_bond_ids()
 	var cnt: int = 0
 	for bid in bond_ids:
 		if GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid) or GameState.has_flag("flag_" + bid + "_max"):
@@ -1361,8 +1372,9 @@ func _build_campaign_mastery_card() -> PanelContainer:
 	var plaques_tot: int = 14
 	var cooking_done: int = mini(GameState.cooking_wins, 6)
 	var cooking_tot: int = 6
+	var all_bond_ids: Array[String] = _get_all_bond_ids()
 	var bonds_done: int = _count_companion_bonds_forged()
-	var bonds_tot: int = maxi(18, _get_core_bond_ids().size()) if _get_core_bond_ids().is_empty() else _get_core_bond_ids().size()
+	var bonds_tot: int = maxi(36, all_bond_ids.size()) if all_bond_ids.is_empty() else all_bond_ids.size()
 	var bestiary_done: int = _count_bestiary_logged()
 	var bestiary_tot: int = maxi(78, DataRegistry.enemies.size()) if DataRegistry.enemies.is_empty() else DataRegistry.enemies.size()
 	var diff_txt: String = _format_difficulty_display()

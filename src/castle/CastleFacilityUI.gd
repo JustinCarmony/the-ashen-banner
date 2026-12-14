@@ -1,7 +1,7 @@
 class_name CastleFacilityUI
 extends CanvasLayer
 ## Interactive Overlays for Fortress Alabaster & Town Facilities:
-## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 18 Companion Bonds, 40-Track Music Hall), War Room, Tablet of 108 Stars.
+## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
 
 signal closed()
 signal campfire_scene_requested(scene_id: String)
@@ -24,6 +24,94 @@ const CHAPTER_CAMPFIRE_SCENES: Dictionary = {
 const FOUNDING_MEMORY_IDS: Array[String] = [
 	"recruit_kaelen",
 	"recruit_liora",
+]
+
+const BOND_DATA_PATHS: Array[String] = [
+	"res://data/dialogue/bonds/core_18_bonds.json",
+	"res://data/dialogue/bonds/heaven_19_36_bonds.json",
+]
+
+const ARENA_BOSS_TRIALS: Array[Dictionary] = [
+	{
+		"tier": 1,
+		"id": "arena_trial_1",
+		"flag": "flag_arena_trial_1",
+		"claimed_flag": "flag_arena_trial_1_claimed",
+		"tier_label": "Tier I • Bronze Trial",
+		"title": "Bronze Trial — Border Vanguard",
+		"short_name": "Bronze",
+		"subtitle": "The Reliquary Warden & Sunhaven Aqueduct Hydra",
+		"enemies": ["boss_reliquary_warden", "boss_aqueduct_hydra"],
+		"recommended_level": 15,
+		"prize_potch": 2500,
+		"prize_rune": "",
+		"prize_flag": "",
+		"prize_label": "2,500 Potch",
+		"trophy": "🥉",
+		"backdrop": "bg_sunken_reliquary",
+		"bgm": "bgm_battle_boss",
+		"accent": Color(0.84, 0.56, 0.30, 1.0),
+	},
+	{
+		"tier": 2,
+		"id": "arena_trial_2",
+		"flag": "flag_arena_trial_2",
+		"claimed_flag": "flag_arena_trial_2_claimed",
+		"tier_label": "Tier II • Silver Trial",
+		"title": "Silver Trial — Senate & Marsh Champions",
+		"short_name": "Silver",
+		"subtitle": "Grand Inquisitor Krell & Mirefen Bog Leviathan",
+		"enemies": ["boss_undercroft_inquisitor", "boss_marsh_leviathan"],
+		"recommended_level": 28,
+		"prize_potch": 6000,
+		"prize_rune": "rune_double_beat",
+		"prize_flag": "",
+		"prize_label": "6,000 Potch + Double-Beat Rune (Rare Rune)",
+		"trophy": "🥈",
+		"backdrop": "bg_mirefen_marsh",
+		"bgm": "bgm_battle_boss",
+		"accent": Color(0.76, 0.85, 0.94, 1.0),
+	},
+	{
+		"tier": 3,
+		"id": "arena_trial_3",
+		"flag": "flag_arena_trial_3",
+		"claimed_flag": "flag_arena_trial_3_claimed",
+		"tier_label": "Tier III • Gold Trial",
+		"title": "Gold Trial — Northern Titans",
+		"short_name": "Gold",
+		"subtitle": "Cinderpeak Forge Colossus & The Glacier Archon",
+		"enemies": ["boss_foundry_colossus", "boss_glacier_archon"],
+		"recommended_level": 48,
+		"prize_potch": 15000,
+		"prize_rune": "rune_thunder",
+		"prize_flag": "",
+		"prize_label": "15,000 Potch + Thunder Rune (High-Tier Rune)",
+		"trophy": "🥇",
+		"backdrop": "bg_frostwatch_glacier",
+		"bgm": "bgm_battle_boss",
+		"accent": Color(1.0, 0.84, 0.34, 1.0),
+	},
+	{
+		"tier": 4,
+		"id": "arena_trial_4",
+		"flag": "flag_arena_trial_4",
+		"claimed_flag": "flag_arena_trial_4_claimed",
+		"tier_label": "Tier IV • Sovereign Trial",
+		"title": "Sovereign Trial — The Covenant Dragon",
+		"short_name": "Sovereign",
+		"subtitle": "Ashen Sky Dragon (Lv.60 Superboss)",
+		"enemies": ["boss_covenant_dragon"],
+		"recommended_level": 60,
+		"prize_potch": 50000,
+		"prize_rune": "",
+		"prize_flag": "flag_sovereign_champion_banner",
+		"prize_label": "50,000 Potch + Sovereign Champion Banner",
+		"trophy": "👑",
+		"backdrop": "bg_vault_of_covenants",
+		"bgm": "bgm_superboss_dragon",
+		"accent": Color(0.96, 0.34, 0.44, 1.0),
+	},
 ]
 
 const LIBRARY_CG_ENTRIES: Array[Dictionary] = [
@@ -233,12 +321,12 @@ func _open_inn() -> void:
 		b_bath.pressed.connect(_open_bathhouse)
 		_body.add_child(b_bath)
 		var b_arena: Button = Button.new()
-		b_arena.text = "Visit Garrick's Training Yard — Duel Arena & Superboss Trials"
+		b_arena.text = "Visit Garrick's Training Arena — 4-Tier Boss Rush Gauntlet (%d/4) & Duels" % _count_arena_trials_cleared()
 		UITheme.style_button(b_arena, UITheme.BORDER_GOLD)
 		b_arena.pressed.connect(_open_arena)
 		_body.add_child(b_arena)
 		var b_gal: Button = Button.new()
-		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, Bonds & Music Hall"
+		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, 36 Bonds & Music Hall"
 		UITheme.style_button(b_gal)
 		b_gal.pressed.connect(func() -> void: _open_gallery("cg"))
 		_body.add_child(b_gal)
@@ -322,7 +410,10 @@ func _open_rune_master() -> void:
 	_clear()
 	_title.text = "Seraphina's Rune Sanctuary"
 	_body.add_child(UITheme.make_label("Attach Elemental, True & Combat Runes to unlocked Head / Hand slots.", 15))
-	var available_runes := ["rune_fire", "rune_water", "rune_lightning", "rune_earth", "rune_wind", "rune_light", "rune_double_beat", "rune_fury", "rune_shield", "rune_gale", "rune_drain", "rune_resurrection"]
+	var available_runes: Array[String] = ["rune_fire", "rune_water", "rune_lightning", "rune_earth", "rune_wind", "rune_light", "rune_double_beat", "rune_fury", "rune_shield", "rune_gale", "rune_drain", "rune_resurrection"]
+	for bonus_rune in ["rune_thunder", "rune_rage", "rune_flowing", "rune_blue_gate"]:
+		if GameState.has_item(bonus_rune, 1) and not available_runes.has(bonus_rune):
+			available_runes.append(bonus_rune)
 	for sid in GameState.get_active_party_ids():
 		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
 		var st: Dictionary = GameState.roster_state[sid]
@@ -1325,7 +1416,7 @@ func _open_gallery(tab: String = "") -> void:
 	var codex_unlocked: int = _count_unlocked_codex()
 	var codex_total: int = maxi(12, DataRegistry.world_codex.size()) if DataRegistry.world_codex.is_empty() else DataRegistry.world_codex.size()
 	var bond_forged: int = _count_forged_bonds(bond_scenes)
-	var bond_total: int = maxi(18, bond_scenes.size()) if bond_scenes.is_empty() else bond_scenes.size()
+	var bond_total: int = maxi(36, bond_scenes.size()) if bond_scenes.is_empty() else bond_scenes.size()
 	var track_count: int = maxi(40, tracks.size()) if tracks.is_empty() else tracks.size()
 
 	var tab_bar: HBoxContainer = HBoxContainer.new()
@@ -1648,38 +1739,71 @@ func _render_library_codex_tab() -> void:
 		_body.add_child(card)
 
 
+func _get_bond_star_id(sc: Dictionary) -> String:
+	var direct_sid: String = str(sc.get("star_id", sc.get("companion_id", sc.get("character_id", ""))))
+	if direct_sid != "":
+		return direct_sid
+	var req_stars: Array[String] = _get_bond_required_stars(sc)
+	for sid in req_stars:
+		if sid != "kaelen":
+			return sid
+	return req_stars[0] if not req_stars.is_empty() else "kaelen"
+
+
+func _get_bond_star_number(sc: Dictionary) -> int:
+	var explicit_num: int = int(sc.get("star_number", 0))
+	if explicit_num > 0:
+		return explicit_num
+	var sid: String = _get_bond_star_id(sc)
+	var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+	var reg_num: int = int(sdef.get("star_number", 999))
+	return reg_num if reg_num > 0 else 999
+
+
+func _is_bond_maxed(sc: Dictionary) -> bool:
+	var bid: String = str(sc.get("id", ""))
+	var sid: String = _get_bond_star_id(sc)
+	if bid != "" and GameState.has_flag("flag_" + bid + "_max"):
+		return true
+	if sid != "" and GameState.has_flag("flag_bond_" + sid + "_max"):
+		return true
+	return false
+
+
 func _load_companion_bond_scenes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary = {}
-	var bond_path: String = "res://data/dialogue/bonds/core_18_bonds.json"
-	if FileAccess.file_exists(bond_path):
+	for bond_path in BOND_DATA_PATHS:
+		if not FileAccess.file_exists(bond_path):
+			continue
 		var raw_txt: String = FileAccess.get_file_as_string(bond_path)
-		if not raw_txt.is_empty():
-			var parsed: Variant = JSON.parse_string(raw_txt)
-			var raw_list: Array = []
-			if typeof(parsed) == TYPE_ARRAY:
-				raw_list = parsed
-			elif typeof(parsed) == TYPE_DICTIONARY:
-				var pdict: Dictionary = parsed
-				var list_v: Variant = pdict.get("scenes", pdict.get("bonds", pdict.get("dialogues", [])))
-				if typeof(list_v) == TYPE_ARRAY:
-					raw_list = list_v
-				elif typeof(list_v) == TYPE_DICTIONARY:
-					var ldict: Dictionary = list_v
-					for k_v in ldict.keys():
-						var item_v: Variant = ldict[k_v]
-						if typeof(item_v) == TYPE_DICTIONARY:
-							var sc: Dictionary = (item_v as Dictionary).duplicate(true)
-							if not sc.has("id"):
-								sc["id"] = str(k_v)
-							raw_list.append(sc)
-			for sc_v in raw_list:
-				if typeof(sc_v) == TYPE_DICTIONARY:
-					var sc: Dictionary = sc_v
-					var sid: String = str(sc.get("id", "bond_%02d" % (out.size() + 1)))
-					if not seen.has(sid):
-						seen[sid] = true
-						out.append(sc)
+		if raw_txt.is_empty():
+			continue
+		var parsed: Variant = JSON.parse_string(raw_txt)
+		var raw_list: Array = []
+		if typeof(parsed) == TYPE_ARRAY:
+			raw_list = parsed
+		elif typeof(parsed) == TYPE_DICTIONARY:
+			var pdict: Dictionary = parsed
+			var list_v: Variant = pdict.get("scenes", pdict.get("bonds", pdict.get("dialogues", [])))
+			if typeof(list_v) == TYPE_ARRAY:
+				raw_list = list_v
+			elif typeof(list_v) == TYPE_DICTIONARY:
+				var ldict: Dictionary = list_v
+				for k_v in ldict.keys():
+					var item_v: Variant = ldict[k_v]
+					if typeof(item_v) == TYPE_DICTIONARY:
+						var sc_copy: Dictionary = (item_v as Dictionary).duplicate(true)
+						if not sc_copy.has("id"):
+							sc_copy["id"] = str(k_v)
+						raw_list.append(sc_copy)
+		for sc_v in raw_list:
+			if typeof(sc_v) == TYPE_DICTIONARY:
+				var sc: Dictionary = sc_v
+				var sid: String = str(sc.get("id", "bond_%02d" % (out.size() + 1)))
+				if not seen.has(sid):
+					seen[sid] = true
+					out.append(sc)
 
 	# Also pick up any bond scenes loaded into DataRegistry.dialogues
 	for dlg_id_v in DataRegistry.dialogues.keys():
@@ -1695,6 +1819,13 @@ func _load_companion_bond_scenes() -> Array[Dictionary]:
 			seen[dlg_id] = true
 			out.append(sc)
 
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var na: int = _get_bond_star_number(a)
+		var nb: int = _get_bond_star_number(b)
+		if na != nb:
+			return na < nb
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
 	return out
 
 
@@ -1790,9 +1921,9 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 		_body.add_child(fcard)
 
 	if bond_scenes.is_empty():
-		_body.add_child(UITheme.make_label("Companion Heart-to-Heart Bonds (18 Scenes)", 16, UITheme.TEXT_GOLD))
+		_body.add_child(UITheme.make_label("Companion Bonds (0/36) — All 36 Heaven Stars of Destiny", 16, UITheme.TEXT_GOLD))
 		var empty_lbl: Label = UITheme.make_label(
-			"Heart-to-Heart Bond archives (data/dialogue/bonds/core_18_bonds.json) will populate here automatically as you bond with Kaelen's 18 core companions across Fortress Alabaster.",
+			"Heart-to-Heart Bond archives (core_18_bonds.json & heaven_19_36_bonds.json) will populate here automatically as you bond with all 36 Heaven Stars across Fortress Alabaster.",
 			14,
 			UITheme.TEXT_MUTED
 		)
@@ -1800,82 +1931,50 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 		_body.add_child(empty_lbl)
 	else:
 		var unlocked_cnt: int = 0
+		var forged_cnt: int = _count_forged_bonds(bond_scenes)
+		var core_18_list: Array[Dictionary] = []
+		var heaven_19_36_list: Array[Dictionary] = []
 		for sc in bond_scenes:
 			if _is_bond_unlocked(sc):
 				unlocked_cnt += 1
+			if _get_bond_star_number(sc) <= 18:
+				core_18_list.append(sc)
+			else:
+				heaven_19_36_list.append(sc)
+
 		_body.add_child(UITheme.make_label(
-			"Companion Heart-to-Heart Bonds — %d / %d Unlocked  (Recruit companions to read & replay their quiet moments)" % [
-				unlocked_cnt, bond_scenes.size()
+			"Companion Bonds (%d/%d) — All 36 Heaven Stars of Destiny  •  %d / %d Unlocked  (Forged Bonds grant +15%% Unite Synergy!)" % [
+				forged_cnt, bond_scenes.size(), unlocked_cnt, bond_scenes.size()
 			],
 			15,
 			UITheme.TEXT_GOLD
 		))
 
-		for i in range(bond_scenes.size()):
-			var sc: Dictionary = bond_scenes[i]
-			var bid: String = str(sc.get("id", "bond_%02d" % (i + 1)))
-			var title: String = str(sc.get("title", bid.replace("_", " ").capitalize()))
-			var req_stars: Array[String] = _get_bond_required_stars(sc)
-			var unlocked: bool = _is_bond_unlocked(sc)
-			var viewed: bool = GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid)
+		if not core_18_list.is_empty():
+			var core_forged: int = _count_forged_bonds(core_18_list)
+			var core_hdr: PanelContainer = PanelContainer.new()
+			core_hdr.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.16, 0.12, 0.08, 0.96), UITheme.BORDER_GOLD, 5, 1))
+			core_hdr.add_child(UITheme.make_label(
+				"★ Core 18 — Founding Circle (Heaven Stars #1–#18)  •  %d / %d Forged" % [core_forged, core_18_list.size()],
+				15,
+				UITheme.TEXT_GOLD
+			))
+			_body.add_child(core_hdr)
+			for i in range(core_18_list.size()):
+				_render_bond_scene_card(core_18_list[i], i + 1)
 
-			var card: PanelContainer = PanelContainer.new()
-			UITheme.style_panel(card, UITheme.BORDER_GOLD if unlocked else Color(0.35, 0.33, 0.40, 0.9))
-			var hb: HBoxContainer = HBoxContainer.new()
-			hb.add_theme_constant_override("separation", 12)
-			card.add_child(hb)
-
-			var portrait_sid: String = req_stars[0] if not req_stars.is_empty() else "kaelen"
-			var pt: TextureRect = TextureRect.new()
-			pt.custom_minimum_size = Vector2(56, 56)
-			pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			pt.texture = DataRegistry.get_portrait_texture(portrait_sid)
-			hb.add_child(pt)
-
-			var info: VBoxContainer = VBoxContainer.new()
-			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			info.add_theme_constant_override("separation", 3)
-			hb.add_child(info)
-
-			var status_txt: String = "  [★ BOND MAXED]" if GameState.has_flag("flag_" + bid + "_max") else ("  [VIEWED ✓]" if viewed else ("  [UNLOCKED]" if unlocked else "  [LOCKED]"))
-			var status_col: Color = UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED
-			info.add_child(UITheme.make_label("#%02d  %s%s" % [i + 1, title, status_txt], 16, status_col))
-
-			var star_names: Array[String] = []
-			var missing_names: Array[String] = []
-			for sid in req_stars:
-				var sdef: Dictionary = DataRegistry.stars.get(sid, {})
-				var nm: String = str(sdef.get("name", sid.capitalize()))
-				star_names.append(nm)
-				if not GameState.recruited_stars.has(sid):
-					missing_names.append(nm)
-			var wing_id: String = str(sc.get("wing", ""))
-			var wing_txt: String = ("  •  Location: " + _map_display_name(wing_id)) if wing_id != "" else ""
-			var sub_txt: String = "Featuring: %s%s" % [(", ".join(star_names) if not star_names.is_empty() else "Kaelen & Companions"), wing_txt]
-			if not unlocked and not missing_names.is_empty():
-				sub_txt += "  •  Recruit: %s" % ", ".join(missing_names)
-			info.add_child(UITheme.make_label(sub_txt, 13, UITheme.TEXT_CREAM if unlocked else UITheme.TEXT_MUTED))
-
-			var summary_txt: String = str(sc.get("summary", sc.get("subtitle", sc.get("description", ""))))
-			if summary_txt != "":
-				var slbl: Label = UITheme.make_label(summary_txt, 12, UITheme.TEXT_MUTED)
-				slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				info.add_child(slbl)
-
-			var read_b: Button = Button.new()
-			read_b.text = "Replay Scene" if viewed else ("Read Bond" if unlocked else "Locked")
-			read_b.disabled = not unlocked
-			UITheme.style_button(read_b, UITheme.BORDER_GOLD if unlocked else UITheme.BORDER_CRIMSON)
-			read_b.add_theme_font_size_override("font_size", 14)
-			var chosen_sc: Dictionary = sc
-			read_b.pressed.connect(func() -> void:
-				AudioManager.play_sfx("sfx_page_turn")
-				_open_bond_reader(chosen_sc)
-			)
-			hb.add_child(read_b)
-			_body.add_child(card)
+		if not heaven_19_36_list.is_empty():
+			var h19_forged: int = _count_forged_bonds(heaven_19_36_list)
+			var h19_hdr: PanelContainer = PanelContainer.new()
+			h19_hdr.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.12, 0.11, 0.20, 0.96), Color(0.54, 0.84, 1.0, 1.0), 5, 1))
+			h19_hdr.add_child(UITheme.make_label(
+				"✦ Heaven 19–36 — Lords, Blades & Oracles (Heaven Stars #19–#36)  •  %d / %d Forged" % [h19_forged, heaven_19_36_list.size()],
+				15,
+				Color(0.74, 0.92, 1.0, 1.0)
+			))
+			_body.add_child(h19_hdr)
+			for i in range(heaven_19_36_list.size()):
+				_render_bond_scene_card(heaven_19_36_list[i], 19 + i)
 
 	# Hearthside Memories (Chapter Campfires, War Council & Stargazer's Vigil)
 	_body.add_child(UITheme.make_label(
@@ -1920,6 +2019,80 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 		)
 		chb.add_child(cread_b)
 		_body.add_child(ccard)
+
+
+func _render_bond_scene_card(sc: Dictionary, fallback_num: int) -> void:
+	var bid: String = str(sc.get("id", "bond_%02d" % fallback_num))
+	var title: String = str(sc.get("title", bid.replace("_", " ").capitalize()))
+	var req_stars: Array[String] = _get_bond_required_stars(sc)
+	var unlocked: bool = _is_bond_unlocked(sc)
+	var viewed: bool = GameState.has_flag("played_bond_" + bid) or GameState.has_flag("played_scene_" + bid)
+	var maxed: bool = _is_bond_maxed(sc)
+	var star_num: int = _get_bond_star_number(sc)
+	if star_num >= 999:
+		star_num = fallback_num
+
+	var card: PanelContainer = PanelContainer.new()
+	UITheme.style_panel(card, UITheme.BORDER_GOLD if unlocked else Color(0.35, 0.33, 0.40, 0.9))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var portrait_sid: String = _get_bond_star_id(sc)
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture(portrait_sid)
+	hb.add_child(pt)
+
+	var info: VBoxContainer = VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 3)
+	hb.add_child(info)
+
+	var status_txt: String = "  [★ BOND MAXED • +15%% UNITE]" if maxed else ("  [VIEWED ✓]" if viewed else ("  [UNLOCKED]" if unlocked else "  [LOCKED]"))
+	var status_col: Color = UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED
+	info.add_child(UITheme.make_label("#%02d  %s%s" % [star_num, title, status_txt], 16, status_col))
+
+	var star_names: Array[String] = []
+	var missing_names: Array[String] = []
+	for sid in req_stars:
+		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+		var nm: String = str(sdef.get("name", sid.capitalize()))
+		star_names.append(nm)
+		if not GameState.recruited_stars.has(sid):
+			missing_names.append(nm)
+	var loc_name: String = str(sc.get("location", ""))
+	if loc_name == "":
+		var wing_id: String = str(sc.get("wing", ""))
+		if wing_id != "":
+			loc_name = _map_display_name(wing_id)
+	var loc_txt: String = ("  •  Location: " + loc_name) if loc_name != "" else ""
+	var sub_txt: String = "Featuring: %s%s" % [(", ".join(star_names) if not star_names.is_empty() else "Kaelen & Companions"), loc_txt]
+	if not unlocked and not missing_names.is_empty():
+		sub_txt += "  •  Recruit: %s" % ", ".join(missing_names)
+	info.add_child(UITheme.make_label(sub_txt, 13, UITheme.TEXT_CREAM if unlocked else UITheme.TEXT_MUTED))
+
+	var summary_txt: String = str(sc.get("summary", sc.get("subtitle", sc.get("description", ""))))
+	if summary_txt != "":
+		var slbl: Label = UITheme.make_label(summary_txt, 12, UITheme.TEXT_MUTED)
+		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(slbl)
+
+	var read_b: Button = Button.new()
+	read_b.text = "Replay Scene" if viewed else ("Read Bond" if unlocked else "Locked")
+	read_b.disabled = not unlocked
+	UITheme.style_button(read_b, UITheme.BORDER_GOLD if unlocked else UITheme.BORDER_CRIMSON)
+	read_b.add_theme_font_size_override("font_size", 14)
+	var chosen_sc: Dictionary = sc
+	read_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_bond_reader(chosen_sc)
+	)
+	hb.add_child(read_b)
+	_body.add_child(card)
 
 
 func _open_bond_reader(sc: Dictionary) -> void:
@@ -2031,14 +2204,15 @@ func _open_bond_reader(sc: Dictionary) -> void:
 				var ch_d: Dictionary = ch_v
 				var ch_text: String = str(ch_d.get("text", "..."))
 				var is_picked: bool = false
-				var single_ck: String = str(ch_d.get("set_flag", ""))
-				if single_ck != "" and GameState.has_flag(single_ck):
-					is_picked = true
 				var sflags_v: Variant = ch_d.get("set_flags", [])
-				if typeof(sflags_v) == TYPE_ARRAY:
+				if typeof(sflags_v) == TYPE_ARRAY and not (sflags_v as Array).is_empty():
 					for sf_v in (sflags_v as Array):
 						if GameState.has_flag(str(sf_v)):
 							is_picked = true
+				else:
+					var single_ck: String = str(ch_d.get("set_flag", ""))
+					if single_ck != "" and GameState.has_flag(single_ck):
+						is_picked = true
 				var cb: Button = Button.new()
 				cb.text = ("★ " if is_picked else "▸ ") + ch_text
 				UITheme.style_button(cb, UITheme.BORDER_GOLD if is_picked else UITheme.BORDER_CRIMSON)
@@ -2569,46 +2743,260 @@ func _open_war_room() -> void:
 		_body.add_child(b)
 
 
+func _count_arena_trials_cleared() -> int:
+	var cleared: int = 0
+	for trial in ARENA_BOSS_TRIALS:
+		var tflag: String = str(trial.get("flag", ""))
+		if tflag != "" and GameState.has_flag(tflag):
+			cleared += 1
+	return cleared
+
+
+func _get_active_party_avg_level() -> int:
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	if active_ids.is_empty():
+		return 1
+	var total_lv: int = 0
+	for sid in active_ids:
+		GameState._ensure_roster_entry(sid)
+		var st: Dictionary = GameState.roster_state.get(sid, {})
+		total_lv += int(st.get("level", 1))
+	return maxi(1, int(round(float(total_lv) / float(active_ids.size()))))
+
+
+func _claim_pending_arena_rewards() -> Array[String]:
+	var newly_claimed: Array[String] = []
+	for trial in ARENA_BOSS_TRIALS:
+		var tflag: String = str(trial.get("flag", ""))
+		var cflag: String = str(trial.get("claimed_flag", ""))
+		if tflag == "" or cflag == "":
+			continue
+		if GameState.has_flag(tflag) and not GameState.has_flag(cflag):
+			GameState.set_flag(cflag, true)
+			var potch_rew: int = int(trial.get("prize_potch", 0))
+			if potch_rew > 0:
+				GameState.add_potch(potch_rew)
+			var rune_rew: String = str(trial.get("prize_rune", ""))
+			if rune_rew != "":
+				GameState.add_item(rune_rew, 1)
+			var extra_flag: String = str(trial.get("prize_flag", ""))
+			if extra_flag != "":
+				GameState.set_flag(extra_flag, true)
+			var t_title: String = str(trial.get("title", "Arena Trial"))
+			var p_lbl: String = str(trial.get("prize_label", ""))
+			newly_claimed.append("%s %s — Claimed %s!" % [str(trial.get("trophy", "🏆")), t_title, p_lbl])
+			EventBus.notification_banner.emit("Arena Trophy Earned!", "%s • %s" % [t_title, p_lbl], "castle")
+	if not newly_claimed.is_empty():
+		AudioManager.play_sfx("sfx_level_up")
+	return newly_claimed
+
+
 func _open_arena() -> void:
 	_clear()
-	_title.text = "Garrick's Training Yard — 1v1 Duel Sparring & Superboss Trials"
-	_body.add_child(UITheme.make_label("Test your 6-member squad, 18-hero Night Raid teams, and 1v1 Duel reflexes!", 15, UITheme.TEXT_GOLD))
+	var claimed_notes: Array[String] = _claim_pending_arena_rewards()
+	var trials_cleared: int = _count_arena_trials_cleared()
+	var total_trials: int = ARENA_BOSS_TRIALS.size()
+	var avg_lv: int = _get_active_party_avg_level()
 
-	var b_raid := Button.new()
+	_title.text = "Garrick's Training Arena — Boss Rush Gauntlet  •  Trials Cleared: %d / %d" % [trials_cleared, total_trials]
+
+	# Celebratory banner if newly victorious rewards were just claimed
+	if not claimed_notes.is_empty():
+		var rew_card: PanelContainer = PanelContainer.new()
+		rew_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.20, 0.15, 0.05, 0.98), UITheme.BORDER_GOLD, 6, 2))
+		var rvb: VBoxContainer = VBoxContainer.new()
+		rvb.add_theme_constant_override("separation", 4)
+		rew_card.add_child(rvb)
+		rvb.add_child(UITheme.make_label("🏆 GARRICK'S ARENA PRIZE PURSE AWARDED!", 16, UITheme.TEXT_GOLD))
+		for note in claimed_notes:
+			rvb.add_child(UITheme.make_label("  ✓ " + note, 14, UITheme.HP_GREEN))
+		_body.add_child(rew_card)
+
+	# Arena Header & Persistent Trophy Case Card
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.13, 0.09, 0.14, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 14)
+	head_card.add_child(head_hb)
+
+	var garrick_pt: TextureRect = TextureRect.new()
+	garrick_pt.custom_minimum_size = Vector2(64, 64)
+	garrick_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	garrick_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	garrick_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	garrick_pt.texture = DataRegistry.get_portrait_texture("garrick")
+	head_hb.add_child(garrick_pt)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 4)
+	head_hb.add_child(head_vb)
+
+	head_vb.add_child(UITheme.make_label(
+		"4-Tier Boss Rush Gauntlet  •  Trials Cleared: %d / %d  •  Active Party Avg Lv.%d" % [trials_cleared, total_trials, avg_lv],
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var garrick_quote: String = "\"Step into the ring, kid! Conquer all four Boss Rush Trials to claim Potch, Rare Runes, and the Sovereign Champion Banner!\""
+	if trials_cleared >= total_trials:
+		garrick_quote = "\"BWAHAHA! Four for four — Sovereign Champion of Fortress Alabaster! Even the Covenant Dragon bowed to your banner!\""
+	var q_lbl: Label = UITheme.make_label("Garrick Thorne: " + garrick_quote, 13, UITheme.TEXT_CREAM)
+	q_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(q_lbl)
+
+	# Trophy Icon Strip (Bronze / Silver / Gold / Sovereign)
+	var trophy_row: HBoxContainer = HBoxContainer.new()
+	trophy_row.add_theme_constant_override("separation", 8)
+	for trial in ARENA_BOSS_TRIALS:
+		var t_cleared: bool = GameState.has_flag(str(trial.get("flag", "")))
+		var t_acc: Color = trial.get("accent", UITheme.BORDER_GOLD) as Color
+		var pill: PanelContainer = PanelContainer.new()
+		var psb: StyleBoxFlat = UITheme.make_panel_style(
+			Color(0.20, 0.15, 0.08, 0.96) if t_cleared else Color(0.08, 0.07, 0.11, 0.88),
+			t_acc if t_cleared else Color(0.32, 0.30, 0.38, 0.80),
+			4,
+			2 if t_cleared else 1
+		)
+		psb.content_margin_left = 8
+		psb.content_margin_right = 8
+		psb.content_margin_top = 3
+		psb.content_margin_bottom = 3
+		pill.add_theme_stylebox_override("panel", psb)
+		var badge_txt: String = "%s %s ✓" % [str(trial.get("trophy", "🏆")), str(trial.get("short_name", "Trial"))] if t_cleared else "○ %s" % str(trial.get("short_name", "Trial"))
+		pill.add_child(UITheme.make_label(badge_txt, 12, t_acc if t_cleared else UITheme.TEXT_MUTED))
+		trophy_row.add_child(pill)
+	if GameState.has_flag("flag_sovereign_champion_banner") or GameState.has_flag("flag_arena_trial_4"):
+		var champ_pill: PanelContainer = PanelContainer.new()
+		var csb: StyleBoxFlat = UITheme.make_panel_style(Color(0.36, 0.08, 0.12, 0.98), UITheme.BORDER_GOLD, 4, 2)
+		csb.content_margin_left = 8
+		csb.content_margin_right = 8
+		csb.content_margin_top = 3
+		csb.content_margin_bottom = 3
+		champ_pill.add_theme_stylebox_override("panel", csb)
+		champ_pill.add_child(UITheme.make_label("🚩 SOVEREIGN CHAMPION BANNER", 12, UITheme.TEXT_GOLD))
+		trophy_row.add_child(champ_pill)
+	head_vb.add_child(trophy_row)
+	_body.add_child(head_card)
+
+	# 4-Tier Boss Rush Gauntlet Ladder Cards
+	for trial in ARENA_BOSS_TRIALS:
+		var t_flag: String = str(trial.get("flag", ""))
+		var c_flag: String = str(trial.get("claimed_flag", ""))
+		var t_cleared: bool = GameState.has_flag(t_flag)
+		var t_claimed: bool = GameState.has_flag(c_flag)
+		var rec_lv: int = int(trial.get("recommended_level", 15))
+		var t_acc: Color = trial.get("accent", UITheme.BORDER_GOLD) as Color
+		var enemies_v: Variant = trial.get("enemies", [])
+		var enemy_list: Array = enemies_v if typeof(enemies_v) == TYPE_ARRAY else []
+
+		var boss_bits: Array[String] = []
+		for eid_v in enemy_list:
+			var eid: String = str(eid_v)
+			var edef: Dictionary = DataRegistry.enemies.get(eid, {})
+			var ename: String = str(edef.get("name", eid))
+			var estats: Dictionary = edef.get("stats", {})
+			var ehp: int = int(estats.get("hp", 0))
+			if ehp > 0:
+				boss_bits.append("%s (%d HP)" % [ename, ehp])
+			else:
+				boss_bits.append(ename)
+
+		var tcard: PanelContainer = PanelContainer.new()
+		tcard.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.16, 0.13, 0.10, 0.96) if t_cleared else Color(0.10, 0.08, 0.14, 0.96),
+			t_acc,
+			6,
+			2
+		))
+		var thb: HBoxContainer = HBoxContainer.new()
+		thb.add_theme_constant_override("separation", 12)
+		tcard.add_child(thb)
+
+		var badge_box: PanelContainer = PanelContainer.new()
+		badge_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.07, 0.06, 0.10, 0.96), t_acc, 6, 2))
+		badge_box.custom_minimum_size = Vector2(74, 74)
+		var bvb: VBoxContainer = VBoxContainer.new()
+		bvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		var t_icon: Label = UITheme.make_label(str(trial.get("trophy", "🏆")), 26, t_acc if t_cleared else Color(0.55, 0.52, 0.60, 0.72))
+		t_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bvb.add_child(t_icon)
+		var t_st_lbl: Label = UITheme.make_label("CLEARED" if t_cleared else "TIER %d" % int(trial.get("tier", 1)), 10, UITheme.HP_GREEN if t_cleared else t_acc)
+		t_st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bvb.add_child(t_st_lbl)
+		badge_box.add_child(bvb)
+		thb.add_child(badge_box)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		thb.add_child(info_vb)
+
+		var clear_tag: String = "  [✓ CLEARED • TROPHY EARNED]" if t_cleared else ""
+		info_vb.add_child(UITheme.make_label("%s%s" % [str(trial.get("title", "Trial")), clear_tag], 16, t_acc if t_cleared else UITheme.TEXT_GOLD))
+		info_vb.add_child(UITheme.make_label("Foes: %s" % "  +  ".join(boss_bits), 13, UITheme.TEXT_CREAM))
+
+		# Safe level recommendation check vs active party average level
+		var lv_advice: String = ""
+		var lv_col: Color = UITheme.HP_GREEN
+		if avg_lv >= rec_lv:
+			lv_advice = "✓ Party Ready (Avg Lv.%d vs Recommended Lv.%d)" % [avg_lv, rec_lv]
+			lv_col = UITheme.HP_GREEN
+		elif avg_lv >= rec_lv - 5:
+			lv_advice = "⚠ Challenging Fight (Avg Lv.%d vs Recommended Lv.%d)" % [avg_lv, rec_lv]
+			lv_col = Color(1.0, 0.80, 0.36, 1.0)
+		else:
+			lv_advice = "⚠ High Danger — Level Up First! (Avg Lv.%d vs Recommended Lv.%d)" % [avg_lv, rec_lv]
+			lv_col = Color(1.0, 0.46, 0.42, 1.0)
+		info_vb.add_child(UITheme.make_label(lv_advice, 12, lv_col))
+
+		var prize_suffix: String = "  [CLAIMED ✓]" if t_claimed else "  (First-Clear Bonus)"
+		info_vb.add_child(UITheme.make_label("Prize: %s%s" % [str(trial.get("prize_label", "")), prize_suffix], 13, UITheme.HP_GREEN if t_claimed else Color(1.0, 0.90, 0.56, 1.0)))
+
+		var fight_b: Button = Button.new()
+		fight_b.text = "⚔ Rematch" if t_cleared else "⚔ Enter Trial"
+		UITheme.style_button(fight_b, t_acc)
+		fight_b.add_theme_font_size_override("font_size", 14)
+		var cap_enemies: Array = enemy_list.duplicate()
+		var cap_flag: String = t_flag
+		var cap_bg: String = str(trial.get("backdrop", "bg_vault_of_covenants"))
+		var cap_bgm: String = str(trial.get("bgm", "bgm_battle_boss"))
+		fight_b.pressed.connect(func() -> void:
+			_close()
+			SceneRouter.goto_battle({
+				"enemies": cap_enemies,
+				"is_boss": true,
+				"victory_flag": cap_flag,
+				"return_map": GameState.current_map,
+				"backdrop": cap_bg,
+				"bgm": cap_bgm,
+			})
+		)
+		thb.add_child(fight_b)
+		_body.add_child(tcard)
+
+	# 3-Party Night Raid Exhibition
+	_body.add_child(UITheme.make_label("Special 3-Party (18-Hero) Raid Exhibition:", 15, UITheme.TEXT_GOLD))
+	var b_raid: Button = Button.new()
 	b_raid.text = "⚔ Challenge 3-Party (18-Hero) Night Raid: Prince Malakor's Iron Vanguard"
 	UITheme.style_button(b_raid, UITheme.BORDER_CRIMSON)
-	b_raid.pressed.connect(func():
+	b_raid.pressed.connect(func() -> void:
 		_close()
 		SceneRouter.goto_raid_battle({"return_map": GameState.current_map, "boss_ids": ["boss_malakor_vanguard"]})
 	)
 	_body.add_child(b_raid)
 
-	var b_dragon := Button.new()
-	b_dragon.text = "🐉 Superboss Trial (Lv.60): Ashen Sky Dragon (38,000 HP)"
-	UITheme.style_button(b_dragon, UITheme.BORDER_CRIMSON)
-	b_dragon.pressed.connect(func():
-		_close()
-		SceneRouter.goto_battle({
-			"enemies": ["boss_covenant_dragon"],
-			"is_boss": true,
-			"return_map": GameState.current_map,
-			"backdrop": "bg_vault_of_covenants",
-			"bgm": "bgm_final_boss",
-		})
-	)
-	_body.add_child(b_dragon)
-
-	_body.add_child(UITheme.make_label("1v1 Tactical Duel Sparring:", 16, UITheme.TEXT_GOLD))
+	# 1v1 Tactical Duel Sparring
+	_body.add_child(UITheme.make_label("1v1 Tactical Duel Sparring:", 15, UITheme.TEXT_GOLD))
 	for did in ["duel_01", "duel_02", "duel_03", "duel_04", "duel_05", "duel_06", "duel_07"]:
 		if not DataRegistry.duels.has(did):
 			continue
 		var dd: Dictionary = DataRegistry.duels[did]
-		var tag := " [WON]" if GameState.completed_duels.has(did) else ""
-		var bd := Button.new()
-		bd.text = "Duel: %s vs. %s%s" % [dd.get("title", did), dd.get("opponent_name", ""), tag]
+		var tag: String = " [WON]" if GameState.completed_duels.has(did) else ""
+		var bd: Button = Button.new()
+		bd.text = "Duel: %s vs. %s%s" % [str(dd.get("title", did)), str(dd.get("opponent_name", "")), tag]
 		UITheme.style_button(bd)
 		var target_did: String = did
-		bd.pressed.connect(func():
+		bd.pressed.connect(func() -> void:
 			_close()
 			SceneRouter.goto_duel(target_did, GameState.current_map)
 		)

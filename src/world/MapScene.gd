@@ -69,6 +69,17 @@ const TRAIL_SAMPLE_DIST: float = 4.0
 const FOLLOWER_SAMPLE_STEP: int = 9
 const MAX_TRAIL_SAMPLES: int = 96
 
+const FADE_CURTAIN_LAYER: int = 90
+const PORTAL_FADE_OUT_SEC: float = 0.16
+const PORTAL_FADE_IN_SEC: float = 0.22
+
+const FOOTSTEP_INTERVAL_SEC: float = 0.34
+const FOOTSTEP_VOLUME_OFFSET_DB: float = -7.0
+const STONE_FOOTSTEP_TILES: Array[int] = [3, 5, 6, 7, 11, 15]
+const STONE_FOOTSTEP_BIOMES: Array[String] = ["castle", "ruins", "city", "palace", "mountain", "port"]
+const WARM_LIT_MAP_TYPES: Array[String] = ["dungeon", "castle", "fortress", "palace", "shrine", "camp"]
+const TOWN_LIT_MAP_TYPES: Array[String] = ["town", "village", "city", "port", "outpost"]
+
 const CHAPTER_CAMPFIRE_SCENES: Dictionary = {
 	"ch00_prologue": "dlg_ch00_prologue_campfire",
 	"ch01_willow_pact": "dlg_ch01_willow_pact_campfire",
@@ -114,6 +125,8 @@ var ground_grid: Array = []      # [y][x] int tile index
 var _tile_layer: Node2D
 var _fortress_decor_layer: Node2D
 var _entity_layer: Node2D
+var _ambient_glow_layer: AmbientGlowLayer = null
+var _fortress_lantern_tiles: Array[Vector2i] = []
 var _current_biome: String = "meadow"
 var _tileset_texture: Texture2D = null
 var _water_shimmer_mat: ShaderMaterial = null
@@ -130,8 +143,16 @@ var _facing: int = 0   # 0=down, 1=left, 2=right, 3=up
 var _anim_t: float = 0.0
 var _step_counter: float = 0.0
 var _encounter_threshold: float = 420.0
+var _footstep_timer: float = 0.0
+var _last_footstep_sfx: String = ""
 var _ui_locked: bool = false
 var _ending_transitioning: bool = false
+
+# Top-Layer Obsidian Portal Fade Curtain
+var _fade_curtain_layer: CanvasLayer = null
+var _fade_curtain_rect: ColorRect = null
+var _fade_curtain_tween: Tween = null
+var _map_transitioning: bool = false
 
 # Active Party Follower Train (up to 3 companions behind leader)
 var _followers: Array[Dictionary] = []
@@ -592,18 +613,119 @@ class MinimapCanvas extends Control:
 		draw_circle(pl_pos, dot_r * 0.95, Color(1.0, 1.0, 1.0, 1.0))
 
 
+class AmbientGlowLayer extends Node2D:
+	var owner_map: Node = null
+	var glow_sources: Array[Dictionary] = []
+	var anim_t: float = 0.0
+	var animate: bool = true
+
+	func _ready() -> void:
+		if DisplayServer.get_name() != "headless":
+			var add_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+			add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			material = add_mat
+
+	func _process(delta: float) -> void:
+		if not animate:
+			return
+		anim_t += delta
+		queue_redraw()
+
+	func get_glow_source_count() -> int:
+		return glow_sources.size()
+
+	func get_star_aura_positions() -> Array[Vector2]:
+		var out: Array[Vector2] = []
+		if owner_map == null:
+			return out
+		var npcs_v: Variant = owner_map.get("_npcs")
+		if typeof(npcs_v) != TYPE_ARRAY:
+			return out
+		var npcs_arr: Array = npcs_v as Array
+		for npc_v in npcs_arr:
+			if typeof(npc_v) != TYPE_DICTIONARY:
+				continue
+			var npc: Dictionary = npc_v as Dictionary
+			if not bool(npc.get("is_recruitable_star", false)):
+				continue
+			var sid: String = str(npc.get("star_id", ""))
+			if sid != "" and GameState.recruited_stars.has(sid):
+				continue
+			var tx: int = int(npc.get("x", 0))
+			var ty: int = int(npc.get("y", 0))
+			out.append(Vector2(float(tx * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(ty * TILE_SIZE) + float(TILE_SIZE) * 0.72))
+		return out
+
+	func _draw() -> void:
+		# 1. Soft, gently flickering amber-gold radial halos around lanterns, braziers & save crystals
+		for src in glow_sources:
+			var pos_v: Variant = src.get("pos", Vector2.ZERO)
+			var pos: Vector2 = pos_v as Vector2 if pos_v is Vector2 else Vector2.ZERO
+			var kind: String = str(src.get("kind", "lantern"))
+			var phase: float = float(src.get("phase", 0.0))
+			var intensity: float = float(src.get("intensity", 1.0))
+			var flick: float = 0.5 + 0.34 * sin(anim_t * 3.1 + phase) + 0.16 * sin(anim_t * 7.4 + phase * 1.9)
+
+			if kind == "brazier":
+				var r0: float = 64.0 + 6.5 * flick
+				var r1: float = 43.0 + 4.2 * flick
+				var r2: float = 25.0 + 2.6 * flick
+				var r3: float = 12.0 + 1.4 * flick
+				draw_circle(pos, r0, Color(1.0, 0.54, 0.14, (0.08 + 0.04 * flick) * intensity))
+				draw_circle(pos, r1, Color(1.0, 0.68, 0.22, (0.12 + 0.05 * flick) * intensity))
+				draw_circle(pos, r2, Color(1.0, 0.82, 0.36, (0.16 + 0.06 * flick) * intensity))
+				draw_circle(pos, r3, Color(1.0, 0.94, 0.62, (0.20 + 0.06 * flick) * intensity))
+			elif kind == "crystal":
+				var pulse: float = 0.5 + 0.5 * sin(anim_t * 2.4 + phase)
+				var cr0: float = 56.0 + 5.0 * pulse
+				var cr1: float = 35.0 + 3.0 * pulse
+				var cr2: float = 19.0 + 2.0 * pulse
+				draw_circle(pos, cr0, Color(0.98, 0.80, 0.34, (0.07 + 0.04 * pulse) * intensity))
+				draw_circle(pos, cr1, Color(0.74, 0.92, 0.98, (0.11 + 0.05 * pulse) * intensity))
+				draw_circle(pos, cr2, Color(0.56, 0.96, 1.0, (0.17 + 0.06 * pulse) * intensity))
+			else:
+				# Warm lantern amber-gold halo
+				var lpos: Vector2 = pos + Vector2(0.0, -4.0)
+				var lr0: float = 52.0 + 4.5 * flick
+				var lr1: float = 33.0 + 3.0 * flick
+				var lr2: float = 17.0 + 1.6 * flick
+				draw_circle(lpos, lr0, Color(1.0, 0.66, 0.20, (0.075 + 0.035 * flick) * intensity))
+				draw_circle(lpos, lr1, Color(1.0, 0.78, 0.30, (0.115 + 0.045 * flick) * intensity))
+				draw_circle(lpos, lr2, Color(1.0, 0.90, 0.52, (0.16 + 0.055 * flick) * intensity))
+
+		# 2. Rotating/pulsing golden Star-of-Destiny halo shimmer beneath unrecruited recruitable Stars
+		var star_positions: Array[Vector2] = get_star_aura_positions()
+		for i in range(star_positions.size()):
+			var center: Vector2 = star_positions[i]
+			var sp: float = float(i) * 1.15
+			var pulse: float = 0.5 + 0.5 * sin(anim_t * 3.0 + sp)
+			var rot: float = anim_t * 1.25 + sp
+
+			# Soft golden floor pool beneath Star's feet
+			draw_circle(center, 26.0 + 4.0 * pulse, Color(1.0, 0.82, 0.26, 0.11 + 0.07 * pulse))
+			draw_circle(center, 16.0 + 2.5 * pulse, Color(1.0, 0.90, 0.44, 0.16 + 0.08 * pulse))
+			draw_arc(center, 19.0 + 2.0 * pulse, 0.0, TAU, 28, Color(1.0, 0.88, 0.36, 0.42 + 0.24 * pulse), 1.8)
+
+			# Subtle rotating 4-point primary + 4-point secondary celestial star rays
+			for r_idx in range(8):
+				var ang: float = rot + float(r_idx) * (TAU / 8.0)
+				var ray_len: float = (23.0 + 3.5 * pulse) if (r_idx % 2 == 0) else (15.0 + 2.0 * pulse)
+				var p_start: Vector2 = center + Vector2(cos(ang) * 7.0, sin(ang) * 4.2)
+				var p_end: Vector2 = center + Vector2(cos(ang) * ray_len, sin(ang) * ray_len * 0.60)
+				var ray_col: Color = Color(1.0, 0.94, 0.56, 0.52 + 0.26 * pulse) if (r_idx % 2 == 0) else Color(1.0, 0.82, 0.34, 0.34 + 0.18 * pulse)
+				draw_line(p_start, p_end, ray_col, 1.8 if (r_idx % 2 == 0) else 1.2)
+
+			# Four orbiting golden starlight motes
+			for m_idx in range(4):
+				var mang: float = -rot * 1.35 + float(m_idx) * (TAU * 0.25)
+				var mpos: Vector2 = center + Vector2(cos(mang) * 20.5, sin(mang) * 12.2 - 3.0 * pulse)
+				draw_circle(mpos, 2.2 + 0.8 * pulse, Color(1.0, 0.97, 0.72, 0.75 + 0.22 * pulse))
+
+
 func _ready() -> void:
 	var ctx: Dictionary = SceneRouter.pending_context
 	map_id = str(ctx.get("map_id", GameState.current_map))
 	var spawn_id: String = str(ctx.get("spawn_id", "default"))
-	GameState.current_map = map_id
-	GameState.discovered_maps[map_id] = true
-
-	map_meta = DataRegistry.maps.get(map_id, {"id": map_id, "name": map_id.capitalize(), "biome": "meadow", "bgm": "bgm_town_peaceful"})
-	blueprint = DataRegistry.map_blueprints.get(map_id, _build_fallback_blueprint())
-
-	# Dynamic castle tier & Act III/IV wartime overworld BGM!
-	AudioManager.play_bgm(_resolve_map_bgm(), 0.5)
 
 	_tile_layer = Node2D.new()
 	add_child(_tile_layer)
@@ -613,14 +735,15 @@ func _ready() -> void:
 	_entity_layer = Node2D.new()
 	_entity_layer.y_sort_enabled = true
 	add_child(_entity_layer)
+	_ambient_glow_layer = AmbientGlowLayer.new()
+	_ambient_glow_layer.owner_map = self
+	_ambient_glow_layer.z_index = 3
+	_ambient_glow_layer.animate = DisplayServer.get_name() != "headless"
+	add_child(_ambient_glow_layer)
 
-	_build_map_visuals()
-	_spawn_player(spawn_id)
-	_rebuild_party_train()
-	_spawn_entities()
-	_spawn_biome_particles()
-	_build_biome_atmosphere()
+	_load_map_world(map_id, spawn_id)
 	_build_hud()
+	_build_fade_curtain()
 
 	_connect_global_signals()
 	_apply_ng_plus_carryover_if_needed()
@@ -630,6 +753,217 @@ func _ready() -> void:
 
 	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
+
+
+func _build_fade_curtain() -> void:
+	if _fade_curtain_layer != null and is_instance_valid(_fade_curtain_layer):
+		return
+	_fade_curtain_layer = CanvasLayer.new()
+	_fade_curtain_layer.layer = FADE_CURTAIN_LAYER
+	add_child(_fade_curtain_layer)
+
+	_fade_curtain_rect = ColorRect.new()
+	_fade_curtain_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_curtain_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_curtain_rect.color = Color(0.03, 0.02, 0.05, 0.0)
+	_fade_curtain_rect.visible = false
+	_fade_curtain_layer.add_child(_fade_curtain_rect)
+
+
+func _clear_layer_children(layer: Node) -> void:
+	if layer == null or not is_instance_valid(layer):
+		return
+	var kids: Array[Node] = layer.get_children()
+	for child in kids:
+		layer.remove_child(child)
+		child.queue_free()
+
+
+func _load_map_world(target_map_id: String, spawn_id: String = "default") -> void:
+	map_id = target_map_id
+	GameState.current_map = map_id
+	GameState.discovered_maps[map_id] = true
+	SceneRouter.pending_context = {"map_id": map_id, "spawn_id": spawn_id}
+	SceneRouter.current_scene_name = "map"
+
+	map_meta = DataRegistry.maps.get(map_id, {"id": map_id, "name": map_id.capitalize(), "biome": "meadow", "bgm": "bgm_town_peaceful"})
+	blueprint = DataRegistry.map_blueprints.get(map_id, _build_fallback_blueprint())
+
+	# Dynamic castle tier & Act III/IV wartime overworld BGM!
+	AudioManager.play_bgm(_resolve_map_bgm(), 0.5)
+
+	_clear_layer_children(_tile_layer)
+	_clear_layer_children(_fortress_decor_layer)
+	_clear_layer_children(_entity_layer)
+	_particles_node = null
+	_player_node = null
+	_player_sprite = null
+	_camera = null
+	_followers.clear()
+	_fortress_lantern_tiles.clear()
+	_talk_counts.clear()
+	_step_counter = 0.0
+	_footstep_timer = 0.0
+
+	_build_map_visuals()
+	_spawn_player(spawn_id)
+	_rebuild_party_train()
+	_spawn_entities()
+	_rebuild_ambient_glow_layer()
+	_spawn_biome_particles()
+	_build_biome_atmosphere()
+
+
+func load_map(target_map_id: String, spawn_id: String = "default") -> void:
+	if target_map_id == "":
+		return
+	_load_map_world(target_map_id, spawn_id)
+
+	if _loc_lbl != null and is_instance_valid(_loc_lbl):
+		_loc_lbl.text = str(map_meta.get("name", map_id))
+	if _minimap_panel != null and is_instance_valid(_minimap_panel) and _minimap != null and is_instance_valid(_minimap):
+		var aspect: float = float(maxi(1, width)) / float(maxi(1, height))
+		var map_w: float = 176.0
+		var map_h: float = clampf(map_w / aspect, 96.0, 148.0)
+		_minimap_panel.custom_minimum_size = Vector2(map_w + 12.0, map_h + 30.0)
+		_minimap.custom_minimum_size = Vector2(map_w, map_h)
+		_minimap.queue_redraw()
+	_refresh_hud()
+	_update_interact_hint()
+
+	if _check_ending_transition():
+		return
+	_maybe_show_chapter_title_card(GameState.current_chapter)
+	_check_chapter_auto_scene()
+
+
+func _has_blocking_overlay_open() -> bool:
+	if _ending_transitioning:
+		return true
+	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
+		return true
+	if _facility_ui != null and is_instance_valid(_facility_ui) and _facility_ui.visible:
+		return true
+	if _pause_menu != null and is_instance_valid(_pause_menu) and _pause_menu.visible:
+		return true
+	if _world_map_visible or _plaque_modal_visible or _sq_modal_visible:
+		return true
+	if _chatter_panel != null and is_instance_valid(_chatter_panel) and _chatter_panel.visible:
+		return true
+	return false
+
+
+func _transition_to_map(target_map_id: String, spawn_id: String = "default") -> void:
+	if target_map_id == "" or _map_transitioning:
+		return
+	if DisplayServer.get_name() == "headless" or _fade_curtain_rect == null or not is_instance_valid(_fade_curtain_rect):
+		load_map(target_map_id, spawn_id)
+		return
+
+	_map_transitioning = true
+	_ui_locked = true
+	if _fade_curtain_tween != null and _fade_curtain_tween.is_running():
+		_fade_curtain_tween.kill()
+	_fade_curtain_rect.visible = true
+	_fade_curtain_rect.color = Color(0.03, 0.02, 0.05, 0.0)
+
+	_fade_curtain_tween = create_tween()
+	_fade_curtain_tween.tween_property(_fade_curtain_rect, "color:a", 1.0, PORTAL_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_fade_curtain_tween.tween_callback(func() -> void:
+		load_map(target_map_id, spawn_id)
+	)
+	_fade_curtain_tween.tween_property(_fade_curtain_rect, "color:a", 0.0, PORTAL_FADE_IN_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_fade_curtain_tween.tween_callback(func() -> void:
+		if is_instance_valid(_fade_curtain_rect):
+			_fade_curtain_rect.visible = false
+		_map_transitioning = false
+		if not _has_blocking_overlay_open():
+			_ui_locked = false
+	)
+
+
+func resolve_footstep_sfx(tx: int, ty: int) -> String:
+	var g_idx: int = 0
+	if ty >= 0 and ty < ground_grid.size():
+		var grow: Array = ground_grid[ty]
+		if tx >= 0 and tx < grow.size():
+			g_idx = int(grow[tx])
+	if g_idx in STONE_FOOTSTEP_TILES:
+		return "sfx_footstep_stone"
+	if map_id == "world_overworld":
+		return "sfx_footstep_grass"
+	if map_id in FORTRESS_WINGS:
+		return "sfx_footstep_stone"
+	var mtype: String = str(map_meta.get("map_type", ""))
+	if mtype in ["castle", "fortress", "palace", "city"]:
+		return "sfx_footstep_stone"
+	if _current_biome in STONE_FOOTSTEP_BIOMES:
+		return "sfx_footstep_stone"
+	return "sfx_footstep_grass"
+
+
+func _get_ambient_glow_intensity() -> float:
+	var mtype: String = str(map_meta.get("map_type", ""))
+	if (map_id in FORTRESS_WINGS) or (map_id in ATMO_EMBER_MAPS) or (map_id in ATMO_TWILIGHT_MAPS) or (map_id in WAR_FRONTLINE_MAPS) or (mtype in WARM_LIT_MAP_TYPES):
+		return 1.0
+	if mtype in TOWN_LIT_MAP_TYPES:
+		return 0.68
+	return 0.45
+
+
+func _rebuild_ambient_glow_layer() -> void:
+	if _ambient_glow_layer == null or not is_instance_valid(_ambient_glow_layer):
+		return
+	var sources: Array[Dictionary] = []
+	var seen_tiles: Dictionary = {}
+	var intensity: float = _get_ambient_glow_intensity()
+	var prop_rows_v: Variant = blueprint.get("props", [])
+	if typeof(prop_rows_v) == TYPE_ARRAY:
+		var prop_rows: Array = prop_rows_v as Array
+		for y in range(mini(height, prop_rows.size())):
+			var pr_v: Variant = prop_rows[y]
+			if typeof(pr_v) != TYPE_ARRAY:
+				continue
+			var pr: Array = pr_v as Array
+			for x in range(mini(width, pr.size())):
+				var p_idx: int = int(pr[x])
+				var kind: String = ""
+				if p_idx == 20:
+					kind = "lantern"
+				elif p_idx == 23:
+					kind = "brazier"
+				elif p_idx == 29:
+					kind = "crystal"
+				if kind != "":
+					var tv: Vector2i = Vector2i(x, y)
+					seen_tiles[tv] = true
+					var wpos: Vector2 = Vector2(float(x * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(y * TILE_SIZE) + float(TILE_SIZE) * 0.5)
+					var phase: float = float((x * 13 + y * 29) % 37) * 0.17
+					sources.append({
+						"pos": wpos,
+						"tile": tv,
+						"kind": kind,
+						"phase": phase,
+						"intensity": intensity,
+					})
+
+	# Include tier-unlocked Fortress Alabaster festival lanterns
+	for i in range(_fortress_lantern_tiles.size()):
+		var ltv: Vector2i = _fortress_lantern_tiles[i]
+		if seen_tiles.has(ltv):
+			continue
+		seen_tiles[ltv] = true
+		var lwpos: Vector2 = Vector2(float(ltv.x * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(ltv.y * TILE_SIZE) + float(TILE_SIZE) * 0.5)
+		sources.append({
+			"pos": lwpos,
+			"tile": ltv,
+			"kind": "lantern",
+			"phase": float(i) * 0.85,
+			"intensity": intensity,
+		})
+
+	_ambient_glow_layer.glow_sources = sources
+	_ambient_glow_layer.queue_redraw()
 
 
 func _exit_tree() -> void:
@@ -729,6 +1063,8 @@ func _on_star_recruited(star_id: String, _total: int) -> void:
 				var old_node: Node = npc["node"]
 				old_node.queue_free()
 			_npcs.remove_at(i)
+	if _ambient_glow_layer != null and is_instance_valid(_ambient_glow_layer):
+		_ambient_glow_layer.queue_redraw()
 	_refresh_hud()
 
 
@@ -736,6 +1072,7 @@ func _on_castle_tier_upgraded(new_tier: int) -> void:
 	if map_id.begins_with("fortress_"):
 		AudioManager.play_bgm("bgm_castle_t%d" % clampi(new_tier, 1, 4), 0.6)
 		_rebuild_fortress_tier_decorations()
+		_rebuild_ambient_glow_layer()
 	_refresh_hud()
 
 
@@ -917,6 +1254,7 @@ func _place_tile_sprite(parent: Node2D, tex: Texture2D, tile_idx: int, tx: int, 
 
 func _build_biome_atmosphere() -> void:
 	if _atmosphere_layer != null and is_instance_valid(_atmosphere_layer):
+		remove_child(_atmosphere_layer)
 		_atmosphere_layer.queue_free()
 	_atmosphere_layer = CanvasLayer.new()
 	_atmosphere_layer.layer = 10
@@ -1118,10 +1456,12 @@ func _rebuild_fortress_tier_decorations() -> void:
 				_place_tile_sprite(_fortress_decor_layer, _tileset_texture, 13, pos.x, pos.y, 1)
 
 	# Place glowing festival lanterns (tile 20 + warm lantern aura)
+	_fortress_lantern_tiles.clear()
 	for i in range(lanterns.size()):
 		var pos: Vector2i = lanterns[i]
 		if pos.x < 0 or pos.x >= width or pos.y < 0 or pos.y >= height:
 			continue
+		_fortress_lantern_tiles.append(pos)
 		if _tileset_texture != null:
 			_place_tile_sprite(_fortress_decor_layer, _tileset_texture, 20, pos.x, pos.y, 1)
 		if not is_headless:
@@ -2217,6 +2557,7 @@ func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _ui_locked:
+		_footstep_timer = minf(_footstep_timer, 0.06)
 		_update_followers(delta, false)
 		return
 	var dir := Vector2.ZERO
@@ -2258,10 +2599,17 @@ func _physics_process(delta: float) -> void:
 			_record_trail_sample()
 			_anim_t += delta * (10.5 if Input.is_action_pressed("sprint") else 8.0)
 			_update_player_frame(int(_anim_t))
+			_footstep_timer -= delta
+			if _footstep_timer <= 0.0:
+				_last_footstep_sfx = resolve_footstep_sfx(GameState.player_tile.x, GameState.player_tile.y)
+				AudioManager.play_sfx(_last_footstep_sfx, FOOTSTEP_VOLUME_OFFSET_DB)
+				_footstep_timer = FOOTSTEP_INTERVAL_SEC
 			_check_step_portal_and_encounters(spd * delta)
 		else:
+			_footstep_timer = minf(_footstep_timer, 0.06)
 			_update_player_frame(0)
 	else:
+		_footstep_timer = minf(_footstep_timer, 0.06)
 		_update_player_frame(0)
 
 	_update_followers(delta, moved)
@@ -2296,7 +2644,7 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 	for p in _portals:
 		if int(p.get("x", -1)) == pt.x and int(p.get("y", -1)) == pt.y:
 			AudioManager.play_sfx("sfx_door_open")
-			SceneRouter.goto_map(str(p.get("target_map", "world_overworld")), str(p.get("spawn_id", "default")))
+			_transition_to_map(str(p.get("target_map", "world_overworld")), str(p.get("spawn_id", "default")))
 			return
 
 	var zone: String = str(map_meta.get("encounter_zone", ""))
@@ -2543,6 +2891,8 @@ func _try_interact() -> void:
 						var nnode: Node = npc["node"]
 						nnode.queue_free()
 					_npcs.erase(npc)
+					if _ambient_glow_layer != null and is_instance_valid(_ambient_glow_layer):
+						_ambient_glow_layer.queue_redraw()
 				else:
 					var sdef: Dictionary = DataRegistry.stars.get(sid, {})
 					var hint: String = str(sdef.get("recruitment_hint", "Come back later when your army grows stronger."))
@@ -2615,6 +2965,8 @@ func _on_dialogue_completed(scene_id: String, outcome: Dictionary) -> void:
 					var old_n: Node = npc["node"]
 					old_n.queue_free()
 				_npcs.remove_at(i)
+	if not recruited_list.is_empty() and _ambient_glow_layer != null and is_instance_valid(_ambient_glow_layer):
+		_ambient_glow_layer.queue_redraw()
 
 	# Trigger battle/duel/war/raid outcomes before checking epilogue
 	if outcome.has("trigger_raid") and bool(outcome["trigger_raid"]):
@@ -2996,7 +3348,7 @@ func _build_world_map_overlay() -> void:
 	_world_map_overworld_btn.pressed.connect(func() -> void:
 		_close_world_map()
 		AudioManager.play_sfx("sfx_door_open")
-		SceneRouter.goto_map("world_overworld", "default")
+		_transition_to_map("world_overworld", "default")
 	)
 	svb.add_child(_world_map_overworld_btn)
 
@@ -3206,7 +3558,7 @@ func _on_world_map_travel_pressed() -> void:
 	var dest: String = _world_map_selected_id
 	_close_world_map()
 	AudioManager.play_sfx("sfx_door_open")
-	SceneRouter.goto_map(dest, "default")
+	_transition_to_map(dest, "default")
 
 
 # =============================================================================
