@@ -26,7 +26,8 @@ extends RefCounted
 ## Wave 31 Live Weakness Scouting (4 Scout Stars, Per-Battle Affinity Discovery, 0 String Flags), 3-Phase Lv 60 Covenant Dragon & Enriched Unite Banners, 228 Fortress Alabaster Living Ambient Barks (108 Stars x 2 + 12 Act Heralds + Live MapScene Mount/Clear), & 8 Bespoke 64x64 Elemental Seal Pixel Icons (0 Orphan Leaks),
 ## Wave 32 UITheme Elemental Seal Registry & Live BattleScene / CastleFacilityUI Pixel Seals (0 Orphan Leaks),
 ## Wave 33 AudioManager Dual-Deck Crossfades & Stinger Ducking, DuelScene Stance-Clash Callout Banners (All 5 Outcomes + Live duel_07 Soren Mount), & DialogueBox Text Speed / Auto-Advance + Slot 11 Save/Load Persistence (0 Orphan Leaks),
-## Wave 35 Rich Save-Slot 6-Hero Metadata & Legacy Fallback (SaveManager, PauseMenu & TitleScene Load Modal), 1-Click Field Heal Party (PauseMenu.field_heal_party_smart), & 8 Bespoke 64x64 Combat Status Effect Pixel Badges (0 Orphan Leaks).
+## Wave 35 Rich Save-Slot 6-Hero Metadata & Legacy Fallback (SaveManager, PauseMenu & TitleScene Load Modal), 1-Click Field Heal Party (PauseMenu.field_heal_party_smart), & 8 Bespoke 64x64 Combat Status Effect Pixel Badges (0 Orphan Leaks),
+## Waves 39-42 Targeted Bugfix Regressions (True Rune MP Floor Flag, Ch.03 Corsair Cove duel_02 Guard, Ch.16 PONR Guard, Boss Dungeon Sanctum Pacing, Status Pixel Badges & Army Terrain Defense, EpilogueScene Ergonomics, 0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -119,6 +120,7 @@ func run_all() -> Dictionary:
 	_test_suite_34_wave32_elemental_seals_ui()
 	_test_suite_35_wave33_audio_duel_dialogue_ux()
 	_test_suite_36_wave35_saveslots_fieldheal_statusbadges()
+	_test_suite_37_wave39_42_regressions()
 
 	return {
 		"passed": passed,
@@ -11876,3 +11878,232 @@ func _test_suite_36_wave35_saveslots_fieldheal_statusbadges() -> void:
 	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_assert(suite_orphans_end == suite_orphans_start, "Suite 36 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
 	print("  -> Verified Wave 35 Rich Save-Slot 6-Hero Metadata (format_playtime_hm, format_difficulty_label, 3-difficulty/NG+/party-size matrix on Slot 11, round-trip load, malformed/oversized/legacy Slot 12 fallback, live PauseMenu Save tab & TitleScene Load modal 0 leaks), 1-Click Field Heal Party (full-HP, empty-bag, herb-first/medicine-tiered/elixir-fallback preserving KO'd ally at 0 HP & live button press, 0 leaks), and all 8 bespoke 64x64 Status Effect pixel badges (0 orphan leaks).")
+
+
+# ==============================================================================
+# 37. WAVES 39-42 TARGETED BUGFIX REGRESSION GUARD (0 ORPHAN LEAKS)
+# ==============================================================================
+func _test_suite_37_wave39_42_regressions() -> void:
+	var sname: String = "37_Wave39_42_Regressions"
+	print("\n[Suite 37] Waves 39-42 Targeted Bugfix Regression Guard...")
+	var suite_orphans_start: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var tree_root: Window = tree.root if tree != null else null
+
+	# --------------------------------------------------------------------------
+	# 37A. True Rune MP Floor Flag Fix (GameState.gd:205)
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	var base_stats: Dictionary = GameState.get_character_stats("kaelen")
+	var base_mp: Array = base_stats.get("max_mp", []) as Array
+	_assert(base_mp.size() == 4 and int(base_mp[3]) == 0, "Lv 1 Kaelen has Tier-4 max_mp == 0 before flag_seal_of_ember_awakened (got %s)" % str(base_mp), sname)
+
+	GameState.set_flag("flag_seal_of_ember_awakened", true)
+	GameState.recalculate_character_stats("kaelen", true)
+	var awak_stats: Dictionary = GameState.get_character_stats("kaelen")
+	var awak_mp: Array = awak_stats.get("max_mp", []) as Array
+	_assert(awak_mp.size() == 4 and int(awak_mp[0]) >= 4, "Awakened Kaelen Tier-1 max_mp floor >= 4 (got %s)" % str(awak_mp), sname)
+	_assert(int(awak_mp[1]) >= 3, "Awakened Kaelen Tier-2 max_mp floor >= 3 (got %s)" % str(awak_mp), sname)
+	_assert(int(awak_mp[2]) >= 2, "Awakened Kaelen Tier-3 max_mp floor >= 2 (got %s)" % str(awak_mp), sname)
+	_assert(int(awak_mp[3]) >= 1, "Awakened Kaelen Tier-4 max_mp floor >= 1 (got %s)" % str(awak_mp), sname)
+	var roster_k_mp: Array = (GameState.roster_state["kaelen"] as Dictionary).get("mp", []) as Array
+	_assert(roster_k_mp.size() == 4 and int(roster_k_mp[0]) >= 4 and int(roster_k_mp[1]) >= 3 and int(roster_k_mp[2]) >= 2 and int(roster_k_mp[3]) >= 1, "Awakened Kaelen roster_state mp synced to >= [4, 3, 2, 1] (got %s)" % str(roster_k_mp), sname)
+
+	var liora_mp: Array = GameState.get_character_stats("liora").get("max_mp", []) as Array
+	_assert(liora_mp.size() == 4 and int(liora_mp[3]) == 0, "Non-Kaelen Lv 1 companion does not inherit Kaelen True Rune MP floor (got %s)" % str(liora_mp), sname)
+
+	# --------------------------------------------------------------------------
+	# 37B. Ch.03 Corsair Cove duel_02 Ordering Guard (MapScene.gd)
+	# --------------------------------------------------------------------------
+	var map_packed: PackedScene = load("res://src/world/MapScene.tscn") as PackedScene
+	GameState.new_game()
+	GameState.current_chapter = "ch03_sunhaven_betrayal"
+	var orphans_b1: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	SceneRouter.pending_context = {"map_id": "sunhaven_port", "spawn_id": "default"}
+	var ms_sun: Node2D = map_packed.instantiate() as Node2D if map_packed != null else null
+	_assert(ms_sun != null, "MapScene instantiates sunhaven_port for Ch.03 duel_02 guard", sname)
+	if ms_sun != null:
+		if tree_root != null:
+			tree_root.add_child(ms_sun)
+		_assert(GameState.current_chapter == "ch03_sunhaven_betrayal", "Entering sunhaven_port before duel_02 keeps current_chapter == ch03_sunhaven_betrayal (got %s)" % GameState.current_chapter, sname)
+		_assert(not GameState.has_flag("played_scene_dlg_ch03_sunhaven_betrayal"), "Entering sunhaven_port before duel_02 does NOT fire dlg_ch03_sunhaven_betrayal", sname)
+		var sun_dlg: Node = ms_sun.get("_dialogue_box") as Node
+		_assert(sun_dlg == null or not bool(sun_dlg.get("visible")), "sunhaven_port DialogueBox stays closed before duel_02 completes", sname)
+		if tree_root != null and ms_sun.get_parent() == tree_root:
+			tree_root.remove_child(ms_sun)
+		ms_sun.free()
+	var orphans_a1: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_a1 == orphans_b1, "sunhaven_port pre-duel_02 guard frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_b1, orphans_a1], sname)
+
+	# Completing duel_02 unblocks dlg_ch03_sunhaven_betrayal on return to sunhaven_port
+	GameState.completed_duels["duel_02"] = "victory"
+	var orphans_b2: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	SceneRouter.pending_context = {"map_id": "sunhaven_port", "spawn_id": "default"}
+	var ms_sun2: Node2D = map_packed.instantiate() as Node2D if map_packed != null else null
+	if ms_sun2 != null:
+		if tree_root != null:
+			tree_root.add_child(ms_sun2)
+		_assert(GameState.has_flag("played_scene_dlg_ch03_sunhaven_betrayal"), "Returning to sunhaven_port after duel_02 triggers dlg_ch03_sunhaven_betrayal cleanly", sname)
+		if tree_root != null and ms_sun2.get_parent() == tree_root:
+			tree_root.remove_child(ms_sun2)
+		ms_sun2.free()
+	var orphans_a2: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_a2 == orphans_b2, "sunhaven_port post-duel_02 check frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_b2, orphans_a2], sname)
+
+	# --------------------------------------------------------------------------
+	# 37C. Ch.16 PONR Auto-Advance Guard (MapScene.gd)
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	GameState.set_flag("flag_fortress_claimed", true)
+	GameState.castle_tier = 4
+	GameState.current_chapter = "ch16_eve_of_ironcrown"
+	var orphans_b3: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	SceneRouter.pending_context = {"map_id": "fortress_courtyard", "spawn_id": "default"}
+	var ms_ch16: Node2D = map_packed.instantiate() as Node2D if map_packed != null else null
+	_assert(ms_ch16 != null, "MapScene instantiates fortress_courtyard for Ch.16 PONR guard", sname)
+	if ms_ch16 != null:
+		if tree_root != null:
+			tree_root.add_child(ms_ch16)
+		_assert(GameState.current_chapter == "ch16_eve_of_ironcrown", "Entering fortress_courtyard during Ch.16 does NOT prematurely advance to ch17_siege_of_ironcrown (got %s)" % GameState.current_chapter, sname)
+		_assert(not GameState.has_flag("played_scene_dlg_ch16_eve_of_ironcrown"), "Entering fortress_courtyard during Ch.16 holds dlg_ch16_eve_of_ironcrown for Herald confirmation", sname)
+		var ch16_dlg: Node = ms_ch16.get("_dialogue_box") as Node
+		_assert(ch16_dlg == null or not bool(ch16_dlg.get("visible")), "fortress_courtyard DialogueBox stays closed during Ch.16 PONR prep", sname)
+		_assert(bool(ms_ch16.call("_is_ch16_ponr_herald", {"name": "Ashen Banner Herald"})), "Ch.16 Ashen Banner Herald confirmation gate is armed on fortress_courtyard", sname)
+		if tree_root != null and ms_ch16.get_parent() == tree_root:
+			tree_root.remove_child(ms_ch16)
+		ms_ch16.free()
+	var orphans_a3: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_a3 == orphans_b3, "Ch.16 PONR fortress_courtyard guard frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_b3, orphans_a3], sname)
+
+	# --------------------------------------------------------------------------
+	# 37D. Dungeon Sanctum Inner-Chamber Pacing (MapScene.DUNGEON_BOSS_SANCTUMS)
+	# --------------------------------------------------------------------------
+	var map_script: Script = load("res://src/world/MapScene.gd") as Script
+	var sanctums: Dictionary = map_script.get("DUNGEON_BOSS_SANCTUMS") as Dictionary if map_script != null else {}
+	var boss_dungeons: Array[String] = ["sunken_reliquary", "glacier_sanctum", "vault_of_covenants"]
+	_assert(sanctums.size() == 3 and sanctums.has("sunken_reliquary") and sanctums.has("glacier_sanctum") and sanctums.has("vault_of_covenants"), "MapScene.DUNGEON_BOSS_SANCTUMS defines all 3 boss dungeons", sname)
+
+	for d_id in boss_dungeons:
+		var s_def: Dictionary = sanctums.get(d_id, {}) as Dictionary
+		var d_map: Dictionary = DataRegistry.map_blueprints.get(d_id, {}) as Dictionary
+		var d_w: int = int(d_map.get("width", 0))
+		var d_h: int = int(d_map.get("height", 0))
+		var min_x: int = int(s_def.get("min_x", -1))
+		var max_x: int = int(s_def.get("max_x", -1))
+		var min_y: int = int(s_def.get("min_y", -1))
+		var max_y: int = int(s_def.get("max_y", -1))
+		var d_chap: String = str(s_def.get("chapter_id", ""))
+		var d_dlg: String = str(s_def.get("dialogue_id", ""))
+		_assert(min_x >= 0 and max_x >= min_x and max_x < d_w and min_y >= 0 and max_y >= min_y and max_y < d_h and DataRegistry.dialogues.has(d_dlg), "Boss dungeon '%s' defines valid in-bounds sanctum & dialogue '%s'" % [d_id, d_dlg], sname)
+
+		var sp_dict: Dictionary = d_map.get("spawns", {}) as Dictionary
+		var def_sp: Array = sp_dict.get("default", []) as Array
+		var sx: int = int(def_sp[0]) if def_sp.size() >= 2 else -1
+		var sy: int = int(def_sp[1]) if def_sp.size() >= 2 else -1
+		var overlaps_spawn: bool = sx >= min_x and sx <= max_x and sy >= min_y and sy <= max_y
+		_assert(def_sp.size() >= 2 and not overlaps_spawn, "Boss dungeon '%s' default spawn (%d,%d) does NOT overlap sanctum (%d..%d, %d..%d)" % [d_id, sx, sy, min_x, max_x, min_y, max_y], sname)
+
+		GameState.new_game()
+		GameState.current_chapter = d_chap
+		var orphans_bd: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"map_id": d_id, "spawn_id": "default"}
+		var ms_bd: Node2D = map_packed.instantiate() as Node2D if map_packed != null else null
+		if ms_bd != null:
+			if tree_root != null:
+				tree_root.add_child(ms_bd)
+			var spawn_in_zone: bool = bool(ms_bd.call("_is_in_dungeon_boss_sanctum_zone", d_id, Vector2i(sx, sy)))
+			var inner_in_zone: bool = bool(ms_bd.call("_is_in_dungeon_boss_sanctum_zone", d_id, Vector2i(min_x, min_y)))
+			_assert(not GameState.has_flag("played_scene_" + d_dlg) and not spawn_in_zone and inner_in_zone, "Boss dungeon '%s' holds '%s' at entrance spawn (%d,%d) until inner sanctum" % [d_id, d_dlg, sx, sy], sname)
+			if tree_root != null and ms_bd.get_parent() == tree_root:
+				tree_root.remove_child(ms_bd)
+			ms_bd.free()
+		var orphans_ad: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_ad == orphans_bd, "Boss dungeon '%s' sanctum check frees with 0 orphan leaks (before=%d, after=%d)" % [d_id, orphans_bd, orphans_ad], sname)
+
+	# --------------------------------------------------------------------------
+	# 37E. Status Pixel Badges & Army Terrain Defense Summaries
+	# --------------------------------------------------------------------------
+	var status_keys: Array[String] = ["poison", "burn", "freeze", "stun", "regen", "shield", "atk_up", "def_up"]
+	_assert(UITheme.STATUS_ICON_PATHS.size() == 8, "UITheme.STATUS_ICON_PATHS registers all 8 combat status pixel badges (got %d)" % UITheme.STATUS_ICON_PATHS.size(), sname)
+	for sk in status_keys:
+		var stex: Texture2D = UITheme.get_status_icon(sk)
+		_assert(UITheme.STATUS_ICON_PATHS.has(sk) and stex != null and stex.get_width() == 64 and stex.get_height() == 64, "UITheme status badge '%s' loads as 64x64 Texture2D" % sk, sname)
+
+	var army_script: Script = load("res://src/battle/ArmyBattleScene.gd") as Script
+	var s_forest: String = str(army_script.call("format_terrain_tactical_summary", "forest")) if army_script != null else ""
+	var s_hill: String = str(army_script.call("format_terrain_tactical_summary", "hill")) if army_script != null else ""
+	var s_fort: String = str(army_script.call("format_terrain_tactical_summary", "fort")) if army_script != null else ""
+	var s_fortress: String = str(army_script.call("format_terrain_tactical_summary", "fortress")) if army_script != null else ""
+	var s_plain: String = str(army_script.call("format_terrain_tactical_summary", "plain")) if army_script != null else ""
+	_assert(s_forest == "Forest (+15% DEF)", "Army terrain summary reports 'Forest (+15%% DEF)' (got '%s')" % s_forest, sname)
+	_assert(s_hill == "Hill (+20% DEF)", "Army terrain summary reports 'Hill (+20%% DEF)' (got '%s')" % s_hill, sname)
+	_assert(s_fort == "Fortress (+30% DEF)" and s_fortress == "Fortress (+30% DEF)", "Army terrain summary reports 'Fortress (+30%% DEF)' for fort/fortress (got '%s' / '%s')" % [s_fort, s_fortress], sname)
+	_assert(s_plain == "Plains (+0% DEF)", "Army terrain summary reports 'Plains (+0%% DEF)' (got '%s')" % s_plain, sname)
+
+	# --------------------------------------------------------------------------
+	# 37F. EpilogueScene Keyboard & Gamepad Ergonomics Guard
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	for s_v in DataRegistry.stars_ordered:
+		GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+	var ep_packed: PackedScene = load("res://src/ui/EpilogueScene.tscn") as PackedScene
+	var orphans_bep: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	SceneRouter.pending_context = {"ending_id": "ending_true_108"}
+	var ep_erg: Control = ep_packed.instantiate() as Control if ep_packed != null else null
+	_assert(ep_erg != null, "EpilogueScene.tscn instantiates for keyboard/gamepad ergonomics guard", sname)
+	if ep_erg != null:
+		if tree_root != null:
+			tree_root.add_child(ep_erg)
+		ep_erg.call("_on_ending_dialogue_completed", "dlg_ending_true_108", {})
+		ep_erg.call("begin_roll_call")
+
+		var ev_space: InputEventKey = InputEventKey.new()
+		ev_space.keycode = KEY_SPACE
+		ev_space.pressed = true
+		ep_erg.call("_input", ev_space)
+		_assert(int(ep_erg.get("_spread_idx")) == 1, "EpilogueScene Space advances 108-Star Roll Call (0 -> 1)", sname)
+
+		var ev_rb: InputEventJoypadButton = InputEventJoypadButton.new()
+		ev_rb.button_index = JOY_BUTTON_RIGHT_SHOULDER
+		ev_rb.pressed = true
+		ep_erg.call("_input", ev_rb)
+		_assert(int(ep_erg.get("_spread_idx")) == 2, "EpilogueScene RB advances 108-Star Roll Call (1 -> 2)", sname)
+
+		var ev_lb: InputEventJoypadButton = InputEventJoypadButton.new()
+		ev_lb.button_index = JOY_BUTTON_LEFT_SHOULDER
+		ev_lb.pressed = true
+		ep_erg.call("_input", ev_lb)
+		_assert(int(ep_erg.get("_spread_idx")) == 1, "EpilogueScene LB pages backward in 108-Star Roll Call (2 -> 1)", sname)
+
+		var ev_left: InputEventKey = InputEventKey.new()
+		ev_left.keycode = KEY_LEFT
+		ev_left.pressed = true
+		ep_erg.call("_input", ev_left)
+		_assert(int(ep_erg.get("_spread_idx")) == 0, "EpilogueScene Left Arrow pages backward in 108-Star Roll Call (1 -> 0)", sname)
+
+		var ev_joy_a: InputEventJoypadButton = InputEventJoypadButton.new()
+		ev_joy_a.button_index = JOY_BUTTON_A
+		ev_joy_a.pressed = true
+		ep_erg.call("_input", ev_joy_a)
+		_assert(int(ep_erg.get("_spread_idx")) == 1, "EpilogueScene JOY_BUTTON_A advances 108-Star Roll Call (0 -> 1)", sname)
+
+		var ev_esc: InputEventKey = InputEventKey.new()
+		ev_esc.keycode = KEY_ESCAPE
+		ev_esc.pressed = true
+		ep_erg.call("_input", ev_esc)
+		_assert(str(ep_erg.get("_stage")) == "chronicle", "EpilogueScene Esc cleanly transitions from Roll Call to Campaign Chronicle", sname)
+
+		if tree_root != null and ep_erg.get_parent() == tree_root:
+			tree_root.remove_child(ep_erg)
+		ep_erg.free()
+	var orphans_aep: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_aep == orphans_bep, "EpilogueScene ergonomics guard frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_bep, orphans_aep], sname)
+
+	# Restore clean baseline state & verify 0 -> 0 orphan leaks across Suite 37
+	SceneRouter.pending_context = prev_pending_ctx
+	GameState.new_game()
+	AudioManager.stop_bgm()
+	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(suite_orphans_end == suite_orphans_start, "Suite 37 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
+	print("  -> Verified Waves 39-42 regressions: True Rune MP floor flag, Ch.03 duel_02 guard, Ch.16 PONR guard, 3 Boss Dungeon sanctums, 8 Status 64x64 badges & Army terrain defense, and EpilogueScene keyboard/gamepad ergonomics (0 orphan leaks).")

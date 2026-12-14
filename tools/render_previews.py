@@ -12,6 +12,8 @@ Renders:
 8. 10 Bespoke Dungeons 5x2 showcase contact sheet (showcase_10_dungeons.png)
 """
 import argparse
+from collections import deque
+import hashlib
 import json
 import math
 import random
@@ -1720,6 +1722,423 @@ def render_sheet_15_backdrops() -> Path:
     out_path = OUT / "sheet_15_backdrops.png"
     sheet.save(out_path, optimize=True)
     return out_path
+
+
+ANTAGONIST_PORTRAITS: list[tuple[str, str]] = [
+    ("portrait_soren.png", "Emperor Soren Halstead"),
+    ("portrait_malakor.png", "Prince Malakor"),
+    ("portrait_cassian.png", "General Cassian Falk"),
+    ("portrait_corvus.png", "Senator Lord Corvus"),
+    ("portrait_covenant_shade.png", "The Covenant Shade"),
+]
+
+
+def _make_checkerboard(width: int, height: int, cell: int = 8) -> Image.Image:
+    """Create a dark slate checkerboard for crisp sprite alpha & stray-pixel inspection."""
+    bg = Image.new("RGBA", (width, height), (28, 32, 44, 255))
+    draw = ImageDraw.Draw(bg)
+    c_light = (40, 46, 62, 255)
+    for y in range(0, height, cell):
+        for x in range(0, width, cell):
+            if ((x // cell) + (y // cell)) % 2 == 1:
+                draw.rectangle([x, y, min(width - 1, x + cell - 1), min(height - 1, y + cell - 1)], fill=c_light)
+    return bg
+
+
+def _analyze_battle_hero_sprite(path: Path) -> dict:
+    """Compute exact pixel metrics for a 64x64 Retro Diffusion battle hero sprite."""
+    raw_im = Image.open(path)
+    orig_size = raw_im.size
+    orig_mode = raw_im.mode
+    rgba = raw_im.convert("RGBA")
+    w, h = rgba.size
+    pix = rgba.load()
+
+    opaque = 0
+    semi_any = 0      # 0 < a < 255
+    semi_low = 0      # 0 < a < 128
+    min_x, min_y, max_x, max_y = w, h, -1, -1
+    solid = [[False] * w for _ in range(h)]
+
+    for y in range(h):
+        for x in range(w):
+            _, _, _, a = pix[x, y]
+            if 0 < a < 255:
+                semi_any += 1
+            if a >= 128:
+                opaque += 1
+                solid[y][x] = True
+                if x < min_x:
+                    min_x = x
+                if x > max_x:
+                    max_x = x
+                if y < min_y:
+                    min_y = y
+                if y > max_y:
+                    max_y = y
+            elif a > 0:
+                semi_low += 1
+
+    # 8-connected components of opaque pixels (detect stray floating specks)
+    visited = [[False] * w for _ in range(h)]
+    comps: list[int] = []
+    for y in range(h):
+        for x in range(w):
+            if solid[y][x] and not visited[y][x]:
+                q = deque([(x, y)])
+                visited[y][x] = True
+                cnt = 0
+                while q:
+                    cx, cy = q.popleft()
+                    cnt += 1
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < w and 0 <= ny < h and solid[ny][nx] and not visited[ny][nx]:
+                                visited[ny][nx] = True
+                                q.append((nx, ny))
+                comps.append(cnt)
+    comps.sort(reverse=True)
+    stray_comps = [c for c in comps[1:] if c <= 8]
+    stray_px = sum(stray_comps)
+
+    bot_rows = [sum(1 for x in range(w) if solid[y][x]) for y in range(max(0, h - 4), h)]
+    max_bot_row = max(bot_rows) if bot_rows else 0
+
+    clip_edges: list[str] = []
+    if min_x == 0:
+        clip_edges.append("L")
+    if max_x == w - 1:
+        clip_edges.append("R")
+    if min_y == 0:
+        clip_edges.append("T")
+    grounded = max_y == h - 1
+
+    cov_pct = (opaque / float(w * h) * 100.0) if (w * h) > 0 else 0.0
+    warnings: list[str] = []
+    if orig_size != (64, 64) or orig_mode != "RGBA":
+        warnings.append(f"FMT:{orig_size[0]}x{orig_size[1]}/{orig_mode}")
+    if cov_pct < 5.0:
+        warnings.append("BLANK<5%")
+    if clip_edges:
+        warnings.append("CLIP:" + "".join(clip_edges))
+    if not grounded:
+        warnings.append(f"FLOAT:y{max_y}")
+    if max_bot_row >= 28:
+        warnings.append(f"BOT:{max_bot_row}px")
+    if stray_comps:
+        warnings.append(f"SPECK:{len(stray_comps)}({stray_px}p)")
+    if semi_any > 0:
+        warnings.append(f"SEMI:{semi_any}")
+
+    return {
+        "name": path.name,
+        "size": orig_size,
+        "mode": orig_mode,
+        "cov_pct": cov_pct,
+        "opaque_px": opaque,
+        "semi_any": semi_any,
+        "semi_low": semi_low,
+        "num_comps": len(comps),
+        "stray_comps": len(stray_comps),
+        "stray_px": stray_px,
+        "bbox": (min_x, min_y, max_x, max_y),
+        "clip_edges": "".join(clip_edges),
+        "grounded": grounded,
+        "bot_rows": bot_rows,
+        "max_bot_row": max_bot_row,
+        "warnings": warnings,
+    }
+
+
+def audit_portraits_and_battle_sprites() -> dict:
+    """Run programmatic pixel integrity audit across all 82 battle hero sprites and all 113 portraits."""
+    bh_files = sorted((ART / "sprites" / "battle_heroes").glob("*.png"))
+    bh_hashes: dict[str, list[str]] = {}
+    bh_stats: list[dict] = []
+    for p in bh_files:
+        h = hashlib.sha256(p.read_bytes()).hexdigest()
+        bh_hashes.setdefault(h, []).append(p.name)
+        bh_stats.append(_analyze_battle_hero_sprite(p))
+    bh_dups = {k: v for k, v in bh_hashes.items() if len(v) > 1}
+
+    p_files = sorted((ART / "portraits").glob("*.png"))
+    p_hashes: dict[str, list[str]] = {}
+    p_dims: dict[tuple[tuple[int, int], str], int] = {}
+    p_blank: list[str] = []
+    for p in p_files:
+        h = hashlib.sha256(p.read_bytes()).hexdigest()
+        p_hashes.setdefault(h, []).append(p.name)
+        im = Image.open(p)
+        key = (im.size, im.mode)
+        p_dims[key] = p_dims.get(key, 0) + 1
+        rgb = im.convert("RGB")
+        extrema = rgb.getextrema()
+        if all((hi - lo) < 12 for lo, hi in extrema):
+            p_blank.append(p.name)
+    p_dups = {k: v for k, v in p_hashes.items() if len(v) > 1}
+
+    return {
+        "battle_heroes_count": len(bh_files),
+        "battle_heroes_stats": bh_stats,
+        "battle_heroes_dups": bh_dups,
+        "portraits_count": len(p_files),
+        "portraits_dims": p_dims,
+        "portraits_blank": p_blank,
+        "portraits_dups": p_dups,
+    }
+
+
+def render_sheet_82_battle_heroes() -> Path:
+    """Render a crisp 10x9 2x-scale (128x128) gallery of all 82 Retro Diffusion hero battle sprites."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    bh_files = sorted((ART / "sprites" / "battle_heroes").glob("*.png"))
+    cols, rows = 10, 9
+    sprite_px = 128  # 64x64 @ 2x NEAREST
+    label_h = 46
+    cell_w = 152     # 128px viewport + 12px side margin each
+    cell_h = sprite_px + 10 + label_h
+    gap_x, gap_y = 10, 12
+    pad_x, pad_y = 22, 18
+    hdr_h = 74
+
+    W = pad_x * 2 + cols * cell_w + (cols - 1) * gap_x
+    H = hdr_h + pad_y + rows * cell_h + (rows - 1) * gap_y + pad_y
+
+    sheet = Image.new("RGBA", (W, H), (12, 11, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+    f_hdr = _load_font(26, bold=True, serif=True)
+    f_sub = _load_font(13, bold=False)
+    f_name = _load_font(11, bold=True)
+    f_meta = _load_font(10, bold=False)
+    f_warn = _load_font(10, bold=True)
+
+    draw.rectangle([0, 0, W, hdr_h], fill=(18, 16, 28, 255))
+    draw.line([(0, hdr_h), (W, hdr_h)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(0, hdr_h - 4), (W, hdr_h - 4)], fill=(122, 96, 48, 200), width=1)
+    _draw_centered_text(
+        draw,
+        (0, 8, W, 42),
+        f"THE ASHEN BANNER  —  82 BATTLE HERO SPRITES VISUAL DEEP-AUDIT ({len(bh_files)} / 82)",
+        f_hdr,
+        UI_TEXT_GOLD,
+    )
+    _draw_centered_text(
+        draw,
+        (0, 44, W, 66),
+        "10×9 Grid @ 2× Pixel Scale (128×128 NEAREST) on Dark Slate Checkerboard  •  Heroes Must Face LEFT  •  Amber/Red Flags = Clip/Speck/Wide-Bottom",
+        f_sub,
+        UI_TEXT_MUTED,
+    )
+
+    checker_base = _make_checkerboard(sprite_px, sprite_px, cell=8)
+
+    for idx, sp_path in enumerate(bh_files[: cols * rows]):
+        r, c = divmod(idx, cols)
+        x0 = pad_x + c * (cell_w + gap_x)
+        y0 = hdr_h + pad_y + r * (cell_h + gap_y)
+        x1 = x0 + cell_w
+        y1 = y0 + cell_h
+
+        st = _analyze_battle_hero_sprite(sp_path)
+        has_severe = bool(st["clip_edges"] or st["max_bot_row"] >= 28 or not st["grounded"] or st["cov_pct"] < 5.0)
+        has_minor = bool(st["stray_comps"] > 0 or st["semi_any"] > 0)
+        border_col = (232, 102, 82, 255) if has_severe else ((238, 186, 72, 255) if has_minor else (126, 106, 68, 230))
+
+        _draw_ui_panel(draw, (x0, y0, x1, y1), bg=(20, 19, 30, 255), border=border_col, radius=5, border_w=2 if has_severe else 1)
+
+        vx0 = x0 + (cell_w - sprite_px) // 2
+        vy0 = y0 + 6
+        tile = checker_base.copy()
+        im = Image.open(sp_path).convert("RGBA").resize((sprite_px, sprite_px), Image.Resampling.NEAREST)
+        tile.alpha_composite(im)
+        sheet.paste(tile, (vx0, vy0))
+        draw.rectangle([vx0 - 1, vy0 - 1, vx0 + sprite_px, vy0 + sprite_px], outline=(76, 84, 104, 220), width=1)
+
+        # Highlight clipped canvas edge directly on viewport border for instant visual spotting
+        if "L" in st["clip_edges"]:
+            draw.line([(vx0 - 1, vy0), (vx0 - 1, vy0 + sprite_px)], fill=(242, 88, 76, 255), width=2)
+        if "R" in st["clip_edges"]:
+            draw.line([(vx0 + sprite_px, vy0), (vx0 + sprite_px, vy0 + sprite_px)], fill=(242, 88, 76, 255), width=2)
+        if "T" in st["clip_edges"]:
+            draw.line([(vx0, vy0 - 1), (vx0 + sprite_px, vy0 - 1)], fill=(242, 168, 68, 255), width=2)
+
+        ly = vy0 + sprite_px + 4
+        fn_disp = sp_path.stem
+        if len(fn_disp) > 19:
+            fn_disp = fn_disp[:18] + "…"
+        _draw_text_safe(draw, (x0 + 6, ly), f"{idx + 1:02d}. {fn_disp}", f_name, UI_TEXT_GOLD)
+        _draw_text_safe(
+            draw,
+            (x0 + 6, ly + 14),
+            f"cov {st['cov_pct']:.1f}%  bb {st['bbox'][0]}-{st['bbox'][2]},{st['bbox'][1]}-{st['bbox'][3]}",
+            f_meta,
+            UI_TEXT_MUTED,
+        )
+        if st["warnings"]:
+            warn_txt = " ".join(st["warnings"])
+            if len(warn_txt) > 23:
+                warn_txt = warn_txt[:22] + "…"
+            w_col = (255, 134, 114, 255) if has_severe else (255, 212, 108, 255)
+            _draw_text_safe(draw, (x0 + 6, ly + 27), warn_txt, f_warn, w_col)
+        else:
+            _draw_text_safe(draw, (x0 + 6, ly + 27), "OK (64×64 clean)", f_meta, (124, 218, 148, 235))
+
+    out_path = OUT / "sheet_82_battle_heroes.png"
+    sheet.save(out_path, optimize=True)
+    return out_path
+
+
+def _render_portrait_hi_page(
+    entries: list[dict],
+    cols: int,
+    rows: int,
+    title: str,
+    subtitle: str,
+    out_filename: str,
+) -> Path:
+    """Render one high-resolution portrait contact sheet page (160x160 per tile)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    tile_px = 160
+    label_h = 44
+    cell_w = tile_px + 12
+    cell_h = tile_px + 8 + label_h
+    gap_x, gap_y = 10, 12
+    pad_x, pad_y = 22, 18
+    hdr_h = 74
+
+    W = pad_x * 2 + cols * cell_w + (cols - 1) * gap_x
+    H = hdr_h + pad_y + rows * cell_h + (rows - 1) * gap_y + pad_y
+
+    sheet = Image.new("RGBA", (W, H), (12, 11, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+    f_hdr = _load_font(26, bold=True, serif=True)
+    f_sub = _load_font(13, bold=False)
+    f_star = _load_font(11, bold=True)
+    f_file = _load_font(10, bold=False)
+
+    draw.rectangle([0, 0, W, hdr_h], fill=(18, 16, 28, 255))
+    draw.line([(0, hdr_h), (W, hdr_h)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(0, hdr_h - 4), (W, hdr_h - 4)], fill=(122, 96, 48, 200), width=1)
+    _draw_centered_text(draw, (0, 8, W, 42), title, f_hdr, UI_TEXT_GOLD)
+    _draw_centered_text(draw, (0, 44, W, 66), subtitle, f_sub, UI_TEXT_MUTED)
+
+    for idx, item in enumerate(entries[: cols * rows]):
+        r, c = divmod(idx, cols)
+        x0 = pad_x + c * (cell_w + gap_x)
+        y0 = hdr_h + pad_y + r * (cell_h + gap_y)
+        x1 = x0 + cell_w
+        y1 = y0 + cell_h
+
+        is_antag = bool(item.get("is_antagonist", False))
+        border_col = (218, 78, 86, 255) if is_antag else UI_BORDER_GOLD
+        bg_col = (34, 16, 24, 255) if is_antag else (20, 18, 30, 255)
+        _draw_ui_panel(draw, (x0, y0, x1, y1), bg=bg_col, border=border_col, radius=6, border_w=2 if is_antag else 1)
+
+        px0 = x0 + (cell_w - tile_px) // 2
+        py0 = y0 + 6
+        p_path: Path = item["path"]
+        if p_path.exists():
+            im = Image.open(p_path).convert("RGBA").resize((tile_px, tile_px), Image.Resampling.LANCZOS)
+            sheet.paste(im, (px0, py0))
+        else:
+            draw.rectangle([px0, py0, px0 + tile_px, py0 + tile_px], fill=(58, 18, 24, 255))
+            _draw_centered_text(draw, (px0, py0, px0 + tile_px, py0 + tile_px), "MISSING", f_star, (255, 120, 120, 255))
+        draw.rectangle([px0 - 1, py0 - 1, px0 + tile_px, py0 + tile_px], outline=(138, 108, 56, 210), width=1)
+
+        ly = py0 + tile_px + 4
+        tag = item["tag"]
+        name = item["name"]
+        hdr_line = f"{tag} {name}"
+        if len(hdr_line) > 24:
+            hdr_line = hdr_line[:23] + "…"
+        _draw_text_safe(
+            draw,
+            (x0 + 6, ly),
+            hdr_line,
+            f_star,
+            (255, 162, 162, 255) if is_antag else UI_TEXT_GOLD,
+        )
+        fn_txt = p_path.name
+        if len(fn_txt) > 27:
+            fn_txt = fn_txt[:26] + "…"
+        _draw_text_safe(draw, (x0 + 6, ly + 15), fn_txt, f_file, UI_TEXT_CREAM)
+        meta_txt = item.get("meta", "")
+        if len(meta_txt) > 28:
+            meta_txt = meta_txt[:27] + "…"
+        _draw_text_safe(draw, (x0 + 6, ly + 28), meta_txt, f_file, UI_TEXT_MUTED)
+
+    out_path = OUT / out_filename
+    sheet.save(out_path, optimize=True)
+    return out_path
+
+
+def render_sheet_108_portraits_hi() -> tuple[Path, Path]:
+    """Render ALL 113 Nano Banana 3 portraits across two crisp 160x160 high-res contact sheets."""
+    stars = json.loads((DATA / "characters" / "stars_108.json").read_text())["stars"]
+    stars_sorted = sorted(stars, key=lambda s: int(s["star_number"]))
+
+    entries_a: list[dict] = []
+    entries_b: list[dict] = []
+    seen_files: set[str] = set()
+
+    for s in stars_sorted:
+        num = int(s["star_number"])
+        fn = f"portrait_{s['id']}.png"
+        seen_files.add(fn)
+        entry = {
+            "tag": f"#{num:03d}",
+            "name": s["name"],
+            "path": ART / "portraits" / fn,
+            "meta": f"{s.get('role', '')} • age {s.get('age', '?')} • {s.get('weapon_type', '')}",
+            "is_antagonist": False,
+        }
+        if num <= 54:
+            entries_a.append(entry)
+        else:
+            entries_b.append(entry)
+
+    # Append the 5 Antagonist portraits to sheet B (plus any unexpected extra files)
+    for fn, cname in ANTAGONIST_PORTRAITS:
+        p = ART / "portraits" / fn
+        if p.exists():
+            seen_files.add(fn)
+            entries_b.append({
+                "tag": "ANTAG",
+                "name": cname,
+                "path": p,
+                "meta": "Story Antagonist / Boss",
+                "is_antagonist": True,
+            })
+    for extra in sorted((ART / "portraits").glob("*.png")):
+        if extra.name not in seen_files:
+            entries_b.append({
+                "tag": "EXTRA",
+                "name": extra.stem.replace("portrait_", "").replace("_", " ").title(),
+                "path": extra,
+                "meta": "Extra Portrait",
+                "is_antagonist": True,
+            })
+
+    out_a = _render_portrait_hi_page(
+        entries_a,
+        cols=9,
+        rows=6,
+        title=f"THE ASHEN BANNER  —  HIGH-RES PORTRAITS AUDIT SHEET A (STARS #001–#054 • {len(entries_a)} TILES)",
+        subtitle="9×6 Grid @ 160×160 LANCZOS  •  Nano Banana 3 Portraits  •  Source: assets/art/portraits/*.png (256×256 RGBA)",
+        out_filename="sheet_108_portraits_hi_a.png",
+    )
+    out_b = _render_portrait_hi_page(
+        entries_b,
+        cols=10,
+        rows=6,
+        title=f"THE ASHEN BANNER  —  HIGH-RES PORTRAITS AUDIT SHEET B (STARS #055–#108 + 5 ANTAGONISTS • {len(entries_b)} TILES)",
+        subtitle="10×6 Grid @ 160×160 LANCZOS  •  Nano Banana 3 Portraits  •  Crimson Frames = 5 Story Antagonists",
+        out_filename="sheet_108_portraits_hi_b.png",
+    )
+    return (out_a, out_b)
 
 
 # ==============================================================================
@@ -4426,11 +4845,12 @@ def main() -> int:
     ap.add_argument("--screens", action="store_true")
     ap.add_argument("--cgs", action="store_true")
     ap.add_argument("--backdrops", action="store_true")
+    ap.add_argument("--audit-sheets", action="store_true")
     args = ap.parse_args()
     if args.map:
         print("Rendered:", render_map_preview(args.map))
         return 0
-    if args.duel or args.war or args.dungeons or args.fortress or args.screens or args.cgs or args.backdrops:
+    if args.duel or args.war or args.dungeons or args.fortress or args.screens or args.cgs or args.backdrops or args.audit_sheets:
         if args.duel:
             print("Rendered duel:", render_duel_preview())
         if args.war:
@@ -4446,6 +4866,27 @@ def main() -> int:
             print("Rendered CG sheet:", render_sheet_12_cgs())
         if args.backdrops:
             print("Rendered backdrop sheet:", render_sheet_15_backdrops())
+        if args.audit_sheets:
+            audit = audit_portraits_and_battle_sprites()
+            bh_stats = audit["battle_heroes_stats"]
+            covs = [s["cov_pct"] for s in bh_stats]
+            print(
+                f"Audit Portraits: {audit['portraits_count']} files | dims={audit['portraits_dims']} "
+                f"| blank={len(audit['portraits_blank'])} | dup_hashes={len(audit['portraits_dups'])}"
+            )
+            print(
+                f"Audit Battle Heroes: {audit['battle_heroes_count']} files "
+                f"| cov={min(covs):.1f}%..{max(covs):.1f}% (avg {sum(covs)/len(covs):.1f}%) "
+                f"| <5%_blank={sum(1 for s in bh_stats if s['cov_pct'] < 5.0)} "
+                f"| semi_alpha={sum(1 for s in bh_stats if s['semi_any'] > 0)} "
+                f"| stray_specks={sum(1 for s in bh_stats if s['stray_comps'] > 0)} "
+                f"| wide_bot>=28px={sum(1 for s in bh_stats if s['max_bot_row'] >= 28)} "
+                f"| dup_hashes={len(audit['battle_heroes_dups'])}"
+            )
+            print("Rendered 82 battle heroes sheet:", render_sheet_82_battle_heroes())
+            pa, pb = render_sheet_108_portraits_hi()
+            print("Rendered portraits hi A:", pa)
+            print("Rendered portraits hi B:", pb)
         return 0
     for mid in ["fortress_courtyard", "red_lantern_camp", "sunhaven_port", "world_overworld", "frostwatch_village"]:
         print("Rendered map:", render_map_preview(mid))

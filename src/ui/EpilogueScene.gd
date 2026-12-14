@@ -6,6 +6,7 @@ const NG_PLUS_META_PATH: String = "user://ng_plus_meta.json"
 const NG_PLUS_VETERAN_POTCH: int = 5000
 const AUTO_SCROLL_INTERVAL: float = 5.5
 const STARS_PER_SPREAD: int = 2
+const ROLL_HINT_TEXT: String = "Space/→/RB: Next  •  ←/LB: Prev  •  [A]: Auto-Scroll"
 
 var _ending_id: String = "ending_normal"
 var _ending_scene_id: String = "dlg_ending_normal"
@@ -16,6 +17,7 @@ var _auto_scroll: bool = false
 var _auto_scroll_timer: float = 0.0
 var _spread_tween: Tween = null
 var _ng_plus_saved: bool = false
+var _exiting_to_title: bool = false
 
 # Shared backdrop & dialogue overlay
 var _cg_rect: TextureRect
@@ -29,6 +31,7 @@ var _body_lbl: RichTextLabel
 var _next_btn: Button
 var _intro_skip_btn: Button
 var _intro_ng_plus_btn: Button
+var _intro_title_btn: Button
 var _intro_status_lbl: Label
 
 # Stage 2: Iconic 108-Star Double-Spread Roll Call
@@ -107,21 +110,199 @@ func _process(delta: float) -> void:
 		next_spread()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _exit_tree() -> void:
+	if _spread_tween != null and _spread_tween.is_valid():
+		_spread_tween.kill()
+	_spread_tween = null
+
+
+func _grab_focus_safe(ctrl: Control) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if ctrl == null or not is_instance_valid(ctrl) or ctrl.is_queued_for_deletion():
+		return
+	if not ctrl.is_inside_tree() or not ctrl.is_visible_in_tree() or ctrl.focus_mode == Control.FOCUS_NONE:
+		return
+	if ctrl is BaseButton and (ctrl as BaseButton).disabled:
+		return
+	ctrl.grab_focus()
+
+
+func _request_stage_focus(ctrl: Control) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if ctrl == null or not is_instance_valid(ctrl) or ctrl.is_queued_for_deletion():
+		return
+	call_deferred("_grab_focus_safe", ctrl)
+
+
+func _wire_horizontal_focus_chain(buttons: Array) -> void:
+	if not is_inside_tree():
+		return
+	var active: Array[Button] = []
+	for b_v in buttons:
+		if b_v is Button:
+			var b: Button = b_v as Button
+			if is_instance_valid(b) and b.is_inside_tree() and b.visible and not b.disabled:
+				active.append(b)
+	var cnt: int = active.size()
+	if cnt <= 1:
+		return
+	for i in range(cnt):
+		var cur: Button = active[i]
+		var prev_b: Button = active[(i - 1 + cnt) % cnt]
+		var next_b: Button = active[(i + 1) % cnt]
+		cur.focus_neighbor_left = cur.get_path_to(prev_b)
+		cur.focus_neighbor_right = cur.get_path_to(next_b)
+
+
+func _return_to_title() -> void:
+	if _exiting_to_title:
+		return
+	_exiting_to_title = true
+	set_auto_scroll(false)
+	if _spread_tween != null and _spread_tween.is_valid():
+		_spread_tween.kill()
+	_spread_tween = null
+	AudioManager.play_sfx("sfx_confirm")
+	SceneRouter.goto_title()
+
+
+func _is_accept_press(event: InputEvent) -> bool:
+	if event.is_echo():
+		return false
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
+		return true
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and (kev.keycode == KEY_SPACE or kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER):
+			return true
+	if event is InputEventJoypadButton:
+		var jv: InputEventJoypadButton = event as InputEventJoypadButton
+		if jv.pressed and jv.button_index == JOY_BUTTON_A:
+			return true
+	return false
+
+
+func _is_cancel_press(event: InputEvent) -> bool:
+	if event.is_echo():
+		return false
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("cancel"):
+		return true
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and kev.keycode == KEY_ESCAPE:
+			return true
+	if event is InputEventJoypadButton:
+		var jv: InputEventJoypadButton = event as InputEventJoypadButton
+		if jv.pressed and jv.button_index == JOY_BUTTON_B:
+			return true
+	return false
+
+
+func _is_page_next_press(event: InputEvent) -> bool:
+	if event.is_echo():
+		return false
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_page_down"):
+		return true
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and (kev.keycode == KEY_RIGHT or kev.keycode == KEY_PAGEDOWN):
+			return true
+	if event is InputEventJoypadButton:
+		var jv: InputEventJoypadButton = event as InputEventJoypadButton
+		if jv.pressed and (jv.button_index == JOY_BUTTON_RIGHT_SHOULDER or jv.button_index == JOY_BUTTON_DPAD_RIGHT):
+			return true
+	return false
+
+
+func _is_page_prev_press(event: InputEvent) -> bool:
+	if event.is_echo():
+		return false
+	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_page_up"):
+		return true
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and (kev.keycode == KEY_LEFT or kev.keycode == KEY_PAGEUP):
+			return true
+	if event is InputEventJoypadButton:
+		var jv: InputEventJoypadButton = event as InputEventJoypadButton
+		if jv.pressed and (jv.button_index == JOY_BUTTON_LEFT_SHOULDER or jv.button_index == JOY_BUTTON_DPAD_LEFT):
+			return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree() or _exiting_to_title:
+		return
 	if _dialogue_box != null and _dialogue_box.visible:
 		return
+	var vp: Viewport = get_viewport()
+
 	if _stage == "roll":
-		if event.is_action_pressed("ui_right"):
+		if _is_page_next_press(event):
 			next_spread()
-			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("ui_left"):
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_page_prev_press(event):
 			prev_spread()
-			get_viewport().set_input_as_handled()
-		elif event is InputEventKey:
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_accept_press(event):
+			if _skip_chronicle_btn != null and _skip_chronicle_btn.has_focus():
+				show_campaign_chronicle()
+			else:
+				next_spread()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_cancel_press(event):
+			show_campaign_chronicle()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if event is InputEventKey:
 			var kev: InputEventKey = event as InputEventKey
 			if kev.pressed and not kev.echo and kev.keycode == KEY_A:
 				set_auto_scroll(not _auto_scroll)
-				get_viewport().set_input_as_handled()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+		elif event is InputEventJoypadButton:
+			var jv: InputEventJoypadButton = event as InputEventJoypadButton
+			if jv.pressed and jv.button_index == JOY_BUTTON_Y:
+				set_auto_scroll(not _auto_scroll)
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+		return
+
+	if _stage == "chronicle":
+		if _is_cancel_press(event):
+			_return_to_title()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		if _is_accept_press(event):
+			var focused: Control = vp.gui_get_focus_owner() if vp != null else null
+			if focused == null or not (focused is BaseButton) or not is_ancestor_of(focused):
+				var fallback_btn: Button = _chron_title_btn if _ng_plus_saved else _ng_plus_btn
+				if fallback_btn != null and is_instance_valid(fallback_btn) and not fallback_btn.disabled:
+					fallback_btn.pressed.emit()
+					if vp != null:
+						vp.set_input_as_handled()
+			return
+
+	if _stage == "intro":
+		if _is_accept_press(event):
+			var focused_i: Control = vp.gui_get_focus_owner() if vp != null else null
+			if focused_i == null or not (focused_i is BaseButton) or not is_ancestor_of(focused_i):
+				begin_roll_call()
+				if vp != null:
+					vp.set_input_as_handled()
+			return
 
 
 func _resolve_ending_id() -> String:
@@ -244,6 +425,8 @@ func _on_ending_dialogue_completed(scene_id: String, _outcome: Dictionary) -> vo
 func _show_intro_stage() -> void:
 	_stage = "intro"
 	set_auto_scroll(false)
+	if _dialogue_box != null:
+		_dialogue_box.visible = false
 	if _shade != null:
 		_shade.color = Color(0.04, 0.03, 0.07, 0.46)
 	if _card != null:
@@ -252,8 +435,8 @@ func _show_intro_stage() -> void:
 		_roll_layer.visible = false
 	if _chronicle_layer != null:
 		_chronicle_layer.visible = false
-	if _next_btn != null and is_inside_tree():
-		_next_btn.grab_focus()
+	_wire_horizontal_focus_chain([_next_btn, _intro_skip_btn, _intro_ng_plus_btn, _intro_title_btn])
+	_request_stage_focus(_next_btn)
 
 
 func _build_ui(ed: Dictionary) -> void:
@@ -338,11 +521,11 @@ func _build_intro_card(ed: Dictionary) -> void:
 	_intro_ng_plus_btn.pressed.connect(_on_save_ng_plus_pressed)
 	btn_row.add_child(_intro_ng_plus_btn)
 
-	var title_btn: Button = Button.new()
-	title_btn.text = "Return to Title"
-	UITheme.style_button(title_btn, UITheme.BORDER_CRIMSON)
-	title_btn.pressed.connect(func() -> void: SceneRouter.goto_title())
-	btn_row.add_child(title_btn)
+	_intro_title_btn = Button.new()
+	_intro_title_btn.text = "Return to Title"
+	UITheme.style_button(_intro_title_btn, UITheme.BORDER_CRIMSON)
+	_intro_title_btn.pressed.connect(_return_to_title)
+	btn_row.add_child(_intro_title_btn)
 
 
 func _build_roll_call_layer() -> void:
@@ -452,9 +635,10 @@ func _build_roll_call_layer() -> void:
 	_auto_scroll_btn.toggled.connect(_on_auto_scroll_toggled)
 	foot_hb.add_child(_auto_scroll_btn)
 
-	_auto_hint_lbl = UITheme.make_label("Use ← / → to turn pages  •  Press [A] for Auto-Scroll", 13, UITheme.TEXT_MUTED)
+	_auto_hint_lbl = UITheme.make_label(ROLL_HINT_TEXT, 13, UITheme.TEXT_MUTED)
 	_auto_hint_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	_auto_hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_auto_hint_lbl.clip_text = true
 	foot_hb.add_child(_auto_hint_lbl)
 
 	_next_spread_btn = Button.new()
@@ -572,6 +756,7 @@ func _create_star_chronicle_card() -> Dictionary:
 	id_vb.add_child(weapon_lbl)
 
 	var bond_note_lbl: Label = UITheme.make_label("✦ Heart-to-Heart Oath Sealed (+15% Synergy)", 12, Color(1.0, 0.88, 0.46, 1.0))
+	bond_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bond_note_lbl.visible = false
 	id_vb.add_child(bond_note_lbl)
 
@@ -852,9 +1037,9 @@ func _build_chronicle_layer() -> void:
 	btn_row.add_child(_ng_plus_btn)
 
 	_chron_title_btn = Button.new()
-	_chron_title_btn.text = "Return to Title"
+	_chron_title_btn.text = "Return to Title [Esc]"
 	UITheme.style_button(_chron_title_btn, UITheme.BORDER_CRIMSON)
-	_chron_title_btn.pressed.connect(func() -> void: SceneRouter.goto_title())
+	_chron_title_btn.pressed.connect(_return_to_title)
 	btn_row.add_child(_chron_title_btn)
 
 
@@ -912,6 +1097,8 @@ func begin_roll_call() -> void:
 	_stage = "roll"
 	_spread_idx = 0
 	_auto_scroll_timer = 0.0
+	if _dialogue_box != null:
+		_dialogue_box.visible = false
 	if _shade != null:
 		_shade.color = Color(0.04, 0.03, 0.07, 0.74)
 	if _card != null:
@@ -921,8 +1108,7 @@ func begin_roll_call() -> void:
 	if _roll_layer != null:
 		_roll_layer.visible = true
 	_render_spread(true)
-	if _next_spread_btn != null and is_inside_tree():
-		_next_spread_btn.grab_focus()
+	_request_stage_focus(_next_spread_btn)
 
 
 func _advance_roll() -> void:
@@ -969,13 +1155,15 @@ func set_auto_scroll(enabled: bool) -> void:
 			_auto_hint_lbl.text = "Auto-Scroll active • Next spread in %.1fs" % AUTO_SCROLL_INTERVAL
 			_auto_hint_lbl.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
 		else:
-			_auto_hint_lbl.text = "Use ← / → to turn pages  •  Press [A] for Auto-Scroll"
+			_auto_hint_lbl.text = ROLL_HINT_TEXT
 			_auto_hint_lbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
 
 
 func _on_auto_scroll_toggled(toggled_on: bool) -> void:
 	AudioManager.play_sfx("sfx_confirm")
 	set_auto_scroll(toggled_on)
+	if _stage == "roll":
+		_request_stage_focus(_next_spread_btn)
 
 
 func _render_spread(animate: bool = true) -> void:
@@ -1007,6 +1195,9 @@ func _render_spread(animate: bool = true) -> void:
 			_next_spread_btn.text = "Final Campaign Chronicle →"
 		else:
 			_next_spread_btn.text = "Next Spread →"
+	_wire_horizontal_focus_chain([_prev_spread_btn, _auto_scroll_btn, _next_spread_btn, _skip_chronicle_btn])
+	if _prev_spread_btn != null and _prev_spread_btn.disabled and _prev_spread_btn.has_focus():
+		_request_stage_focus(_next_spread_btn)
 
 	if animate and _spread_hbox != null and is_inside_tree() and DisplayServer.get_name() != "headless":
 		if _spread_tween != null and _spread_tween.is_valid():
@@ -1181,6 +1372,8 @@ func show_campaign_chronicle() -> void:
 	AudioManager.play_sfx("sfx_page_turn")
 	_stage = "chronicle"
 	set_auto_scroll(false)
+	if _dialogue_box != null:
+		_dialogue_box.visible = false
 	if _shade != null:
 		_shade.color = Color(0.04, 0.03, 0.07, 0.78)
 	if _card != null:
@@ -1236,9 +1429,8 @@ func show_campaign_chronicle() -> void:
 
 	if _review_roll_btn != null:
 		_review_roll_btn.disabled = _stars_list.is_empty()
-
-	if _ng_plus_btn != null and is_inside_tree():
-		_ng_plus_btn.grab_focus()
+	_wire_horizontal_focus_chain([_review_roll_btn, _ng_plus_btn, _chron_title_btn])
+	_request_stage_focus(_chron_title_btn if _ng_plus_saved else _ng_plus_btn)
 
 
 func _on_save_ng_plus_pressed() -> void:
@@ -1261,6 +1453,10 @@ func _on_save_ng_plus_pressed() -> void:
 			_intro_status_lbl.text = saved_txt
 			_intro_status_lbl.add_theme_color_override("font_color", UITheme.HP_GREEN)
 			_intro_status_lbl.visible = true
+		if _stage == "chronicle":
+			_request_stage_focus(_chron_title_btn)
+		elif _stage == "intro":
+			_request_stage_focus(_next_btn)
 	else:
 		AudioManager.play_sfx("sfx_error")
 		var err_txt: String = "Unable to write New Game+ Clear Data."
