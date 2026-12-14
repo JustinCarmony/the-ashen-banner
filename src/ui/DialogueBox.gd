@@ -18,15 +18,15 @@ const FAST_SPEED_MULT: float = 2.2
 const AUTO_ADVANCE_PAUSE_SEC: float = 1.8
 
 const PORTRAIT_ACTIVE_MODULATE: Color = Color(1.0, 1.0, 1.0, 1.0)
-const PORTRAIT_DIM_MODULATE: Color = Color(0.52, 0.52, 0.58, 0.92)
+const PORTRAIT_DIM_MODULATE: Color = Color(0.68, 0.68, 0.72, 0.95)
 const PORTRAIT_ACTIVE_SCALE: Vector2 = Vector2(1.03, 1.03)
 const PORTRAIT_DIM_SCALE: Vector2 = Vector2(0.94, 0.94)
 const LEFT_ACTIVE_POS: Vector2 = Vector2(14.0, -8.0)
-const LEFT_DIM_POS: Vector2 = Vector2(-4.0, 8.0)
-const LEFT_ENTER_POS: Vector2 = Vector2(-24.0, 4.0)
+const LEFT_DIM_POS: Vector2 = Vector2(-4.0, 0.0)
+const LEFT_ENTER_POS: Vector2 = Vector2(-24.0, 0.0)
 const RIGHT_ACTIVE_POS: Vector2 = Vector2(-14.0, -8.0)
-const RIGHT_DIM_POS: Vector2 = Vector2(4.0, 8.0)
-const RIGHT_ENTER_POS: Vector2 = Vector2(24.0, 4.0)
+const RIGHT_DIM_POS: Vector2 = Vector2(4.0, 0.0)
+const RIGHT_ENTER_POS: Vector2 = Vector2(24.0, 0.0)
 
 const COLOR_GOLD_GLOW: Color = Color(1.0, 0.86, 0.44, 1.0)
 const COLOR_GOLD_SHADOW: Color = Color(0.96, 0.78, 0.30, 0.42)
@@ -336,8 +336,8 @@ func _build_portrait_stage() -> void:
 	_portrait_stage.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_portrait_stage.offset_left = 48
 	_portrait_stage.offset_right = -48
-	_portrait_stage.offset_top = -466
-	_portrait_stage.offset_bottom = -224
+	_portrait_stage.offset_top = -498
+	_portrait_stage.offset_bottom = -256
 	_portrait_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_portrait_stage)
 
@@ -1360,7 +1360,7 @@ func _apply_slot_visual(slot: String, is_active: bool, is_entering: bool) -> voi
 	card.z_index = 2 if is_active else 1
 	card.add_theme_stylebox_override("panel", _style_card_active if is_active else _style_card_dim)
 	plate.add_theme_stylebox_override("panel", _style_plate_active if is_active else _style_plate_dim)
-	name_lbl.add_theme_color_override("font_color", COLOR_GOLD_GLOW if is_active else UITheme.TEXT_MUTED)
+	name_lbl.add_theme_color_override("font_color", COLOR_GOLD_GLOW if is_active else UITheme.TEXT_CREAM)
 
 	var target_pos: Vector2 = (LEFT_ACTIVE_POS if is_active else LEFT_DIM_POS) if is_left else (RIGHT_ACTIVE_POS if is_active else RIGHT_DIM_POS)
 	var target_scale: Vector2 = PORTRAIT_ACTIVE_SCALE if is_active else PORTRAIT_DIM_SCALE
@@ -1403,10 +1403,28 @@ func _update_dialogue_panel_layout(choice_count: int) -> void:
 		_panel.offset_top = -228 - extra_h
 		_panel.offset_bottom = -20
 	if _portrait_stage != null:
-		var portrait_bottom: int = -224 - extra_h
-		var portrait_top: int = maxi(-692, portrait_bottom - 242)
+		var portrait_bottom: int = -256 - extra_h
+		var portrait_top: int = maxi(-704, portrait_bottom - 242)
 		_portrait_stage.offset_bottom = portrait_bottom
 		_portrait_stage.offset_top = portrait_top
+	if is_inside_tree():
+		call_deferred("_sync_portrait_stage_clearance")
+
+
+func _sync_portrait_stage_clearance() -> void:
+	if _panel == null or _portrait_stage == null or not is_inside_tree():
+		return
+	var vp_h: float = _root.size.y if _root != null and _root.size.y > 0.0 else 720.0
+	if _panel.size.y <= 0.0 or _panel.position.y <= 1.0:
+		return
+	var panel_top_from_bottom: int = int(floor(_panel.position.y - vp_h))
+	var desired_bottom: int = panel_top_from_bottom - 14
+	var min_top_offset: int = -int(vp_h) + 64
+	var desired_top: int = maxi(min_top_offset, desired_bottom - 242)
+	if desired_top == min_top_offset:
+		desired_bottom = desired_top + 242
+	_portrait_stage.offset_bottom = desired_bottom
+	_portrait_stage.offset_top = desired_top
 
 
 func _show_cg(cg_id: String) -> void:

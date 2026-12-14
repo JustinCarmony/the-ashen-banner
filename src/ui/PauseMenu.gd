@@ -2968,15 +2968,19 @@ func _show_side_quests() -> void:
 		if is_on_this_map:
 			extra_tags += "  [! ON THIS MAP]"
 
-		hinfo.add_child(UITheme.make_label("%s%s%s" % [badge, qtitle, extra_tags], 16, title_col))
+		var title_lbl: Label = UITheme.make_label("%s%s%s" % [badge, qtitle, extra_tags], 16, title_col)
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hinfo.add_child(title_lbl)
 
 		var giver_name: String = str(DataRegistry.stars.get(giver_id, {}).get("name", giver_id))
 		var giver_map_id: String = str(q.get("giver_map", ""))
 		var giver_map_name: String = str(DataRegistry.maps.get(giver_map_id, {}).get("name", giver_map_id))
-		hinfo.add_child(UITheme.make_label(
+		var meta_lbl: Label = UITheme.make_label(
 			"Region: %s  •  Act %d+  •  Patron: %s (%s)" % [qreg, qact, giver_name, giver_map_name],
 			12, UITheme.TEXT_MUTED
-		))
+		)
+		meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hinfo.add_child(meta_lbl)
 
 		# Interactive action buttons
 		if qstatus == "available" or qstatus == "in_progress":
@@ -3022,6 +3026,12 @@ func _show_side_quests() -> void:
 						SceneRouter.goto_map(go_mid, "default")
 					)
 					act_hb.add_child(tr_b)
+				else:
+					var via_txt: String = _resolve_side_quest_travel_hint(dest_mid)
+					if via_txt != "":
+						var via_lbl: Label = UITheme.make_label(via_txt, 12, UITheme.TEXT_MUTED)
+						via_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+						act_hb.add_child(via_lbl)
 
 		# Summary
 		var sum_lbl := UITheme.make_label(str(q.get("summary", "")), 13, UITheme.TEXT_CREAM if qstatus != "locked" else UITheme.TEXT_MUTED)
@@ -3069,6 +3079,55 @@ func _show_side_quests() -> void:
 				vb.add_child(elbl)
 
 		_content.add_child(card)
+
+
+func _resolve_side_quest_travel_hint(dest_mid: String) -> String:
+	if dest_mid == "":
+		return ""
+	if dest_mid.begins_with("fortress_") and dest_mid != "fortress_courtyard":
+		return "Via Fortress Alabaster Courtyard"
+	var dest_meta: Dictionary = DataRegistry.maps.get(dest_mid, {})
+	var is_ft_map: bool = bool(dest_meta.get("fast_travel", false))
+	var conns_v: Variant = dest_meta.get("connections", [])
+	var candidate_ids: Array[String] = []
+	if typeof(conns_v) == TYPE_ARRAY:
+		for c_v in (conns_v as Array):
+			if typeof(c_v) == TYPE_DICTIONARY:
+				var tid: String = str((c_v as Dictionary).get("target_map", ""))
+				if tid != "" and tid != "world_overworld" and not candidate_ids.has(tid):
+					candidate_ids.append(tid)
+	if candidate_ids.is_empty():
+		var bp: Dictionary = DataRegistry.map_blueprints.get(dest_mid, {})
+		var portals_v: Variant = bp.get("portals", [])
+		if typeof(portals_v) == TYPE_ARRAY:
+			for p_v in (portals_v as Array):
+				if typeof(p_v) == TYPE_DICTIONARY:
+					var ptid: String = str((p_v as Dictionary).get("target_map", ""))
+					if ptid != "" and ptid != "world_overworld" and not candidate_ids.has(ptid):
+						candidate_ids.append(ptid)
+	var best_hub_id: String = ""
+	for cid: String in candidate_ids:
+		var cmeta: Dictionary = DataRegistry.maps.get(cid, {})
+		if bool(cmeta.get("fast_travel", false)) and GameState.discovered_maps.has(cid):
+			best_hub_id = cid
+			break
+	if best_hub_id == "":
+		for cid: String in candidate_ids:
+			var cmeta: Dictionary = DataRegistry.maps.get(cid, {})
+			if bool(cmeta.get("fast_travel", false)):
+				best_hub_id = cid
+				break
+	if best_hub_id == "" and not candidate_ids.is_empty():
+		best_hub_id = candidate_ids[0]
+	if best_hub_id != "":
+		var hub_name: String = str(DataRegistry.maps.get(best_hub_id, {}).get("name", best_hub_id))
+		return "Reach via %s" % hub_name
+	if is_ft_map:
+		return "Explore region to unlock Fast Travel"
+	var reg_name: String = str(dest_meta.get("region", ""))
+	if reg_name != "":
+		return "Reach via %s" % reg_name
+	return "Reach on foot"
 
 
 # ==============================================================================
@@ -3166,6 +3225,12 @@ func _show_stars() -> void:
 			var hlbl := UITheme.make_label("Nyx's Lead (%s): \"%s\"" % [loc_name, nyx_hint], 13, UITheme.TEXT_CREAM if can_rec_now else UITheme.TEXT_MUTED)
 			hlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vb.add_child(hlbl)
+			var missing_req: String = QuestGraphEngine.describe_missing_star_requirements(sid).strip_edges()
+			if missing_req != "":
+				var req_text: String = missing_req if (missing_req.begins_with("Requires:") or missing_req.begins_with("Needs:")) else ("Requires: %s" % missing_req)
+				var req_lbl: Label = UITheme.make_label(req_text, 12, Color(0.98, 0.78, 0.44))
+				req_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				vb.add_child(req_lbl)
 
 		_content.add_child(card)
 
@@ -3291,6 +3356,8 @@ func _show_items() -> void:
 			var use_b := Button.new()
 			use_b.text = "Heal Party (+%d)" % heal_amt if is_party_heal else "Heal (+%d HP)" % heal_amt
 			UITheme.style_button(use_b)
+			use_b.add_theme_font_size_override("font_size", 13)
+			use_b.custom_minimum_size = Vector2(164.0 if is_party_heal else 148.0, 34.0)
 			var use_iid: String = iid
 			use_b.pressed.connect(func():
 				if GameState.remove_item(use_iid, 1):
@@ -3550,10 +3617,69 @@ func _add_save_slot_row(slot: int, meta: Dictionary, can_save: bool) -> void:
 # TAB 9: SETTINGS (TEXT SPEED, AUDIO MUTE / VOLUME, BATTLE AUTO-MODE)
 # ==============================================================================
 
+func _is_fullscreen_display_mode() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return GameState.flags.get("ui_display_fullscreen", false) == true
+	var wmode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	return wmode == DisplayServer.WINDOW_MODE_FULLSCREEN or wmode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
+func _set_fullscreen_display_mode(enable_fullscreen: bool) -> void:
+	GameState.flags["ui_display_fullscreen"] = enable_fullscreen
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(
+			DisplayServer.WINDOW_MODE_FULLSCREEN if enable_fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		)
+
+
 func _show_settings() -> void:
 	_clear()
 	_refresh_nav_summary()
 	_title_lbl.text = "System Settings"
+
+	# Display Mode Card (Windowed <-> Fullscreen toggle for desktop / macOS)
+	var is_fs: bool = _is_fullscreen_display_mode()
+	var disp_card: PanelContainer = PanelContainer.new()
+	disp_card.name = "DisplayModeCard"
+	UITheme.style_panel(disp_card)
+	var disp_vb: VBoxContainer = VBoxContainer.new()
+	disp_vb.add_theme_constant_override("separation", 8)
+	disp_card.add_child(disp_vb)
+	disp_vb.add_child(UITheme.make_label(
+		"Display Mode (Current: %s)" % ("Fullscreen" if is_fs else "Windowed"),
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var disp_hb: HBoxContainer = HBoxContainer.new()
+	disp_hb.add_theme_constant_override("separation", 8)
+	disp_vb.add_child(disp_hb)
+	for dmode_pair in [["Windowed", false], ["Fullscreen", true]]:
+		var dmlbl: String = str(dmode_pair[0])
+		var dm_fs: bool = bool(dmode_pair[1])
+		var is_cur_dm: bool = (is_fs == dm_fs)
+		var dmb: Button = Button.new()
+		dmb.name = "DisplayModeBtn_%s" % ("Fullscreen" if dm_fs else "Windowed")
+		dmb.text = ("✓ " if is_cur_dm else "") + dmlbl
+		dmb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.style_button(dmb, Color(1.0, 0.90, 0.45) if is_cur_dm else UITheme.BORDER_GOLD)
+		dmb.add_theme_font_size_override("font_size", 15)
+		if is_cur_dm:
+			dmb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		var cap_fs: bool = dm_fs
+		dmb.pressed.connect(func() -> void:
+			_set_fullscreen_display_mode(cap_fs)
+			AudioManager.play_sfx("sfx_confirm")
+			_show_settings()
+		)
+		disp_hb.add_child(dmb)
+	var disp_hint: Label = UITheme.make_label(
+		"Switch cleanly between Windowed and Fullscreen display modes at any time.",
+		12,
+		UITheme.TEXT_MUTED
+	)
+	disp_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	disp_vb.add_child(disp_hint)
+	_content.add_child(disp_card)
 
 	# Window Theme Selector Card (Classic Suikoden II Frame & Palette Customization)
 	var active_theme: Dictionary = UITheme.get_active_window_theme()

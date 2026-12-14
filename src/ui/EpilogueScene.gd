@@ -372,16 +372,21 @@ func _format_playtime(total_seconds: float) -> String:
 	return "%dh %02dm %02ds" % [hours, mins, secs]
 
 
-func _is_truthy_flag_value(val: Variant) -> bool:
+static func _is_truthy_flag_value(val: Variant) -> bool:
 	match typeof(val):
 		TYPE_BOOL:
 			return val as bool
 		TYPE_INT:
-			return int(val) != 0
+			return (val as int) != 0
 		TYPE_FLOAT:
-			return float(val) != 0.0
+			return not is_zero_approx(val as float)
 		TYPE_STRING:
-			return not str(val).is_empty()
+			var s: String = (val as String).strip_edges().to_lower()
+			return not s.is_empty() and s != "0" and s != "false" and s != "no" and s != "off"
+		TYPE_ARRAY:
+			return not (val as Array).is_empty()
+		TYPE_DICTIONARY:
+			return not (val as Dictionary).is_empty()
 		_:
 			return val != null
 
@@ -517,36 +522,47 @@ func _build_intro_card(ed: Dictionary) -> void:
 	var btn_row: HBoxContainer = HBoxContainer.new()
 	btn_row.size_flags_horizontal = SIZE_EXPAND_FILL
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 8)
+	btn_row.add_theme_constant_override("separation", 10)
 	vb.add_child(btn_row)
 
 	_next_btn = Button.new()
 	_next_btn.text = "Begin 108 Stars Roll →"
-	UITheme.style_button(_next_btn, UITheme.BORDER_GOLD)
-	_next_btn.add_theme_font_size_override("font_size", 14)
+	_style_intro_action_button(_next_btn, UITheme.BORDER_GOLD, 256.0)
 	_next_btn.pressed.connect(begin_roll_call)
 	btn_row.add_child(_next_btn)
 
 	_intro_skip_btn = Button.new()
 	_intro_skip_btn.text = "Campaign Chronicle"
-	UITheme.style_button(_intro_skip_btn)
-	_intro_skip_btn.add_theme_font_size_override("font_size", 14)
+	_style_intro_action_button(_intro_skip_btn, UITheme.BORDER_GOLD, 220.0)
 	_intro_skip_btn.pressed.connect(show_campaign_chronicle)
 	btn_row.add_child(_intro_skip_btn)
 
 	_intro_ng_plus_btn = Button.new()
 	_intro_ng_plus_btn.text = "★ Save NG+ Clear"
-	UITheme.style_button(_intro_ng_plus_btn, UITheme.BORDER_GOLD)
-	_intro_ng_plus_btn.add_theme_font_size_override("font_size", 14)
+	_style_intro_action_button(_intro_ng_plus_btn, UITheme.BORDER_GOLD, 212.0)
 	_intro_ng_plus_btn.pressed.connect(_on_save_ng_plus_pressed)
 	btn_row.add_child(_intro_ng_plus_btn)
 
 	_intro_title_btn = Button.new()
 	_intro_title_btn.text = "Return to Title"
-	UITheme.style_button(_intro_title_btn, UITheme.BORDER_CRIMSON)
-	_intro_title_btn.add_theme_font_size_override("font_size", 14)
+	_style_intro_action_button(_intro_title_btn, UITheme.BORDER_CRIMSON, 188.0)
 	_intro_title_btn.pressed.connect(_return_to_title)
 	btn_row.add_child(_intro_title_btn)
+
+
+func _style_intro_action_button(btn: Button, accent: Color, min_width: float) -> void:
+	UITheme.style_button(btn, accent)
+	btn.add_theme_font_size_override("font_size", 15)
+	for st_name: String in ["normal", "hover", "focus", "pressed", "disabled"]:
+		var sb: StyleBox = btn.get_theme_stylebox(st_name)
+		if sb is StyleBoxFlat:
+			var flat: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			flat.content_margin_left = 18
+			flat.content_margin_right = 18
+			flat.content_margin_top = 10
+			flat.content_margin_bottom = 10
+			btn.add_theme_stylebox_override(st_name, flat)
+	btn.custom_minimum_size = Vector2(min_width, 42.0)
 
 
 func _build_roll_call_layer() -> void:
@@ -1551,7 +1567,9 @@ static func save_ng_plus_clear_data(ending_id: String) -> bool:
 		bestiary_map[str(boss_id_v)] = true
 	for fk_v in GameState.flags.keys():
 		var fk: String = str(fk_v)
-		if bool(GameState.flags.get(fk, false)):
+		if not (fk.begins_with("defeated_enemy_") or fk.begins_with("bestiary_")):
+			continue
+		if _is_truthy_flag_value(GameState.flags.get(fk, false)):
 			if fk.begins_with("defeated_enemy_"):
 				bestiary_map[fk.trim_prefix("defeated_enemy_")] = true
 			elif fk.begins_with("bestiary_"):

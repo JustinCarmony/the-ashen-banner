@@ -168,6 +168,8 @@ var _pending_move_undo: Dictionary = {}  # {uid, from_x, from_y}
 var _headless: bool = false
 var _turn_busy: bool = false
 var _end_triggered: bool = false
+var _ui_ready: bool = false
+var _last_grid_tile_sz: int = 0
 
 var _grid_container: GridContainer
 var _discard_bin: Node = null
@@ -242,6 +244,9 @@ func _ready() -> void:
 	_update_undo_button()
 	_render_grid()
 	_snap_cursor_to_first_ready_ally()
+	_ui_ready = true
+	if not resized.is_connected(_on_army_resized):
+		resized.connect(_on_army_resized)
 	if _headless:
 		dismiss_briefing()
 	else:
@@ -1047,6 +1052,26 @@ func _make_tile_style(bg_col: Color, border_col: Color, bottom_pad: int = 2) -> 
 	return sb
 
 
+func _compute_tile_size() -> int:
+	if engine.width <= 0 or engine.height <= 0:
+		return 48
+	var vp_w: float = size.x if size.x > 100.0 else 1280.0
+	var vp_h: float = size.y if size.y > 100.0 else 720.0
+	var avail_w: float = maxf(960.0, vp_w - 320.0)
+	var avail_h: float = maxf(485.0, vp_h - 235.0)
+	return clampi(int(min(avail_w / float(engine.width), avail_h / float(engine.height))), 34, 66)
+
+
+func _on_army_resized() -> void:
+	if not _ui_ready or _grid_container == null or not is_instance_valid(_grid_container):
+		return
+	if size.x < 320.0 or size.y < 240.0:
+		return
+	var next_sz: int = _compute_tile_size()
+	if next_sz != _last_grid_tile_sz:
+		_render_grid()
+
+
 func _render_grid() -> void:
 	if _discard_bin == null or not is_instance_valid(_discard_bin):
 		_discard_bin = Node.new()
@@ -1073,7 +1098,8 @@ func _render_grid() -> void:
 	var selected_unit: Dictionary = engine._find_unit(_selected_uid) if _selected_uid != "" else {}
 	var cap: Vector2i = engine.get_capture_tile()
 	var undo_origin: Vector2i = Vector2i(int(_pending_move_undo.get("from_x", -1)), int(_pending_move_undo.get("from_y", -1))) if can_undo_move() else Vector2i(-1, -1)
-	var tile_sz: int = clampi(int(min(960.0 / float(engine.width), 485.0 / float(engine.height))), 34, 54)
+	var tile_sz: int = _compute_tile_size()
+	_last_grid_tile_sz = tile_sz
 	var glyph_font_sz: int = 15 if tile_sz >= 44 else 12
 	var def_font_sz: int = 9 if tile_sz >= 44 else 8
 	for y in range(engine.height):

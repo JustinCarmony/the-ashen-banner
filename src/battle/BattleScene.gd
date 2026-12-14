@@ -767,6 +767,8 @@ func _ready() -> void:
 	engine.boss_telegraph_started.connect(_on_boss_telegraph_started)
 	_apply_difficulty_scaling()
 	_build_ui(backdrop)
+	if not resized.is_connected(_on_battle_resized):
+		resized.connect(_on_battle_resized)
 	if is_boss:
 		_log_boss_intro_bark()
 	_refresh_sprites()
@@ -1610,8 +1612,9 @@ func _build_unite_overlay() -> void:
 	sb.content_margin_top = 14
 	sb.content_margin_bottom = 14
 	_unite_strip.add_theme_stylebox_override("panel", sb)
-	_unite_strip.size = Vector2(1280.0, 188.0)
-	_unite_strip.position = Vector2(-1280.0, 206.0)
+	var init_vp: Vector2 = _get_stage_viewport_size()
+	_unite_strip.size = Vector2(init_vp.x, 188.0)
+	_unite_strip.position = Vector2(-init_vp.x, _get_unite_strip_y(init_vp.y))
 	_unite_strip.mouse_filter = MOUSE_FILTER_IGNORE
 	_unite_overlay.add_child(_unite_strip)
 
@@ -1761,6 +1764,77 @@ func _build_victory_overlay() -> void:
 	_victory_panel.add_child(_victory_content)
 
 
+func _get_stage_viewport_size() -> Vector2:
+	var vp_w: float = size.x if size.x > 100.0 else 1280.0
+	var vp_h: float = size.y if size.y > 100.0 else 720.0
+	return Vector2(vp_w, vp_h)
+
+
+func _get_stage_y_shift(vp_h: float) -> float:
+	var stage_top: float = 96.0
+	var stage_bot: float = vp_h - 288.0
+	return clampf(((stage_bot - stage_top) - 336.0) * 0.55, -20.0, 220.0)
+
+
+func _get_unite_strip_y(vp_h: float) -> float:
+	return clampf(206.0 + _get_stage_y_shift(vp_h), 156.0, vp_h - 300.0)
+
+
+func _on_battle_resized() -> void:
+	if size.x < 320.0 or size.y < 240.0:
+		return
+	_layout_arena_positions(false)
+
+
+func _layout_arena_positions(force_snap: bool = true) -> void:
+	var vp: Vector2 = _get_stage_viewport_size()
+	var vp_w: float = vp.x
+	var vp_h: float = vp.y
+	var y_shift: float = _get_stage_y_shift(vp_h)
+
+	var acting_uid: String = ""
+	if not _busy and not _in_end_screen and _selected_ally_idx >= 0 and _selected_ally_idx < engine.allies.size():
+		var acting_ally: Dictionary = engine.allies[_selected_ally_idx]
+		if bool(acting_ally.get("alive", false)):
+			acting_uid = str(acting_ally.get("uid", ""))
+
+	for uid_v in _enemy_nodes.keys():
+		var info: Dictionary = _enemy_nodes[uid_v]
+		var is_boss: bool = bool(info.get("is_boss", false))
+		var is_single_boss: bool = bool(info.get("single_boss", false))
+		var col: int = int(info.get("col", 0))
+		var row: int = int(info.get("row", 0))
+		var base_x: float = vp_w * 0.15 if is_single_boss else (vp_w * 0.10 + float(col) * (vp_w * 0.165) - float(row) * 20.0)
+		var raw_y: float = 196.0 if is_single_boss else (minf(152.0 + float(row) * 44.0, 240.0) if is_boss else (152.0 + float(row) * 76.0))
+		var new_pos: Vector2 = Vector2(base_x, raw_y + y_shift)
+		info["base_pos"] = new_pos
+		var box_v: Variant = info.get("box", null)
+		if box_v is Control and is_instance_valid(box_v) and (force_snap or not _busy):
+			(box_v as Control).position = new_pos
+
+	for uid_v in _ally_nodes.keys():
+		var uid: String = str(uid_v)
+		var info: Dictionary = _ally_nodes[uid_v]
+		var col: int = int(info.get("col", 0))
+		var row: int = int(info.get("row", 0))
+		var ally_x: float = vp_w * (0.60 if col == 0 else 0.755) + float(row) * 28.0
+		var ally_y: float = 186.0 + float(row) * 74.0 + y_shift
+		var new_pos: Vector2 = Vector2(ally_x, ally_y)
+		info["base_pos"] = new_pos
+		var box_v: Variant = info.get("box", null)
+		if box_v is Control and is_instance_valid(box_v) and (force_snap or not _busy):
+			var draw_pos: Vector2 = new_pos + Vector2(-14.0, 0.0) if (not force_snap and uid == acting_uid) else new_pos
+			(box_v as Control).position = draw_pos
+
+	if _unite_strip != null and is_instance_valid(_unite_strip):
+		var strip_y: float = _get_unite_strip_y(vp_h)
+		_unite_strip.size = Vector2(vp_w, 188.0)
+		if _unite_overlay == null or not _unite_overlay.visible:
+			_unite_strip.position = Vector2(-vp_w, strip_y)
+		else:
+			_unite_strip.position.y = strip_y
+
+
 func _refresh_sprites() -> void:
 	if _active_pulse_tween != null and _active_pulse_tween.is_valid():
 		_active_pulse_tween.kill()
@@ -1859,6 +1933,10 @@ func _refresh_sprites() -> void:
 			"name": str(e["name"]),
 			"id": str(e["id"]),
 			"max_hp": int(e["max_hp"]),
+			"is_boss": is_boss,
+			"single_boss": is_boss and engine.enemies.size() == 1,
+			"col": col,
+			"row": row,
 		}
 
 	# Allies on right half with Suikoden II diagonal perspective stagger (Front x=768+row*28, Back x=968+row*28, y=186+row*74)
@@ -1923,8 +2001,11 @@ func _refresh_sprites() -> void:
 			"name": str(a["name"]),
 			"id": str(a["id"]),
 			"max_hp": int(a["max_hp"]),
+			"col": col,
+			"row": row,
 		}
 
+	_layout_arena_positions(true)
 	_refresh_telegraph_banner()
 
 
@@ -2724,6 +2805,56 @@ func _configure_picker_button(b: Button, tooltip: String) -> void:
 			b.add_theme_stylebox_override(st_name, compact_sb)
 
 
+func _get_equipped_passive_rune_names(ally: Dictionary) -> Array[String]:
+	var seen: Dictionary = {}
+	var names: Array[String] = []
+	var candidate_ids: Array[String] = []
+
+	var actor_runes_v: Variant = ally.get("runes", [])
+	if typeof(actor_runes_v) == TYPE_ARRAY:
+		for rid_v in (actor_runes_v as Array):
+			var rid: String = str(rid_v).strip_edges()
+			if rid != "":
+				candidate_ids.append(rid)
+	elif typeof(actor_runes_v) == TYPE_DICTIONARY:
+		for rid_v in (actor_runes_v as Dictionary).values():
+			var rid: String = str(rid_v).strip_edges()
+			if rid != "":
+				candidate_ids.append(rid)
+
+	var sid: String = str(ally.get("id", "")).strip_edges()
+	if sid != "" and GameState.roster_state.has(sid):
+		var st_v: Variant = GameState.roster_state.get(sid, {})
+		if typeof(st_v) == TYPE_DICTIONARY:
+			var rmap_v: Variant = (st_v as Dictionary).get("runes", {})
+			if typeof(rmap_v) == TYPE_DICTIONARY:
+				for rid_v in (rmap_v as Dictionary).values():
+					var rid: String = str(rid_v).strip_edges()
+					if rid != "":
+						candidate_ids.append(rid)
+			elif typeof(rmap_v) == TYPE_ARRAY:
+				for rid_v in (rmap_v as Array):
+					var rid: String = str(rid_v).strip_edges()
+					if rid != "":
+						candidate_ids.append(rid)
+
+	for rid in candidate_ids:
+		if seen.has(rid):
+			continue
+		seen[rid] = true
+		var r_v: Variant = DataRegistry.runes.get(rid, {})
+		if typeof(r_v) == TYPE_DICTIONARY and not (r_v as Dictionary).is_empty():
+			var r_dict: Dictionary = r_v as Dictionary
+			var r_spells_v: Variant = r_dict.get("spells", [])
+			if typeof(r_spells_v) == TYPE_ARRAY and not (r_spells_v as Array).is_empty():
+				continue
+			var r_name: String = str(r_dict.get("name", rid)).strip_edges()
+			names.append(r_name if r_name != "" else rid)
+		else:
+			names.append(rid)
+	return names
+
+
 func _show_rune_picker(ally: Dictionary) -> void:
 	_hide_enemy_intel()
 	_clear_cmd_list()
@@ -2735,7 +2866,17 @@ func _show_rune_picker(ally: Dictionary) -> void:
 	var btns: Array[Button] = []
 	var spells: Array[Dictionary] = engine.get_available_spells(ally)
 	if spells.is_empty():
-		_cmd_list.add_child(UITheme.make_label("No Runes inscribed on %s." % str(ally["name"]), 14, UITheme.TEXT_MUTED))
+		var passive_names: Array[String] = _get_equipped_passive_rune_names(ally)
+		if not passive_names.is_empty():
+			var passive_lbl: Label = UITheme.make_label(
+				"Passive Rune(s) active: %s (auto-active in battle)" % ", ".join(passive_names),
+				14,
+				UITheme.TEXT_GOLD
+			)
+			passive_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_cmd_list.add_child(passive_lbl)
+		else:
+			_cmd_list.add_child(UITheme.make_label("No Runes inscribed on %s." % str(ally["name"]), 14, UITheme.TEXT_MUTED))
 	for sp in spells:
 		var sp_copy: Dictionary = sp
 		var eff: String = str(sp_copy.get("effect", ""))
@@ -3262,9 +3403,12 @@ func _show_unite_cutin(unite_name_or_ev: Variant, participants: Array = [], dial
 
 	if _unite_flash != null and is_instance_valid(_unite_flash):
 		_unite_flash.color = Color(1.0, 0.92, 0.65, 0.0)
+	var vp: Vector2 = _get_stage_viewport_size()
+	var strip_y: float = _get_unite_strip_y(vp.y)
+	_unite_strip.size = Vector2(vp.x, 188.0)
 	_unite_overlay.modulate.a = 1.0
 	_unite_overlay.visible = true
-	_unite_strip.position = Vector2(0.0, 206.0)
+	_unite_strip.position = Vector2(0.0, strip_y)
 
 
 func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") -> void:
@@ -3279,9 +3423,13 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 
 	if _unite_tween != null and _unite_tween.is_valid():
 		_unite_tween.kill()
+	var vp: Vector2 = _get_stage_viewport_size()
+	var vp_w: float = vp.x
+	var strip_y: float = _get_unite_strip_y(vp.y)
+	_unite_strip.size = Vector2(vp_w, 188.0)
 	_unite_overlay.visible = true
 	_unite_overlay.modulate.a = 1.0
-	_unite_strip.position = Vector2(-1280.0, 206.0)
+	_unite_strip.position = Vector2(-vp_w, strip_y)
 	if _unite_flash != null and is_instance_valid(_unite_flash):
 		_unite_flash.color = Color(1.0, 0.92, 0.65, 0.52)
 
@@ -3299,9 +3447,10 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 	if not is_inside_tree():
 		return
 
+	var exit_w: float = _get_stage_viewport_size().x
 	_unite_tween = create_tween()
 	_unite_tween.set_parallel(true)
-	_unite_tween.tween_property(_unite_strip, "position:x", 1280.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_unite_tween.tween_property(_unite_strip, "position:x", exit_w, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_unite_tween.tween_property(_unite_overlay, "modulate:a", 0.0, _t(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await _unite_tween.finished
 	_hide_unite_cutin()

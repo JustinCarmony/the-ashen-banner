@@ -4073,6 +4073,8 @@ func _build_hud() -> void:
 	left_vb.add_child(_obj_lbl)
 
 	_stats_lbl = UITheme.make_label("", 13, UITheme.TEXT_GOLD)
+	_stats_lbl.custom_minimum_size = Vector2(190, 0)
+	_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_stats_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_stats_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(_stats_lbl)
@@ -5220,6 +5222,9 @@ func _try_interact() -> void:
 					var hint: String = str(sdef.get("recruitment_hint", str(rnode.get("summary", "Come back later when your army grows stronger.")))).strip_edges()
 					if hint == "":
 						hint = "Come back later when your army grows stronger."
+					var missing_req: String = QuestGraphEngine.describe_missing_star_requirements(sid)
+					if missing_req != "":
+						hint = "%s\n[%s]" % [hint, missing_req]
 					_show_chatter(sid, str(sdef.get("name", npc["name"])), str(sdef.get("constellation", "Star of Destiny")), hint)
 				elif dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
 					clear_ambient_bark()
@@ -5914,8 +5919,8 @@ func _position_ambient_bark_bubble(world_pos: Vector2) -> void:
 	if vp != null:
 		var vrect: Rect2 = vp.get_visible_rect()
 		if vrect.size.x >= 320.0 and vrect.size.y >= 240.0:
-			vp_w = minf(AMBIENT_BARK_VIEWPORT_W, vrect.size.x)
-			vp_h = minf(AMBIENT_BARK_VIEWPORT_H, vrect.size.y)
+			vp_w = vrect.size.x
+			vp_h = vrect.size.y
 		screen_pos = vp.get_canvas_transform() * world_pos
 
 	_ambient_bark_bubble.reset_size()

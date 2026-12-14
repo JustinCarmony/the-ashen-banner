@@ -78,7 +78,7 @@
       "weapon_name": "Compass-Headed Cane",
       "weapon_type": "staff",
       "weapon_range": "M",
-      "innate_rune": "rune_spark",
+      "innate_rune": "rune_lightning",
       "rune_slots": {
         "head": true,
         "right_hand": true,

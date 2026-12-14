@@ -489,6 +489,26 @@
       "findings": 23,
       "fixed": 23,
       "summary": "Wave 51-52 (Phase 2): Fixed 4 P0 endgame progression blockers (battles_won increment for Act IV Dispatches/Orchard, Letter #48 min_chapter ch16, Duel/War Bestiary unlocks unblocking Old Book IX & 78/78 Bestiary, 8 real shop-obtainable Star item_delivery IDs + live MapScene Act/prereq recruitment gating), Ch.11/14 retreat-safe chapter advancement, pre-clear NG+ save preservation, SaveManager sq_tracked_quest_id persistence, Looted Runes in Convoy Inventory, TitleScene/Epilogue NG+ metadata fixes, and all 11 remaining secondary canon echoes (war_battles, castle_tiers, story_graph, Brennan Oakhart) -> 18/18 CI gates PASS."
+    },
+    {
+      "cycle": 50,
+      "ts": 1797271532,
+      "domain": "macos_16_10_and_round3_polish",
+      "reviewer": "Neon Mac 16:10 Auditor + Round-3 Castle Critic + UI Fixers",
+      "score": 9.9,
+      "findings": 19,
+      "fixed": 19,
+      "summary": "Wave 53-54 (Phase 2): Enabled native MacBook Pro 16:10/Ultrawide Retina display (stretch/aspect=expand + allow_hidpi=true) with viewport-responsive resized layout handlers in BattleScene, RaidBattleScene, DuelScene, and ArmyBattleScene; fixed Raid ACTIVE/STANDBY min-width, DialogueBox portrait stage clearance & dimmed nameplate contrast, PauseMenu macOS Windowed/Fullscreen Settings toggle, Side Quest Via-Hub hints, and all Round-3 CastleFacilityUI defects (replaced raw JSON.stringify in Seraphina Rune Sanctuary with human rune slot names, Unite Codex style_button font clobber & aura wrap, Dispatches pill margins & Available count, compact Arena quick bar, Old Books Collected-by fix, 11-12px font floor) -> 21/21 Mac 16:10/1080p/Ultrawide + 8/8 Round-3 views verified 0 overlaps & 0 low-contrast."
+    },
+    {
+      "cycle": 51,
+      "ts": 1797271532,
+      "domain": "live_simulation_crash_and_signposting",
+      "reviewer": "Neon Interactive Playthrough Simulator + Core Safety Fixers",
+      "score": 9.9,
+      "findings": 6,
+      "fixed": 6,
+      "summary": "Wave 53-54 (Phase 2): Live 148-check interactive Godot simulation caught & resolved fatal NG+ Clear Data crash on pinned side quests (EpilogueScene.save_ng_plus_clear_data & GameState.has_flag bool(String) safety), added QuestGraphEngine.describe_missing_star_requirements() wired into Nyx Caseboard / PauseMenu 108 Stars / locked-NPC chatter, matched all 7 item_delivery summaries to exact shop items, upgraded Elena innate_rune to active rune_lightning (4 spells), and added BattleScene passive-rune display -> 18/18 CI gates PASS, 0 stderr errors, 0->0 orphans."
     }
   ]
 }

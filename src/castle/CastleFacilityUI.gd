@@ -501,6 +501,7 @@ func _build_ui() -> void:
 
 	_close_btn = Button.new()
 	_close_btn.text = "Close [Esc]"
+	_close_btn.custom_minimum_size = Vector2(128, 40)
 	UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
 	_close_btn.pressed.connect(_close)
 	top.add_child(_close_btn)
@@ -727,7 +728,7 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 			else:
 				_crafting_filter = "all"
 			_open_crafting()
-		"rune_master":
+		"rune_master", "rune_shop":
 			_rune_master_feedback = ""
 			_open_rune_master()
 		"detective": _open_detective()
@@ -992,12 +993,13 @@ func _open_blacksmith() -> void:
 
 	var active_pill: PanelContainer = PanelContainer.new()
 	var active_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.12, 0.08, 0.98), hammer_accent, 5, 2)
-	active_sb.content_margin_left = 8
-	active_sb.content_margin_right = 8
+	active_sb.content_margin_left = 10
+	active_sb.content_margin_right = 10
 	active_sb.content_margin_top = 3
 	active_sb.content_margin_bottom = 3
 	active_pill.add_theme_stylebox_override("panel", active_sb)
-	active_pill.add_child(UITheme.make_label("⚔ %s" % hammer_badge_txt, 12, hammer_accent))
+	var hammer_badge_disp: String = hammer_badge_txt.replace(" (Masterwork Peak)", "")
+	active_pill.add_child(UITheme.make_label("⚔ %s" % hammer_badge_disp, 12, hammer_accent))
 	title_row.add_child(active_pill)
 	head_vb.add_child(title_row)
 
@@ -1346,6 +1348,23 @@ func _open_blacksmith() -> void:
 		_body.add_child(card)
 
 
+func _format_hero_runes_line(runes_dict: Dictionary) -> String:
+	var slot_keys: Array[String] = ["head", "right_hand", "left_hand"]
+	var slot_labels: Array[String] = ["Head", "R-Hand", "L-Hand"]
+	var parts: Array[String] = []
+	for i in range(slot_keys.size()):
+		var rid: String = str(runes_dict.get(slot_keys[i], ""))
+		var rname: String = "Empty"
+		if rid != "":
+			var rdef_v: Variant = DataRegistry.runes.get(rid, {})
+			if typeof(rdef_v) == TYPE_DICTIONARY and not (rdef_v as Dictionary).is_empty():
+				rname = str((rdef_v as Dictionary).get("name", rid))
+			else:
+				rname = rid.replace("rune_", "").replace("_", " ").capitalize()
+		parts.append("%s: %s" % [slot_labels[i], rname])
+	return "  •  ".join(parts)
+
+
 func _open_rune_master() -> void:
 	_clear()
 	_title.text = "Seraphina's Rune Sanctuary  •  %d Potch" % GameState.potch
@@ -1385,7 +1404,12 @@ func _open_rune_master() -> void:
 		var st_v: Variant = GameState.roster_state.get(sid, {})
 		var st: Dictionary = st_v as Dictionary if typeof(st_v) == TYPE_DICTIONARY else {}
 		var sname: String = str(sdef.get("name", sid))
-		_body.add_child(UITheme.make_label("%s — Runes: %s" % [sname, JSON.stringify(st.get("runes", {}))], 15, UITheme.TEXT_GOLD))
+		var runes_v: Variant = st.get("runes", {})
+		var runes_dict: Dictionary = runes_v as Dictionary if typeof(runes_v) == TYPE_DICTIONARY else {}
+		var hero_runes_lbl: Label = UITheme.make_label("%s — %s" % [sname, _format_hero_runes_line(runes_dict)], 14, UITheme.TEXT_GOLD)
+		hero_runes_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hero_runes_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(hero_runes_lbl)
 		var grid: GridContainer = GridContainer.new()
 		grid.columns = 4
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1659,8 +1683,15 @@ func _open_detective() -> void:
 				13, UITheme.TEXT_GOLD
 			))
 			var clue_lbl: Label = UITheme.make_label("Nyx's Clue: \"%s\"" % hint_txt, 13, UITheme.TEXT_CREAM)
+			clue_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			clue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vb.add_child(clue_lbl)
+			var req_txt: String = QuestGraphEngine.describe_missing_star_requirements(sid).strip_edges()
+			if req_txt != "":
+				var req_lbl: Label = UITheme.make_label(req_txt, 12, Color(1.0, 0.80, 0.36, 1.0))
+				req_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				req_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				vb.add_child(req_lbl)
 
 		_body.add_child(card)
 
@@ -3700,7 +3731,7 @@ func _render_library_books_tab() -> void:
 		spine_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		spine_vb.add_theme_constant_override("separation", 2)
 		spine.add_child(spine_vb)
-		var vol_lbl: Label = UITheme.make_label("VOL.", 10, UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED)
+		var vol_lbl: Label = UITheme.make_label("VOL.", 11, UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED)
 		vol_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		spine_vb.add_child(vol_lbl)
 		var rom_lbl: Label = UITheme.make_label(vol_rom, 17, UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED)
@@ -3716,10 +3747,13 @@ func _render_library_books_tab() -> void:
 		if unlocked:
 			var read_tag: String = "  ✓ Read" if already_read else ""
 			var t_lbl: Label = UITheme.make_label(btitle + read_tag, 14, UITheme.TEXT_GOLD)
+			t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			info_vb.add_child(t_lbl)
 
-			var meta_lbl: Label = UITheme.make_label("By %s  •  %s  •  %d Pages" % [bauthor, bregion, page_cnt], 12, Color(0.72, 0.88, 0.98, 1.0))
+			var author_disp: String = bauthor if bauthor.begins_with("Collected by ") else ("By %s" % bauthor)
+			var meta_lbl: Label = UITheme.make_label("%s  •  %s  •  %d Pages" % [author_disp, bregion, page_cnt], 12, Color(0.72, 0.88, 0.98, 1.0))
+			meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			info_vb.add_child(meta_lbl)
 
@@ -3734,12 +3768,14 @@ func _render_library_books_tab() -> void:
 			info_vb.add_child(read_b)
 		else:
 			var lock_lbl: Label = UITheme.make_label("Old Book Vol. %s — Unrecovered Volume" % vol_rom, 14, UITheme.TEXT_MUTED)
+			lock_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			info_vb.add_child(lock_lbl)
 
 			info_vb.add_child(UITheme.make_label("Region: %s" % bregion, 12, Color(0.62, 0.72, 0.84, 0.90)))
 
 			var hint_lbl: Label = UITheme.make_label(bhint, 12, Color(0.84, 0.79, 0.68, 0.92))
+			hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			info_vb.add_child(hint_lbl)
 
@@ -5567,9 +5603,57 @@ func _open_arena() -> void:
 		trophy_row.add_child(champ_pill)
 	head_vb.add_child(trophy_row)
 	_body.add_child(head_card)
-	_body.add_child(_build_unite_codex_quick_card("arena"))
-	_body.add_child(_build_crafting_quick_card("armory"))
-	_body.add_child(_build_bounty_board_quick_card())
+	# Compact 1-row quick-launch bar so all 4 Boss Rush trials sit cleanly above the fold
+	var arena_quick_bar: HBoxContainer = HBoxContainer.new()
+	arena_quick_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arena_quick_bar.add_theme_constant_override("separation", 6)
+	_body.add_child(arena_quick_bar)
+
+	var b_ar_unite: Button = Button.new()
+	b_ar_unite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_ar_unite.clip_text = true
+	b_ar_unite.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b_ar_unite.text = "✦ Unite Codex (%d)" % DataRegistry.unite_attacks.size()
+	UITheme.style_button(b_ar_unite, Color(1.0, 0.82, 0.32, 1.0))
+	b_ar_unite.add_theme_font_size_override("font_size", 13)
+	b_ar_unite.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_unite_codex_filter = "all"
+		_unite_codex_feedback = ""
+		_unite_codex_return_to = "arena"
+		_open_unite_codex()
+	)
+	arena_quick_bar.add_child(b_ar_unite)
+
+	var b_ar_craft: Button = Button.new()
+	b_ar_craft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_ar_craft.clip_text = true
+	b_ar_craft.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b_ar_craft.text = "⚔ Workshop & Synthesis"
+	UITheme.style_button(b_ar_craft, _crafting_category_color("armory"))
+	b_ar_craft.add_theme_font_size_override("font_size", 13)
+	b_ar_craft.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_crafting_feedback = ""
+		_crafting_filter = "armory"
+		_open_crafting()
+	)
+	arena_quick_bar.add_child(b_ar_craft)
+
+	var b_ar_bounty: Button = Button.new()
+	b_ar_bounty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_ar_bounty.clip_text = true
+	b_ar_bounty.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var ar_unclaimed_bounties: int = count_unclaimed_bounties()
+	b_ar_bounty.text = "⚔ Bounty Board (★%d)" % ar_unclaimed_bounties if ar_unclaimed_bounties > 0 else "⚔ Bounty Board"
+	UITheme.style_button(b_ar_bounty, UITheme.BORDER_GOLD if ar_unclaimed_bounties > 0 else Color(0.92, 0.62, 0.26, 1.0))
+	b_ar_bounty.add_theme_font_size_override("font_size", 13)
+	b_ar_bounty.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_bounty_feedback.clear()
+		_open_bounty_board()
+	)
+	arena_quick_bar.add_child(b_ar_bounty)
 
 	# 4-Tier Boss Rush Gauntlet Ladder Cards
 	for trial in ARENA_BOSS_TRIALS:
@@ -5607,13 +5691,13 @@ func _open_arena() -> void:
 
 		var badge_box: PanelContainer = PanelContainer.new()
 		badge_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.07, 0.06, 0.10, 0.96), t_acc, 6, 2))
-		badge_box.custom_minimum_size = Vector2(74, 74)
+		badge_box.custom_minimum_size = Vector2(82, 76)
 		var bvb: VBoxContainer = VBoxContainer.new()
 		bvb.alignment = BoxContainer.ALIGNMENT_CENTER
 		var t_icon: Label = UITheme.make_label(str(trial.get("trophy", "★")), 26, t_acc if t_cleared else Color(0.55, 0.52, 0.60, 0.72))
 		t_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bvb.add_child(t_icon)
-		var t_st_lbl: Label = UITheme.make_label("CLEARED" if t_cleared else "TIER %d" % int(trial.get("tier", 1)), 10, UITheme.HP_GREEN if t_cleared else t_acc)
+		var t_st_lbl: Label = UITheme.make_label("CLEARED" if t_cleared else "TIER %d" % int(trial.get("tier", 1)), 12, UITheme.HP_GREEN if t_cleared else t_acc)
 		t_st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bvb.add_child(t_st_lbl)
 		badge_box.add_child(bvb)
@@ -7250,10 +7334,10 @@ func _render_theater_casting(play: Dictionary) -> void:
 				var is_cur_actor: bool = (cand_id == sid)
 				var cb: Button = Button.new()
 				cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				cb.add_theme_font_size_override("font_size", 12)
 				var fit_icon: String = "★ " if cfit else ""
 				cb.text = "%s%s\n%s • %s" % [fit_icon, cname, crole, _theater_variant_badge(cvar)]
 				UITheme.style_button(cb, UITheme.BORDER_GOLD if is_cur_actor else (_theater_variant_color(cvar) if cfit else UITheme.BORDER_CRIMSON))
+				cb.add_theme_font_size_override("font_size", 12)
 				if is_cur_actor:
 					cb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
 				var cap_cand: String = cand_id
@@ -8329,6 +8413,8 @@ func _open_bounty_board() -> void:
 
 		var hunt_b: Button = Button.new()
 		hunt_b.custom_minimum_size = Vector2(164, 44)
+		hunt_b.clip_text = true
+		hunt_b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if not h_unlocked:
 			hunt_b.text = "× Ch.%02d: %s" % [req_ch_num, req_ch_title]
 			hunt_b.disabled = true
@@ -9528,6 +9614,13 @@ func _open_dispatches() -> void:
 	var cleared_cnt: int = count_cleared_dispatches()
 	var active_cnt: int = count_active_dispatches()
 	var ready_cnt: int = count_ready_dispatches()
+	var available_cnt: int = 0
+	for m_cnt in missions:
+		var m_cid: String = str(m_cnt.get("id", ""))
+		var m_cprog: Dictionary = get_dispatch_progress(m_cid)
+		var m_cmin_tier: int = maxi(1, int(m_cnt.get("min_castle_tier", 1)))
+		if not bool(m_cprog.get("active", false)) and GameState.castle_tier >= m_cmin_tier:
+			available_cnt += 1
 	var idle_stars: Array[String] = get_idle_dispatch_star_ids()
 	var cur_battles: int = get_dispatch_battles_count()
 
@@ -9624,7 +9717,7 @@ func _open_dispatches() -> void:
 		{"id": "all", "label": "All (%d)" % total_cnt, "col": UITheme.BORDER_GOLD},
 		{"id": "ready", "label": "Ready (%d)" % ready_cnt, "col": UITheme.HP_GREEN},
 		{"id": "active", "label": "Active (%d)" % active_cnt, "col": Color(0.46, 0.78, 0.98, 1.0)},
-		{"id": "available", "label": "Available", "col": Color(0.98, 0.76, 0.34, 1.0)},
+		{"id": "available", "label": "Available (%d)" % available_cnt, "col": Color(0.98, 0.76, 0.34, 1.0)},
 		{"id": "cleared", "label": "Cleared (%d)" % cleared_cnt, "col": Color(0.84, 0.56, 0.98, 1.0)},
 	]
 	for fd in filter_defs:
@@ -9705,7 +9798,7 @@ func _open_dispatches() -> void:
 		tsb.content_margin_top = 2
 		tsb.content_margin_bottom = 2
 		tier_pill.add_theme_stylebox_override("panel", tsb)
-		var tlbl: Label = UITheme.make_label("TIER %d" % min_tier, 10, tier_col)
+		var tlbl: Label = UITheme.make_label("TIER %d" % min_tier, 12, tier_col)
 		tlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tier_pill.add_child(tlbl)
 		left_vb.add_child(tier_pill)
@@ -9722,7 +9815,7 @@ func _open_dispatches() -> void:
 		h_frame.add_child(h_pt)
 		left_vb.add_child(h_frame)
 
-		var h_lbl: Label = UITheme.make_label(host_name.replace("Quartermaster ", "").replace("Vaultkeeper ", ""), 10, UITheme.TEXT_CREAM)
+		var h_lbl: Label = UITheme.make_label(host_name.replace("Quartermaster ", "").replace("Vaultkeeper ", ""), 12, UITheme.TEXT_CREAM)
 		h_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		h_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		left_vb.add_child(h_lbl)
@@ -9772,13 +9865,13 @@ func _open_dispatches() -> void:
 
 		var potch_chip: PanelContainer = PanelContainer.new()
 		var pcsb: StyleBoxFlat = UITheme.make_panel_style(Color(0.20, 0.16, 0.06, 0.94), UITheme.BORDER_GOLD, 4, 1)
-		pcsb.content_margin_left = 7
-		pcsb.content_margin_right = 7
+		pcsb.content_margin_left = 10
+		pcsb.content_margin_right = 10
 		pcsb.content_margin_top = 2
 		pcsb.content_margin_bottom = 2
 		potch_chip.add_theme_stylebox_override("panel", pcsb)
 		var potch_chip_txt: String = "◈ %d Potch (+%d Affinity)" % [base_potch, bonus_potch]
-		potch_chip.add_child(UITheme.make_label(potch_chip_txt, 11, UITheme.TEXT_GOLD))
+		potch_chip.add_child(UITheme.make_label(potch_chip_txt, 12, UITheme.TEXT_GOLD))
 		rew_flow.add_child(potch_chip)
 
 		var rew_items_v: Variant = mission.get("reward_items", [])
@@ -9793,12 +9886,12 @@ func _open_dispatches() -> void:
 				var iname: String = str((idef_v as Dictionary).get("name", iid)) if typeof(idef_v) == TYPE_DICTIONARY else iid
 				var ichip: PanelContainer = PanelContainer.new()
 				var icsb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.14, 0.20, 0.94), Color(0.54, 0.78, 0.96, 1.0), 4, 1)
-				icsb.content_margin_left = 7
-				icsb.content_margin_right = 7
+				icsb.content_margin_left = 10
+				icsb.content_margin_right = 10
 				icsb.content_margin_top = 2
 				icsb.content_margin_bottom = 2
 				ichip.add_theme_stylebox_override("panel", icsb)
-				ichip.add_child(UITheme.make_label("%s ×%d" % [iname, qty], 11, Color(0.82, 0.92, 1.0, 1.0)))
+				ichip.add_child(UITheme.make_label("%s ×%d" % [iname, qty], 12, Color(0.82, 0.92, 1.0, 1.0)))
 				rew_flow.add_child(ichip)
 		info_vb.add_child(rew_flow)
 
@@ -11216,6 +11309,7 @@ func _build_unite_codex_quick_card(return_to: String = "") -> PanelContainer:
 		ready_party_cnt, recruited_ready_cnt, total_cnt, bonded_cnt, total_cnt
 	]
 	var sub_lbl: Label = UITheme.make_label(stats_txt, 12, UITheme.TEXT_CREAM)
+	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_vb.add_child(sub_lbl)
 
@@ -11223,6 +11317,7 @@ func _build_unite_codex_quick_card(return_to: String = "") -> PanelContainer:
 	open_b.text = "✦ Unite Codex (%d)" % total_cnt
 	open_b.custom_minimum_size = Vector2(182, 46)
 	UITheme.style_button(open_b, accent_col)
+	open_b.add_theme_font_size_override("font_size", 13)
 	var cap_return: String = return_to
 	open_b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_page_turn")
@@ -11284,8 +11379,10 @@ func _open_unite_codex() -> void:
 
 	# Current Party Formation & Active Synergy Summary Card
 	var form_card: PanelContainer = PanelContainer.new()
+	form_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	form_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), UITheme.BORDER_GOLD, 6, 2))
 	var fvb: VBoxContainer = VBoxContainer.new()
+	fvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fvb.add_theme_constant_override("separation", 4)
 	form_card.add_child(fvb)
 
@@ -11315,6 +11412,8 @@ func _open_unite_codex() -> void:
 		"Front Row (0-2): %s   |   Back Row (3-5): %s" % [" · ".join(front_names), " · ".join(back_names)],
 		12, UITheme.TEXT_CREAM
 	)
+	row_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_summary.custom_minimum_size = Vector2(200, 0)
 	row_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fvb.add_child(row_summary)
 
@@ -11326,6 +11425,8 @@ func _open_unite_codex() -> void:
 				var ad: Dictionary = a_v as Dictionary
 				aura_bits.append("%s %s (%s)" % [str(ad.get("icon", "✦")), str(ad.get("name", "")), str(ad.get("description", ""))])
 		var aura_lbl: Label = UITheme.make_label("Active Formation Auras: " + "  •  ".join(aura_bits), 12, Color(0.56, 0.94, 1.0, 1.0))
+		aura_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		aura_lbl.custom_minimum_size = Vector2(200, 0)
 		aura_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		fvb.add_child(aura_lbl)
 	_body.add_child(form_card)
@@ -11358,8 +11459,10 @@ func _open_unite_codex() -> void:
 		var fbtn: Button = Button.new()
 		fbtn.text = str(fdef["label"])
 		fbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fbtn.add_theme_font_size_override("font_size", 12)
+		fbtn.clip_text = true
+		fbtn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UITheme.style_button(fbtn, UITheme.BORDER_GOLD if _unite_codex_filter == fid else UITheme.BORDER_CRIMSON)
+		fbtn.add_theme_font_size_override("font_size", 12)
 		var cap_fid: String = fid
 		fbtn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_cursor")
@@ -11436,8 +11539,9 @@ func _open_unite_codex() -> void:
 			head_row.add_child(_make_unite_pill("× %d/%d RECRUITED" % [rec_cnt, req_tot], UITheme.TEXT_MUTED, Color(0.10, 0.09, 0.14, 0.92)))
 
 		var load_btn: Button = Button.new()
-		load_btn.custom_minimum_size = Vector2(204, 34)
-		load_btn.add_theme_font_size_override("font_size", 12)
+		load_btn.custom_minimum_size = Vector2(216, 34)
+		load_btn.clip_text = true
+		load_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if all_recruited:
 			load_btn.text = "★ Load Squad into Party" if not ready_in_party else "★ Load Squad into Party ✓"
 			load_btn.disabled = false
@@ -11474,6 +11578,7 @@ func _open_unite_codex() -> void:
 			load_btn.text = "× Recruit Stars (%d/%d)" % [rec_cnt, req_tot]
 			load_btn.disabled = true
 			UITheme.style_button(load_btn, Color(0.34, 0.32, 0.42, 0.85))
+		load_btn.add_theme_font_size_override("font_size", 12)
 		head_row.add_child(load_btn)
 
 		# Row 2: Tactical Stat Pills (Multiplier, Scope, Element, Unbalance Warning)

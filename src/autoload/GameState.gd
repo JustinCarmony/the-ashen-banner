@@ -947,7 +947,18 @@ func set_flag(flag_name: String, value: Variant = true) -> void:
 
 
 func has_flag(flag_name: String) -> bool:
-	return bool(flags.get(flag_name, false))
+	var v: Variant = flags.get(flag_name, false)
+	match typeof(v):
+		TYPE_BOOL:
+			return v as bool
+		TYPE_INT:
+			return (v as int) != 0
+		TYPE_FLOAT:
+			return (v as float) != 0.0
+		TYPE_STRING:
+			return not (v as String).is_empty()
+		_:
+			return false
 
 
 func _check_castle_tier_upgrade() -> void:

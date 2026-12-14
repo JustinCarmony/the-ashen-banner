@@ -444,6 +444,9 @@ func _ready() -> void:
 	engine.start_duel(duel_id)
 	AudioManager.play_bgm(str(engine.duel_data.get("bgm", "bgm_duel_oath")), 0.3)
 	_build_ui()
+	if not resized.is_connected(_on_duel_resized):
+		resized.connect(_on_duel_resized)
+	_relayout_duel_stage()
 	_refresh_bars()
 
 	var opening: String = str(engine.duel_data.get("opening_dialogue", ""))
@@ -754,6 +757,41 @@ func _build_ui() -> void:
 	bvb.add_child(_btn_box)
 
 	_build_letterbox_bars()
+
+
+func _on_duel_resized() -> void:
+	if size.x < 320.0 or size.y < 240.0:
+		return
+	_relayout_duel_stage()
+
+
+func _relayout_duel_stage() -> void:
+	var vp_w: float = size.x if size.x > 100.0 else 1280.0
+	var vp_h: float = size.y if size.y > 100.0 else 720.0
+	var stage_y: float = clampf((240.0 + (vp_h - 216.0)) * 0.5 - 102.0, 250.0, vp_h - 320.0)
+
+	_p_base_pos = Vector2(vp_w * 0.165, stage_y)
+	_e_base_pos = Vector2(vp_w * 0.835 - 196.0, stage_y)
+
+	if not _busy:
+		if _p_sprite_box != null and is_instance_valid(_p_sprite_box):
+			_p_sprite_box.position = _p_base_pos
+		if _e_sprite_box != null and is_instance_valid(_e_sprite_box):
+			_e_sprite_box.position = _e_base_pos
+
+	if _mercy_aura_root != null and is_instance_valid(_mercy_aura_root):
+		_mercy_aura_root.position = Vector2(vp_w * 0.5 - 100.0, stage_y)
+
+	if _clash_banner_panel != null and is_instance_valid(_clash_banner_panel):
+		var banner_w: float = minf(580.0, vp_w - 120.0)
+		var banner_h: float = 52.0
+		var half_w: float = banner_w * 0.5
+		var cy: float = stage_y + 90.0
+		_clash_banner_panel.set_anchors_preset(PRESET_TOP_LEFT)
+		_clash_banner_panel.offset_left = vp_w * 0.5 - half_w
+		_clash_banner_panel.offset_right = vp_w * 0.5 + half_w
+		_clash_banner_panel.offset_top = cy - banner_h * 0.5
+		_clash_banner_panel.offset_bottom = cy + banner_h * 0.5
 
 
 func _build_letterbox_bars() -> void:
@@ -1131,7 +1169,8 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 		_stance_banner.visible = true
 		if _vfx_layer != null:
 			_vfx_layer.set_mercy_ember_level(3)
-			_vfx_layer.spawn_mercy_burst(Vector2(640.0, 380.0))
+			var mercy_center: Vector2 = _mercy_aura_root.position + Vector2(100.0, 90.0) if (_mercy_aura_root != null and is_instance_valid(_mercy_aura_root)) else Vector2(640.0, 380.0)
+			_vfx_layer.spawn_mercy_burst(mercy_center)
 		_flash_screen(Color(1.0, 0.92, 0.55, 0.78), 0.55)
 		_shake_stage(9.0, 0.40)
 		_refresh_bars(true)
@@ -1200,7 +1239,8 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 		_spawn_duel_popup(_e_base_pos + Vector2(20.0, -10.0), e_pop, e_col, 28 if is_big_e else 24, is_big_e)
 		_flash_sprite(_e_sprite, Color(2.4, 2.2, 2.0, 1.0), Color(1.7, 0.35, 0.35, 1.0))
 	elif p_stance == "defend" and e_stance == "defend":
-		_spawn_duel_popup(Vector2(550.0, 290.0), "LOCKED", Color(0.88, 0.86, 0.92, 1.0), 21, false)
+		var lock_pos: Vector2 = Vector2((_p_base_pos.x + _e_base_pos.x) * 0.5 + 30.0, _p_base_pos.y)
+		_spawn_duel_popup(lock_pos, "LOCKED", Color(0.88, 0.86, 0.92, 1.0), 21, false)
 
 	if p_dmg > 0:
 		var is_big_p: bool = (e_stance == "wild" and p_stance == "defend") or (e_stance == "defend" and p_stance == "attack")

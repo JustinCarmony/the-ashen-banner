@@ -33,6 +33,7 @@ var _tactic_btn: Button
 var _speed_btn: Button
 
 var _squad_tabs_row: HBoxContainer
+var _right_panel: Control = null
 var _hero_grid: GridContainer
 var _hero_cards: Dictionary = {}          # uid -> {card, portrait, sprite, hp_bar, hp_lbl, badge_row, base_pos, name, id, max_hp}
 
@@ -542,6 +543,9 @@ func _ready() -> void:
 	_triggered_phases[0] = true
 
 	_build_ui()
+	if not resized.is_connected(_on_raid_resized):
+		resized.connect(_on_raid_resized)
+	_relayout_raid_stage()
 	_refresh_all()
 	_show_main_actions()
 
@@ -1090,6 +1094,7 @@ func _build_ui() -> void:
 	right_panel.position = Vector2(540.0, 194.0)
 	right_panel.size = Vector2(716.0, 304.0)
 	_arena.add_child(right_panel)
+	_right_panel = right_panel
 
 	var right_vb: VBoxContainer = VBoxContainer.new()
 	right_vb.add_theme_constant_override("separation", 4)
@@ -1375,8 +1380,9 @@ func _build_squad_cutin_overlay() -> void:
 	sb.content_margin_top = 14
 	sb.content_margin_bottom = 14
 	_squad_cutin_strip.add_theme_stylebox_override("panel", sb)
-	_squad_cutin_strip.size = Vector2(1280, 174)
-	_squad_cutin_strip.position = Vector2(1280, 232)
+	var cutin_vp: Vector2 = _get_stage_viewport_size()
+	_squad_cutin_strip.size = Vector2(cutin_vp.x, 174.0)
+	_squad_cutin_strip.position = Vector2(cutin_vp.x, _get_squad_cutin_y(cutin_vp.y))
 	_squad_cutin_overlay.add_child(_squad_cutin_strip)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -1439,8 +1445,9 @@ func _build_unite_overlay() -> void:
 	sb.content_margin_top = 14
 	sb.content_margin_bottom = 14
 	_unite_strip.add_theme_stylebox_override("panel", sb)
-	_unite_strip.size = Vector2(1280.0, 188.0)
-	_unite_strip.position = Vector2(-1280.0, 216.0)
+	var unite_vp: Vector2 = _get_stage_viewport_size()
+	_unite_strip.size = Vector2(unite_vp.x, 188.0)
+	_unite_strip.position = Vector2(-unite_vp.x, _get_unite_strip_y(unite_vp.y))
 	_unite_strip.mouse_filter = MOUSE_FILTER_IGNORE
 	_unite_overlay.add_child(_unite_strip)
 
@@ -1887,7 +1894,7 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				if _spell_vfx_layer != null:
 					var ult_elem: String = _infer_ultimate_element(str(ev.get("skill_name", "")), boss_name)
 					_spell_vfx_layer.spawn_spell_vfx(_get_boss_center(), ult_elem, 1.25, _speed_scale())
-					_spell_vfx_layer.spawn_spell_vfx(Vector2(880.0, 345.0), ult_elem, 1.70, _speed_scale())
+					_spell_vfx_layer.spawn_spell_vfx(_get_squad_vfx_target(), ult_elem, 1.70, _speed_scale())
 				await _play_phase_banner("★  %s — ULTIMATE  ★" % boss_name.to_upper(), txt)
 			"boss_ultimate_hit":
 				var was_guarded: bool = bool(ev.get("guarded", false))
@@ -2269,9 +2276,12 @@ func _show_unite_cutin(unite_name_or_ev: Variant, participants: Array = [], dial
 
 	if _unite_flash != null and is_instance_valid(_unite_flash):
 		_unite_flash.color = Color(1.0, 0.92, 0.65, 0.0)
+	var vp: Vector2 = _get_stage_viewport_size()
+	var unite_y: float = _get_unite_strip_y(vp.y)
+	_unite_strip.size = Vector2(vp.x, 188.0)
 	_unite_overlay.modulate.a = 1.0
 	_unite_overlay.visible = true
-	_unite_strip.position = Vector2(0.0, 216.0)
+	_unite_strip.position = Vector2(0.0, unite_y)
 
 
 func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") -> void:
@@ -2286,9 +2296,13 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 
 	if _unite_tween != null and _unite_tween.is_valid():
 		_unite_tween.kill()
+	var vp: Vector2 = _get_stage_viewport_size()
+	var vp_w: float = vp.x
+	var unite_y: float = _get_unite_strip_y(vp.y)
+	_unite_strip.size = Vector2(vp_w, 188.0)
 	_unite_overlay.visible = true
 	_unite_overlay.modulate.a = 1.0
-	_unite_strip.position = Vector2(-1280.0, 216.0)
+	_unite_strip.position = Vector2(-vp_w, unite_y)
 	if _unite_flash != null and is_instance_valid(_unite_flash):
 		_unite_flash.color = Color(1.0, 0.92, 0.65, 0.52)
 
@@ -2306,9 +2320,10 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 	if not is_inside_tree():
 		return
 
+	var exit_w: float = _get_stage_viewport_size().x
 	_unite_tween = create_tween()
 	_unite_tween.set_parallel(true)
-	_unite_tween.tween_property(_unite_strip, "position:x", 1280.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_unite_tween.tween_property(_unite_strip, "position:x", exit_w, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_unite_tween.tween_property(_unite_overlay, "modulate:a", 0.0, _t(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await _unite_tween.finished
 	_hide_unite_cutin()
@@ -2613,8 +2628,12 @@ func _play_squad_rotation_cutin(squad_idx: int) -> void:
 	AudioManager.play_sfx("sfx_war_horn")
 	AudioManager.play_sfx("sfx_cavalry_charge")
 
+	var vp: Vector2 = _get_stage_viewport_size()
+	var vp_w: float = vp.x
+	var cutin_y: float = _get_squad_cutin_y(vp.y)
+	_squad_cutin_strip.size = Vector2(vp_w, 174.0)
 	_squad_cutin_overlay.visible = true
-	_squad_cutin_strip.position = Vector2(1280.0, 232.0)
+	_squad_cutin_strip.position = Vector2(vp_w, cutin_y)
 	var tw_in: Tween = _track_replay_tween(create_tween())
 	tw_in.tween_property(_squad_cutin_strip, "position:x", 0.0, _t(0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
@@ -2624,8 +2643,9 @@ func _play_squad_rotation_cutin(squad_idx: int) -> void:
 	await _wait_replay(1.10)
 	if not is_inside_tree():
 		return
+	var exit_w: float = _get_stage_viewport_size().x
 	var tw_out: Tween = _track_replay_tween(create_tween())
-	tw_out.tween_property(_squad_cutin_strip, "position:x", -1280.0, _t(0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw_out.tween_property(_squad_cutin_strip, "position:x", -exit_w, _t(0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw_out.finished
 	if _squad_cutin_overlay != null and is_instance_valid(_squad_cutin_overlay):
 		_squad_cutin_overlay.visible = false
@@ -2679,17 +2699,17 @@ func _refresh_squad_tabs() -> void:
 		var bg: Color = Color(0.08, 0.07, 0.11, 0.75)
 		var col: Color = UITheme.TEXT_MUTED
 		if is_active:
-			status_str = "ACTIVE • %d/%d Alive" % [alive_cnt, total_members]
+			status_str = "ACTIVE • %d/%d" % [alive_cnt, total_members]
 			bdr = Color(1.0, 0.88, 0.42, 1.0)
 			bg = Color(0.28, 0.10, 0.14, 0.96)
 			col = UITheme.TEXT_GOLD
 		elif is_past:
-			status_str = ("FALLEN • 0/%d" % total_members) if alive_cnt == 0 else ("RELIEVED • %d/%d Alive" % [alive_cnt, total_members])
+			status_str = ("FALLEN • 0/%d" % total_members) if alive_cnt == 0 else ("RELIEVED • %d/%d" % [alive_cnt, total_members])
 			bdr = UITheme.BORDER_CRIMSON
 			bg = Color(0.14, 0.06, 0.08, 0.82)
 			col = Color(0.85, 0.56, 0.56)
 		elif exists:
-			status_str = "STANDBY • %d/%d Ready" % [alive_cnt, total_members]
+			status_str = "STANDBY • %d/%d" % [alive_cnt, total_members]
 			bdr = UITheme.BORDER_GOLD
 			bg = Color(0.11, 0.10, 0.16, 0.90)
 			col = UITheme.TEXT_CREAM
@@ -2711,6 +2731,8 @@ func _refresh_squad_tabs() -> void:
 		hb.add_child(t_lbl)
 		var st_lbl: Label = UITheme.make_label(status_str, 11, col)
 		st_lbl.size_flags_horizontal = SIZE_SHRINK_END
+		st_lbl.custom_minimum_size = Vector2(118, 0)
+		st_lbl.clip_text = false
 		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hb.add_child(st_lbl)
 		_squad_tabs_row.add_child(tab)
@@ -3150,13 +3172,76 @@ func _get_boss_center() -> Vector2:
 	return _boss_base_pos + Vector2(120.0, 118.0)
 
 
+func _get_stage_viewport_size() -> Vector2:
+	var vp_w: float = size.x if size.x > 100.0 else 1280.0
+	var vp_h: float = size.y if size.y > 100.0 else 720.0
+	return Vector2(vp_w, vp_h)
+
+
+func _get_raid_stage_mid_y(vp_h: float) -> float:
+	return clampf((152.0 + (vp_h - 208.0)) * 0.5 - 152.0, 174.0, vp_h - 520.0)
+
+
+func _get_squad_cutin_y(vp_h: float) -> float:
+	return clampf(_get_raid_stage_mid_y(vp_h) + 38.0, 180.0, vp_h - 320.0)
+
+
+func _get_unite_strip_y(vp_h: float) -> float:
+	return clampf(_get_raid_stage_mid_y(vp_h) + 22.0, 170.0, vp_h - 330.0)
+
+
+func _on_raid_resized() -> void:
+	if size.x < 320.0 or size.y < 240.0:
+		return
+	_relayout_raid_stage()
+
+
+func _relayout_raid_stage() -> void:
+	var vp: Vector2 = _get_stage_viewport_size()
+	var vp_w: float = vp.x
+	var vp_h: float = vp.y
+	var mid_y: float = _get_raid_stage_mid_y(vp_h)
+
+	_boss_base_pos = Vector2(vp_w * 0.092, mid_y)
+	var mid_shake: bool = (_arena_shake_tween != null and _arena_shake_tween.is_valid()) or _busy
+	if _boss_box != null and is_instance_valid(_boss_box) and not mid_shake:
+		_boss_box.position = _boss_base_pos
+
+	if _right_panel != null and is_instance_valid(_right_panel):
+		var rp_w: float = minf(820.0, maxf(716.0, vp_w * 0.56))
+		_right_panel.size = Vector2(rp_w, 304.0)
+		_right_panel.position = Vector2(vp_w - 24.0 - rp_w, mid_y)
+
+	if _squad_cutin_strip != null and is_instance_valid(_squad_cutin_strip):
+		var cutin_y: float = _get_squad_cutin_y(vp_h)
+		_squad_cutin_strip.size = Vector2(vp_w, 174.0)
+		if _squad_cutin_overlay == null or not _squad_cutin_overlay.visible:
+			_squad_cutin_strip.position = Vector2(vp_w, cutin_y)
+		else:
+			_squad_cutin_strip.position.y = cutin_y
+
+	if _unite_strip != null and is_instance_valid(_unite_strip):
+		var unite_y: float = _get_unite_strip_y(vp_h)
+		_unite_strip.size = Vector2(vp_w, 188.0)
+		if _unite_overlay == null or not _unite_overlay.visible:
+			_unite_strip.position = Vector2(-vp_w, unite_y)
+		else:
+			_unite_strip.position.y = unite_y
+
+
+func _get_squad_vfx_target() -> Vector2:
+	if _right_panel != null and is_instance_valid(_right_panel):
+		return _right_panel.position + _right_panel.size * 0.5
+	return Vector2(898.0, 346.0)
+
+
 func _get_hero_card_center(hero_info: Dictionary) -> Vector2:
 	if not hero_info.is_empty():
 		var card_v: Variant = hero_info.get("card", null)
 		if card_v is Control and is_instance_valid(card_v):
 			var card: Control = card_v as Control
 			return card.global_position + Vector2(44.0, card.size.y * 0.5)
-	return Vector2(720.0, 340.0)
+	return _get_squad_vfx_target()
 
 
 func _find_hero_card(uid: String, hname: String) -> Dictionary:
