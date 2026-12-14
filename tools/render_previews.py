@@ -1592,7 +1592,134 @@ def render_contact_sheets() -> list[Path]:
     b_out = OUT / "sheet_20_bosses.png"
     b_sheet.save(b_out, optimize=True)
     created.append(b_out)
+
+    created.append(render_sheet_12_cgs())
+    created.append(render_sheet_15_backdrops())
     return created
+
+
+def render_sheet_12_cgs() -> Path:
+    """Render a crisp 4x3 labeled gallery of all 12 Nano Banana 3 Story CGs (assets/art/cgs/*.png)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    cg_files = sorted((ART / "cgs").glob("*.png"))
+    cols, rows = 4, 3
+    cell_w, cell_h = 480, 270
+    label_h = 38
+    gap_x, gap_y = 16, 16
+    pad_x, pad_y = 24, 20
+    hdr_h = 74
+
+    W = pad_x * 2 + cols * cell_w + (cols - 1) * gap_x
+    H = hdr_h + pad_y + rows * (cell_h + label_h) + (rows - 1) * gap_y + pad_y
+
+    sheet = Image.new("RGBA", (W, H), (12, 11, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+    f_hdr = _load_font(26, bold=True, serif=True)
+    f_sub = _load_font(13, bold=False)
+    f_lbl = _load_font(13, bold=True)
+    f_meta = _load_font(11, bold=False)
+
+    draw.rectangle([0, 0, W, hdr_h], fill=(18, 16, 28, 255))
+    draw.line([(0, hdr_h), (W, hdr_h)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(0, hdr_h - 4), (W, hdr_h - 4)], fill=(122, 96, 48, 200), width=1)
+    _draw_centered_text(
+        draw,
+        (0, 8, W, 42),
+        f"THE ASHEN BANNER  —  STORY CG VISUAL AUDIT GALLERY ({len(cg_files)} / 12)",
+        f_hdr,
+        UI_TEXT_GOLD,
+    )
+    _draw_centered_text(
+        draw,
+        (0, 44, W, 66),
+        "4×3 Labeled Contact Sheet of All Nano Banana 3 Story CGs  •  Source: assets/art/cgs/*.png (1280×720 RGBA)",
+        f_sub,
+        UI_TEXT_MUTED,
+    )
+
+    for idx, cg_path in enumerate(cg_files[: cols * rows]):
+        r, c = divmod(idx, cols)
+        x0 = pad_x + c * (cell_w + gap_x)
+        y0 = hdr_h + pad_y + r * (cell_h + label_h + gap_y)
+        x1 = x0 + cell_w
+        y1 = y0 + cell_h + label_h
+
+        _draw_ui_panel(draw, (x0 - 2, y0 - 2, x1 + 2, y1 + 2), bg=(20, 18, 30, 255), border=UI_BORDER_GOLD, radius=6, border_w=2)
+        im = Image.open(cg_path).convert("RGBA")
+        orig_w, orig_h = im.size
+        thumb = ImageOps.fit(im, (cell_w, cell_h), method=Image.Resampling.LANCZOS)
+        sheet.paste(thumb, (x0, y0))
+        draw.line([(x0, y0 + cell_h), (x1, y0 + cell_h)], fill=(138, 108, 56, 220), width=1)
+
+        title = cg_path.stem.replace("cg_", "").replace("_", " ").title()
+        _draw_text_safe(draw, (x0 + 10, y0 + cell_h + 4), f"{idx + 1:02d}. {cg_path.name}", f_lbl, UI_TEXT_GOLD)
+        _draw_text_safe(draw, (x0 + 10, y0 + cell_h + 21), f"{title}  •  {orig_w}×{orig_h}", f_meta, UI_TEXT_MUTED)
+
+    out_path = OUT / "sheet_12_cgs.png"
+    sheet.save(out_path, optimize=True)
+    return out_path
+
+
+def render_sheet_15_backdrops() -> Path:
+    """Render a crisp 5x3 labeled gallery of all 15 Nano Banana 3 Battle & Duel Backdrops (assets/art/backdrops/*.png)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    bg_files = sorted((ART / "backdrops").glob("*.png"))
+    cols, rows = 5, 3
+    cell_w, cell_h = 416, 234
+    label_h = 38
+    gap_x, gap_y = 14, 16
+    pad_x, pad_y = 24, 20
+    hdr_h = 74
+
+    W = pad_x * 2 + cols * cell_w + (cols - 1) * gap_x
+    H = hdr_h + pad_y + rows * (cell_h + label_h) + (rows - 1) * gap_y + pad_y
+
+    sheet = Image.new("RGBA", (W, H), (12, 11, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+    f_hdr = _load_font(26, bold=True, serif=True)
+    f_sub = _load_font(13, bold=False)
+    f_lbl = _load_font(12, bold=True)
+    f_meta = _load_font(11, bold=False)
+
+    draw.rectangle([0, 0, W, hdr_h], fill=(18, 16, 28, 255))
+    draw.line([(0, hdr_h), (W, hdr_h)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(0, hdr_h - 4), (W, hdr_h - 4)], fill=(122, 96, 48, 200), width=1)
+    _draw_centered_text(
+        draw,
+        (0, 8, W, 42),
+        f"THE ASHEN BANNER  —  BATTLE & DUEL BACKDROP VISUAL AUDIT GALLERY ({len(bg_files)} / 15)",
+        f_hdr,
+        UI_TEXT_GOLD,
+    )
+    _draw_centered_text(
+        draw,
+        (0, 44, W, 66),
+        "5×3 Labeled Contact Sheet of All Nano Banana 3 Battle & Duel Backdrops  •  Source: assets/art/backdrops/*.png (1280×720 RGBA)",
+        f_sub,
+        UI_TEXT_MUTED,
+    )
+
+    for idx, bg_path in enumerate(bg_files[: cols * rows]):
+        r, c = divmod(idx, cols)
+        x0 = pad_x + c * (cell_w + gap_x)
+        y0 = hdr_h + pad_y + r * (cell_h + label_h + gap_y)
+        x1 = x0 + cell_w
+        y1 = y0 + cell_h + label_h
+
+        _draw_ui_panel(draw, (x0 - 2, y0 - 2, x1 + 2, y1 + 2), bg=(20, 18, 30, 255), border=UI_BORDER_GOLD, radius=6, border_w=2)
+        im = Image.open(bg_path).convert("RGBA")
+        orig_w, orig_h = im.size
+        thumb = ImageOps.fit(im, (cell_w, cell_h), method=Image.Resampling.LANCZOS)
+        sheet.paste(thumb, (x0, y0))
+        draw.line([(x0, y0 + cell_h), (x1, y0 + cell_h)], fill=(138, 108, 56, 220), width=1)
+
+        title = bg_path.stem.replace("bg_", "").replace("_", " ").title()
+        _draw_text_safe(draw, (x0 + 9, y0 + cell_h + 4), f"{idx + 1:02d}. {bg_path.name}", f_lbl, UI_TEXT_GOLD)
+        _draw_text_safe(draw, (x0 + 9, y0 + cell_h + 21), f"{title}  •  {orig_w}×{orig_h}", f_meta, UI_TEXT_MUTED)
+
+    out_path = OUT / "sheet_15_backdrops.png"
+    sheet.save(out_path, optimize=True)
+    return out_path
 
 
 # ==============================================================================
@@ -3897,11 +4024,10 @@ def render_screen_08_fortress_facilities() -> Path:
         draw.line([(bowl_box[0] + 18, gy_w), (bowl_box[2] - 18, gy_w)], fill=(78, 46, 22, 62), width=1)
 
     # Left Bowl Tray: Kaelen's Triple Ones (5x GRAND JACKPOT!)
-    f_die_inline = _load_font(15, bold=True)
     p_tray = (bowl_box[0] + 18, bowl_box[1] + 18, bowl_box[0] + 532, bowl_box[3] - 18)
     draw.rounded_rectangle(p_tray, radius=12, fill=(32, 18, 10, 232), outline=(255, 214, 86, 245), width=2)
     _draw_text_safe(draw, (p_tray[0] + 14, p_tray[1] + 11), "KAELEN'S CAST  •  ATTEMPT 1 OF 3", f_sec, UI_TEXT_GOLD)
-    t1_txt = "⚀ ⚀ ⚀  TRIPLE ONES"
+    t1_txt = "[1-1-1] TRIPLE ONES"
     t1_w = _measure_text_safe(draw, t1_txt, f_small_b)[0] + 18
     _draw_pill_badge(draw, p_tray[2] - 12 - t1_w, p_tray[1] + 7, t1_txt, f_small_b, (255, 234, 136, 255), (78, 34, 14, 248), UI_GOLD_GLOW, pad_x=9, height=24)
 
@@ -3921,20 +4047,20 @@ def render_screen_08_fortress_facilities() -> Path:
     sheet.alpha_composite(jglow.filter(ImageFilter.GaussianBlur(radius=6)))
     _draw_ui_panel(draw, jp_box, bg=(66, 36, 12, 248), border=(255, 224, 96, 255), radius=7, border_w=2)
     _draw_centered_text(draw, (jp_box[0], jp_box[1] + 6, jp_box[2], jp_box[1] + 34), "★  5× GRAND JACKPOT!  +25,000 POTCH  ★", f_big, (255, 234, 124, 255), outline=(28, 12, 4, 245), outline_w=2)
-    _draw_centered_text(draw, (jp_box[0], jp_box[1] + 38, jp_box[2], jp_box[3] - 6), "⚀ ⚀ ⚀  Triple Ones beats Storm 4-5-6!  •  Win Streak: 4  •  Crown Earned", f_sec, UI_TEXT_CREAM)
+    _draw_centered_text(draw, (jp_box[0], jp_box[1] + 38, jp_box[2], jp_box[3] - 6), "[1-1-1] Triple Ones beats Storm [4-5-6]!  •  Win Streak: 4  •  Crown Earned", f_sec, UI_TEXT_CREAM)
 
     # Right Bowl Tray: High-Roller Seraphina's Cast (4-5-6 Storm)
     r_tray = (bowl_box[0] + 546, bowl_box[1] + 18, bowl_box[2] - 18, bowl_box[3] - 18)
     draw.rounded_rectangle(r_tray, radius=12, fill=(28, 17, 26, 232), outline=(196, 118, 236, 220), width=2)
     _draw_text_safe(draw, (r_tray[0] + 14, r_tray[1] + 10), "HIGH-ROLLER SERAPHINA", f_sec, (232, 168, 255, 255))
-    _draw_text_safe(draw, (r_tray[0] + 14, r_tray[1] + 29), "Cast 2 of 3  •  Storm 4-5-6 (2×)", f_small, UI_TEXT_MUTED)
+    _draw_text_safe(draw, (r_tray[0] + 14, r_tray[1] + 29), "Cast 2 of 3  •  Storm [4-5-6] (2×)", f_small, UI_TEXT_MUTED)
 
     rd_sz = 56
     rd_gap = 14
     rd_x0 = r_tray[0] + (r_tray[2] - r_tray[0] - (rd_sz * 3 + rd_gap * 2)) // 2
     for idx_d, dval in enumerate((4, 5, 6)):
         _draw_ivory_die(sheet, draw, rd_x0 + idx_d * (rd_sz + rd_gap), r_tray[1] + 56, rd_sz, dval, glow=False)
-    _draw_centered_text(draw, (r_tray[0] + 8, r_tray[1] + 122, r_tray[2] - 8, r_tray[1] + 146), "⚃ ⚄ ⚅  STORM 4-5-6 (2×)", f_die_inline, (226, 176, 255, 255))
+    _draw_centered_text(draw, (r_tray[0] + 8, r_tray[1] + 122, r_tray[2] - 8, r_tray[1] + 146), "[4-5-6]  STORM (2×)", f_body_b, (226, 176, 255, 255))
     draw.rounded_rectangle([r_tray[0] + 12, r_tray[1] + 154, r_tray[2] - 12, r_tray[3] - 12], radius=6, fill=(22, 14, 24, 232), outline=(126, 86, 152, 190), width=1)
     q_lines = _wrap_text_safe(draw, '"Triple ones on the first cast?! Take the High-Roller Crown, Commander."', f_small, r_tray[2] - r_tray[0] - 40)
     qy = r_tray[1] + 162
@@ -3947,7 +4073,7 @@ def render_screen_08_fortress_facilities() -> Path:
     _draw_centered_text(
         draw,
         (x0 + 20, y0 + 356, x1 - 20, y0 + 388),
-        "PAYOUTS:   ⚀⚀⚀ Triple 1s = 5×   •   Triples = 3×   •   ⚃⚄⚅ Storm = 2×   •   Pair + Pt = 1×   •   ⚀⚁⚂ Bust = Pay 2×",
+        "PAYOUTS:   [1-1-1] Triple 1s = 5×   •   Triples = 3×   •   [4-5-6] Storm = 2×   •   Pair + Pt = 1×   •   [1-2-3] Bust = Pay 2×",
         f_sec,
         UI_TEXT_GOLD,
     )
@@ -4298,11 +4424,13 @@ def main() -> int:
     ap.add_argument("--dungeons", action="store_true")
     ap.add_argument("--fortress", action="store_true")
     ap.add_argument("--screens", action="store_true")
+    ap.add_argument("--cgs", action="store_true")
+    ap.add_argument("--backdrops", action="store_true")
     args = ap.parse_args()
     if args.map:
         print("Rendered:", render_map_preview(args.map))
         return 0
-    if args.duel or args.war or args.dungeons or args.fortress or args.screens:
+    if args.duel or args.war or args.dungeons or args.fortress or args.screens or args.cgs or args.backdrops:
         if args.duel:
             print("Rendered duel:", render_duel_preview())
         if args.war:
@@ -4314,6 +4442,10 @@ def main() -> int:
         if args.screens:
             for p in render_all_screens():
                 print("Rendered screen:", p)
+        if args.cgs:
+            print("Rendered CG sheet:", render_sheet_12_cgs())
+        if args.backdrops:
+            print("Rendered backdrop sheet:", render_sheet_15_backdrops())
         return 0
     for mid in ["fortress_courtyard", "red_lantern_camp", "sunhaven_port", "world_overworld", "frostwatch_village"]:
         print("Rendered map:", render_map_preview(mid))

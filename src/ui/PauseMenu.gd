@@ -3580,7 +3580,7 @@ func _show_settings() -> void:
 	tact_vb.add_theme_constant_override("separation", 8)
 	tactic_card.add_child(tact_vb)
 	tact_vb.add_child(UITheme.make_label(
-		"🤖 Auto-Battle Tactic (Current: %s)" % CombatEngine.get_auto_tactic_label(cur_tactic),
+		"⚔ Auto-Battle Tactic (Current: %s)" % CombatEngine.get_auto_tactic_label(cur_tactic),
 		16,
 		UITheme.TEXT_GOLD
 	))
@@ -3652,7 +3652,7 @@ func _show_settings() -> void:
 		Color(0.38, 0.94, 0.56, 1.0),
 	]
 	tvb.add_child(UITheme.make_label(
-		"💬 Dialogue Text Speed (Current: %s)" % speed_labels[cur_speed],
+		"✦ Dialogue Text Speed (Current: %s)" % speed_labels[cur_speed],
 		16,
 		UITheme.TEXT_GOLD
 	))

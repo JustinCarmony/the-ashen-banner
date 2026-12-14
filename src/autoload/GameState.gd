@@ -289,7 +289,7 @@ static func get_all_formation_aura_defs() -> Array:
 		{
 			"id": "iron_phalanx",
 			"name": "Iron Phalanx",
-			"icon": "🛡",
+			"icon": "◆",
 			"description": "+10% Front-Row DEF",
 			"requirement": "3 Front-Row Vanguard / Lancer / Artisan",
 			"bonuses": {"front_def_pct": 0.10},
@@ -297,7 +297,7 @@ static func get_all_formation_aura_defs() -> Array:
 		{
 			"id": "silver_volley",
 			"name": "Silver Volley",
-			"icon": "🏹",
+			"icon": "⚔",
 			"description": "+10% Back-Row MAG & +5% Accuracy",
 			"requirement": "3 Back-Row Archer / Mage / Healer / Strategist",
 			"bonuses": {"back_mag_pct": 0.10, "back_acc_bonus": 0.05},

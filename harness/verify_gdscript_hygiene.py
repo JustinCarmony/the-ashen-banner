@@ -6,11 +6,14 @@ Scans all .gd and .tscn files under src/ and tests/ and verifies:
   2. Zero production stubs (TODO/FIXME/PLACEHOLDER/XXX) or print_debug( in src/**/*.gd (ERROR)
   3. Audit of raw JSON.parse_string( calls in src/**/*.gd (WARN until migrated to JSON.new())
   4. Balanced .tscn script & ext_resource references under src/ and tests/ (ERROR)
+  5. Cross-platform glyph safety: zero non-BMP emoji (ord(ch) > 0xFFFF), U+FE0F variation selectors,
+     or fragile Unicode die faces (U+2680..U+2685) in src/**/*.gd code (ERROR)
 """
 from __future__ import annotations
 
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -153,6 +156,35 @@ def check_tscn_script_references(tscn_files: list[Path]) -> tuple[int, int, list
     return ext_checked, scripts_checked, errors
 
 
+def check_cross_platform_glyph_safety(src_gd_files: list[Path]) -> tuple[int, list[str]]:
+    """Ensure zero non-BMP emoji (U+10000+), U+FE0F variation selectors, or U+2680..U+2685 dice in src/**/*.gd code."""
+    lines_scanned = 0
+    errors: list[str] = []
+    for gd_path in src_gd_files:
+        rel_file = gd_path.relative_to(ROOT).as_posix()
+        text = gd_path.read_text(encoding="utf-8", errors="replace")
+        for lineno, raw_line in enumerate(text.splitlines(), 1):
+            lines_scanned += 1
+            code = strip_gd_comment(raw_line)
+            for col, ch in enumerate(code, 1):
+                cp = ord(ch)
+                if cp > 0xFFFF or cp == 0xFE0F or (0x2680 <= cp <= 0x2685):
+                    uname = unicodedata.name(ch, "UNKNOWN")
+                    kind = (
+                        "variation selector U+FE0F"
+                        if cp == 0xFE0F
+                        else (
+                            "fragile die glyph"
+                            if 0x2680 <= cp <= 0x2685
+                            else "non-BMP emoji"
+                        )
+                    )
+                    errors.append(
+                        f"{rel_file}:{lineno}:{col}: forbidden {kind} U+{cp:04X} ({uname}) -> {raw_line.strip()}"
+                    )
+    return lines_scanned, errors
+
+
 def main() -> int:
     src_gd_files = sorted((ROOT / "src").rglob("*.gd"))
     tests_gd_files = sorted((ROOT / "tests").rglob("*.gd"))
@@ -163,8 +195,9 @@ def main() -> int:
     stub_errors = check_production_stubs(src_gd_files)
     json_warnings = check_json_parse_string(src_gd_files)
     ext_checked, scripts_checked, tscn_errors = check_tscn_script_references(tscn_files)
+    glyph_lines, glyph_errors = check_cross_platform_glyph_safety(src_gd_files)
 
-    all_errors = res_errors + stub_errors + tscn_errors
+    all_errors = res_errors + stub_errors + tscn_errors + glyph_errors
 
     rows = [
         (
@@ -190,6 +223,12 @@ def main() -> int:
             f"{len(tscn_files)} .tscn files ({scripts_checked} .gd scripts, {ext_checked} ext_res)",
             "PASS" if not tscn_errors else "FAIL",
             f"{len(tscn_errors)} errors",
+        ),
+        (
+            "5. Cross-Platform Glyph Safety",
+            f"{len(src_gd_files)} src/**/*.gd ({glyph_lines} lines; 0 non-BMP/FE0F)",
+            "PASS" if not glyph_errors else "FAIL",
+            f"{len(glyph_errors)} errors",
         ),
     ]
 

@@ -643,10 +643,10 @@
         "sweet"
       ],
       "commentary": {
-        "love": "BY THE TIDES! That's got the kick of a broadside cannon! Pour the rum!",
-        "like": "Salty, smoky, and bold\u2014my whole crew would cheer for this!",
-        "neutral": "Eh, beats hardtack and bilge-tea, I'll give you that.",
-        "dislike": "Too sweet! My teeth are surrendering faster than an Orenthian tax boat!"
+        "love": "By the millwheel! That smoky spice could keep a timber-framer swinging till sundown! Pass the ladle!",
+        "like": "Hearty, smoky, and bold\u2014just the kind of supper my brothers back in Greenhollow would cheer for!",
+        "neutral": "Good honest fare\u2014beats cold millhouse porridge, I'll say that much.",
+        "dislike": "Whew, way too sweet for me! Feels like I bit straight into a jar of orchard syrup!"
       }
     },
     {
@@ -661,10 +661,10 @@
         "hearty"
       ],
       "commentary": {
-        "love": "Exquisite! Even the grandest Senate dining hall in Orenthia could not rival this.",
-        "like": "Refined plating and lovely depth of flavor. Bravo, chef!",
-        "neutral": "Acceptable, though it lacks that certain noble polish.",
-        "dislike": "Good heavens, did you plate this with a shovel? Utterly rustic."
+        "love": "Wonderful... gentle on the stomach yet rich enough to mend a weary spirit after a long infirmary watch.",
+        "like": "Thoughtful balance and clean, nourishing broth. Well prepared, chef!",
+        "neutral": "Warm and wholesome enough for a busy ward, though a touch plain.",
+        "dislike": "Oh dear\u2014far too heavy! Anyone eating this before a night shift at the infirmary would need a tonic after."
       }
     },
     {
@@ -679,10 +679,10 @@
         "sweet"
       ],
       "commentary": {
-        "love": "FUEL FOR A TEN-LEAGUE CHARGE! My spear arm's already itching!",
-        "like": "Strong, straightforward flavor\u2014hits the mark!",
-        "neutral": "Fills the belly well enough.",
-        "dislike": "Sugar before battle? You're trying to ruin my footwork!"
+        "love": "NOW THAT'S ANVIL FUEL! Give me a plate of this and I'll hammer temper-lines till dawn!",
+        "like": "Honest smoke, solid savor\u2014no fancy nonsense. Hits the mark!",
+        "neutral": "Keeps the bellows pumping well enough.",
+        "dislike": "Sugar at the supper table?! What am I, a Senate lapdog? Give me salt and smoke!"
       }
     },
     {
@@ -697,10 +697,10 @@
         "spicy"
       ],
       "commentary": {
-        "love": "Blessings upon this kitchen\u2014every bite feels like morning sun through stained glass!",
-        "like": "Gentle and nourishing; the Abbey sisters would adore this recipe.",
-        "neutral": "I am grateful for the meal, though it is quite simple.",
-        "dislike": "Merciful heavens, my tongue is aflame! Is this culinary penance?!"
+        "love": "Subtle as starlight on quiet water... every flavor aligns like a freshly inscribed covenant ward.",
+        "like": "Clear, balanced, and restorative\u2014an ideal companion to a late night over ancient codices.",
+        "neutral": "Pleasant enough, though its harmony fades a little too quickly.",
+        "dislike": "Good heavens\u2014my tongue is scorched! Did you season this with raw Fire-Rune embers?!"
       }
     },
     {
@@ -715,10 +715,10 @@
         "sweet"
       ],
       "commentary": {
-        "love": "Complex, subtle, with a sharp finish\u2014no poison detected, only genius.",
-        "like": "Clever layering of flavors. You've been spying on foreign kitchens, haven't you?",
-        "neutral": "Forgettable\u2014which is a compliment for a spy, less so for a chef.",
-        "dislike": "Cloyingly sweet. A blatant assassination attempt on my palate."
+        "love": "Now THAT sails with a tailwind! Smoky, bold, with a kick sharp enough to wake the whole pier\u2014put it on my tab!",
+        "like": "Clever layering of river spice and smoke. My deckhands would row double-time for a bowl of this!",
+        "neutral": "Steady enough galley fare\u2014keeps the oars moving, if nothing to write home about.",
+        "dislike": "Way too syrupy! That much sugar would gum up my compass needle!"
       }
     },
     {
@@ -751,10 +751,10 @@
         "fresh"
       ],
       "commentary": {
-        "love": "Jackpot!! I'm stealing this recipe AND half the leftovers before you blink!",
-        "like": "Ooh, bold and indulgent\u2014definitely worth ten thousand Potch!",
-        "neutral": "Meh. Needs more drama. Or melted sugar. Or both.",
-        "dislike": "Ew, it tastes healthy! What kind of cruel prank is this?!"
+        "love": "Remarkable. Sweet heat, deep richness, and a finish worth logging in my notebook\u2014I'll be back for a second plate.",
+        "like": "Bold, indulgent, and cleverly layered\u2014definitely worth a generous finder's fee.",
+        "neutral": "Passable, though it lacks an intriguing twist. Needs spice\u2014or melted honey\u2014or both.",
+        "dislike": "Plain garden greens? Come now, chef\u2014I track smugglers in canal fog, I don't graze on clover."
       }
     },
     {
@@ -769,10 +769,10 @@
         "rich"
       ],
       "commentary": {
-        "love": "Like rain on cedar bark and woodsmoke at dusk\u2014pure wilderness perfection.",
-        "like": "Honest ingredients treated with deep respect. Well cooked.",
-        "neutral": "Fine enough, though the city spices mask the natural taste.",
-        "dislike": "Too much cream and fuss\u2014you buried the poor ingredients alive."
+        "love": "HA! Clean smoke, deep broth, and bright fresh herbs\u2014that's the kind of honest craft that makes a master chef proud!",
+        "like": "Fine knife-work and genuine respect for every ingredient in the pot. Well cooked!",
+        "neutral": "Solid kitchen work, though you held back a bit on the hearth-smoke.",
+        "dislike": "Too much butter and heavy cream\u2014you drowned the poor ingredients before they could sing!"
       }
     },
     {
@@ -787,10 +787,10 @@
         "delicate"
       ],
       "commentary": {
-        "love": "Hah! Flashy, fiery, unforgettable\u2014now THAT has style!",
-        "like": "Packs a punch! Just the kind of dinner I like after a duel.",
-        "neutral": "Not terrible, not legendary. Toss in some pepper next time.",
-        "dislike": "Way too dainty\u2014felt like I was nibbling on a silk handkerchief."
+        "love": "Hah! Bold, fiery, and rich as a winning six-six-six roll\u2014now THAT has style!",
+        "like": "Packs a proper wager's kick! Just the supper I want beside the dice table.",
+        "neutral": "Even odds\u2014neither a bust nor a grand purse. Toss in more pepper next round.",
+        "dislike": "Far too timid\u2014felt like I was nibbling on a silk cravat."
       }
     },
     {
@@ -805,7 +805,7 @@
         "smoky"
       ],
       "commentary": {
-        "love": "Crisp and soothing as first snowfall at Highspire\u2014truly wonderful.",
+        "love": "Crisp and soothing as first snowfall over Frostwatch\u2014truly wonderful.",
         "like": "Pure, clean flavors that restore body and spirit alike.",
         "neutral": "Warm and adequate for a long winter march.",
         "dislike": "Far too charred\u2014the bitterness overwhelms every subtle note."
@@ -823,10 +823,10 @@
         "spicy"
       ],
       "commentary": {
-        "love": "The stars themselves aligned in your saucepan! Ninety-nine out of a hundred\u2014only because perfection belongs to heaven!",
-        "like": "Fascinating aromatic harmony. I shall note this pairing in my almanac.",
-        "neutral": "Statistically average across aroma, texture, and temperature.",
-        "dislike": "My spectacles fogged over from the chili fumes! Unscientific!"
+        "love": "The stars themselves aligned in your saucepan! Nearly worth blinking back from the wrong province for\u2014ah, wait, I AM in the right castle!",
+        "like": "Fascinating aromatic harmony. I shall jot this pairing beside my tea-house ledger.",
+        "neutral": "Balanced enough across aroma and warmth, though scarcely memorable.",
+        "dislike": "Achoo! My spectacles fogged right over from the chili fumes\u2014I nearly blinked into the moat!"
       }
     },
     {
@@ -859,10 +859,10 @@
         "hearty"
       ],
       "commentary": {
-        "love": "Oh! It dances on the tongue like a spring melody\u2014encores for the chef!",
-        "like": "Light, graceful, and fragrant\u2014a lovely accompaniment to song.",
-        "neutral": "Pleasant, though it lingers a little quietly.",
-        "dislike": "Too heavy! How could anyone sing a high note after eating bricks of stew?"
+        "love": "Crisp, graceful, and disciplined to the last garnish\u2014worthy of House Voss's finest table!",
+        "like": "Light, bright, and poised\u2014a lancer can step straight from this plate onto the drill yard.",
+        "neutral": "Orderly enough, though it lacks the sharp elegance I expect.",
+        "dislike": "Far too heavy! How is a dragoon supposed to hold a clean lance-form after eating bricks of stew?"
       }
     }
   ]

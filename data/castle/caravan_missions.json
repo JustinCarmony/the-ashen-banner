@@ -166,12 +166,12 @@
         { "item_id": "item_tidal_scroll", "qty": 2 },
         { "item_id": "item_silver_elixir", "qty": 1 }
       ],
-      "briefing": "Captain Brennan Oakhart's lookouts spotted a sunken Senate merchant hull wedged in the outer reef near Corsair Cove. Arthur Tally needs agile divers and deck-fighters to recover intact cargo before the tide breaks it apart.",
+      "briefing": "Admiral Calista Solano's lookouts spotted a sunken Senate merchant hull wedged in the outer reef near Corsair Cove. Arthur Tally needs agile divers and deck-fighters to recover intact cargo before the tide breaks it apart.",
       "success_report": "Working in crisp tandem with the free river corsairs, your squad hoisted a waterproof locker holding a Celadon Porcelain Vase, dry Tidal Scrolls, and an unbroken Silver-Weir Elixir."
     },
     {
       "id": "dispatch_frostwatch_grain",
-      "title": "Frostwatch Humanitarian Grain Relief",
+      "title": "Frostwatch Winter Grain Relief",
       "region": "Vaelorian North",
       "host_star_id": "arthur_quarter",
       "host_name": "Quartermaster Arthur Tally",
@@ -185,7 +185,7 @@
         { "item_id": "ing_frostberry", "qty": 2 },
         { "item_id": "item_ashen_nectar", "qty": 1 }
       ],
-      "briefing": "Snowdrifts have choked the northern passes above Iron Pass Fort, leaving Frostwatch Village's communal granaries dangerously low. Arthur Tally is organizing an unarmed-flag humanitarian grain train to prove the Ashen Banner fights for peace, not famine.",
+      "briefing": "Snowdrifts have choked the northern passes above Iron Pass Fort, leaving Frostwatch Village's communal granaries dangerously low. Arthur Tally is organizing a truce-flag winter grain train to prove the Ashen Banner fights for peace, not famine.",
       "success_report": "The villagers of Frostwatch wept as the grain sledges topped the frozen ridge. Word of the relief convoy spread across Vaelor, and the elders insisted on sending warm Frostwatch Pelts, berries, and rare Ashen Nectar in return."
     },
     {

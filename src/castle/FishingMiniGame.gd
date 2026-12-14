@@ -403,7 +403,7 @@ class FishingWaterCanvas extends Control:
 			draw_rect(brect, Color(1.0, 0.86, 0.34, 1.0), false, 2.8)
 			var font: Font = ThemeDB.fallback_font
 			if font != null:
-				draw_string(font, Vector2(brect.position.x + 28.0, brect.position.y + 34.0), "❗ BITE! PRESS [SPACE]!", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.95, 0.72, 1.0))
+				draw_string(font, Vector2(brect.position.x + 28.0, brect.position.y + 34.0), "✦ BITE! PRESS [SPACE]!", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.95, 0.72, 1.0))
 
 		# 10. Classic Interactive Sweet-Spot Tension Bar & Catch Progress Bar (REELING)
 		if st == State.REELING:
@@ -736,7 +736,7 @@ func _build_ui() -> void:
 	title_vb.add_theme_constant_override("separation", 2)
 	head_hb.add_child(title_vb)
 
-	_spot_title_lbl = UITheme.make_label("🎣 Silver-Weir Fishing", 22, UITheme.TEXT_GOLD)
+	_spot_title_lbl = UITheme.make_label("Silver-Weir Fishing", 22, UITheme.TEXT_GOLD)
 	title_vb.add_child(_spot_title_lbl)
 
 	var sub_hb: HBoxContainer = HBoxContainer.new()
@@ -750,7 +750,7 @@ func _build_ui() -> void:
 	sub_hb.add_child(_spot_progress_lbl)
 
 	_tab_fish_btn = Button.new()
-	_tab_fish_btn.text = "🎣 Cast & Reel"
+	_tab_fish_btn.text = "▶ Cast & Reel"
 	_tab_fish_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(_tab_fish_btn, Color(0.38, 0.88, 0.96, 1.0))
 	_tab_fish_btn.pressed.connect(func() -> void:
@@ -759,7 +759,7 @@ func _build_ui() -> void:
 	head_hb.add_child(_tab_fish_btn)
 
 	_tab_log_btn = Button.new()
-	_tab_log_btn.text = "📖 Angler's Log (0/16)"
+	_tab_log_btn.text = "◈ Angler's Log (0/16)"
 	_tab_log_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(_tab_log_btn, UITheme.BORDER_GOLD)
 	_tab_log_btn.pressed.connect(func() -> void:
@@ -952,7 +952,7 @@ func _refresh_header() -> void:
 	if not _ui_built:
 		return
 	var sm: Dictionary = _get_current_spot_meta()
-	_spot_title_lbl.text = "🎣 %s" % str(sm.get("name", "Silver-Weir Docks"))
+	_spot_title_lbl.text = str(sm.get("name", "Silver-Weir Docks"))
 	_spot_sub_lbl.text = str(sm.get("subtitle", ""))
 
 	var spot_pool: Array[Dictionary] = get_spot_species(current_spot_id)
@@ -961,7 +961,7 @@ func _refresh_header() -> void:
 		if GameState.has_flag("fish_caught_" + str(sp.get("id", ""))):
 			spot_caught += 1
 	_spot_progress_lbl.text = "•  Local Waters: %d/%d caught" % [spot_caught, spot_pool.size()]
-	_tab_log_btn.text = "📖 Angler's Log (%d/%d)" % [get_caught_count(), _species_list.size()]
+	_tab_log_btn.text = "◈ Angler's Log (%d/%d)" % [get_caught_count(), _species_list.size()]
 
 
 func _switch_tab(tab_name: String) -> void:
@@ -1125,7 +1125,7 @@ func _trigger_bite() -> void:
 	_bite_flash_t = 0.0
 	var diff: float = float(_hooked_species.get("difficulty", 0.30))
 	_bite_window_left = clampf(1.70 - diff * 0.45, 1.15, 1.75)
-	_status_message = "❗ BITE! PRESS [SPACE] or CLICK NOW!"
+	_status_message = "✦ BITE! PRESS [SPACE] or CLICK NOW!"
 	AudioManager.play_sfx("sfx_magic_water")
 	AudioManager.play_sfx("sfx_confirm")
 	if _water_canvas != null:
@@ -1215,28 +1215,28 @@ func _refresh_controls() -> void:
 	_status_lbl.text = _status_message
 	match current_state:
 		State.IDLE:
-			_primary_btn.text = "🎣 Cast Line [SPACE]"
+			_primary_btn.text = "▶ Cast Line [SPACE]"
 			UITheme.style_button(_primary_btn, UITheme.BORDER_GOLD)
-			_secondary_btn.text = "📖 Angler's Log (%d/%d)" % [get_caught_count(), _species_list.size()]
+			_secondary_btn.text = "◈ Angler's Log (%d/%d)" % [get_caught_count(), _species_list.size()]
 			_secondary_btn.visible = true
 		State.WAITING:
 			if _bite_active:
-				_primary_btn.text = "❗ HOOK NOW! [SPACE]"
+				_primary_btn.text = "★ HOOK NOW! [SPACE]"
 				UITheme.style_button(_primary_btn, Color(1.0, 0.84, 0.28, 1.0))
 			else:
-				_primary_btn.text = "⏳ Waiting for Bite..."
+				_primary_btn.text = "• Waiting for Bite..."
 				UITheme.style_button(_primary_btn, Color(0.40, 0.72, 0.86, 1.0))
 			_secondary_btn.text = "Pull Back Line [ESC]"
 			_secondary_btn.visible = true
 		State.REELING:
-			_primary_btn.text = "🎣 HOLD TO REEL [SPACE / Click]"
+			_primary_btn.text = "▶ HOLD TO REEL [SPACE / Click]"
 			UITheme.style_button(_primary_btn, Color(0.32, 0.90, 0.62, 1.0))
 			_secondary_btn.text = "Cut Line [ESC]"
 			_secondary_btn.visible = true
 		State.RESULT:
-			_primary_btn.text = "🎣 Cast Again [SPACE]"
+			_primary_btn.text = "▶ Cast Again [SPACE]"
 			UITheme.style_button(_primary_btn, UITheme.BORDER_GOLD)
-			_secondary_btn.text = "📖 View Angler's Log"
+			_secondary_btn.text = "◈ View Angler's Log"
 			_secondary_btn.visible = true
 
 

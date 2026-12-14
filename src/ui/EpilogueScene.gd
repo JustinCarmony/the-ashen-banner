@@ -962,7 +962,7 @@ func set_auto_scroll(enabled: bool) -> void:
 	if _auto_scroll_btn != null:
 		if _auto_scroll_btn.button_pressed != enabled:
 			_auto_scroll_btn.set_pressed_no_signal(enabled)
-		_auto_scroll_btn.text = "⏸ Auto-Scroll: ON" if enabled else "▶ Auto-Scroll: OFF"
+		_auto_scroll_btn.text = "|| Auto-Scroll: ON" if enabled else "▶ Auto-Scroll: OFF"
 		UITheme.style_button(_auto_scroll_btn, Color(1.0, 0.88, 0.42, 1.0) if enabled else Color(0.62, 0.56, 0.44, 0.90))
 	if _auto_hint_lbl != null:
 		if enabled:

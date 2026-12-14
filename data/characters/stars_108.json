@@ -610,7 +610,7 @@
         "skill_desc": "Rapidly maneuvers naval and amphibious squads across river currents and deals bonus flanking damage."
       },
       "bio": "Dashing river-boat captain who ran blockades between Sunhaven and Corsair Cove for ten years without ever losing a passenger. Vesper owes his life to Kaelen's father and ferries the Liberation Army across the Silver-Weir River—for free, though he never stops joking about the tab.",
-      "recruitment_hint": "Moored at Silverweir Ferry Crossing waiting for passengers brave enough to cross to the white island castle.",
+      "recruitment_hint": "Moored at Silver-Weir Ferry Crossing waiting for passengers brave enough to cross to the white island castle.",
       "epilogue": "Vesper founded the Silver-Weir River Packet Line, sailing brightly painted passenger clippers from Sunhaven to the northern locks until his beard turned white as foam.",
       "sprite_palette": {
         "primary": "#1E5474",
@@ -671,7 +671,7 @@
         "commander_skill": "Pike Phalanx",
         "skill_desc": "Counters incoming cavalry attacks before impact and reduces melee damage taken."
       },
-      "bio": "Former junior sergeant of the Orenthian border garrison who disobeyed orders to burn a neutral village during the opening border skirmishes. Formal to a fault and endlessly meticulous about boot polish, Cedric secretly writes letters to his mother in Sunhaven every Sunday.",
+      "bio": "Former junior sergeant of the Orenthian border garrison who disobeyed orders to burn a neutral village during the opening border skirmishes. Formal to a fault and endlessly meticulous about boot polish, Cedric secretly writes letters to his mother in Sunhaven every seventh eve.",
       "recruitment_hint": "Arrested for insubordination at Sunhaven Docks until Kaelen's company intervenes.",
       "epilogue": "Cedric was appointed Captain of the Sunhaven Civic Watch, earning a reputation for fairness so spotless that even corsairs paid their harbor dues on time.",
       "sprite_palette": {
@@ -1291,7 +1291,7 @@
         "commander_skill": "Sanctuary Hymn",
         "skill_desc": "Fully restores HP of an allied unit and grants a sacred barrier against rune attacks."
       },
-      "bio": "Abbess of Highspire Abbey who risked excommunication to shelter war deserters and cure the catacomb blight spreading from the mountain crypts. Her calm voice can quiet panicking crowds in seconds, and Mireille looks up to her as a second mother.",
+      "bio": "Abbess of Highspire Abbey who risked excommunication to shelter war deserters and cure the catacomb blight spreading from the mountain crypts. Her calm voice can quiet panicking crowds in a heartbeat, and Mireille looks up to her as a second mother.",
       "recruitment_hint": "Directing the quarantine wards at Highspire Abbey during the mountain blight.",
       "epilogue": "Magdalena reopened Highspire Abbey's library to scholars of every creed, turning the mountain cloister into a beacon of healing and reconciliation.",
       "sprite_palette": {
@@ -1363,7 +1363,7 @@
         "skin": "#E6BE9E",
         "accent": "#D4A43C"
       },
-      "portrait_prompt": "Distinguished elderly Orenthian senator age 55, neatly combed silver-white hair and trimmed beard, earnest resolute dark eyes, wearing a draped ivory-and-crimson senatorial toga clasp over a dark wool tunic, weathered noble statesmanship."
+      "portrait_prompt": "Distinguished elderly Orenthian senator age 55, neatly combed silver-white hair and trimmed beard, earnest resolute dark eyes, wearing a draped ivory-and-crimson senatorial mantle clasp over a dark wool tunic, weathered noble statesmanship."
     },
     {
       "star_number": 23,
@@ -1727,7 +1727,7 @@
       },
       "bio": "Silver-tongued rooftop burglar from Orenthia's slums who robbed Lord Corvus's vault three times just to buy winter firewood for orphanages. Nyx Veil spent two years trying to catch him; now they bicker endlessly while trading espionage intel across Fortress Alabaster.",
       "recruitment_hint": "Perching above the canal arches of the Sunken Aqueduct avoiding city guards.",
-      "epilogue": "Vex officially went straight as a theatrical acrobat and security consultant for Orenthia's treasury—though a silver spoon still vanishes whenever pompous nobles visit.",
+      "epilogue": "Vex officially went straight as a theatrical acrobat and vault-inspector for Orenthia's treasury—though a silver spoon still vanishes whenever pompous nobles visit.",
       "sprite_palette": {
         "primary": "#2D303E",
         "secondary": "#6E3852",
@@ -1859,7 +1859,7 @@
         "skin": "#C4CCD4",
         "accent": "#76D8F4"
       },
-      "portrait_prompt": "Graceful wolf-kin archer woman age 21, snow-white wolf ears and sleek silver-white fur mane braided with ice-blue beads, keen glacier-blue eyes, wearing an arctic-blue leather huntress cloak lined with frost-white fleece, calm focused aim."
+      "portrait_prompt": "Graceful wolf-kin archer woman age 21, snow-white wolf ears and sleek silver-white fur mane braided with ice-blue beads, keen glacier-blue eyes, wearing a glacier-blue leather huntress cloak lined with frost-white fleece, calm focused aim."
     },
     {
       "star_number": 31,
@@ -2593,7 +2593,7 @@
         "commander_skill": "Hull Sabotage",
         "skill_desc": "Dives beneath enemy river craft to immobilize them and lower defense."
       },
-      "bio": "A cheerful pearl-diver and salvage harpoonist from Corsair Cove who can hold his breath for four minutes under river rapids. He supplies Rowan's kitchen with fresh silver-perch and pulls sunken relics out of the castle moat.",
+      "bio": "A cheerful pearl-diver and salvage harpoonist from Corsair Cove who can hold his breath for a hundred heartbeats under river rapids. He supplies Rowan's kitchen with fresh silver-perch and pulls sunken relics out of the castle moat.",
       "recruitment_hint": "Mending diving nets along the rocky piers of Corsair Cove.",
       "epilogue": "Corin recovered two ancient bronze bells from the riverbed below Sunhaven and built a cozy boathouse overlooking the shallows.",
       "sprite_palette": {
@@ -2717,7 +2717,7 @@
         "commander_skill": "Hot Spring Vigor",
         "skill_desc": "Clears fatigue and increases defense of allied troops during prolonged sieges."
       },
-      "bio": "Jolly bald bathhouse master who claims 'no soldier ever made a wise decision with cold feet'. After tapping a geothermal spring beneath Fortress Alabaster's limestone foundation, Orlov builds a steaming cedar bathhouse where Stars unwind and share rare banter.",
+      "bio": "Jolly bald bathhouse master who claims 'no soldier ever made a wise decision with cold feet'. After tapping a steaming mineral spring beneath Fortress Alabaster's limestone foundation, Orlov builds a cedar bathhouse where Stars unwind and share rare banter.",
       "recruitment_hint": "Testing mineral hot-springs near the entrance of Cinderpeak Mines.",
       "epilogue": "Orlov turned Fortress Alabaster's cedar baths into the realm's most celebrated public spa, where former enemies soak side-by-side over salted plums.",
       "sprite_palette": {
@@ -2779,9 +2779,9 @@
         "commander_skill": "War Spoils",
         "skill_desc": "Increases gold and rare relic yields recovered after tactical victories."
       },
-      "bio": "Eccentric antiques appraiser who can distinguish a Third-Era porcelain celadon vase from a counterfeit by tapping it with his fingernail. He identifies every mysterious `?` relic the party uncovers and displays masterpieces in the castle gallery.",
+      "bio": "Eccentric antiques appraiser who can distinguish a Third-Era porcelain celadon vase from a counterfeit by tapping it with his fingernail. He identifies every mysterious unmarked relic the party uncovers and displays masterpieces in the castle gallery.",
       "recruitment_hint": "Examining chipped river pottery in the stalls of Sunhaven Port.",
-      "epilogue": "Balthazar curated the Grand Museum of the Riverlands in Orenthia, preserving artifacts rescued from bombed churches and sunken vaults.",
+      "epilogue": "Balthazar curated the Grand Museum of the Riverlands in Orenthia, preserving artifacts rescued from sacked shrines and sunken vaults.",
       "sprite_palette": {
         "primary": "#6A344E",
         "secondary": "#D8C28C",
@@ -3647,7 +3647,7 @@
         "commander_skill": "Masonry Bulwark",
         "skill_desc": "Rapidly fortifies stone barricades, increasing allied tile defense."
       },
-      "bio": "Passionate stone-carver who fell in love with Fortress Alabaster's weathered white limestone walls on sight. He repairs the castle's shattered towers and carves a grand monument in the central courtyard that evolves as the player gathers more Stars.",
+      "bio": "Passionate stone-carver who fell in love with Fortress Alabaster's weathered white limestone walls on sight. He repairs the castle's shattered towers and carves a grand monument in the central courtyard that grows as the Ashen Banner gathers more Stars.",
       "recruitment_hint": "Studying weathered arches near the quarry road of Emerald Bridge.",
       "epilogue": "Mateo carved the Peace Fountain of Silver-Weir depicting two hands clasped over a willow branch, the centerpiece of postwar Sunhaven.",
       "sprite_palette": {
@@ -3834,7 +3834,7 @@
         "skill_desc": "Inspires courage in allied squads beneath freshly painted regimental crests."
       },
       "bio": "Dreamy watercolor painter who wandered into active warzones solely because 'sunrise over stone walls has the finest cobalt shadows'. He hangs painted murals of Kaelen's greatest victories along Fortress Alabaster's Great Hall gallery.",
-      "recruitment_hint": "Painting the white cliffs of Fortress Alabaster from the shore of Silverweir Ferry Crossing.",
+      "recruitment_hint": "Painting the white cliffs of Fortress Alabaster from the shore of Silver-Weir Ferry Crossing.",
       "epilogue": "Dorian's panoramic watercolor 'Morning Beneath the Willow' hangs in the Orenthian National Gallery, bringing quiet tears to every veteran who sees it.",
       "sprite_palette": {
         "primary": "#3C6284",
@@ -4578,7 +4578,7 @@
         "skill_desc": "Extends vision across fog and river bends, boosting naval accuracy."
       },
       "bio": "Fearless fifteen-year-old cabin boy on Vesper Vane's river clipper who can spot an imperial patrol pennant three bends before anyone else. He perches on Fortress Alabaster's highest watchtower sharing apples with Tomas Reed.",
-      "recruitment_hint": "Swinging from the mast rigging at Silverweir Ferry Crossing.",
+      "recruitment_hint": "Swinging from the mast rigging at Silver-Weir Ferry Crossing.",
       "epilogue": "Pippin grew up to become the youngest master river-pilot on the Silver-Weir, guiding Vesper's flagship line through autumn rapids.",
       "sprite_palette": {
         "primary": "#2C6A8C",
@@ -4825,7 +4825,7 @@
         "commander_skill": "Molten Slag",
         "skill_desc": "Hurls heated forge-cinders to break enemy shield walls and burn siege gear."
       },
-      "bio": "Durin Basalt's trusted furnace-master who knows the exact moment glowing Cinderpeak iron turns pure crimson-gold. Though he speaks in three-word sentences, his forge upgrades let Torin unlock masterwork Tier-16 weapon sharpening.",
+      "bio": "Durin Basalt's trusted furnace-master who knows the exact moment glowing Cinderpeak iron turns pure crimson-gold. Though he speaks in three-word sentences, his forge upgrades let Torin unlock peak masterwork weapon sharpening.",
       "recruitment_hint": "Guarding the last uncollapsed blast furnace inside Ember Foundry Depths.",
       "epilogue": "Vorn oversaw the rebuilding of Cinderpeak's Great Hearth Furnace, casting ornate iron lanterns for every village in the valley.",
       "sprite_palette": {
@@ -5509,7 +5509,7 @@
       },
       "bio": "Lively young gazette-printer and town crier whose clear voice carries across entire plazas. She publishes the 'Alabaster Broadsheet' on Fortress Alabaster's noticeboard, updating citizens on battles, recipes, and castle gossip.",
       "recruitment_hint": "Handing out bold anti-Corvus pamphlets near Orenthia Senate City's market steps.",
-      "epilogue": "Phoebe founded the Silver-Weir Chronicle, the Riverlands' first independent daily newspaper.",
+      "epilogue": "Phoebe founded the Silver-Weir Chronicle, the Riverlands' first independent daily broadsheet.",
       "sprite_palette": {
         "primary": "#C44836",
         "secondary": "#EFE6D4",
@@ -5695,7 +5695,7 @@
       },
       "bio": "Smooth-talking information broker from the Sunken Aqueduct who once sold rumors to both Senate factions until Lord Corvus tried to have him drowned. He partners with Dante Sterling and Nyx Veil to run Fortress Alabaster's counter-intelligence desk.",
       "recruitment_hint": "Trading coded notes beside the cistern steps of the Sunken Aqueduct.",
-      "epilogue": "Zarek traded covert brokering for running a legitimate maritime exchange telegraph office in Sunhaven—mostly legitimate.",
+      "epilogue": "Zarek traded covert brokering for running a legitimate maritime exchange dispatch office in Sunhaven—mostly legitimate.",
       "sprite_palette": {
         "primary": "#2C3A46",
         "secondary": "#9E7838",
@@ -5819,7 +5819,7 @@
       },
       "bio": "Daredevil Highland mountaineer who guided Kaelen's scouts across sheer ice ledges around Ironcrown's northern flank. She climbs Fortress Alabaster's tallest limestone spire just to eat her lunch in peace.",
       "recruitment_hint": "Testing pitons and hemp rope along the frozen ledges of Glacier Sanctum.",
-      "epilogue": "Bryn established the Northern Alpine Guide Guild, charting safe summer passes for scholars and travelers crossing the roof of the world.",
+      "epilogue": "Bryn established the Northern Glacier Guide Guild, charting safe summer passes for scholars and travelers crossing the roof of the world.",
       "sprite_palette": {
         "primary": "#4A7A8C",
         "secondary": "#D6823E",
@@ -5827,7 +5827,7 @@
         "skin": "#E6BC9A",
         "accent": "#E8E8F0"
       },
-      "portrait_prompt": "Athletic daring Highland mountaineer woman age 24, short windswept dark brown hair with frost-dusted wool scarf, bright laughing ice-blue eyes, wearing an arctic-teal climbing parka with burnt-orange rope harness and forged iron pitons, bold thrilled grin."
+      "portrait_prompt": "Athletic daring Highland mountaineer woman age 24, short windswept dark brown hair with frost-dusted wool scarf, bright laughing ice-blue eyes, wearing a glacier-teal fur-lined climbing coat with burnt-orange rope harness and forged iron pitons, bold thrilled grin."
     },
     {
       "star_number": 95,
@@ -6003,7 +6003,7 @@
         "commander_skill": "Disarm Traps",
         "skill_desc": "Safely disarms enemy gate locks, caltrops, and mechanical hazards ahead of advancing units."
       },
-      "bio": "Clockmaker and master locksmith who built the musical tower-chime of Brassgate Citadel—and quietly gave prisoners tiny brass spring-picks hidden inside bread crusts. He installs an ingenious dumbwaiter elevator connecting Fortress Alabaster's wings.",
+      "bio": "Clockmaker and master locksmith who built the musical tower-chime of Brassgate Citadel—and quietly gave prisoners tiny brass spring-picks hidden inside bread crusts. He installs an ingenious counterweight hoist connecting Fortress Alabaster's wings.",
       "recruitment_hint": "Oiling tiny clockwork gears in a cluttered corner of Brassgate Citadel.",
       "epilogue": "Quintus constructed the astronomical clock tower overlooking Sunhaven Port, whose miniature brass figures reenact the Raising of the Ashen Banner at noon.",
       "sprite_palette": {
@@ -6127,7 +6127,7 @@
         "commander_skill": "Greek-Amber Fire",
         "skill_desc": "Ignites enemy river barges and siege engines with inextinguishable alchemical flame."
       },
-      "bio": "Brilliant travelling chemist from the southern desert ports who came to Sunhaven studying river-amber resins and stayed to formulate antiseptic salves for Mireille's clinics. Her calm laboratory discipline balances Brina Spark's explosive enthusiasm.",
+      "bio": "Brilliant travelling alchemist from the southern desert ports who came to Sunhaven studying river-amber resins and stayed to formulate purifying salves for Mireille's clinics. Her calm apothecary discipline balances Brina Spark's explosive enthusiasm.",
       "recruitment_hint": "Distilling mineral salts inside a spice merchant's courtyard in Sunhaven Port.",
       "epilogue": "Soraya opened the House of Alembic in Sunhaven, producing pure lamp-oil, soap, and fever-tinctures traded across two continents.",
       "sprite_palette": {
@@ -6189,9 +6189,9 @@
         "commander_skill": "Limestone Bastion",
         "skill_desc": "Fortifies headquarters and key chokepoints, greatly boosting defensive ratings."
       },
-      "bio": "Veteran architect whose grandfather helped build the original island citadel of Fortress Alabaster eighty years ago. He oversees every Castle Tier expansion from crumbling ruin to gleaming Tier-4 white limestone marvel.",
+      "bio": "Veteran architect whose grandfather helped build the original island citadel of Fortress Alabaster eighty years ago. He oversees every castle expansion from crumbling ruin to gleaming white limestone citadel.",
       "recruitment_hint": "Inspecting cracked retaining walls inside Fortress Alabaster's Great Hall.",
-      "epilogue": "Willem led the postwar reconstruction of every bombed bridge and schoolhouse from Greenhollow to Brassgate.",
+      "epilogue": "Willem led the postwar reconstruction of every shattered bridge and schoolhouse from Greenhollow to Brassgate.",
       "sprite_palette": {
         "primary": "#7A746C",
         "secondary": "#4A5A6C",
@@ -6314,7 +6314,7 @@
         "skill_desc": "Guides allied barges past hidden sandbars and shoals without slowing down."
       },
       "bio": "Patient, sun-creased river fisherman who knows the exact depth of every bend in the Silver-Weir and hosts Fortress Alabaster's relaxing lakeside fishing dock. He insists the legendary Golden River-Carp only bites for people with calm hearts.",
-      "recruitment_hint": "Dangling a bamboo rod from the wooden pilings of Silverweir Ferry Crossing.",
+      "recruitment_hint": "Dangling a bamboo rod from the wooden pilings of Silver-Weir Ferry Crossing.",
       "epilogue": "Tobias never did catch the legendary Golden River-Carp—or rather, he caught it once, whispered thank you, and let it swim back into the current.",
       "sprite_palette": {
         "primary": "#4A6E7A",
@@ -6561,7 +6561,7 @@
         "commander_skill": "Pigeon Post",
         "skill_desc": "Coordinates distant allied flanks simultaneously, raising tactical accuracy."
       },
-      "bio": "Gentle Vaelorian dovecote-keeper who secretly trained his fastest white ravens to carry peace letters between war-divided families on opposite sides of the Silver-Weir. He tends Fortress Alabaster's rooftop rookery and delivers personal letters from NPCs to Kaelen.",
+      "bio": "Gentle Vaelorian dovecote-keeper who secretly trained his fastest white ravens to carry peace letters between war-divided families on opposite sides of the Silver-Weir. He tends Fortress Alabaster's rooftop rookery and delivers personal letters from companions and townsfolk to Kaelen.",
       "recruitment_hint": "Feeding white messenger birds near the ruined watchtower of Ironcrown Outskirts.",
       "epilogue": "Edgar's cross-border dove post reunited over four hundred families separated by the war, earning him medals from both Orenthia and Vaelor.",
       "sprite_palette": {

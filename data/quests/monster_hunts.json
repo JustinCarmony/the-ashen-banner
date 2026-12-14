@@ -95,7 +95,7 @@
       ],
       "potch_reward": 5000,
       "reward_item_id": "acc_magic_ring",
-      "briefing": "My canal-quarter informants spotted a rogue liquidation cell burning tax ledgers inside the Senate Undercroft—an [i]Undercroft Arcanist[/i], a [i]Corvus Velvet-Guard[/i], and a hired [i]Vaelorian War-Mage[/i]. Neutralize them before they erase the paper trail linking Lord Corvus's shell guilds to the grain blockade.",
+      "briefing": "My canal-quarter informants spotted a hired black-ink cell burning tax ledgers inside the Senate Undercroft—an [i]Undercroft Arcanist[/i], a [i]Corvus Velvet-Guard[/i], and a hired [i]Vaelorian War-Mage[/i]. Shut them down before they erase the ink trail linking Lord Corvus's front-guilds to the grain blockade.",
       "victory_note": "Nyx Veil snaps her leather notebook shut with a satisfied tap of her stiletto pen: \"Three forged manifests recovered intact, and not a drop of ink wasted. This Runecaster Ring was sitting in their lockbox—consider it your finder's fee.\""
     },
     {
@@ -167,7 +167,7 @@
       ],
       "potch_reward": 10500,
       "reward_item_id": "shield_cinder_aegis",
-      "briefing": "The mountain forge-clans sent word to Torin Ironbrow: a surging [i]Molten Core Elemental[/i], an [i]Ember-Crest Salamander[/i], and a haywire [i]Dwarven Forge Automaton[/i] have cut off the lower basalt bridges in Ember Foundry Depths. Bring water magic and cool them down before the bellows collapse!",
+      "briefing": "The mountain forge-clans sent word to Torin Ironbrow: a surging [i]Molten Core Elemental[/i], an [i]Ember-Crest Salamander[/i], and a runaway [i]Dwarven Forge Automaton[/i] have cut off the lower basalt bridges in Ember Foundry Depths. Bring water magic and cool them down before the bellows collapse!",
       "victory_note": "Brennan Oakhart hefts a basalt-rimmed kite shield with awe: \"The Brassgate miners cheered loud enough to shake the soot off the rafters! They quenched this Cinderpeak Aegis in your honor—not even dragonfire will dent it.\""
     },
     {
@@ -192,7 +192,7 @@
       ],
       "potch_reward": 13500,
       "reward_item_id": "rune_exertion",
-      "briefing": "A fanatic holdout squadron from Prince Malakor's Iron Vanguard is still prowling the charred gorge at Red Lantern Camp—an [i]Iron Vanguard Centurion[/i], a [i]Malakor's Crimson Reaver[/i], and a [i]War-Armored Hellhound[/i]. They swore to torch the Willow Shrine next. Don't leave a single ember of their banner standing.",
+      "briefing": "A fanatic holdout squadron from Prince Malakor's Iron Vanguard is still prowling the charred gorge at Red Lantern Camp—an [i]Iron Vanguard Centurion[/i], one of [i]Malakor's Crimson Reavers[/i], and a [i]War-Armored Hellhound[/i]. They swore to torch the Willow Shrine next. Don't leave a single ember of their banner standing.",
       "victory_note": "Garrick Thorne sheaths his Ashen Cleaver and claps a heavy hand on Kaelen's shoulder: \"Red Lantern Gorge belongs to the living again. Pulled this Exertion Rune right off the centurion's breastplate—put it to honest work.\""
     },
     {

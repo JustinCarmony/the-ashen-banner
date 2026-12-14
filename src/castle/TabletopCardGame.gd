@@ -983,7 +983,7 @@ func _build_ui() -> void:
 			header_emblem.texture = emb_res as Texture2D
 	top_hb.add_child(header_emblem)
 
-	_header_title_lbl = UITheme.make_label("🃏 Banner & Crown — Tavern Tabletop Duel", 21, UITheme.TEXT_GOLD)
+	_header_title_lbl = UITheme.make_label("Banner & Crown — Tavern Tabletop Duel", 21, UITheme.TEXT_GOLD)
 	_header_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(_header_title_lbl)
 
@@ -1014,7 +1014,7 @@ func _build_ui() -> void:
 	tab_hb.add_child(_tab_lobby_btn)
 
 	_tab_collection_btn = Button.new()
-	_tab_collection_btn.text = "🎴 Collection & Deck (8/24)"
+	_tab_collection_btn.text = "◈ Collection & Deck (8/24)"
 	UITheme.style_button(_tab_collection_btn)
 	_tab_collection_btn.add_theme_font_size_override("font_size", 14)
 	_tab_collection_btn.pressed.connect(func() -> void:
@@ -1025,7 +1025,7 @@ func _build_ui() -> void:
 	tab_hb.add_child(_tab_collection_btn)
 
 	_tab_rules_btn = Button.new()
-	_tab_rules_btn.text = "📖 Rules & Combos"
+	_tab_rules_btn.text = "◆ Rules & Combos"
 	UITheme.style_button(_tab_rules_btn)
 	_tab_rules_btn.add_theme_font_size_override("font_size", 14)
 	_tab_rules_btn.pressed.connect(func() -> void:
@@ -1456,7 +1456,7 @@ func _refresh_header_stats() -> void:
 	if _tab_lobby_btn != null:
 		_tab_lobby_btn.text = "⚔ Tavern Rivals (%d/%d)" % [beaten, total_r]
 	if _tab_collection_btn != null:
-		_tab_collection_btn.text = "🎴 Collection & Deck (%d/%d)" % [owned_c, total_c]
+		_tab_collection_btn.text = "◈ Collection & Deck (%d/%d)" % [owned_c, total_c]
 
 
 func _clear_container(container: Node) -> void:
@@ -1468,10 +1468,10 @@ func _clear_container(container: Node) -> void:
 
 func _relic_glyph_for(card_id: String) -> String:
 	match card_id:
-		"card_fortress_alabaster": return "🏰"
-		"card_seal_ember": return "🔥"
-		"card_seal_crown": return "👑"
-		"card_covenant_dragon": return "🐉"
+		"card_fortress_alabaster": return "◆"
+		"card_seal_ember": return "☀"
+		"card_seal_crown": return "♛"
+		"card_covenant_dragon": return "★"
 		_: return "✦"
 
 
@@ -1743,7 +1743,7 @@ func _refresh_collection_ui() -> void:
 			pt.texture = DataRegistry.get_portrait_texture(pid)
 			top_hb.add_child(pt)
 		else:
-			var icon_l: Label = UITheme.make_label(_relic_glyph_for(cid) if owned else "🔒", 22, rar_col if owned else UITheme.TEXT_MUTED)
+			var icon_l: Label = UITheme.make_label(_relic_glyph_for(cid) if owned else "?", 22, rar_col if owned else UITheme.TEXT_MUTED)
 			icon_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			icon_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			top_hb.add_child(icon_l)

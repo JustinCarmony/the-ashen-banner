@@ -379,6 +379,16 @@
       "findings": 7,
       "fixed": 7,
       "summary": "Synced screen_02 (auto-hidden minimap during DialogueBox for clean Liora portrait headroom matching Wave 41 MapScene.gd) and screen_05 (ArmyEngine.gd Battlefield Key Hill +20% DEF & Fortress +30% DEF), and authored 2 new full-screen showcases: screen_07_pause_party_save_1280x720.png (exact 1200x688 PauseMenu frame, 10-tab nav rail, 6-Hero Party Grid with Star Bio Quick-Peek, Bonded/Wpn Lv.16 Elemental Seal pills, Field Heal Party, and Rich 6-Hero NG+ Save-Slot Card) and screen_08_fortress_facilities_1920x1080.png (2x2 Quad: Alabaster Blacksmith Forge Lv.16 + 5 Elemental Seals, Crown-Dice Chinchirorin Triple-Ones 5x Grand Jackpot vs Seraphina, Banner & Crown 3x3 Card Duel with directional ranks & Double Flip captures, and Clara Meridian 7-Region Political Atlas reading live 108/108 Stars, 24/24 Quests, 11/11 Puzzles + Trade Arbitrage). Visually inspected all 4 PNGs via read_file and fixed 7 findings: (1) added \u2713\u2680\u2681\u2682\u2683\u2684\u2685\u2691 to DejaVu symbol fallback to prevent tofu glyphs; (2) hid minimap in screen_02 during active dialogue; (3) corrected screen_05 Battlefield Key Hill +20% DEF and Fortress +30% DEF; (4) resized Banner & Crown board card portraits (54px on captured/played ribbon cards) and widened N/E/S/W compass diamond spacing so portraits and rank digits never overlap ribbons; (5) confined golden Double Flip capture chevrons cleanly inside 12px board gutters; (6) enlarged Chinchirorin inline dice glyph typography and aligned NG+ badge styling on screen_07; (7) removed padded space in Atlas 4/4 counter and dynamically right-aligned Forge/Atlas/Trade badges. Verified python3 tools/render_previews.py --screens exits 0."
+    },
+    {
+      "cycle": 39,
+      "ts": 1797230530,
+      "domain": "cg_and_backdrop_deep_audit",
+      "reviewer": "visual_critic",
+      "score": 8.8,
+      "findings": 5,
+      "fixed": 1,
+      "summary": "Fixed all 4 Chinchirorin inline dice-glyph squares on screen_08_fortress_facilities_1920x1080.png with crisp [1-1-1]/[4-5-6]/[1-2-3] labels (0 tofu boxes verified via read_file); added render_sheet_12_cgs() (4x3) and render_sheet_15_backdrops() (5x3) to tools/render_previews.py and visually audited all 12/12 Story CGs and 15/15 Battle/Duel Backdrops at full 1280x720. All 15/15 backdrops pass with 0 defects (9.65/10 avg). Flagged 4 pre-canon-lock CGs for Wave 43 surgical regen: (1 HIGH) cg_twin_seals.png (Soren has blonde hair/tan cloak; Kaelen missing red headband & has sword); (2 MED) cg_night_raid_vanguard.png (Kaelen missing headband, plate armor, broadsword instead of tonfas); (3 MED) cg_ending_normal.png (Kaelen in full knight plate + sword scabbard, no headband, skewed broken blade); (4 MED) cg_raising_banner.png (Kaelen in full knight plate + sword, no headband). Remaining 8/12 CGs ship-ready (minor polish notes only on cg_ending_true_108, cg_final_duel, cg_title_banner). Verified render_previews.py --screens exits 0."
     }
   ]
 }

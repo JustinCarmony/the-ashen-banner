@@ -49,7 +49,7 @@ const ARENA_BOSS_TRIALS: Array[Dictionary] = [
 		"prize_rune": "",
 		"prize_flag": "",
 		"prize_label": "2,500 Potch",
-		"trophy": "🥉",
+		"trophy": "◆",
 		"backdrop": "bg_sunken_reliquary",
 		"bgm": "bgm_battle_boss",
 		"accent": Color(0.84, 0.56, 0.30, 1.0),
@@ -69,7 +69,7 @@ const ARENA_BOSS_TRIALS: Array[Dictionary] = [
 		"prize_rune": "rune_double_beat",
 		"prize_flag": "",
 		"prize_label": "6,000 Potch + Double-Beat Rune (Rare Rune)",
-		"trophy": "🥈",
+		"trophy": "◈",
 		"backdrop": "bg_mirefen_marsh",
 		"bgm": "bgm_battle_boss",
 		"accent": Color(0.76, 0.85, 0.94, 1.0),
@@ -89,7 +89,7 @@ const ARENA_BOSS_TRIALS: Array[Dictionary] = [
 		"prize_rune": "rune_thunder",
 		"prize_flag": "",
 		"prize_label": "15,000 Potch + Thunder Rune (High-Tier Rune)",
-		"trophy": "🥇",
+		"trophy": "★",
 		"backdrop": "bg_frostwatch_glacier",
 		"bgm": "bgm_battle_boss",
 		"accent": Color(1.0, 0.84, 0.34, 1.0),
@@ -109,7 +109,7 @@ const ARENA_BOSS_TRIALS: Array[Dictionary] = [
 		"prize_rune": "",
 		"prize_flag": "flag_sovereign_champion_banner",
 		"prize_label": "50,000 Potch + Sovereign Champion Banner",
-		"trophy": "👑",
+		"trophy": "♛",
 		"backdrop": "bg_vault_of_covenants",
 		"bgm": "bgm_superboss_dragon",
 		"accent": Color(0.96, 0.34, 0.44, 1.0),
@@ -786,7 +786,7 @@ func _open_inn() -> void:
 	var cur_cf: String = _get_current_chapter_campfire_id()
 	var has_unplayed_cf: bool = cur_cf != "" and not GameState.has_flag("played_scene_" + cur_cf)
 	var b: Button = Button.new()
-	b.text = "Rest & Full Heal (Free at Fortress Alabaster / 50 Potch elsewhere)" + ("  •  🔥 Chapter Hearthside Talk Ready!" if has_unplayed_cf else "")
+	b.text = "Rest & Full Heal (Free at Fortress Alabaster / 50 Potch elsewhere)" + ("  •  ☀ Chapter Hearthside Talk Ready!" if has_unplayed_cf else "")
 	UITheme.style_button(b, UITheme.BORDER_GOLD if has_unplayed_cf else UITheme.BORDER_CRIMSON)
 	b.pressed.connect(func() -> void:
 		var cost: int = 0 if GameState.current_map.begins_with("fortress_") else 50
@@ -808,7 +808,7 @@ func _open_inn() -> void:
 		var sc_cf: Dictionary = DataRegistry.dialogues[cur_cf]
 		var b_cf: Button = Button.new()
 		var cf_tag: String = "NEW! " if not GameState.has_flag("played_scene_" + cur_cf) else "Replay: "
-		b_cf.text = "🔥 Hearthside Talk (%s%s)" % [cf_tag, str(sc_cf.get("title", cur_cf))]
+		b_cf.text = "☀ Hearthside Talk (%s%s)" % [cf_tag, str(sc_cf.get("title", cur_cf))]
 		UITheme.style_button(b_cf, UITheme.BORDER_GOLD)
 		var target_cf: String = cur_cf
 		b_cf.pressed.connect(func() -> void:
@@ -818,7 +818,7 @@ func _open_inn() -> void:
 		_body.add_child(b_cf)
 
 	var b_memories: Button = Button.new()
-	b_memories.text = "🔥 Hearthside Chronicle — Replay Unlocked Campfires & Vigils"
+	b_memories.text = "☀ Hearthside Chronicle — Replay Unlocked Campfires & Vigils"
 	UITheme.style_button(b_memories)
 	b_memories.pressed.connect(_open_hearthside_archive)
 	_body.add_child(b_memories)
@@ -859,7 +859,7 @@ func _open_inn() -> void:
 		var unread_letters: int = count_unread_letters()
 		var total_letters: int = get_suggestion_box_letters().size()
 		var b_sbox: Button = Button.new()
-		b_sbox.text = "✉ Open Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [unlocked_letters.size(), total_letters, unread_letters]
+		b_sbox.text = "❖ Open Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [unlocked_letters.size(), total_letters, unread_letters]
 		UITheme.style_button(b_sbox, UITheme.BORDER_GOLD if unread_letters > 0 else UITheme.BORDER_CRIMSON)
 		b_sbox.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_page_turn")
@@ -905,7 +905,7 @@ func _open_hearthside_archive() -> void:
 		var viewed: bool = GameState.has_flag("played_scene_" + cf_id)
 		var btn: Button = Button.new()
 		var badge: String = " [VIEWED ✓]" if viewed else (" [READY]" if unlocked else " [Unlocks Ch.%d]" % ch_num)
-		btn.text = "🔥 Ch.%02d — %s%s" % [ch_num, str(sc.get("title", cf_id)), badge]
+		btn.text = "☀ Ch.%02d — %s%s" % [ch_num, str(sc.get("title", cf_id)), badge]
 		btn.disabled = not unlocked
 		UITheme.style_button(btn, UITheme.BORDER_GOLD if unlocked else UITheme.BORDER_CRIMSON)
 		var cap_cf: String = cf_id
@@ -988,7 +988,7 @@ func _open_blacksmith() -> void:
 	active_sb.content_margin_top = 3
 	active_sb.content_margin_bottom = 3
 	active_pill.add_theme_stylebox_override("panel", active_sb)
-	active_pill.add_child(UITheme.make_label("🔨 %s  •  Cap Lv.%d" % [hammer_badge_txt, max_lv], 12, hammer_accent))
+	active_pill.add_child(UITheme.make_label("⚔ %s  •  Cap Lv.%d" % [hammer_badge_txt, max_lv], 12, hammer_accent))
 	title_row.add_child(active_pill)
 	head_vb.add_child(title_row)
 
@@ -1019,7 +1019,7 @@ func _open_blacksmith() -> void:
 		psb.content_margin_top = 3
 		psb.content_margin_bottom = 3
 		pill.add_theme_stylebox_override("panel", psb)
-		var prefix: String = "★ " if is_cur else ("✓ " if unlocked else "🔒 ")
+		var prefix: String = "★ " if is_cur else ("✓ " if unlocked else "× ")
 		pill.add_child(UITheme.make_label("%s%s (Lv.%d)" % [prefix, h_short, h_cap], 12, h_acc if unlocked else UITheme.TEXT_MUTED))
 		tier_row.add_child(pill)
 	head_vb.add_child(tier_row)
@@ -1178,11 +1178,11 @@ func _open_blacksmith() -> void:
 			sharpen_b.disabled = true
 			UITheme.style_button(sharpen_b, UITheme.BORDER_GOLD)
 		elif wlv >= max_lv:
-			sharpen_b.text = "🔒 Cap Lv.%d" % max_lv
+			sharpen_b.text = "× Cap Lv.%d" % max_lv
 			sharpen_b.disabled = true
 			UITheme.style_button(sharpen_b, Color(0.45, 0.40, 0.50, 0.90))
 		else:
-			sharpen_b.text = "🔨 Sharpen → Lv.%d\n%d Potch" % [wlv + 1, cost]
+			sharpen_b.text = "⚔ Sharpen → Lv.%d\n%d Potch" % [wlv + 1, cost]
 			UITheme.style_button(sharpen_b, UITheme.BORDER_GOLD if GameState.potch >= cost else UITheme.BORDER_CRIMSON)
 			var cap_sid: String = sid
 			var cap_hero: String = hero_name
@@ -1191,7 +1191,7 @@ func _open_blacksmith() -> void:
 				var res: Dictionary = castle_engine.sharpen_weapon(cap_sid)
 				if bool(res.get("ok", false)):
 					AudioManager.play_sfx("sfx_anvil_hammer")
-					_blacksmith_feedback = "🔨 Forged %s's %s to Lv.%d (+4 ATK) using %s!" % [
+					_blacksmith_feedback = "⚔ Forged %s's %s to Lv.%d (+4 ATK) using %s!" % [
 						cap_hero, cap_wpn, int(res.get("new_level", 1)), str(res.get("hammer", "Forge Hammer"))
 					]
 					_blacksmith_feedback_color = UITheme.HP_GREEN
@@ -1255,7 +1255,7 @@ func _open_blacksmith() -> void:
 				UITheme.style_button(tb, t_col)
 				tb.add_theme_color_override("font_disabled_color", t_col)
 			elif lv_locked:
-				tb.text = "🔒 %s%s\nLv.%d+ • %dP" % [label_prefix, t_short, t_req, t_cost]
+				tb.text = "× %s%s\nLv.%d+ • %dP" % [label_prefix, t_short, t_req, t_cost]
 				tb.disabled = true
 				UITheme.style_button(tb, Color(0.34, 0.32, 0.42, 0.80))
 			else:
@@ -1623,12 +1623,12 @@ func _cooking_rival_accent(rank: int) -> Color:
 
 func _cooking_rival_emblem(rank: int) -> String:
 	match rank:
-		1: return "⚓"
-		2: return "🌿"
-		3: return "🏛"
-		4: return "🌋"
-		5: return "⛵"
-		_: return "👑"
+		1: return "◈"
+		2: return "✦"
+		3: return "◆"
+		4: return "☀"
+		5: return "☾"
+		_: return "♛"
 
 
 func _parse_judge_note(note: String) -> Dictionary:
@@ -1729,7 +1729,7 @@ func _append_cooking_scoreboard(container: VBoxContainer, res: Dictionary) -> vo
 	board.add_child(bvb)
 
 	bvb.add_child(UITheme.make_label(
-		"🏆 CHEF VICTORY — FORTRESS ALABASTER TRIUMPHS!" if won else "🔥 CLOSE DEFEAT — THE RIVAL CLAIMS THIS ROUND!",
+		"★ CHEF VICTORY — FORTRESS ALABASTER TRIUMPHS!" if won else "◆ CLOSE DEFEAT — THE RIVAL CLAIMS THIS ROUND!",
 		18,
 		UITheme.TEXT_GOLD if won else UITheme.HP_DANGER
 	))
@@ -1743,7 +1743,7 @@ func _append_cooking_scoreboard(container: VBoxContainer, res: Dictionary) -> vo
 	if won:
 		var prize_txt: String = "Prize Awarded: +%d Potch" % potch_won
 		if reward_title != "":
-			prize_txt += "   •   🏆 Trophy & Title Unlocked: %s!" % reward_title
+			prize_txt += "   •   ★ Trophy & Title Unlocked: %s!" % reward_title
 		bvb.add_child(UITheme.make_label(prize_txt, 14, UITheme.HP_GREEN))
 	if rival_quote != "":
 		var rq: Label = UITheme.make_label("%s: \"%s\"" % [rival_name, rival_quote], 13, Color(0.95, 0.87, 0.74, 1.0))
@@ -1782,7 +1782,7 @@ func _run_cooking_reveal_sequence(res: Dictionary, cook_btn: Button) -> void:
 	var header_hb: HBoxContainer = HBoxContainer.new()
 	header_hb.add_theme_constant_override("separation", 10)
 	var status_lbl: Label = UITheme.make_label(
-		"🔥 3-Judge Tasting Results" if fast_mode else "🔥 Sizzling on the Hearth... Presenting Your 3-Course Feast to the Judges!",
+		"✦ 3-Judge Tasting Results" if fast_mode else "✦ Sizzling on the Hearth... Presenting Your 3-Course Feast to the Judges!",
 		16,
 		UITheme.TEXT_GOLD
 	)
@@ -1795,7 +1795,7 @@ func _run_cooking_reveal_sequence(res: Dictionary, cook_btn: Button) -> void:
 	var skip_b: Button = null
 	if not fast_mode:
 		skip_b = Button.new()
-		skip_b.text = "Skip Reveal ⏭"
+		skip_b.text = "Skip Reveal »"
 		UITheme.style_button(skip_b)
 		skip_b.add_theme_font_size_override("font_size", 12)
 		skip_b.pressed.connect(func() -> void: _cook_skip_reveal = true)
@@ -1821,7 +1821,7 @@ func _run_cooking_reveal_sequence(res: Dictionary, cook_btn: Button) -> void:
 	var running_live: int = 0
 	for idx in range(parsed_judges.size()):
 		var jd: Dictionary = parsed_judges[idx]
-		status_lbl.text = "🔔 Tasting Course %d of %d — %s weighs the verdict..." % [idx + 1, parsed_judges.size(), str(jd.get("name", "Judge"))]
+		status_lbl.text = "✦ Tasting Course %d of %d — %s weighs the verdict..." % [idx + 1, parsed_judges.size(), str(jd.get("name", "Judge"))]
 		AudioManager.play_sfx("sfx_judge_bell")
 		running_live += int(jd.get("score", 0))
 		ticker_lbl.text = "Running Score: %d pts" % running_live
@@ -1833,7 +1833,7 @@ func _run_cooking_reveal_sequence(res: Dictionary, cook_btn: Button) -> void:
 
 	if skip_b != null and is_instance_valid(skip_b):
 		skip_b.visible = false
-	status_lbl.text = "🔔 All 3 Judges Have Scored Your Feast!"
+	status_lbl.text = "✦ All 3 Judges Have Scored Your Feast!"
 	ticker_lbl.text = "Total Score: %d pts" % int(res.get("player_score", running_live))
 	AudioManager.play_sfx("sfx_level_up" if bool(res.get("won", false)) else "sfx_judge_bell")
 	_append_cooking_scoreboard(_cook_result_box, res)
@@ -1855,7 +1855,7 @@ func _open_cooking() -> void:
 		var gm_card: PanelContainer = PanelContainer.new()
 		gm_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.20, 0.15, 0.05, 0.96), UITheme.BORDER_GOLD, 6, 2))
 		gm_card.add_child(UITheme.make_label(
-			"🏆 IRON SKILLET GRANDMASTER — All 6 Culinary Rivals Defeated! (Exhibition Wins: %d)" % GameState.cooking_wins,
+			"★ IRON SKILLET GRANDMASTER — All 6 Culinary Rivals Defeated! (Exhibition Wins: %d)" % GameState.cooking_wins,
 			15,
 			UITheme.TEXT_GOLD
 		))
@@ -1970,7 +1970,7 @@ func _open_cooking() -> void:
 	_add_course_selector("3. Dessert", desserts, _cook_des, func(rid: String) -> void: _cook_des = rid; _open_cooking())
 
 	var cook_b: Button = Button.new()
-	cook_b.text = "🔥 FIRE THE SKILLETS — Present 3-Course Feast to Judges! 🔥"
+	cook_b.text = "✦ FIRE THE SKILLETS — Present 3-Course Feast to Judges! ✦"
 	UITheme.style_button(cook_b, UITheme.BORDER_GOLD)
 	cook_b.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_cooking_sizzle")
@@ -2131,7 +2131,13 @@ func _play_chinchirorin_round(rival_id: String, wager: int) -> Dictionary:
 
 
 func _build_dice_tray_panel(owner_label: String, owner_col: Color, dice_arr: Array, hand_eval: Dictionary, attempts: int) -> PanelContainer:
-	var faces: Array[String] = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"]
+	var pip_layouts: Dictionary = {
+		2: [2, 6],
+		3: [2, 4, 6],
+		4: [0, 2, 6, 8],
+		5: [0, 2, 4, 6, 8],
+		6: [0, 2, 3, 5, 6, 8],
+	}
 	var tray: PanelContainer = PanelContainer.new()
 	tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var h_col: Color = _chinchirorin_hand_color(hand_eval) if not hand_eval.is_empty() else owner_col
@@ -2158,23 +2164,63 @@ func _build_dice_tray_panel(owner_label: String, owner_col: Color, dice_arr: Arr
 	for i in range(3):
 		var die_tile: PanelContainer = PanelContainer.new()
 		die_tile.custom_minimum_size = Vector2(54, 54)
+		var is_rolled: bool = (i < dice_arr.size())
 		var dsb: StyleBoxFlat = UITheme.make_panel_style(
-			Color(0.95, 0.91, 0.80, 0.98) if dice_arr.size() >= 3 else Color(0.18, 0.13, 0.09, 0.90),
-			h_col if dice_arr.size() >= 3 else Color(0.42, 0.32, 0.22, 0.85),
-			7,
+			Color(0.96, 0.92, 0.82, 0.98) if is_rolled else Color(0.18, 0.13, 0.09, 0.90),
+			h_col if is_rolled else Color(0.42, 0.32, 0.22, 0.85),
+			8,
 			2
 		)
+		dsb.content_margin_left = 7
+		dsb.content_margin_right = 7
+		dsb.content_margin_top = 7
+		dsb.content_margin_bottom = 7
 		die_tile.add_theme_stylebox_override("panel", dsb)
-		var face_txt: String = "?"
-		var face_col: Color = UITheme.TEXT_MUTED
-		if i < dice_arr.size():
+		if not is_rolled:
+			var die_lbl: Label = UITheme.make_label("?", 26, UITheme.TEXT_MUTED)
+			die_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			die_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			die_tile.add_child(die_lbl)
+		else:
 			var v: int = clampi(int(dice_arr[i]), 1, 6)
-			face_txt = faces[v]
-			face_col = Color(0.76, 0.12, 0.14, 1.0) if v == 1 else Color(0.10, 0.09, 0.12, 1.0)
-		var die_lbl: Label = UITheme.make_label(face_txt, 34, face_col)
-		die_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		die_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		die_tile.add_child(die_lbl)
+			if v == 1:
+				var ace_center: CenterContainer = CenterContainer.new()
+				ace_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				ace_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				var ace_pip: Panel = Panel.new()
+				ace_pip.custom_minimum_size = Vector2(16, 16)
+				var ace_sb: StyleBoxFlat = StyleBoxFlat.new()
+				ace_sb.bg_color = Color(0.76, 0.12, 0.14, 1.0)
+				ace_sb.border_color = Color(0.46, 0.06, 0.08, 1.0)
+				ace_sb.set_border_width_all(1)
+				ace_sb.set_corner_radius_all(8)
+				ace_pip.add_theme_stylebox_override("panel", ace_sb)
+				ace_center.add_child(ace_pip)
+				die_tile.add_child(ace_center)
+			else:
+				var pip_center: CenterContainer = CenterContainer.new()
+				pip_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				pip_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				var pip_grid: GridContainer = GridContainer.new()
+				pip_grid.columns = 3
+				pip_grid.add_theme_constant_override("h_separation", 4)
+				pip_grid.add_theme_constant_override("v_separation", 4)
+				var active_cells: Array = pip_layouts.get(v, []) as Array
+				var pip_sb: StyleBoxFlat = StyleBoxFlat.new()
+				pip_sb.bg_color = Color(0.11, 0.09, 0.13, 1.0)
+				pip_sb.set_corner_radius_all(5)
+				for cell_idx in range(9):
+					if active_cells.has(cell_idx):
+						var pip_dot: Panel = Panel.new()
+						pip_dot.custom_minimum_size = Vector2(9, 9)
+						pip_dot.add_theme_stylebox_override("panel", pip_sb)
+						pip_grid.add_child(pip_dot)
+					else:
+						var spacer: Control = Control.new()
+						spacer.custom_minimum_size = Vector2(9, 9)
+						pip_grid.add_child(spacer)
+				pip_center.add_child(pip_grid)
+				die_tile.add_child(pip_center)
 		dice_hb.add_child(die_tile)
 
 	var callout_txt: String = "Ready to roll..."
@@ -2220,11 +2266,11 @@ func _open_dice() -> void:
 	var tally_hb: HBoxContainer = HBoxContainer.new()
 	tally_hb.add_theme_constant_override("separation", 14)
 	stats_vb.add_child(tally_hb)
-	tally_hb.add_child(UITheme.make_label("💰 Purse: %d Potch" % GameState.potch, 13, UITheme.TEXT_GOLD))
-	tally_hb.add_child(UITheme.make_label("🔥 Win Streak: %d" % _dice_win_streak, 13, Color(1.0, 0.72, 0.32, 1.0) if _dice_win_streak > 0 else UITheme.TEXT_MUTED))
+	tally_hb.add_child(UITheme.make_label("◈ Purse: %d Potch" % GameState.potch, 13, UITheme.TEXT_GOLD))
+	tally_hb.add_child(UITheme.make_label("✦ Win Streak: %d" % _dice_win_streak, 13, Color(1.0, 0.72, 0.32, 1.0) if _dice_win_streak > 0 else UITheme.TEXT_MUTED))
 	tally_hb.add_child(UITheme.make_label("★ Jackpots Won: %d" % jackpots_won, 13, Color(0.96, 0.84, 0.36, 1.0)))
 	tally_hb.add_child(UITheme.make_label(
-		"👑 High-Roller Crown: EARNED" if high_roller_beaten else "👑 High-Roller Crown: Beat Seraphina",
+		"♛ High-Roller Crown: EARNED" if high_roller_beaten else "♛ High-Roller Crown: Beat Seraphina",
 		13,
 		UITheme.HP_GREEN if high_roller_beaten else UITheme.TEXT_MUTED
 	))
@@ -2303,7 +2349,7 @@ func _open_dice() -> void:
 	bowl_vb.add_child(bowl_hdr)
 	var r_acc_cur: Color = cur_rival.get("accent", UITheme.BORDER_GOLD) as Color
 	var bowl_title: Label = UITheme.make_label(
-		"🎲 Carved-Oak Chinchirorin Bowl  —  vs %s (%s)" % [str(cur_rival.get("name", "Rival")), str(cur_rival.get("title", ""))],
+		"◆ Carved-Oak Chinchirorin Bowl  —  vs %s (%s)" % [str(cur_rival.get("name", "Rival")), str(cur_rival.get("title", ""))],
 		15,
 		r_acc_cur
 	)
@@ -2359,7 +2405,7 @@ func _open_dice() -> void:
 	for w_v in rival_wagers:
 		var w_amt: int = int(w_v)
 		var b: Button = Button.new()
-		b.text = "🎲 Roll for %d Potch" % w_amt
+		b.text = "◆ Roll for %d Potch" % w_amt
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = (GameState.potch < w_amt)
 		UITheme.style_button(b, r_acc_cur if not b.disabled else Color(0.32, 0.28, 0.28, 0.85))
@@ -2452,7 +2498,7 @@ func _build_card_game_quick_card(return_to: String = "dice") -> PanelContainer:
 	info_vb.add_child(title_hb)
 	title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["card_game"]), 26))
 	title_hb.add_child(UITheme.make_label(
-		"🃏 Banner & Crown (Card Duel · %d/%d Rivals)" % [beaten, total_rivals],
+		"◆ Banner & Crown (Card Duel · %d/%d Rivals)" % [beaten, total_rivals],
 		15,
 		UITheme.TEXT_GOLD
 	))
@@ -2465,7 +2511,7 @@ func _build_card_game_quick_card(return_to: String = "dice") -> PanelContainer:
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = "🃏 Play Cards"
+	open_b.text = "◆ Play Cards"
 	open_b.custom_minimum_size = Vector2(168, 46)
 	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
 	open_b.add_theme_font_size_override("font_size", 15)
@@ -2532,7 +2578,7 @@ func _open_bathhouse() -> void:
 	svb.add_theme_constant_override("separation", 4)
 	shb.add_child(svb)
 
-	svb.add_child(UITheme.make_label("♨ Warm Cedar-Steam Springs — Party Fully Restored!", 17, Color(1.0, 0.88, 0.62, 1.0)))
+	svb.add_child(UITheme.make_label("✦ Warm Cedar-Steam Springs — Party Fully Restored!", 17, Color(1.0, 0.88, 0.62, 1.0)))
 	var steam_desc: Label = UITheme.make_label(
 		"Fragrant red-cedar steam rises over the river-heated mineral basins. Your active party's HP and all 4-tier Rune Spell charges have been completely restored.",
 		13,
@@ -2561,9 +2607,9 @@ func _open_bathhouse() -> void:
 		else:
 			locked_list.append(entry)
 
-	var summary_txt: String = "♨ Bathhouse Banter Episodes — %d / 10 Unlocked" % unlocked_list.size()
+	var summary_txt: String = "✦ Bathhouse Banter Episodes — %d / 10 Unlocked" % unlocked_list.size()
 	if new_count > 0:
-		summary_txt += "   •   ✨ %d NEW!" % new_count
+		summary_txt += "   •   ★ %d NEW!" % new_count
 	_body.add_child(UITheme.make_label(summary_txt, 15, Color(1.0, 0.85, 0.52, 1.0)))
 
 	if unlocked_list.is_empty():
@@ -2636,7 +2682,7 @@ func _open_bathhouse() -> void:
 			info_vb.add_child(UITheme.make_label("Featuring: %s" % ", ".join(cast_names), 12, Color(0.88, 0.78, 0.66, 1.0)))
 
 		var listen_b: Button = Button.new()
-		listen_b.text = "♨ Listen In" if is_new else "♨ Replay"
+		listen_b.text = "✦ Listen In" if is_new else "✦ Replay"
 		UITheme.style_button(listen_b, UITheme.BORDER_GOLD if is_new else Color(0.68, 0.48, 0.28, 0.95))
 		listen_b.add_theme_font_size_override("font_size", 14)
 		var cap_bid: String = bid
@@ -2683,7 +2729,7 @@ func _open_bathhouse_banter_reader(bid: String, sc: Dictionary) -> void:
 	GameState.set_flag("played_bathhouse_" + bid, true)
 	AudioManager.play_sfx("sfx_page_turn")
 	_clear()
-	_title.text = "♨ Bathhouse Banter — %s" % str(sc.get("title", bid))
+	_title.text = "✦ Bathhouse Banter — %s" % str(sc.get("title", bid))
 
 	var bk_top: Button = Button.new()
 	bk_top.text = "← Back to Cedar Bathhouse"
@@ -2810,7 +2856,7 @@ func _build_orchard_harvest_card(refresh_cb: Callable) -> PanelContainer:
 	top_hb.add_child(info_vb)
 
 	info_vb.add_child(UITheme.make_label(
-		"🌿 Orchard & Herb Garden  •  Fortress Tier %d Yield" % tier,
+		"✦ Orchard & Herb Garden  •  Fortress Tier %d Yield" % tier,
 		16,
 		Color(0.62, 0.96, 0.68, 1.0) if ready else UITheme.TEXT_GOLD
 	))
@@ -2833,10 +2879,10 @@ func _build_orchard_harvest_card(refresh_cb: Callable) -> PanelContainer:
 	var harvest_b: Button = Button.new()
 	harvest_b.custom_minimum_size = Vector2(210, 44)
 	if ready:
-		harvest_b.text = "🌿 Gather Harvest"
+		harvest_b.text = "✦ Gather Harvest"
 		UITheme.style_button(harvest_b, Color(0.38, 0.86, 0.54, 1.0))
 	else:
-		harvest_b.text = "⏳ Regrowing (%d Battles)" % rem
+		harvest_b.text = "• Regrowing (%d Battles)" % rem
 		harvest_b.disabled = true
 		UITheme.style_button(harvest_b, Color(0.42, 0.44, 0.42, 0.85))
 	harvest_b.pressed.connect(func() -> void:
@@ -2928,10 +2974,10 @@ func _open_gallery(tab: String = "") -> void:
 		{"id": "cg", "label": "CG Gallery (%d/%d)" % [cg_unlocked, cg_total]},
 		{"id": "bestiary", "label": "Bestiary (%d/%d)" % [enemy_logged, enemy_total]},
 		{"id": "codex", "label": "World Codex (%d/%d)" % [codex_unlocked, codex_total]},
-		{"id": "books", "label": "📚 Old Books (%d/%d)" % [books_unlocked, books_total]},
+		{"id": "books", "label": "◈ Old Books (%d/%d)" % [books_unlocked, books_total]},
 		{"id": "bonds", "label": "Bonds (%d/%d)" % [bond_forged, bond_total]},
 		{"id": "music", "label": "Music Hall (%d)" % track_count},
-		{"id": "medals", "label": "🏆 Hall of Embers (%d/%d)" % [medals_earned, medals_total]},
+		{"id": "medals", "label": "★ Hall of Embers (%d/%d)" % [medals_earned, medals_total]},
 	]
 	for t_info in tabs:
 		var tid: String = str(t_info["id"])
@@ -2960,7 +3006,7 @@ func _open_gallery(tab: String = "") -> void:
 	var lib_unread_letters: int = count_unread_letters()
 	var lib_total_letters: int = get_suggestion_box_letters().size()
 	var b_lib_sbox: Button = Button.new()
-	b_lib_sbox.text = "✉ Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [lib_unlocked_letters.size(), lib_total_letters, lib_unread_letters]
+	b_lib_sbox.text = "❖ Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [lib_unlocked_letters.size(), lib_total_letters, lib_unread_letters]
 	UITheme.style_button(b_lib_sbox, UITheme.BORDER_GOLD if lib_unread_letters > 0 else Color(0.56, 0.34, 0.28, 0.96))
 	b_lib_sbox.add_theme_font_size_override("font_size", 13)
 	b_lib_sbox.pressed.connect(func() -> void:
@@ -3484,7 +3530,7 @@ func _render_library_books_tab() -> void:
 	hdr_vb.add_theme_constant_override("separation", 4)
 	hdr_card.add_child(hdr_vb)
 	hdr_vb.add_child(UITheme.make_label(
-		"📚 Old Books Shelf (%d / %d Volumes Collected)  •  Curated by Historian Julian Quill & Brother Yves Bellringer" % [unlocked_cnt, total_cnt],
+		"◈ Old Books Shelf (%d / %d Volumes Collected)  •  Curated by Historian Julian Quill & Brother Yves Bellringer" % [unlocked_cnt, total_cnt],
 		15,
 		UITheme.TEXT_GOLD
 	))
@@ -3567,7 +3613,7 @@ func _render_library_books_tab() -> void:
 			info_vb.add_child(meta_lbl)
 
 			var read_b: Button = Button.new()
-			read_b.text = "📖 Read Volume (%d Pages)" % page_cnt
+			read_b.text = "◈ Read Volume (%d Pages)" % page_cnt
 			UITheme.style_button(read_b, UITheme.BORDER_GOLD)
 			read_b.add_theme_font_size_override("font_size", 12)
 			var cap_bid: String = bid
@@ -3640,7 +3686,7 @@ func _render_old_book_reader(book: Dictionary) -> void:
 
 	var title_hb: HBoxContainer = HBoxContainer.new()
 	title_hb.add_theme_constant_override("separation", 10)
-	var t_lbl: Label = UITheme.make_label("📖 " + btitle, 19, UITheme.TEXT_GOLD)
+	var t_lbl: Label = UITheme.make_label("◈ " + btitle, 19, UITheme.TEXT_GOLD)
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_hb.add_child(t_lbl)
@@ -4044,7 +4090,7 @@ func _render_library_bonds_tab(bond_scenes: Array[Dictionary]) -> void:
 		cinfo.add_theme_constant_override("separation", 2)
 		chb.add_child(cinfo)
 		var cstatus: String = "  [VIEWED ✓]" if cf_viewed else ("  [UNLOCKED]" if cf_unlocked else "  [LOCKED — Ch.%d]" % ch_num)
-		cinfo.add_child(UITheme.make_label("🔥 Ch.%02d — %s%s" % [ch_num, str(csc.get("title", cf_id)), cstatus], 15, UITheme.TEXT_GOLD if cf_unlocked else UITheme.TEXT_MUTED))
+		cinfo.add_child(UITheme.make_label("☀ Ch.%02d — %s%s" % [ch_num, str(csc.get("title", cf_id)), cstatus], 15, UITheme.TEXT_GOLD if cf_unlocked else UITheme.TEXT_MUTED))
 		cinfo.add_child(UITheme.make_label("Chapter: %s" % str(ch_meta.get("title", ch_id)), 12, UITheme.TEXT_CREAM if cf_unlocked else UITheme.TEXT_MUTED))
 
 		var cread_b: Button = Button.new()
@@ -4423,7 +4469,7 @@ func _render_library_music_tab(tracks: Array[Dictionary]) -> void:
 	now_bar.add_child(now_lbl)
 
 	var prev_b: Button = Button.new()
-	prev_b.text = "⏮ Prev"
+	prev_b.text = "« Prev"
 	UITheme.style_button(prev_b)
 	prev_b.add_theme_font_size_override("font_size", 13)
 	prev_b.pressed.connect(func() -> void:
@@ -4433,7 +4479,7 @@ func _render_library_music_tab(tracks: Array[Dictionary]) -> void:
 	now_bar.add_child(prev_b)
 
 	var next_b: Button = Button.new()
-	next_b.text = "⏭ Next"
+	next_b.text = "Next »"
 	UITheme.style_button(next_b)
 	next_b.add_theme_font_size_override("font_size", 13)
 	next_b.pressed.connect(func() -> void:
@@ -4443,7 +4489,7 @@ func _render_library_music_tab(tracks: Array[Dictionary]) -> void:
 	now_bar.add_child(next_b)
 
 	var cycle_b: Button = Button.new()
-	cycle_b.text = "🔁 Auto-Cycle: ON" if _music_auto_cycle else "🔁 Auto-Cycle: OFF"
+	cycle_b.text = "↩ Auto-Cycle: ON" if _music_auto_cycle else "↩ Auto-Cycle: OFF"
 	UITheme.style_button(cycle_b, UITheme.BORDER_GOLD if _music_auto_cycle else UITheme.BORDER_CRIMSON)
 	cycle_b.add_theme_font_size_override("font_size", 13)
 	var cap_dur: float = now_dur
@@ -4469,7 +4515,7 @@ func _render_library_music_tab(tracks: Array[Dictionary]) -> void:
 	now_bar.add_child(restore_b)
 
 	var now_note_txt: String = get_music_liner_note(now_id, now_cat, now_title) if now_id != "" else "Select any track below or enable Auto-Cycle to tour all 40 orchestral themes of The Ashen Banner."
-	var now_note_lbl: Label = UITheme.make_label("🎼 Liner Note: %s" % now_note_txt, 12, Color(0.90, 0.86, 0.78, 0.96))
+	var now_note_lbl: Label = UITheme.make_label("♪ Liner Note: %s" % now_note_txt, 12, Color(0.90, 0.86, 0.78, 0.96))
 	now_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	now_vb.add_child(now_note_lbl)
 	_body.add_child(now_card)
@@ -4682,7 +4728,7 @@ func _open_trade_post() -> void:
 	var l1: Label = UITheme.make_label("★ Local Surplus (Buy Low): %s" % buy_txt, 13, UITheme.HP_GREEN)
 	l1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dvb.add_child(l1)
-	var l2: Label = UITheme.make_label("💰 Peak Demand (Sell High): %s" % sell_txt, 13, UITheme.TEXT_GOLD)
+	var l2: Label = UITheme.make_label("◈ Peak Demand (Sell High): %s" % sell_txt, 13, UITheme.TEXT_GOLD)
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dvb.add_child(l2)
 	dvb.add_child(UITheme.make_label(
@@ -4695,7 +4741,7 @@ func _open_trade_post() -> void:
 
 	if high_demand_qty > 0:
 		var sell_all_hot: Button = Button.new()
-		sell_all_hot.text = "💰 Sell All Peak-Demand Cargo Here (%d crates → +%d Potch)" % [high_demand_qty, high_demand_value]
+		sell_all_hot.text = "◈ Sell All Peak-Demand Cargo Here (%d crates → +%d Potch)" % [high_demand_qty, high_demand_value]
 		UITheme.style_button(sell_all_hot, UITheme.BORDER_GOLD)
 		var captured_quotes: Array[Dictionary] = quotes
 		sell_all_hot.pressed.connect(func() -> void:
@@ -4732,7 +4778,7 @@ func _open_trade_post() -> void:
 			badge_col = UITheme.HP_GREEN
 			border_col = UITheme.HP_GREEN
 		elif status == "sell_high":
-			badge = "[💰 SELL HIGH — PEAK DEMAND!]"
+			badge = "[◈ SELL HIGH — PEAK DEMAND!]"
 			badge_col = UITheme.TEXT_GOLD
 			border_col = UITheme.BORDER_GOLD
 
@@ -5074,7 +5120,7 @@ func _open_war_room() -> void:
 		psb.content_margin_top = 2
 		psb.content_margin_bottom = 2
 		pill.add_theme_stylebox_override("panel", psb)
-		var pill_txt: String = "🏆 W%d ✓" % (idx + 1) if won else "○ W%d" % (idx + 1)
+		var pill_txt: String = "★ W%d ✓" % (idx + 1) if won else "○ W%d" % (idx + 1)
 		pill.add_child(UITheme.make_label(pill_txt, 11, UITheme.TEXT_GOLD if won else UITheme.TEXT_MUTED))
 		trophy_strip.add_child(pill)
 	head_vb.add_child(trophy_strip)
@@ -5084,7 +5130,7 @@ func _open_war_room() -> void:
 	var wr_unread_letters: int = count_unread_letters()
 	var wr_total_letters: int = get_suggestion_box_letters().size()
 	var b_wr_sbox: Button = Button.new()
-	b_wr_sbox.text = "✉ Check Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [wr_unlocked_letters.size(), wr_total_letters, wr_unread_letters]
+	b_wr_sbox.text = "❖ Check Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [wr_unlocked_letters.size(), wr_total_letters, wr_unread_letters]
 	UITheme.style_button(b_wr_sbox, UITheme.BORDER_GOLD if wr_unread_letters > 0 else UITheme.BORDER_CRIMSON)
 	b_wr_sbox.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_page_turn")
@@ -5137,7 +5183,7 @@ func _open_war_room() -> void:
 		var act_badge: Label = UITheme.make_label(act_lbl, 12, UITheme.TEXT_GOLD)
 		act_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		emb_vb.add_child(act_badge)
-		var icon_lbl: Label = UITheme.make_label("🏆" if victorious else "⚔", 24, UITheme.TEXT_GOLD if victorious else UITheme.TEXT_CREAM)
+		var icon_lbl: Label = UITheme.make_label("★" if victorious else "⚔", 24, UITheme.TEXT_GOLD if victorious else UITheme.TEXT_CREAM)
 		icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		emb_vb.add_child(icon_lbl)
 		var num_lbl: Label = UITheme.make_label("#%02d" % (idx + 1), 11, UITheme.HP_GREEN if victorious else UITheme.TEXT_MUTED)
@@ -5171,7 +5217,7 @@ func _open_war_room() -> void:
 		t_sb.content_margin_bottom = 2
 		trophy_pill.add_theme_stylebox_override("panel", t_sb)
 		trophy_pill.add_child(UITheme.make_label(
-			"🏆 ✓ VICTORIOUS" if victorious else "○ UNCONQUERED",
+			"★ ✓ VICTORIOUS" if victorious else "○ UNCONQUERED",
 			11,
 			UITheme.HP_GREEN if victorious else UITheme.TEXT_MUTED
 		))
@@ -5249,7 +5295,7 @@ func _claim_pending_arena_rewards() -> Array[String]:
 				GameState.set_flag(extra_flag, true)
 			var t_title: String = str(trial.get("title", "Arena Trial"))
 			var p_lbl: String = str(trial.get("prize_label", ""))
-			newly_claimed.append("%s %s — Claimed %s!" % [str(trial.get("trophy", "🏆")), t_title, p_lbl])
+			newly_claimed.append("%s %s — Claimed %s!" % [str(trial.get("trophy", "★")), t_title, p_lbl])
 			EventBus.notification_banner.emit("Arena Trophy Earned!", "%s • %s" % [t_title, p_lbl], "castle")
 	if not newly_claimed.is_empty():
 		AudioManager.play_sfx("sfx_level_up")
@@ -5272,7 +5318,7 @@ func _open_arena() -> void:
 		var rvb: VBoxContainer = VBoxContainer.new()
 		rvb.add_theme_constant_override("separation", 4)
 		rew_card.add_child(rvb)
-		rvb.add_child(UITheme.make_label("🏆 GARRICK'S ARENA PRIZE PURSE AWARDED!", 16, UITheme.TEXT_GOLD))
+		rvb.add_child(UITheme.make_label("★ GARRICK'S ARENA PRIZE PURSE AWARDED!", 16, UITheme.TEXT_GOLD))
 		for note in claimed_notes:
 			rvb.add_child(UITheme.make_label("  ✓ " + note, 14, UITheme.HP_GREEN))
 		_body.add_child(rew_card)
@@ -5327,7 +5373,7 @@ func _open_arena() -> void:
 		psb.content_margin_top = 3
 		psb.content_margin_bottom = 3
 		pill.add_theme_stylebox_override("panel", psb)
-		var badge_txt: String = "%s %s ✓" % [str(trial.get("trophy", "🏆")), str(trial.get("short_name", "Trial"))] if t_cleared else "○ %s" % str(trial.get("short_name", "Trial"))
+		var badge_txt: String = "%s %s ✓" % [str(trial.get("trophy", "★")), str(trial.get("short_name", "Trial"))] if t_cleared else "○ %s" % str(trial.get("short_name", "Trial"))
 		pill.add_child(UITheme.make_label(badge_txt, 12, t_acc if t_cleared else UITheme.TEXT_MUTED))
 		trophy_row.add_child(pill)
 	if GameState.has_flag("flag_sovereign_champion_banner") or GameState.has_flag("flag_arena_trial_4"):
@@ -5338,7 +5384,7 @@ func _open_arena() -> void:
 		csb.content_margin_top = 3
 		csb.content_margin_bottom = 3
 		champ_pill.add_theme_stylebox_override("panel", csb)
-		champ_pill.add_child(UITheme.make_label("🚩 SOVEREIGN CHAMPION BANNER", 12, UITheme.TEXT_GOLD))
+		champ_pill.add_child(UITheme.make_label("⚑ SOVEREIGN CHAMPION BANNER", 12, UITheme.TEXT_GOLD))
 		trophy_row.add_child(champ_pill)
 	head_vb.add_child(trophy_row)
 	_body.add_child(head_card)
@@ -5385,7 +5431,7 @@ func _open_arena() -> void:
 		badge_box.custom_minimum_size = Vector2(74, 74)
 		var bvb: VBoxContainer = VBoxContainer.new()
 		bvb.alignment = BoxContainer.ALIGNMENT_CENTER
-		var t_icon: Label = UITheme.make_label(str(trial.get("trophy", "🏆")), 26, t_acc if t_cleared else Color(0.55, 0.52, 0.60, 0.72))
+		var t_icon: Label = UITheme.make_label(str(trial.get("trophy", "★")), 26, t_acc if t_cleared else Color(0.55, 0.52, 0.60, 0.72))
 		t_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bvb.add_child(t_icon)
 		var t_st_lbl: Label = UITheme.make_label("CLEARED" if t_cleared else "TIER %d" % int(trial.get("tier", 1)), 10, UITheme.HP_GREEN if t_cleared else t_acc)
@@ -5601,7 +5647,7 @@ func _build_suggestion_box_quick_card() -> PanelContainer:
 	hb.add_child(info_vb)
 
 	info_vb.add_child(UITheme.make_label(
-		"✉ Fortress Suggestion Box (%d/%d Letters · %d Unread)" % [unlocked_letters.size(), total_letters, unread_letters],
+		"❖ Fortress Suggestion Box (%d/%d Letters · %d Unread)" % [unlocked_letters.size(), total_letters, unread_letters],
 		15,
 		UITheme.TEXT_GOLD
 	))
@@ -5614,7 +5660,7 @@ func _build_suggestion_box_quick_card() -> PanelContainer:
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = "✉ Open Letters"
+	open_b.text = "❖ Open Letters"
 	open_b.custom_minimum_size = Vector2(168, 46)
 	UITheme.style_button(open_b, UITheme.BORDER_GOLD if unread_letters > 0 else UITheme.BORDER_CRIMSON)
 	open_b.add_theme_font_size_override("font_size", 14)
@@ -5651,7 +5697,7 @@ func _open_suggestion_box() -> void:
 	hdr_vb.add_theme_constant_override("separation", 4)
 	hdr_hb.add_child(hdr_vb)
 	hdr_vb.add_child(UITheme.make_label(
-		"✉ Wooden Suggestion Box of Fortress Alabaster  •  %d / %d Unlocked  •  %d Unread" % [unlocked_cnt, total_cnt, unread_cnt],
+		"❖ Wooden Suggestion Box of Fortress Alabaster  •  %d / %d Unlocked  •  %d Unread" % [unlocked_cnt, total_cnt, unread_cnt],
 		16,
 		UITheme.TEXT_GOLD
 	))
@@ -5727,7 +5773,7 @@ func _open_suggestion_box() -> void:
 		var evb: VBoxContainer = VBoxContainer.new()
 		evb.add_theme_constant_override("separation", 6)
 		empty_card.add_child(evb)
-		evb.add_child(UITheme.make_label("✉ The Suggestion Box Is Empty (For Now!)", 18, Color(0.22, 0.12, 0.08, 1.0)))
+		evb.add_child(UITheme.make_label("❖ The Suggestion Box Is Empty (For Now!)", 18, Color(0.22, 0.12, 0.08, 1.0)))
 		var edesc: Label = UITheme.make_label(
 			"Once Fortress Alabaster is claimed in Chapter 4 and companions rally to The Ashen Banner, your Stars will begin tucking signed and anonymous notes beneath the lid.",
 			14,
@@ -5775,7 +5821,7 @@ func _open_suggestion_box() -> void:
 	var locked_cnt: int = maxi(0, total_cnt - unlocked_cnt)
 	if locked_cnt > 0:
 		_body.add_child(UITheme.make_label(
-			"🔒 %d more letter%s will arrive in the Suggestion Box as your campaign advances and new Stars join Fortress Alabaster." % [
+			"× %d more letter%s will arrive in the Suggestion Box as your campaign advances and new Stars join Fortress Alabaster." % [
 				locked_cnt, "" if locked_cnt == 1 else "s"
 			],
 			13,
@@ -5931,7 +5977,7 @@ func _build_parchment_letter_viewer(letter: Dictionary, filtered: Array[Dictiona
 	# Stamp & Acknowledge Button OR Kaelen's Margin Reply Note
 	if not read_done:
 		var ack_b: Button = Button.new()
-		ack_b.text = "🔴 Stamp & Acknowledge Letter (Break Wax Seal & Write Margin Note)"
+		ack_b.text = "● Stamp & Acknowledge Letter (Break Wax Seal & Write Margin Note)"
 		UITheme.style_button(ack_b, UITheme.BORDER_GOLD)
 		ack_b.add_theme_font_size_override("font_size", 15)
 		var cap_lid: String = lid
@@ -5951,7 +5997,7 @@ func _build_parchment_letter_viewer(letter: Dictionary, filtered: Array[Dictiona
 		var rvb: VBoxContainer = VBoxContainer.new()
 		rvb.add_theme_constant_override("separation", 3)
 		reply_card.add_child(rvb)
-		rvb.add_child(UITheme.make_label("✒ Kaelen's Margin Note  •  Stamped & Acknowledged ✓", 13, Color(0.46, 0.14, 0.12, 1.0)))
+		rvb.add_child(UITheme.make_label("✦ Kaelen's Margin Note  •  Stamped & Acknowledged ✓", 13, Color(0.46, 0.14, 0.12, 1.0)))
 		var r_rtl: RichTextLabel = RichTextLabel.new()
 		r_rtl.bbcode_enabled = true
 		r_rtl.fit_content = true
@@ -6218,7 +6264,7 @@ func _build_theater_quick_card() -> PanelContainer:
 	info_vb.add_child(th_title_hb)
 	th_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["theater"]), 26))
 	th_title_hb.add_child(UITheme.make_label(
-		"🎭 Fortress Theater — Plays Staged: %d / %d%s" % [staged_cnt, total_plays, score_suffix],
+		"✦ Fortress Theater — Plays Staged: %d / %d%s" % [staged_cnt, total_plays, score_suffix],
 		15,
 		UITheme.TEXT_GOLD
 	))
@@ -6231,7 +6277,7 @@ func _build_theater_quick_card() -> PanelContainer:
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = "🎭 Stage a Play"
+	open_b.text = "✦ Stage a Play"
 	open_b.custom_minimum_size = Vector2(168, 46)
 	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
 	open_b.add_theme_font_size_override("font_size", 15)
@@ -6275,9 +6321,9 @@ func get_actor_delivery_variant(star_id: String) -> String:
 func _theater_variant_badge(variant: String) -> String:
 	match variant:
 		"heroic": return "⚔ HEROIC"
-		"deadpan": return "🧊 DEADPAN"
-		"boisterous": return "🔥 BOISTEROUS"
-		"gentle": return "🌸 GENTLE"
+		"deadpan": return "☾ DEADPAN"
+		"boisterous": return "☀ BOISTEROUS"
+		"gentle": return "✦ GENTLE"
 		_: return variant.to_upper()
 
 
@@ -6437,11 +6483,11 @@ func resolve_theater_line(beat: Dictionary, star_id: String, play: Dictionary = 
 		else:
 			reaction_type = "tears"
 
-	var reaction_label: String = "👏 Applause"
+	var reaction_label: String = "★ Applause"
 	var reaction_note: String = ""
 	match reaction_type:
 		"laughter":
-			reaction_label = "😂 Roars of Laughter"
+			reaction_label = "✦ Roars of Laughter"
 			if variant == "deadpan":
 				reaction_note = "The gallery loses it at %s's razor-dry timing — even Elena hides a grin!" % actor_name
 			elif variant == "boisterous":
@@ -6449,10 +6495,10 @@ func resolve_theater_line(beat: Dictionary, star_id: String, play: Dictionary = 
 			else:
 				reaction_note = "Unexpected comedic gold from %s! The Fortress hall erupts into delighted laughter!" % actor_name
 		"tears":
-			reaction_label = "😭 Standing Tears"
+			reaction_label = "☾ Standing Tears"
 			reaction_note = "Orpheus draws a single trembling cello note as %s's heartfelt delivery leaves the front row wiping tears." % actor_name
 		_:
-			reaction_label = "👏 Applause"
+			reaction_label = "★ Applause"
 			reaction_note = "A wave of crisp applause rolls across Fortress Alabaster — %s commands the spotlight!" % actor_name
 
 	return {
@@ -6641,7 +6687,7 @@ func _open_theater(mode: String = "lobby") -> void:
 	var plays: Array[Dictionary] = get_theater_plays()
 	var staged_cnt: int = count_staged_theater_plays()
 	var total_plays: int = maxi(4, plays.size())
-	_title.text = "🎭 Fortress Alabaster Theater  •  Plays Staged: %d / %d  •  %d Potch" % [staged_cnt, total_plays, GameState.potch]
+	_title.text = "✦ Fortress Alabaster Theater  •  Plays Staged: %d / %d  •  %d Potch" % [staged_cnt, total_plays, GameState.potch]
 
 	if _theater_mode == "casting":
 		var play: Dictionary = get_theater_play(_theater_play_id)
@@ -6706,7 +6752,7 @@ func _render_theater_lobby() -> void:
 	hdr_vb.add_child(stage_title_hb)
 	stage_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["theater"]), 30))
 	stage_title_hb.add_child(UITheme.make_label(
-		"🎭 Grand Velvet Stage of Fortress Alabaster  •  Plays Staged: %d / %d" % [staged_cnt, total_plays],
+		"✦ Grand Velvet Stage of Fortress Alabaster  •  Plays Staged: %d / %d" % [staged_cnt, total_plays],
 		17,
 		UITheme.TEXT_GOLD
 	))
@@ -6817,7 +6863,7 @@ func _render_theater_lobby() -> void:
 		))
 
 		var stage_b: Button = Button.new()
-		stage_b.text = "🎭 Recast & Stage" if cleared else "🎭 Cast Play"
+		stage_b.text = "✦ Recast & Stage" if cleared else "✦ Cast Play"
 		stage_b.custom_minimum_size = Vector2(160, 52)
 		UITheme.style_button(stage_b, UITheme.BORDER_GOLD if not cleared else gcol)
 		stage_b.add_theme_font_size_override("font_size", 14)
@@ -6858,7 +6904,7 @@ func _render_theater_casting(play: Dictionary) -> void:
 	top_bar.add_child(back_b)
 
 	var rand_b: Button = Button.new()
-	rand_b.text = "🎲 Random Dream Cast"
+	rand_b.text = "✦ Random Dream Cast"
 	UITheme.style_button(rand_b, Color(0.86, 0.56, 0.98, 1.0))
 	rand_b.add_theme_font_size_override("font_size", 14)
 	var cap_play_r: Dictionary = play
@@ -6871,7 +6917,7 @@ func _render_theater_casting(play: Dictionary) -> void:
 	top_bar.add_child(rand_b)
 
 	var raise_b: Button = Button.new()
-	raise_b.text = "🎬 Raise the Curtain!"
+	raise_b.text = "▶ Raise the Curtain!"
 	raise_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UITheme.style_button(raise_b, UITheme.BORDER_GOLD)
 	raise_b.add_theme_font_size_override("font_size", 16)
@@ -6960,7 +7006,7 @@ func _render_theater_casting(play: Dictionary) -> void:
 		rhb.add_child(rinfo)
 
 		rinfo.add_child(UITheme.make_label("Role: %s" % rname, 15, UITheme.TEXT_GOLD))
-		var fit_tag: String = "★ IDEAL ROLE FIT (+10)" if ideal_fit else "🎭 WILDCARD CONTRAST!"
+		var fit_tag: String = "★ IDEAL ROLE FIT (+10)" if ideal_fit else "◆ WILDCARD CONTRAST!"
 		var fit_col: Color = UITheme.HP_GREEN if ideal_fit else Color(0.98, 0.74, 0.44, 1.0)
 		rinfo.add_child(UITheme.make_label(
 			"Cast: %s (%s)  •  Style: %s  •  %s" % [actor_name, actor_role, _theater_variant_badge(variant), fit_tag],
@@ -7159,14 +7205,14 @@ func _render_theater_performance(play: Dictionary) -> void:
 	vhb.add_theme_constant_override("separation", 10)
 	valance.add_child(vhb)
 	var play_lbl: Label = UITheme.make_label(
-		"🎭 \"%s\"  —  Act Beat %d / %d" % [str(play.get("title", "")), _theater_beat_idx + 1, beats.size()],
+		"✦ \"%s\"  —  Act Beat %d / %d" % [str(play.get("title", "")), _theater_beat_idx + 1, beats.size()],
 		16,
 		UITheme.TEXT_GOLD
 	)
 	play_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vhb.add_child(play_lbl)
 	vhb.add_child(UITheme.make_label(
-		"👏 %d   •   😂 %d   •   😭 %d" % [app_cnt, laugh_cnt, tear_cnt],
+		"★ Applause: %d   •   ✦ Laughs: %d   •   ☾ Tears: %d" % [app_cnt, laugh_cnt, tear_cnt],
 		14,
 		UITheme.TEXT_CREAM
 	))
@@ -7254,7 +7300,7 @@ func _render_theater_performance(play: Dictionary) -> void:
 	var react_hb: HBoxContainer = HBoxContainer.new()
 	react_hb.add_theme_constant_override("separation", 10)
 	react_card.add_child(react_hb)
-	react_hb.add_child(UITheme.make_label("Audience: " + str(line_info.get("reaction_label", "👏 Applause")), 14, rcol))
+	react_hb.add_child(UITheme.make_label("Audience: " + str(line_info.get("reaction_label", "★ Applause")), 14, rcol))
 	var rnote_lbl: Label = UITheme.make_label(str(line_info.get("reaction_note", "")), 13, UITheme.TEXT_CREAM)
 	rnote_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rnote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -7268,7 +7314,7 @@ func _render_theater_performance(play: Dictionary) -> void:
 
 	var next_b: Button = Button.new()
 	next_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	next_b.text = "🎭 Final Curtain & Critics' Review →" if is_last_beat else "Next Line (%d / %d) →" % [_theater_beat_idx + 2, beats.size()]
+	next_b.text = "✦ Final Curtain & Critics' Review →" if is_last_beat else "Next Line (%d / %d) →" % [_theater_beat_idx + 2, beats.size()]
 	UITheme.style_button(next_b, UITheme.BORDER_GOLD)
 	next_b.add_theme_font_size_override("font_size", 16)
 	var cap_play_n: Dictionary = play
@@ -7287,7 +7333,7 @@ func _render_theater_performance(play: Dictionary) -> void:
 
 	if not is_last_beat:
 		var skip_b: Button = Button.new()
-		skip_b.text = "⏭ Curtain Call"
+		skip_b.text = "» Curtain Call"
 		UITheme.style_button(skip_b, UITheme.BORDER_CRIMSON)
 		skip_b.add_theme_font_size_override("font_size", 14)
 		var cap_play_s: Dictionary = play
@@ -7331,7 +7377,7 @@ func _render_theater_review(play: Dictionary) -> void:
 
 	var rec_tag: String = "  ★ NEW RECORD!" if is_new_rec else ""
 	rvb.add_child(UITheme.make_label(
-		"🎭 CURTAIN CALL — \"%s\"%s" % [str(play.get("title", "")), rec_tag],
+		"✦ CURTAIN CALL — \"%s\"%s" % [str(play.get("title", "")), rec_tag],
 		19,
 		UITheme.TEXT_GOLD
 	))
@@ -7366,12 +7412,12 @@ func _render_theater_review(play: Dictionary) -> void:
 	detail_vb.add_child(q_lbl)
 	var prem_txt: String = "  (Includes +250P Opening Premiere Bonus!)" if first_prem else ""
 	detail_vb.add_child(UITheme.make_label(
-		"💰 Box Office Payout: +%d Potch%s  •  Treasury: %d Potch" % [payout, prem_txt, GameState.potch],
+		"◈ Box Office Payout: +%d Potch%s  •  Treasury: %d Potch" % [payout, prem_txt, GameState.potch],
 		14,
 		UITheme.HP_GREEN
 	))
 	detail_vb.add_child(UITheme.make_label(
-		"Audience Reactions:  👏 Applause: %d   •   😂 Roars of Laughter: %d   •   😭 Standing Tears: %d" % [
+		"Audience Reactions:  ★ Applause: %d   •   ✦ Roars of Laughter: %d   •   ☾ Standing Tears: %d" % [
 			int(react.get("applause", 0)),
 			int(react.get("laughter", 0)),
 			int(react.get("tears", 0)),
@@ -7455,7 +7501,7 @@ func _render_theater_review(play: Dictionary) -> void:
 	btn_row.add_theme_constant_override("separation", 8)
 
 	var recast_b: Button = Button.new()
-	recast_b.text = "🎭 Recast & Stage Again"
+	recast_b.text = "✦ Recast & Stage Again"
 	recast_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UITheme.style_button(recast_b, UITheme.BORDER_GOLD)
 	recast_b.pressed.connect(func() -> void:
@@ -7465,7 +7511,7 @@ func _render_theater_review(play: Dictionary) -> void:
 	btn_row.add_child(recast_b)
 
 	var encore_b: Button = Button.new()
-	encore_b.text = "🎲 Random Dream Cast Encore"
+	encore_b.text = "✦ Random Dream Cast Encore"
 	encore_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UITheme.style_button(encore_b, Color(0.86, 0.56, 0.98, 1.0))
 	var cap_play_e: Dictionary = play
@@ -7705,13 +7751,13 @@ func _build_bounty_board_quick_card() -> PanelContainer:
 	info_vb.add_theme_constant_override("separation", 3)
 	hb.add_child(info_vb)
 
-	var unclaimed_suffix: String = ("  •  🏆 %d Reward%s Ready!" % [unclaimed_cnt, "" if unclaimed_cnt == 1 else "s"]) if unclaimed_cnt > 0 else ""
+	var unclaimed_suffix: String = ("  •  ★ %d Reward%s Ready!" % [unclaimed_cnt, "" if unclaimed_cnt == 1 else "s"]) if unclaimed_cnt > 0 else ""
 	var bb_title_hb: HBoxContainer = HBoxContainer.new()
 	bb_title_hb.add_theme_constant_override("separation", 8)
 	info_vb.add_child(bb_title_hb)
 	bb_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["bounty_board"]), 26))
 	bb_title_hb.add_child(UITheme.make_label(
-		"⚔️ Fortress Bounty Board (%d/%d)%s" % [cleared_cnt, total_hunts, unclaimed_suffix],
+		"⚔ Fortress Bounty Board (%d/%d)%s" % [cleared_cnt, total_hunts, unclaimed_suffix],
 		15,
 		UITheme.TEXT_GOLD
 	))
@@ -7724,7 +7770,7 @@ func _build_bounty_board_quick_card() -> PanelContainer:
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = "🏆 Claim Bounties" if unclaimed_cnt > 0 else "⚔️ Bounty Board"
+	open_b.text = "★ Claim Bounties" if unclaimed_cnt > 0 else "⚔ Bounty Board"
 	open_b.custom_minimum_size = Vector2(168, 46)
 	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
 	open_b.add_theme_font_size_override("font_size", 15)
@@ -7746,7 +7792,7 @@ func _open_bounty_board() -> void:
 	var unclaimed_cnt: int = count_unclaimed_bounties()
 	var avg_lv: int = _get_active_party_avg_level()
 
-	_title.text = "⚔️ Fortress Bounty Board (%d/%d)  •  %s Potch" % [cleared_cnt, total_hunts, _format_bounty_potch(GameState.potch)]
+	_title.text = "⚔ Fortress Bounty Board (%d/%d)  •  %s Potch" % [cleared_cnt, total_hunts, _format_bounty_potch(GameState.potch)]
 
 	# Recently Claimed Reward Feedback Banner
 	if not _bounty_feedback.is_empty():
@@ -7755,7 +7801,7 @@ func _open_bounty_board() -> void:
 		var fb_vb: VBoxContainer = VBoxContainer.new()
 		fb_vb.add_theme_constant_override("separation", 4)
 		fb_card.add_child(fb_vb)
-		fb_vb.add_child(UITheme.make_label("🏆 BOUNTY REWARD PURSE AWARDED!", 15, UITheme.TEXT_GOLD))
+		fb_vb.add_child(UITheme.make_label("★ BOUNTY REWARD PURSE AWARDED!", 15, UITheme.TEXT_GOLD))
 		for note in _bounty_feedback:
 			fb_vb.add_child(UITheme.make_label("  ✓ " + note, 13, UITheme.HP_GREEN))
 		_body.add_child(fb_card)
@@ -7768,14 +7814,14 @@ func _open_bounty_board() -> void:
 		claim_hb.add_theme_constant_override("separation", 12)
 		claim_card.add_child(claim_hb)
 		var claim_lbl: Label = UITheme.make_label(
-			"🏆 %d Cleared Bounty Contract%s Ready for Payout!" % [unclaimed_cnt, "" if unclaimed_cnt == 1 else "s"],
+			"★ %d Cleared Bounty Contract%s Ready for Payout!" % [unclaimed_cnt, "" if unclaimed_cnt == 1 else "s"],
 			15,
 			UITheme.TEXT_GOLD
 		)
 		claim_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		claim_hb.add_child(claim_lbl)
 		var claim_all_b: Button = Button.new()
-		claim_all_b.text = "🏆 Claim All Bounty Rewards (%d)" % unclaimed_cnt
+		claim_all_b.text = "★ Claim All Bounty Rewards (%d)" % unclaimed_cnt
 		UITheme.style_button(claim_all_b, UITheme.BORDER_GOLD)
 		claim_all_b.pressed.connect(func() -> void:
 			var notes: Array = claim_bounty_rewards()
@@ -7992,13 +8038,13 @@ func _open_bounty_board() -> void:
 		elif h_cleared:
 			title_suffix = "  [✓ CLEARED • REWARD READY]"
 		elif not h_unlocked:
-			title_suffix = "  [🔒 Ch.%02d]" % req_ch_num
+			title_suffix = "  [× Ch.%02d]" % req_ch_num
 		info_vb.add_child(UITheme.make_label("%s%s" % [h_title, title_suffix], 16, UITheme.HP_GREEN if h_cleared else (UITheme.TEXT_GOLD if h_unlocked else UITheme.TEXT_MUTED)))
 
 		# Region + Location + Party Level Readiness Badge
 		var meta_row: HBoxContainer = HBoxContainer.new()
 		meta_row.add_theme_constant_override("separation", 10)
-		meta_row.add_child(UITheme.make_label("📍 %s — %s" % [region_name, map_name], 12, Color(0.84, 0.88, 0.96, 1.0)))
+		meta_row.add_child(UITheme.make_label("◈ %s — %s" % [region_name, map_name], 12, Color(0.84, 0.88, 0.96, 1.0)))
 		var lv_advice: String = ""
 		var lv_col: Color = UITheme.HP_GREEN
 		if avg_lv >= rec_lv:
@@ -8038,7 +8084,7 @@ func _open_bounty_board() -> void:
 			reward_parts.append("%s Potch" % _format_bounty_potch(potch_rew))
 		if reward_item_name != "":
 			reward_parts.append(reward_item_name)
-		var rew_status: String = "  [✓ CLAIMED]" if h_claimed else ("  [🏆 UNCLAIMED!]" if h_cleared else "  (First-Clear Reward)")
+		var rew_status: String = "  [✓ CLAIMED]" if h_claimed else ("  [★ UNCLAIMED!]" if h_cleared else "  (First-Clear Reward)")
 		var rew_col: Color = UITheme.HP_GREEN if h_claimed else (UITheme.TEXT_GOLD if h_cleared else Color(1.0, 0.90, 0.56, 1.0))
 		info_vb.add_child(UITheme.make_label("Bounty: %s%s" % [" + ".join(reward_parts), rew_status], 13, rew_col))
 
@@ -8072,7 +8118,7 @@ func _open_bounty_board() -> void:
 
 		if h_cleared and not h_claimed:
 			var claim_b: Button = Button.new()
-			claim_b.text = "🏆 Claim Bounty Reward"
+			claim_b.text = "★ Claim Bounty Reward"
 			claim_b.custom_minimum_size = Vector2(164, 42)
 			UITheme.style_button(claim_b, UITheme.BORDER_GOLD)
 			claim_b.add_theme_font_size_override("font_size", 13)
@@ -8088,7 +8134,7 @@ func _open_bounty_board() -> void:
 		var hunt_b: Button = Button.new()
 		hunt_b.custom_minimum_size = Vector2(164, 44)
 		if not h_unlocked:
-			hunt_b.text = "🔒 Ch.%02d: %s" % [req_ch_num, req_ch_title]
+			hunt_b.text = "× Ch.%02d: %s" % [req_ch_num, req_ch_title]
 			hunt_b.disabled = true
 			UITheme.style_button(hunt_b, Color(0.36, 0.34, 0.42, 0.85))
 			hunt_b.add_theme_font_size_override("font_size", 11)
@@ -8277,7 +8323,7 @@ static func execute_craft_recipe(recipe_id: String) -> Dictionary:
 		toast_msg = "✦ Synthesized %s! Now ready to attach at Seraphina's Rune Sanctuary." % out_name
 	else:
 		GameState.add_item(out_id, out_qty)
-		toast_msg = "⚒ Crafted %s ×%d! Added to Fortress Convoy." % [out_name, out_qty]
+		toast_msg = "⚔ Crafted %s ×%d! Added to Fortress Convoy." % [out_name, out_qty]
 
 	GameState.set_flag("flag_crafted_" + recipe_id, true)
 
@@ -8376,10 +8422,10 @@ func _format_crafting_output_stats(recipe: Dictionary) -> String:
 					if pct > 0:
 						stat_parts.append("+%d%% %s Res" % [pct, str(rk_v).capitalize()])
 		var stats_txt: String = " • ".join(stat_parts) if not stat_parts.is_empty() else str(idef.get("description", ""))
-		return "🛡 %s (%s • Retail %dP) — %s" % [iname, slot_lbl, retail, stats_txt]
+		return "◆ %s (%s • Retail %dP) — %s" % [iname, slot_lbl, retail, stats_txt]
 
 	var desc_txt: String = str(idef.get("description", ""))
-	return "🧪 %s ×%d (Retail %dP) — %s" % [iname, out_qty, retail, desc_txt]
+	return "✦ %s ×%d (Retail %dP) — %s" % [iname, out_qty, retail, desc_txt]
 
 
 func _build_crafting_quick_card(default_filter: String = "all") -> PanelContainer:
@@ -8424,7 +8470,7 @@ func _build_crafting_quick_card(default_filter: String = "all") -> PanelContaine
 	hb.add_child(info_vb)
 
 	var ready_tag: String = ("  •  ✦ %d Craftable Now!" % ready_cnt) if ready_cnt > 0 else ""
-	var title_txt: String = "⚒ Fortress Workshop & Rune Synthesis (%d/%d Crafted)%s" % [crafted_cnt, total_cnt, ready_tag]
+	var title_txt: String = "⚔ Fortress Workshop & Rune Synthesis (%d/%d Crafted)%s" % [crafted_cnt, total_cnt, ready_tag]
 	var cr_title_hb: HBoxContainer = HBoxContainer.new()
 	cr_title_hb.add_theme_constant_override("separation", 8)
 	info_vb.add_child(cr_title_hb)
@@ -8441,7 +8487,7 @@ func _build_crafting_quick_card(default_filter: String = "all") -> PanelContaine
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = "✦ Rune Synthesis" if default_filter == "rune_synthesis" else ("⚒ Armory Workshop" if default_filter == "armory" else "⚒ Open Workshop")
+	open_b.text = "✦ Rune Synthesis" if default_filter == "rune_synthesis" else ("⚔ Armory Workshop" if default_filter == "armory" else "⚔ Open Workshop")
 	open_b.custom_minimum_size = Vector2(174, 46)
 	UITheme.style_button(open_b, accent_col)
 	open_b.add_theme_font_size_override("font_size", 14)
@@ -8478,7 +8524,7 @@ func _open_crafting() -> void:
 		elif rcat == "rune_synthesis":
 			rune_cnt += 1
 
-	_title.text = "⚒ Fortress Workshop & Synthesis (%d/%d)  •  Tier %d  •  %d Potch" % [crafted_cnt, total_cnt, GameState.castle_tier, GameState.potch]
+	_title.text = "⚔ Fortress Workshop & Synthesis (%d/%d)  •  Tier %d  •  %d Potch" % [crafted_cnt, total_cnt, GameState.castle_tier, GameState.potch]
 
 	# Master Artisan Trio Header Card (Soraya Al-Mansur, Torin Ironbrow, Seraphina Dusk)
 	var head_card: PanelContainer = PanelContainer.new()
@@ -8693,7 +8739,7 @@ func _open_crafting() -> void:
 		# Requirements Meta Strip: Castle Tier + Potch Cost
 		var req_row: HBoxContainer = HBoxContainer.new()
 		req_row.add_theme_constant_override("separation", 12)
-		var tier_txt: String = ("✓ Castle Tier %d+" % min_tier) if tier_ok else ("🔒 Requires Castle Tier %d (Now Tier %d)" % [min_tier, GameState.castle_tier])
+		var tier_txt: String = ("✓ Castle Tier %d+" % min_tier) if tier_ok else ("× Requires Castle Tier %d (Now Tier %d)" % [min_tier, GameState.castle_tier])
 		req_row.add_child(UITheme.make_label(tier_txt, 12, UITheme.HP_GREEN if tier_ok else UITheme.HP_DANGER))
 		var potch_txt: String = "Potch: %d / %d" % [GameState.potch, potch_cost]
 		req_row.add_child(UITheme.make_label(potch_txt, 12, UITheme.HP_GREEN if potch_ok else UITheme.HP_DANGER))
@@ -8734,7 +8780,7 @@ func _open_crafting() -> void:
 		var craft_b: Button = Button.new()
 		craft_b.custom_minimum_size = Vector2(170, 50)
 		if craftable:
-			craft_b.text = ("✦ Synthesize\n%d Potch" % potch_cost) if out_type == "rune" else ("⚒ Craft\n%d Potch" % potch_cost)
+			craft_b.text = ("✦ Synthesize\n%d Potch" % potch_cost) if out_type == "rune" else ("⚔ Craft\n%d Potch" % potch_cost)
 			UITheme.style_button(craft_b, cat_col)
 			craft_b.add_theme_font_size_override("font_size", 13)
 			var cap_rid: String = rid
@@ -8751,7 +8797,7 @@ func _open_crafting() -> void:
 			)
 		else:
 			if not tier_ok:
-				craft_b.text = "🔒 Castle Tier %d" % min_tier
+				craft_b.text = "× Castle Tier %d" % min_tier
 			elif not potch_ok:
 				craft_b.text = "Need %d Potch" % potch_cost
 			else:
@@ -9071,7 +9117,7 @@ static func start_dispatch_mission(mission_id: String, squad_ids: Array) -> Dict
 	for sid in clean_squad:
 		squad_names.append(str(DataRegistry.get_star(sid).get("name", sid)))
 	var aff_note: String = "  ★ +35% Affinity Bonus Active!" if affinity else ""
-	var msg: String = "🚩 Dispatched %s on %s! Complete %d battles to collect spoils.%s" % [
+	var msg: String = "⚑ Dispatched %s on %s! Complete %d battles to collect spoils.%s" % [
 		", ".join(squad_names), title, req_b, aff_note
 	]
 
@@ -9157,7 +9203,7 @@ static func collect_dispatch_mission(mission_id: String) -> Dictionary:
 	var spoils_str: String = potch_str
 	if not item_labels.is_empty():
 		spoils_str += "  •  " + ", ".join(item_labels)
-	var msg: String = "🎁 Collected %s Spoils: %s" % [title, spoils_str]
+	var msg: String = "★ Collected %s Spoils: %s" % [title, spoils_str]
 
 	EventBus.notification_banner.emit("Dispatch Spoils Collected!", "%s — %s" % [title, spoils_str], "castle")
 
@@ -9227,11 +9273,11 @@ func _build_dispatches_quick_card() -> PanelContainer:
 
 	var status_tag: String = ""
 	if ready_cnt > 0:
-		status_tag = "  •  🎁 %d Ready to Collect!" % ready_cnt
+		status_tag = "  •  ★ %d Ready to Collect!" % ready_cnt
 	elif active_cnt > 0:
-		status_tag = "  •  🚩 %d Underway" % active_cnt
+		status_tag = "  •  ⚑ %d Underway" % active_cnt
 	info_vb.add_child(UITheme.make_label(
-		"🚩 Fortress Dispatches — Regional Caravans (%d/%d Cleared)%s" % [cleared_cnt, total_cnt, status_tag],
+		"⚑ Fortress Dispatches — Regional Caravans (%d/%d Cleared)%s" % [cleared_cnt, total_cnt, status_tag],
 		15,
 		UITheme.HP_GREEN if ready_cnt > 0 else UITheme.TEXT_GOLD
 	))
@@ -9245,7 +9291,7 @@ func _build_dispatches_quick_card() -> PanelContainer:
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = ("🎁 Collect (%d)" % ready_cnt) if ready_cnt > 0 else "🚩 Open Dispatches"
+	open_b.text = ("★ Collect (%d)" % ready_cnt) if ready_cnt > 0 else "⚑ Open Dispatches"
 	open_b.custom_minimum_size = Vector2(174, 46)
 	UITheme.style_button(open_b, accent_col)
 	open_b.add_theme_font_size_override("font_size", 14)
@@ -9278,7 +9324,7 @@ func _open_dispatches() -> void:
 	var idle_stars: Array[String] = get_idle_dispatch_star_ids()
 	var cur_battles: int = get_dispatch_battles_count()
 
-	_title.text = "🚩 Fortress Dispatches (%d/%d Cleared)  •  Tier %d  •  %d Potch" % [cleared_cnt, total_cnt, GameState.castle_tier, GameState.potch]
+	_title.text = "⚑ Fortress Dispatches (%d/%d Cleared)  •  Tier %d  •  %d Potch" % [cleared_cnt, total_cnt, GameState.castle_tier, GameState.potch]
 
 	# Quartermaster Arthur Tally & Vaultkeeper Gideon Ledger Command Banner
 	var head_card: PanelContainer = PanelContainer.new()
@@ -9359,7 +9405,7 @@ func _open_dispatches() -> void:
 		fb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		fb_vb.add_child(fb_lbl)
 		if _dispatch_last_report != "":
-			var rep_lbl: Label = UITheme.make_label("📜 Field Report: " + _dispatch_last_report, 12, UITheme.TEXT_CREAM)
+			var rep_lbl: Label = UITheme.make_label("◈ Field Report: " + _dispatch_last_report, 12, UITheme.TEXT_CREAM)
 			rep_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			fb_vb.add_child(rep_lbl)
 		_body.add_child(fb_card)
@@ -9484,15 +9530,15 @@ func _open_dispatches() -> void:
 		title_hb.add_theme_constant_override("separation", 8)
 		var state_badge: String = ""
 		if is_ready:
-			state_badge = "  [🎁 SPOILS READY]"
+			state_badge = "  [★ SPOILS READY]"
 		elif is_active:
-			state_badge = "  [🚩 ACTIVE]"
+			state_badge = "  [⚑ ACTIVE]"
 		elif is_cleared:
 			state_badge = "  [✓ CLEARED]"
 		var name_lbl: Label = UITheme.make_label("%s%s" % [m_title, state_badge], 15, UITheme.HP_GREEN if is_ready else (UITheme.TEXT_GOLD if tier_ok else UITheme.TEXT_MUTED))
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		title_hb.add_child(name_lbl)
-		title_hb.add_child(UITheme.make_label("📍 %s" % m_region, 12, tier_col))
+		title_hb.add_child(UITheme.make_label("◈ %s" % m_region, 12, tier_col))
 		info_vb.add_child(title_hb)
 
 		var brief_lbl: Label = UITheme.make_label(briefing, 12, UITheme.TEXT_CREAM)
@@ -9524,7 +9570,7 @@ func _open_dispatches() -> void:
 		pcsb.content_margin_top = 2
 		pcsb.content_margin_bottom = 2
 		potch_chip.add_theme_stylebox_override("panel", pcsb)
-		var potch_chip_txt: String = "💰 %d Potch (+%d Affinity)" % [base_potch, bonus_potch]
+		var potch_chip_txt: String = "◈ %d Potch (+%d Affinity)" % [base_potch, bonus_potch]
 		potch_chip.add_child(UITheme.make_label(potch_chip_txt, 11, UITheme.TEXT_GOLD))
 		rew_flow.add_child(potch_chip)
 
@@ -9599,7 +9645,7 @@ func _open_dispatches() -> void:
 		var cap_mid: String = mid
 		if is_ready:
 			var col_b: Button = Button.new()
-			col_b.text = "🎁 Collect Expedition Spoils!"
+			col_b.text = "★ Collect Expedition Spoils!"
 			col_b.custom_minimum_size = Vector2(190, 52)
 			UITheme.style_button(col_b, UITheme.HP_GREEN)
 			col_b.add_theme_font_size_override("font_size", 13)
@@ -9619,7 +9665,7 @@ func _open_dispatches() -> void:
 			act_vb.add_child(col_b)
 		elif is_active:
 			var wait_b: Button = Button.new()
-			wait_b.text = "⏳ Underway\nBattles Won: %d / %d" % [done_b, req_b]
+			wait_b.text = "• Underway\nBattles Won: %d / %d" % [done_b, req_b]
 			wait_b.custom_minimum_size = Vector2(190, 52)
 			wait_b.disabled = true
 			UITheme.style_button(wait_b, Color(0.40, 0.56, 0.76, 0.85))
@@ -9627,7 +9673,7 @@ func _open_dispatches() -> void:
 			act_vb.add_child(wait_b)
 		elif not tier_ok:
 			var lock_b: Button = Button.new()
-			lock_b.text = "🔒 Castle Tier %d\n(Now Tier %d)" % [min_tier, GameState.castle_tier]
+			lock_b.text = "× Castle Tier %d\n(Now Tier %d)" % [min_tier, GameState.castle_tier]
 			lock_b.custom_minimum_size = Vector2(190, 52)
 			lock_b.disabled = true
 			UITheme.style_button(lock_b, Color(0.36, 0.34, 0.44, 0.85))
@@ -9666,7 +9712,7 @@ func _open_dispatches() -> void:
 			act_vb.add_child(auto_b)
 
 			var pick_b: Button = Button.new()
-			pick_b.text = "👥 Pick Custom Squad"
+			pick_b.text = "◆ Pick Custom Squad"
 			pick_b.custom_minimum_size = Vector2(190, 32)
 			pick_b.disabled = not can_auto
 			UITheme.style_button(pick_b, Color(0.54, 0.78, 0.96, 1.0) if can_auto else Color(0.34, 0.32, 0.42, 0.80))
@@ -9706,7 +9752,7 @@ func _render_dispatch_squad_picker(mission: Dictionary) -> void:
 	var has_aff: bool = _has_dispatch_affinity(mission, _dispatch_draft_squad)
 	var ready_launch: bool = _dispatch_draft_squad.size() == squad_size
 
-	_title.text = "👥 Assign Squad — %s (%d / %d Selected)" % [m_title, _dispatch_draft_squad.size(), squad_size]
+	_title.text = "◆ Assign Squad — %s (%d / %d Selected)" % [m_title, _dispatch_draft_squad.size(), squad_size]
 
 	var top_bar: HBoxContainer = HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
@@ -9746,7 +9792,7 @@ func _render_dispatch_squad_picker(mission: Dictionary) -> void:
 	top_bar.add_child(spc)
 
 	var launch_b: Button = Button.new()
-	launch_b.text = "🚩 Launch Expedition!" if ready_launch else "Pick %d More Star(s)" % (squad_size - _dispatch_draft_squad.size())
+	launch_b.text = "⚑ Launch Expedition!" if ready_launch else "Pick %d More Star(s)" % (squad_size - _dispatch_draft_squad.size())
 	launch_b.disabled = not ready_launch
 	UITheme.style_button(launch_b, UITheme.HP_GREEN if ready_launch else Color(0.36, 0.34, 0.44, 0.85))
 	launch_b.pressed.connect(func() -> void:
@@ -10291,21 +10337,21 @@ static func _get_medal_tier_style(tier: String) -> Dictionary:
 		"bronze":
 			return {
 				"label": "BRONZE",
-				"icon": "🥉",
+				"icon": "◆",
 				"accent": Color(0.86, 0.56, 0.30, 1.0),
 				"bg": Color(0.20, 0.12, 0.08, 0.96),
 			}
 		"silver":
 			return {
 				"label": "SILVER",
-				"icon": "🥈",
+				"icon": "◈",
 				"accent": Color(0.78, 0.87, 0.98, 1.0),
 				"bg": Color(0.11, 0.15, 0.22, 0.96),
 			}
 		"gold":
 			return {
 				"label": "GOLD",
-				"icon": "🥇",
+				"icon": "★",
 				"accent": Color(1.0, 0.84, 0.32, 1.0),
 				"bg": Color(0.24, 0.18, 0.06, 0.96),
 			}
@@ -10319,7 +10365,7 @@ static func _get_medal_tier_style(tier: String) -> Dictionary:
 		_:
 			return {
 				"label": "MEDAL",
-				"icon": "🏆",
+				"icon": "★",
 				"accent": UITheme.BORDER_GOLD,
 				"bg": Color(0.14, 0.11, 0.18, 0.96),
 			}
@@ -10357,7 +10403,7 @@ func _render_library_medals_tab() -> void:
 	head_vb.add_child(top_hb)
 
 	top_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["medals"]), 34))
-	var h_title: Label = UITheme.make_label("🏆 HALL OF EMBERS — CAMPAIGN ACHIEVEMENTS & MEDALS", 16, UITheme.TEXT_GOLD)
+	var h_title: Label = UITheme.make_label("★ HALL OF EMBERS — CAMPAIGN ACHIEVEMENTS & MEDALS", 16, UITheme.TEXT_GOLD)
 	h_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(h_title)
 
@@ -10433,7 +10479,7 @@ func _render_library_medals_tab() -> void:
 		psb.content_margin_bottom = 4
 		pill.add_theme_stylebox_override("panel", psb)
 		var plbl: Label = UITheme.make_label(
-			"%s %s: %d / %d" % [str(tstyle.get("icon", "🏆")), str(tstyle.get("label", tk.to_upper())), t_e, t_t],
+			"%s %s: %d / %d" % [str(tstyle.get("icon", "★")), str(tstyle.get("label", tk.to_upper())), t_e, t_t],
 			12,
 			t_acc
 		)
@@ -10449,7 +10495,7 @@ func _render_library_medals_tab() -> void:
 	var filter_defs: Array[Dictionary] = [
 		{"id": "all", "label": "All (%d)" % total_medals},
 		{"id": "earned", "label": "✓ Earned (%d)" % earned_medals},
-		{"id": "locked", "label": "🔒 Locked (%d)" % locked_medals},
+		{"id": "locked", "label": "× Locked (%d)" % locked_medals},
 	]
 	for fdef in filter_defs:
 		var fid: String = str(fdef["id"])
@@ -10514,7 +10560,7 @@ func _render_library_medals_tab() -> void:
 			var mid: String = str(m.get("id", ""))
 			var mtitle: String = str(m.get("title", mid))
 			var mtier: String = str(m.get("tier", "bronze")).to_lower()
-			var micon: String = str(m.get("icon", "🏆"))
+			var micon: String = str(m.get("icon", "★"))
 			var mdesc: String = str(m.get("description", ""))
 			var mhint: String = str(m.get("hint", ""))
 			var unlocked: bool = bool(eval_map.get(mid, false))
@@ -10524,7 +10570,7 @@ func _render_library_medals_tab() -> void:
 			var t_acc: Color = tstyle.get("accent", UITheme.BORDER_GOLD) as Color
 			var t_bg: Color = tstyle.get("bg", Color(0.14, 0.11, 0.18, 0.96)) as Color
 			var t_lbl_str: String = str(tstyle.get("label", mtier.to_upper()))
-			var t_icon: String = str(tstyle.get("icon", "🏆"))
+			var t_icon: String = str(tstyle.get("icon", "★"))
 
 			var card: PanelContainer = PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -10564,7 +10610,7 @@ func _render_library_medals_tab() -> void:
 			spsb.content_margin_top = 2
 			spsb.content_margin_bottom = 2
 			status_pill.add_theme_stylebox_override("panel", spsb)
-			status_pill.add_child(UITheme.make_label("✓ EARNED" if unlocked else "🔒 LOCKED", 11, s_col))
+			status_pill.add_child(UITheme.make_label("✓ EARNED" if unlocked else "× LOCKED", 11, s_col))
 			title_row.add_child(status_pill)
 
 			var desc_lbl: Label = UITheme.make_label(mdesc, 12, UITheme.TEXT_CREAM if unlocked else Color(0.76, 0.74, 0.82, 0.92))
@@ -10582,7 +10628,7 @@ func _render_library_medals_tab() -> void:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  ⚡ UNITE ATTACK CODEX & 1-CLICK SQUAD SYNERGY PLANNER (60 UNITES)
+#  ✦ UNITE ATTACK CODEX & 1-CLICK SQUAD SYNERGY PLANNER (60 UNITES)
 # ─────────────────────────────────────────────────────────────────────────────
 
 func _get_unite_required_stars(unite: Dictionary) -> Array[String]:
@@ -10956,7 +11002,7 @@ func _build_unite_codex_quick_card(return_to: String = "") -> PanelContainer:
 	info_vb.add_theme_constant_override("separation", 3)
 	hb.add_child(info_vb)
 
-	var title_txt: String = "⚡ Unite Attack Codex & Synergy Planner (%d Unites)" % total_cnt
+	var title_txt: String = "✦ Unite Attack Codex & Synergy Planner (%d Unites)" % total_cnt
 	info_vb.add_child(UITheme.make_label(title_txt, 15, UITheme.TEXT_GOLD))
 
 	var stats_txt: String = "Active in Party: %d  •  Recruited & Loadable: %d/%d  •  ★ Bonded Synergy: %d — Browse all %d Unites & load squads in 1 click!" % [
@@ -10967,7 +11013,7 @@ func _build_unite_codex_quick_card(return_to: String = "") -> PanelContainer:
 	info_vb.add_child(sub_lbl)
 
 	var open_b: Button = Button.new()
-	open_b.text = "⚡ Unite Codex (%d)" % total_cnt
+	open_b.text = "✦ Unite Codex (%d)" % total_cnt
 	open_b.custom_minimum_size = Vector2(182, 46)
 	UITheme.style_button(open_b, accent_col)
 	var cap_return: String = return_to
@@ -10997,7 +11043,7 @@ func _make_unite_pill(text: String, accent: Color, bg: Color) -> PanelContainer:
 func _open_unite_codex() -> void:
 	_clear()
 	var total_unites: int = DataRegistry.unite_attacks.size()
-	_title.text = "⚡ Unite Attack Codex & Synergy Planner (%d Unites)" % total_unites
+	_title.text = "✦ Unite Attack Codex & Synergy Planner (%d Unites)" % total_unites
 
 	var active_ids: Array[String] = GameState.get_active_party_ids()
 	var cnt_in_party: int = 0
@@ -11168,7 +11214,7 @@ func _open_unite_codex() -> void:
 		head_row.add_theme_constant_override("separation", 8)
 		cvb.add_child(head_row)
 
-		var title_lbl: Label = UITheme.make_label("⚡ %s" % uname, 16, UITheme.TEXT_GOLD if (ready_in_party or all_recruited) else UITheme.TEXT_CREAM)
+		var title_lbl: Label = UITheme.make_label("✦ %s" % uname, 16, UITheme.TEXT_GOLD if (ready_in_party or all_recruited) else UITheme.TEXT_CREAM)
 		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head_row.add_child(title_lbl)
 
@@ -11180,7 +11226,7 @@ func _open_unite_codex() -> void:
 		elif all_recruited:
 			head_row.add_child(_make_unite_pill("★ STARS RECRUITED", UITheme.TEXT_GOLD, Color(0.20, 0.15, 0.06, 0.96)))
 		else:
-			head_row.add_child(_make_unite_pill("🔒 %d/%d RECRUITED" % [rec_cnt, req_tot], UITheme.TEXT_MUTED, Color(0.10, 0.09, 0.14, 0.92)))
+			head_row.add_child(_make_unite_pill("× %d/%d RECRUITED" % [rec_cnt, req_tot], UITheme.TEXT_MUTED, Color(0.10, 0.09, 0.14, 0.92)))
 
 		var load_btn: Button = Button.new()
 		load_btn.custom_minimum_size = Vector2(204, 34)
@@ -11218,7 +11264,7 @@ func _open_unite_codex() -> void:
 				_open_unite_codex()
 			)
 		else:
-			load_btn.text = "🔒 Recruit Stars (%d/%d)" % [rec_cnt, req_tot]
+			load_btn.text = "× Recruit Stars (%d/%d)" % [rec_cnt, req_tot]
 			load_btn.disabled = true
 			UITheme.style_button(load_btn, Color(0.34, 0.32, 0.42, 0.85))
 		head_row.add_child(load_btn)
@@ -11288,7 +11334,7 @@ func _open_unite_codex() -> void:
 			chb.add_child(svb)
 
 			svb.add_child(UITheme.make_label("%s [%s]" % [sname, wr], 12, UITheme.TEXT_GOLD if s_recruited else UITheme.TEXT_MUTED))
-			var status_txt: String = "✓ In Party" if s_in_party else ("★ Recruited" if s_recruited else "🔒 Unrecruited")
+			var status_txt: String = "✓ In Party" if s_in_party else ("★ Recruited" if s_recruited else "× Unrecruited")
 			if s_bond_pct > 0:
 				status_txt += " · ★ +%d%%" % s_bond_pct
 			svb.add_child(UITheme.make_label(status_txt, 11, UITheme.HP_GREEN if s_in_party else (UITheme.TEXT_CREAM if s_recruited else UITheme.TEXT_MUTED)))
@@ -11529,7 +11575,7 @@ func _build_region_atlas_quick_card(return_to: String = "") -> PanelContainer:
 	hb.add_child(info_vb)
 
 	info_vb.add_child(UITheme.make_label(
-		"🗺️ Cartographer's Atlas — Clara Meridian's %d-Region Political & Strategic Dossiers" % total_regions,
+		"◈ Cartographer's Atlas — Clara Meridian's %d-Region Political & Strategic Dossiers" % total_regions,
 		15,
 		UITheme.TEXT_GOLD
 	))
@@ -11545,7 +11591,7 @@ func _build_region_atlas_quick_card(return_to: String = "") -> PanelContainer:
 
 	var open_b: Button = Button.new()
 	open_b.name = "OpenCartographerAtlasBtn"
-	open_b.text = "🗺️ Cartographer's Atlas"
+	open_b.text = "◈ Cartographer's Atlas"
 	open_b.custom_minimum_size = Vector2(204, 46)
 	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
 	open_b.add_theme_font_size_override("font_size", 13)
@@ -11562,7 +11608,7 @@ func _build_region_atlas_quick_card(return_to: String = "") -> PanelContainer:
 func _open_region_atlas() -> void:
 	_clear()
 	var regions: Array = DataRegistry.region_atlas
-	_title.text = "🗺️ Cartographer's Atlas — Clara Meridian's %d-Region Political Survey" % regions.size()
+	_title.text = "◈ Cartographer's Atlas — Clara Meridian's %d-Region Political Survey" % regions.size()
 
 	if _atlas_return_to == "war_room":
 		var back_wr: Button = Button.new()
@@ -11648,7 +11694,7 @@ func _open_region_atlas() -> void:
 
 	var summary_strip: HBoxContainer = HBoxContainer.new()
 	summary_strip.add_theme_constant_override("separation", 8)
-	summary_strip.add_child(_make_unite_pill("🗺️ %d Regions (%d Maps)" % [regions.size(), sum_maps], Color(0.55, 0.88, 0.98, 1.0), Color(0.08, 0.16, 0.24, 0.94)))
+	summary_strip.add_child(_make_unite_pill("◈ %d Regions (%d Maps)" % [regions.size(), sum_maps], Color(0.55, 0.88, 0.98, 1.0), Color(0.08, 0.16, 0.24, 0.94)))
 	summary_strip.add_child(_make_unite_pill("★ Stars: %d / %d" % [sum_stars_rec, sum_stars_all], UITheme.TEXT_GOLD, Color(0.20, 0.15, 0.06, 0.94)))
 	summary_strip.add_child(_make_unite_pill("! Side Quests: %d / %d" % [sum_quests_clr, sum_quests_all], Color(0.45, 0.94, 1.0, 1.0), Color(0.07, 0.18, 0.24, 0.94)))
 	summary_strip.add_child(_make_unite_pill("◆ Puzzles: %d / %d" % [sum_puzzles_slv, sum_puzzles_all], UITheme.HP_GREEN, Color(0.08, 0.18, 0.12, 0.94)))
@@ -11712,7 +11758,7 @@ func _open_region_atlas() -> void:
 			title_hb.add_child(_make_unite_pill("✓ REGION MASTERED", UITheme.HP_GREEN, Color(0.08, 0.22, 0.12, 0.96)))
 		cvb.add_child(title_hb)
 
-		var meta_lbl: Label = UITheme.make_label("⚑ %s   •   ☁ %s" % [rfaction, rclimate], 12, Color(0.74, 0.88, 0.96, 1.0))
+		var meta_lbl: Label = UITheme.make_label("⚑ %s   •   ☀ %s" % [rfaction, rclimate], 12, Color(0.74, 0.88, 0.96, 1.0))
 		meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cvb.add_child(meta_lbl)
 
@@ -11736,7 +11782,7 @@ func _open_region_atlas() -> void:
 		cvb.add_child(sum_rtl)
 
 		if not rlandmarks.is_empty():
-			var lm_lbl: Label = UITheme.make_label("🏛 Notable Landmarks: %s" % "  •  ".join(rlandmarks), 11, UITheme.TEXT_MUTED)
+			var lm_lbl: Label = UITheme.make_label("◆ Notable Landmarks: %s" % "  •  ".join(rlandmarks), 11, UITheme.TEXT_MUTED)
 			lm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			cvb.add_child(lm_lbl)
 
@@ -11782,7 +11828,7 @@ func _open_region_atlas() -> void:
 
 		if unlocked_hubs.is_empty():
 			var lock_btn: Button = Button.new()
-			lock_btn.text = "🔒 Travel to Region (Explore Hub on Foot or via Overworld to Unlock)"
+			lock_btn.text = "× Travel to Region (Explore Hub on Foot or via Overworld to Unlock)"
 			lock_btn.disabled = true
 			UITheme.style_button(lock_btn, UITheme.BORDER_CRIMSON)
 			lock_btn.add_theme_font_size_override("font_size", 12)
