@@ -213,7 +213,7 @@
       "fast_travel": true,
       "world_pos": [130, 570],
       "recommended_level": 10,
-      "description": "A crescent sea-cave anchorage festooned with tattered sails and lantern piers, home to Captain Brennan Holt's free river corsairs.",
+      "description": "A crescent sea-cave anchorage festooned with tattered sails and lantern piers, home to Captain Brennan Oakhart's free river corsairs.",
       "connections": [
         { "target_map": "sunhaven_docks", "direction": "ferry", "label": "Return to Sunhaven Docks", "unlock_flag": null }
       ]

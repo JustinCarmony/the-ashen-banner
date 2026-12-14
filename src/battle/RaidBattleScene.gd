@@ -1652,8 +1652,12 @@ func _open_unite_selector(unites: Array[Dictionary]) -> void:
 	for i in range(shown):
 		var u: Dictionary = unites[i]
 		var mult: float = float(u.get("damage_multiplier", u.get("multiplier", 1.8)))
+		var u_desc: String = str(u.get("description", u.get("desc", ""))).strip_edges()
 		var b: Button = Button.new()
 		b.text = "[%d] ★ %s (x%.1f)" % [i + 1, str(u["name"]), mult]
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.tooltip_text = u_desc if u_desc != "" else str(u["name"])
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(b, UITheme.BORDER_CRIMSON)
 		b.pressed.connect(func() -> void:
@@ -1816,6 +1820,8 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 			SceneRouter.goto_map(_return_map, "default")
 		)
 		_actions.add_child(retreat)
+		var defeat_btns: Array[Button] = [retry, retreat]
+		_wire_horizontal_focus_neighbors(defeat_btns, false)
 		_end_action_btn = retry
 		retry.call_deferred("grab_focus")
 	else:

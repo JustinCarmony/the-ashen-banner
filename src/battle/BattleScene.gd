@@ -2229,7 +2229,7 @@ func _refresh_turn_order() -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(lbl)
 
-		var spd_lbl: Label = UITheme.make_label("S%d" % int(u.get("spd", 10)), 10, UITheme.TEXT_MUTED)
+		var spd_lbl: Label = UITheme.make_label("S%d" % int(u.get("spd", 10)), 11, UITheme.TEXT_MUTED)
 		spd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(spd_lbl)
 
@@ -2706,6 +2706,24 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 	_focus_first_enabled(btns)
 
 
+func _configure_picker_button(b: Button, tooltip: String) -> void:
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.tooltip_text = tooltip
+	b.add_theme_font_size_override("font_size", 13)
+	b.custom_minimum_size.y = 32
+	for st_name: String in ["normal", "hover", "focus", "pressed", "disabled"]:
+		var sb: StyleBox = b.get_theme_stylebox(st_name)
+		if sb is StyleBoxFlat:
+			var compact_sb: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			compact_sb.content_margin_top = 4
+			compact_sb.content_margin_bottom = 4
+			compact_sb.content_margin_left = 10
+			compact_sb.content_margin_right = 10
+			b.add_theme_stylebox_override(st_name, compact_sb)
+
+
 func _show_rune_picker(ally: Dictionary) -> void:
 	_hide_enemy_intel()
 	_clear_cmd_list()
@@ -2722,7 +2740,9 @@ func _show_rune_picker(ally: Dictionary) -> void:
 		var sp_copy: Dictionary = sp
 		var eff: String = str(sp_copy.get("effect", ""))
 		var tmode: String = str(sp_copy.get("target", ""))
-		var b: Button = _add_cmd_btn(_cmd_list, "[T%d (%d)] %s — %s" % [int(sp["tier"]), int(sp["charges_left"]), str(sp["name"]), str(sp.get("desc", ""))], func() -> void:
+		var sp_desc: String = str(sp.get("description", sp.get("desc", ""))).strip_edges()
+		var sp_label: String = "[T%d (%d)] %s — %s" % [int(sp["tier"]), int(sp["charges_left"]), str(sp["name"]), sp_desc] if sp_desc != "" else "[T%d (%d)] %s" % [int(sp["tier"]), int(sp["charges_left"]), str(sp["name"])]
+		var b: Button = _add_cmd_btn(_cmd_list, sp_label, func() -> void:
 			if tmode in ["all_allies", "all_enemies", "row_enemy", "all", "self"] or eff in ["heal_all", "damage_all", "buff_all", "full_heal_and_revive_all", "party_damage_shield", "party_magic_barrier"]:
 				_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "rune", "spell": sp_copy, "target_uid": ""})
 				_selected_ally_idx += 1
@@ -2730,6 +2750,7 @@ func _show_rune_picker(ally: Dictionary) -> void:
 			else:
 				_show_target_picker(ally, "rune", sp_copy, func() -> void: _show_rune_picker(ally))
 		)
+		_configure_picker_button(b, sp_desc)
 		b.disabled = not bool(sp["can_cast"])
 		btns.append(b)
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
@@ -2753,7 +2774,12 @@ func _show_unite_picker(ally: Dictionary) -> void:
 		var u_copy: Dictionary = u
 		var mult: float = float(u.get("damage_multiplier", u.get("multiplier", 1.8)))
 		var tmode: String = str(u.get("target_mode", "single"))
-		var b: Button = _add_cmd_btn(_cmd_list, "★ %s  (x%.2f, %s)" % [str(u["name"]), mult, tmode.capitalize()], func() -> void:
+		var u_desc: String = str(u.get("description", u.get("desc", ""))).strip_edges()
+		var unbalances: bool = bool(u.get("unbalances_users", u.get("unbalances_caster", false)))
+		var u_meta: String = "x%.2f, %s, Unbal." % [mult, tmode.capitalize()] if unbalances else "x%.2f, %s" % [mult, tmode.capitalize()]
+		var u_label: String = "★ %s (%s) — %s" % [str(u["name"]), u_meta, u_desc] if u_desc != "" else "★ %s (%s)" % [str(u["name"]), u_meta]
+		var u_tip: String = "%s (%s) — %s" % [str(u["name"]), u_meta, u_desc] if u_desc != "" else "%s (%s)" % [str(u["name"]), u_meta]
+		var b: Button = _add_cmd_btn(_cmd_list, u_label, func() -> void:
 			if tmode == "all":
 				_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "unite", "unite": u_copy, "target_uid": ""})
 				_selected_ally_idx += 1
@@ -2762,6 +2788,7 @@ func _show_unite_picker(ally: Dictionary) -> void:
 				_show_target_picker(ally, "unite", u_copy, func() -> void: _show_unite_picker(ally))
 		)
 		UITheme.style_button(b, UITheme.BORDER_CRIMSON)
+		_configure_picker_button(b, u_tip)
 		btns.append(b)
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
 	_active_cmd_buttons = btns
@@ -2787,9 +2814,13 @@ func _show_item_picker(ally: Dictionary) -> void:
 		if qty <= 0:
 			continue
 		item_count += 1
-		btns.append(_add_cmd_btn(_cmd_list, "%s x%d (%s)" % [str(it.get("name", iid)), qty, str(it.get("desc", ""))], func() -> void:
+		var it_desc: String = str(it.get("description", it.get("desc", ""))).strip_edges()
+		var it_label: String = "%s x%d — %s" % [str(it.get("name", iid)), qty, it_desc] if it_desc != "" else "%s x%d" % [str(it.get("name", iid)), qty]
+		var it_btn: Button = _add_cmd_btn(_cmd_list, it_label, func() -> void:
 			_show_target_picker(ally, "item", {"id": iid}, func() -> void: _show_item_picker(ally))
-		))
+		)
+		_configure_picker_button(it_btn, it_desc)
+		btns.append(it_btn)
 	if item_count == 0:
 		_cmd_list.add_child(UITheme.make_label("No consumable items in Convoy.", 14, UITheme.TEXT_MUTED))
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))

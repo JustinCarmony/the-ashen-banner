@@ -9583,9 +9583,9 @@ func _test_suite_32_wave28_emblems_dice_jukebox_atmosphere() -> void:
 		{"ftype": "theater", "meta": {}, "emblem": "theater", "header": true},
 		{"ftype": "suggestion_box", "meta": {}, "emblem": "suggestion_box", "header": true},
 		{"ftype": "dice", "meta": {}, "emblem": "card_game", "header": true},
-		{"ftype": "gallery", "meta": {}, "emblem": "fishing", "header": true},
+		{"ftype": "gallery", "meta": {}, "emblem": "suggestion_box", "header": true},
 		{"ftype": "medals", "meta": {}, "emblem": "medals", "header": true},
-		{"ftype": "music_hall", "meta": {}, "emblem": "fishing", "header": true},
+		{"ftype": "music_hall", "meta": {}, "emblem": "suggestion_box", "header": true},
 		{"ftype": "region_atlas", "meta": {"return_to": "war_room"}, "emblem": "", "header": false},
 	]
 	for fc_v in fac_checks:

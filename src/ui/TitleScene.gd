@@ -518,6 +518,7 @@ func apply_ng_plus_legacy_state() -> Dictionary:
 	GameState.set_flag("ng_plus_unlocked", true)
 	GameState.set_flag("ng_plus_bonus_applied", true)
 	GameState.set_flag("ng_plus_pending_welcome_toast", true)
+	GameState.set_flag("ng_plus_cycle", maxi(1, int(meta.get("clear_count", 1))))
 	var carried_bestiary: int = 0
 	var bestiary_v: Variant = meta.get("bestiary_defeated", [])
 	if typeof(bestiary_v) == TYPE_ARRAY:
@@ -574,6 +575,8 @@ func _format_ending_label(ending_id: String) -> String:
 			return "True Ending — Under the Willow Tree (108 Stars)"
 		"ending_normal":
 			return "Standard Ending — Dawn Over Orenthia"
+		"ending_bad":
+			return "The Empty Throne (Bad Ending)"
 		"ending_tragic":
 			return "Tragic Ending — Ashes of the Twin Seals"
 		_:

@@ -1557,7 +1557,7 @@ func _show_equipment() -> void:
 			str(temper_info.get("name", "")),
 			str(temper_info.get("bonus_label", "")),
 		]
-	hero_vb.add_child(UITheme.make_label(
+	var hero_title_lbl := UITheme.make_label(
 		"%s  Lv.%d  —  %s (Lv.%d, Range %s)%s" % [
 			str(sdef.get("name", _equip_star_id)),
 			int(st.get("level", 1)),
@@ -1567,14 +1567,20 @@ func _show_equipment() -> void:
 			temper_suffix,
 		],
 		17, UITheme.TEXT_GOLD
-	))
-	hero_vb.add_child(UITheme.make_label(
+	)
+	hero_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hero_vb.add_child(hero_title_lbl)
+	var hero_stat_lbl := UITheme.make_label(
 		"Max HP %d  •  STR %d  •  DEF %d  •  MAG %d  •  MDEF %d  •  SPD %d  •  SKL %d  •  LCK %d" % [
 			int(calc["max_hp"]), int(calc["str"]), int(calc["def"]), int(calc["mag"]),
 			int(calc["mdef"]), int(calc["spd"]), int(calc["skl"]), int(calc["lck"]),
 		],
-		14, UITheme.TEXT_CREAM
-	))
+		13, UITheme.TEXT_CREAM
+	)
+	hero_stat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_stat_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hero_vb.add_child(hero_stat_lbl)
 
 	# One-Click Quick-Equip QoL Buttons (Optimize Gear & Unequip All)
 	var qol_vb := VBoxContainer.new()
@@ -2149,6 +2155,19 @@ func _show_chronicle() -> void:
 	pbar.min_value = 0.0
 	pbar.max_value = float(next_threshold)
 	pbar.value = float(mini(star_cnt, next_threshold))
+	var stars_pb_bg := StyleBoxFlat.new()
+	stars_pb_bg.bg_color = Color(0.06, 0.05, 0.10, 0.96)
+	stars_pb_bg.border_color = Color(0.46, 0.38, 0.24, 0.90)
+	stars_pb_bg.set_border_width_all(1)
+	stars_pb_bg.set_corner_radius_all(4)
+	var stars_pb_fill := StyleBoxFlat.new()
+	stars_pb_fill.bg_color = UITheme.HP_GREEN if star_cnt >= next_threshold else UITheme.BORDER_GOLD
+	stars_pb_fill.set_corner_radius_all(3)
+	pbar.add_theme_stylebox_override("background", stars_pb_bg)
+	pbar.add_theme_stylebox_override("fill", stars_pb_fill)
+	pbar.add_theme_color_override("font_color", UITheme.TEXT_CREAM)
+	pbar.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.08, 0.95))
+	pbar.add_theme_constant_override("outline_size", 3)
 	cvb.add_child(pbar)
 
 	var prog_txt: String = "Stars Progress: %d / %d toward %s" % [star_cnt, next_threshold, next_label]
@@ -2183,29 +2202,35 @@ func _show_chronicle() -> void:
 		var did: String = str(did_v)
 		var ddef: Dictionary = DataRegistry.duels.get(did, {})
 		duel_names.append(str(ddef.get("title", ddef.get("opponent_name", did))))
-	rvb.add_child(UITheme.make_label(
+	var duel_lbl := UITheme.make_label(
 		"1v1 Duels Completed (%d / %d):  %s" % [
 			GameState.completed_duels.size(),
 			DataRegistry.duels.size(),
 			", ".join(duel_names) if not duel_names.is_empty() else "None yet",
 		],
 		14, UITheme.TEXT_CREAM
-	))
+	)
+	duel_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	duel_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rvb.add_child(duel_lbl)
 
 	# Completed War Battles
 	var war_names: Array[String] = []
 	for wid_v in GameState.completed_wars.keys():
 		var wid: String = str(wid_v)
 		var wdef: Dictionary = DataRegistry.war_battles.get(wid, {})
-		war_names.append(str(wdef.get("title", wid)))
-	rvb.add_child(UITheme.make_label(
+		war_names.append(str(wdef.get("name", wdef.get("title", wid))))
+	var war_lbl := UITheme.make_label(
 		"Army War Campaigns Won (%d / %d):  %s" % [
 			GameState.completed_wars.size(),
 			DataRegistry.war_battles.size(),
 			", ".join(war_names) if not war_names.is_empty() else "None yet",
 		],
 		14, UITheme.TEXT_CREAM
-	))
+	)
+	war_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	war_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rvb.add_child(war_lbl)
 
 	# Defeated Bosses
 	var boss_names: Array[String] = []
@@ -2213,13 +2238,16 @@ func _show_chronicle() -> void:
 		var bid: String = str(bid_v)
 		var bdef: Dictionary = DataRegistry.enemies.get(bid, {})
 		boss_names.append(str(bdef.get("name", bid)))
-	rvb.add_child(UITheme.make_label(
+	var boss_lbl := UITheme.make_label(
 		"Defeated Bosses (%d):  %s" % [
 			GameState.defeated_bosses.size(),
 			", ".join(boss_names) if not boss_names.is_empty() else "None yet",
 		],
 		14, UITheme.TEXT_CREAM
-	))
+	)
+	boss_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boss_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rvb.add_child(boss_lbl)
 
 	# Minigames & Records
 	rvb.add_child(UITheme.make_label(
@@ -2600,6 +2628,19 @@ func _build_campaign_mastery_card() -> PanelContainer:
 	pbar.min_value = 0.0
 	pbar.max_value = 100.0
 	pbar.value = clampf(pct, 0.0, 100.0)
+	var mast_pb_bg: StyleBoxFlat = StyleBoxFlat.new()
+	mast_pb_bg.bg_color = Color(0.06, 0.05, 0.10, 0.96)
+	mast_pb_bg.border_color = Color(0.46, 0.38, 0.24, 0.90)
+	mast_pb_bg.set_border_width_all(1)
+	mast_pb_bg.set_corner_radius_all(4)
+	var mast_pb_fill: StyleBoxFlat = StyleBoxFlat.new()
+	mast_pb_fill.bg_color = UITheme.HP_GREEN if pct >= 99.9 else UITheme.BORDER_GOLD
+	mast_pb_fill.set_corner_radius_all(3)
+	pbar.add_theme_stylebox_override("background", mast_pb_bg)
+	pbar.add_theme_stylebox_override("fill", mast_pb_fill)
+	pbar.add_theme_color_override("font_color", UITheme.TEXT_CREAM)
+	pbar.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.08, 0.95))
+	pbar.add_theme_constant_override("outline_size", 3)
 	vb.add_child(pbar)
 
 	var grid: GridContainer = GridContainer.new()
@@ -3173,10 +3214,17 @@ func _show_items() -> void:
 	if not active_ids.is_empty():
 		if _heal_target_id == "" or not active_ids.has(_heal_target_id):
 			_heal_target_id = active_ids[0]
-		var tgt_bar := HBoxContainer.new()
-		tgt_bar.add_theme_constant_override("separation", 6)
-		_content.add_child(tgt_bar)
-		tgt_bar.add_child(UITheme.make_label("Use Target:", 14, UITheme.TEXT_GOLD))
+		var tgt_box := VBoxContainer.new()
+		tgt_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tgt_box.add_theme_constant_override("separation", 4)
+		_content.add_child(tgt_box)
+		tgt_box.add_child(UITheme.make_label("Use Target:", 14, UITheme.TEXT_GOLD))
+		var tgt_grid := GridContainer.new()
+		tgt_grid.columns = 3
+		tgt_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tgt_grid.add_theme_constant_override("h_separation", 6)
+		tgt_grid.add_theme_constant_override("v_separation", 6)
+		tgt_box.add_child(tgt_grid)
 		for aid in active_ids:
 			var a_id: String = aid
 			GameState._ensure_roster_entry(a_id)
@@ -3184,13 +3232,17 @@ func _show_items() -> void:
 			var sname: String = str(DataRegistry.stars.get(a_id, {}).get("name", a_id)).split(" ")[0]
 			var tb := Button.new()
 			tb.text = "%s (%d/%d)" % [sname, int(st.get("hp", 1)), int(st.get("max_hp", 1))]
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.clip_text = true
+			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			UITheme.style_button(tb, Color(1.0, 0.90, 0.45) if _heal_target_id == a_id else UITheme.BORDER_GOLD)
+			tb.add_theme_font_size_override("font_size", 13)
 			tb.pressed.connect(func():
 				AudioManager.play_sfx("sfx_cursor")
 				_heal_target_id = a_id
 				_show_items()
 			)
-			tgt_bar.add_child(tb)
+			tgt_grid.add_child(tb)
 
 	var keys: Array = GameState.inventory.keys()
 	keys.sort()
@@ -3201,7 +3253,13 @@ func _show_items() -> void:
 		if qty <= 0:
 			continue
 		var it: Dictionary = DataRegistry.items.get(iid, {})
-		var cat: String = str(it.get("category", "consumable"))
+		var is_rune_item: bool = false
+		if it.is_empty():
+			var rdef: Dictionary = DataRegistry.runes.get(iid, {})
+			if not rdef.is_empty():
+				it = rdef
+				is_rune_item = true
+		var cat: String = "rune" if is_rune_item else str(it.get("category", "consumable"))
 		if _items_filter == "consumable" and cat != "consumable":
 			continue
 		if _items_filter == "armor" and cat != "armor":
@@ -3211,13 +3269,17 @@ func _show_items() -> void:
 		shown += 1
 
 		var desc: String = str(it.get("description", it.get("desc", "")))
+		var item_name: String = ("✦ [Rune] %s" % str(it.get("name", iid))) if is_rune_item else str(it.get("name", iid))
 		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UITheme.style_panel(card)
 		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 10)
 		card.add_child(row)
 
-		var lbl := UITheme.make_label("%s  x%d  —  %s" % [str(it.get("name", iid)), qty, desc], 14, UITheme.TEXT_CREAM)
+		var item_txt: String = "%s  x%d  —  %s" % [item_name, qty, desc] if desc != "" else "%s  x%d" % [item_name, qty]
+		var lbl := UITheme.make_label(item_txt, 14, UITheme.TEXT_CREAM)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(lbl)
@@ -3280,10 +3342,14 @@ func _show_world_map() -> void:
 	_content.add_child(map_img)
 
 	var orion_note: String = "  (Orion's Blinking Mirror unlocked ALL destinations!)" if GameState.recruited_stars.has("orion") else ""
-	_content.add_child(UITheme.make_label("Select any discovered destination to travel instantly.%s  ★ Unrecruited Stars  •  ! Side Quests." % orion_note, 13, UITheme.TEXT_MUTED))
+	var map_sub_lbl := UITheme.make_label("Select any discovered destination to travel instantly.%s  ★ Unrecruited Stars  •  ! Side Quests." % orion_note, 13, UITheme.TEXT_MUTED)
+	map_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(map_sub_lbl)
 
 	var grid := GridContainer.new()
 	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 6)
 	_content.add_child(grid)
@@ -3310,7 +3376,11 @@ func _show_world_map() -> void:
 		var b := Button.new()
 		b.text = label_txt
 		b.disabled = (not disc) or is_here
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UITheme.style_button(b, UITheme.HP_GREEN if is_here else UITheme.BORDER_GOLD)
+		b.add_theme_font_size_override("font_size", 14)
 		var target_mid: String = mid
 		b.pressed.connect(func():
 			AudioManager.play_sfx("sfx_confirm")

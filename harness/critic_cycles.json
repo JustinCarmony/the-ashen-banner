@@ -469,6 +469,26 @@
       "findings": 25,
       "fixed": 25,
       "summary": "Wave 50 (Phase 2): Fixed 5 P0 gameplay/flow defects (story boss defeat softlock, war/raid defeat retry, ch14 double-advance, party-wide Rune targeting, 16-24 tile dungeon encounter cadence + hub safe zones), 5 P0 narrative/ending defects (Mireille Halstead sibling canon, ch16 flee/ending_bad, ch18 boss deduplication, ending-aware Star epilogues, solemn duel_07 tragedy conclusion), 25 missing innate_rune IDs, Captain Vane collision, 5 custom BGM tracks wired, BGM restore/unmute fixes, GameState smart row slotting + formation swap, CG Gallery spoiler/unlock hooks, and 20 Suikoden II prose trims -> 18/18 CI gates PASS."
+    },
+    {
+      "cycle": 48,
+      "ts": 1797269854,
+      "domain": "round2_live_dom_visual_audit",
+      "reviewer": "Neon Round-2 Live DOM Critic + UI Fixers",
+      "score": 9.9,
+      "findings": 14,
+      "fixed": 14,
+      "summary": "Wave 51-52 (Phase 2): Audited 36 previously uninspected live Godot 4.7.2 DOM views (1280x720 & 1920x1080) and fixed all P0/P1/P2 findings: PauseMenu Convoy 3x2 Use Target grid (restoring off-screen Use/Equip buttons), World Map [M] 16-pin repulsion (0 overlaps), BattleScene Rune/Item/Unite descriptions, responsive CastleFacilityUI viewport frame (0.05..0.95), UITheme.HP_DANGER WCAG AA 7:1 contrast (0 lowC across 36/36 views), PauseMenu Equipment/WorldMap/Chronicle war names & gold progress bars, Library scroll emblem, compact War Room quick-bar, and 11px font floor."
+    },
+    {
+      "cycle": 49,
+      "ts": 1797269854,
+      "domain": "acts2_4_reachability_ngplus_canon",
+      "reviewer": "Neon Acts II-IV Reachability Auditor + Secondary Canon Sweep + Fixers",
+      "score": 9.9,
+      "findings": 23,
+      "fixed": 23,
+      "summary": "Wave 51-52 (Phase 2): Fixed 4 P0 endgame progression blockers (battles_won increment for Act IV Dispatches/Orchard, Letter #48 min_chapter ch16, Duel/War Bestiary unlocks unblocking Old Book IX & 78/78 Bestiary, 8 real shop-obtainable Star item_delivery IDs + live MapScene Act/prereq recruitment gating), Ch.11/14 retreat-safe chapter advancement, pre-clear NG+ save preservation, SaveManager sq_tracked_quest_id persistence, Looted Runes in Convoy Inventory, TitleScene/Epilogue NG+ metadata fixes, and all 11 remaining secondary canon echoes (war_battles, castle_tiers, story_graph, Brennan Oakhart) -> 18/18 CI gates PASS."
     }
   ]
 }

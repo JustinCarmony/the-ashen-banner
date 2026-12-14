@@ -262,7 +262,8 @@ func _sanitize_save_payload(pdict: Dictionary) -> Dictionary:
 			if qty > 0:
 				inv_clean[iid] = qty
 
-	# Strict flag hygiene: allow ONLY bool, int, and finite float values; migrate legacy temper_* strings into roster_state
+	# Strict flag hygiene: allow ONLY bool, int, and finite float values; migrate legacy temper_* strings into roster_state;
+	# preserve the validated pinned HUD side-quest ID (sq_tracked_quest_id).
 	var flags_clean: Dictionary = {}
 	var flags_v: Variant = pdict.get("flags", null)
 	if typeof(flags_v) == TYPE_DICTIONARY:
@@ -279,6 +280,10 @@ func _sanitize_save_payload(pdict: Dictionary) -> Dictionary:
 				var ff: float = fv as float
 				if not is_nan(ff) and not is_inf(ff):
 					flags_clean[fk] = ff
+			elif ft == TYPE_STRING and fk == "sq_tracked_quest_id":
+				var qid: String = (fv as String).strip_edges()
+				if qid != "" and _is_valid_side_quest_id(qid):
+					flags_clean[fk] = qid
 			elif ft == TYPE_STRING and fk.begins_with("temper_"):
 				var t_sid: String = fk.substr("temper_".length())
 				var t_val: String = (fv as String).strip_edges().to_lower()
@@ -317,6 +322,17 @@ func _sanitize_save_payload(pdict: Dictionary) -> Dictionary:
 		"ending_unlocked": _safe_str(pdict.get("ending_unlocked", ""), "").strip_edges(),
 		"difficulty": diff_clean,
 	}
+
+
+func _is_valid_side_quest_id(qid: String) -> bool:
+	if qid == "":
+		return false
+	if DataRegistry.side_quests.is_empty():
+		return true
+	for q_v in DataRegistry.side_quests:
+		if typeof(q_v) == TYPE_DICTIONARY and str((q_v as Dictionary).get("id", "")) == qid:
+			return true
+	return false
 
 
 func _parse_json_dict(raw_txt: String) -> Variant:

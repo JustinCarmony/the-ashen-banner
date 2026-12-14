@@ -2,6 +2,14 @@ class_name DuelEngine
 extends RefCounted
 ## Iconic Suikoden II 1v1 Tactical Duel engine (Attack / Defend / Wild Attack + Tells + True Ending Mercy).
 
+const DUEL_BESTIARY_BOSS_MAP: Dictionary = {
+	"duel_01": "boss_red_lantern_captain",
+	"duel_03": "boss_catacomb_plague_lord",
+	"duel_05": "boss_malakor_vanguard",
+	"duel_06": "boss_cassian_falk",
+	"duel_07": "boss_soren_crown",
+}
+
 var duel_id: String = ""
 var duel_data: Dictionary = {}
 var player_hp: int = 100
@@ -67,6 +75,7 @@ func resolve_round(player_stance: String) -> Dictionary:
 			outcome = "mercy_true_ending"
 			GameState.completed_duels[duel_id] = "mercy_true_ending"
 			GameState.set_flag("flag_true_ending_mercy", true)
+			_record_duel_bestiary_victory()
 			return {
 				"round": round_num,
 				"player_stance": player_stance,
@@ -125,6 +134,7 @@ func resolve_round(player_stance: String) -> Dictionary:
 	if enemy_hp <= 0:
 		outcome = "victory"
 		GameState.completed_duels[duel_id] = "victory"
+		_record_duel_bestiary_victory()
 	elif player_hp <= 0:
 		outcome = "defeat"
 
@@ -142,3 +152,16 @@ func resolve_round(player_stance: String) -> Dictionary:
 	if outcome == "ongoing":
 		prepare_next_round()
 	return result
+
+
+func _record_duel_bestiary_victory() -> void:
+	var boss_ids: Array[String] = []
+	var opp_id: String = str(duel_data.get("opponent_id", "")).strip_edges()
+	if opp_id != "" and DataRegistry.enemies.has(opp_id):
+		boss_ids.append(opp_id)
+	var mapped_id: String = str(DUEL_BESTIARY_BOSS_MAP.get(duel_id, "")).strip_edges()
+	if mapped_id != "" and DataRegistry.enemies.has(mapped_id) and not boss_ids.has(mapped_id):
+		boss_ids.append(mapped_id)
+	for bid in boss_ids:
+		GameState.set_flag("defeated_enemy_" + bid, true)
+		GameState.defeated_bosses[bid] = true

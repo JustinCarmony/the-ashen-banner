@@ -205,7 +205,7 @@
       "act": 1,
       "title": "Raising the Ashen Banner",
       "subtitle": "A ruined island becomes a home for the dispossessed",
-      "summary": "With Orenthia's border towns falling into panic, Elena Maris proposes claiming the abandoned limestone citadel of Fortress Alabaster at the center of the Silver-Weir River. Aided by smith Torin Ironbrow and forest warden Rowan Emberkettle, Kaelen clears the castle's guardian, unveils the Stone Tablet of Embers, and raises The Ashen Banner—establishing Castle Tier 1.",
+      "summary": "With Orenthia's border towns falling into panic, Elena Maris proposes claiming the abandoned limestone citadel of Fortress Alabaster at the center of the Silver-Weir River. Aided by master smith Torin Ironbrow and castle chef Rowan Emberkettle, Kaelen clears the castle's guardian, unveils the Stone Tablet of Embers, and raises The Ashen Banner—establishing Castle Tier 1.",
       "objective": "Clear Fortress Alabaster of its ancient guardian and establish the Ashen Banner headquarters.",
       "estimated_minutes": 65,
       "primary_map": "fortress_courtyard",
@@ -245,7 +245,7 @@
       "act": 2,
       "title": "The Senate of Vipers",
       "subtitle": "Truth in marble halls and a familiar ghost in charcoal",
-      "summary": "Kaelen marches to Orenthia Senate City to rally the six city-states against Vaelor. Senator Lord Corvus delays mobilization while secretly profiteering from grain blockades. With paladin Seraphina Dusk and fencing master Dante Sterling, Kaelen exposes Corvus's covert dealings in the Senate Undercroft—only to suffer a shattering revelation at Emerald Bridge: Soren Halstead now commands Vaelor's tactical wing.",
+      "summary": "Kaelen marches to Orenthia Senate City to rally the six city-states against Vaelor. Senator Lord Corvus delays mobilization while secretly profiteering from grain blockades. With runologist Seraphina Dusk and gambler Dante Sterling, Kaelen exposes Corvus's covert dealings in the Senate Undercroft—only to suffer a shattering revelation at Emerald Bridge: Soren Halstead now commands Vaelor's tactical wing.",
       "objective": "Uncover Lord Corvus's conspiracy in the Senate Undercroft and defend Emerald Bridge.",
       "estimated_minutes": 70,
       "primary_map": "orenthia_senate_city",
@@ -284,7 +284,7 @@
       "act": 2,
       "title": "The Mist of Mirefen",
       "subtitle": "Through lantern fog to save the eastern flank",
-      "summary": "Vaelorian scouts slip into the southeastern Mirefen Wetlands to cut Fortress Alabaster's southern supply lines. Guided by marsh ranger Nyx Veil and covenant archivist Cedric Hale, Kaelen delves into the Mist Marsh Ruins, turns the wetlands into a trap during the Battle of Mirefen Shallows, and expands Fortress Alabaster to Castle Tier 2.",
+      "summary": "Vaelorian scouts slip into the southeastern Mirefen Wetlands to cut Fortress Alabaster's southern supply lines. Guided by detective Nyx Veil and guard captain Cedric Hale, Kaelen delves into the Mist Marsh Ruins, turns the wetlands into a trap during the Battle of Mirefen Shallows, and expands Fortress Alabaster to Castle Tier 2.",
       "objective": "Relieve Mirefen Outpost, clear the Mist Marsh Ruins, and repel the Vaelorian flank.",
       "estimated_minutes": 65,
       "primary_map": "mirefen_outpost",
@@ -323,7 +323,7 @@
       "act": 2,
       "title": "Bells of Highspire Abbey",
       "subtitle": "Mercy tested beneath mountain stained glass",
-      "summary": "Prince Malakor unleashes an alchemical blight weapon upon the neutral sanctuary of Highspire Abbey to terrify Orenthian cities into surrender. Alongside Frostwatch shieldmaiden Isolde Frost and blind-in-one-eye astronomer Orion Blink, Kaelen purges the Plague Catacombs and answers Malakor's blood-knight in a tense cloister duel.",
+      "summary": "Prince Malakor unleashes an alchemical blight weapon upon the neutral sanctuary of Highspire Abbey to terrify Orenthian cities into surrender. Alongside Frostwatch shieldmaiden Isolde Frost and space-folding wayfarer Orion Blink, Kaelen purges the Plague Catacombs and answers Malakor's blood-knight in a tense cloister duel.",
       "objective": "Purge the alchemical blight in the Plague Catacombs and defend Highspire Abbey.",
       "estimated_minutes": 65,
       "primary_map": "highspire_abbey",
@@ -345,7 +345,7 @@
         ]
       },
       "key_beats": [
-        "Isolde Frost tends refugees at Highspire Abbey as Malakor's blight creeps up the mountain.",
+        "Abbess Magdalena and Isolde Frost shelter refugees at Highspire Abbey as Malakor's blight creeps up the mountain.",
         "Descent into the Plague Catacombs and battle with the alchemical Plague Lord.",
         "duel_03: Kaelen defeats Malakor's Blood Knight in the candlelit abbey cloister.",
         "Orion Blink reads the 108 Constellations above the Silver-Weir and pledges his observatory."
@@ -397,7 +397,7 @@
       "act": 2,
       "title": "The Crown of Blood",
       "subtitle": "A throne seized in sorrow, a brotherhood sundered in daylight",
-      "summary": "Shockwaves sweep the continent: after Emperor Aldric's collapse, Soren Halstead purges Vaelor's corrupt court and takes the Imperial Throne himself, clutching a wilted willow leaf as he vows to unite the basin under one iron law. Exiled Vaelorian rune-scholar Aeliana Voss joins the Ashen Banner, Fortress Alabaster blossoms to Castle Tier 3, and Kaelen meets Soren in a heartbreaking parley duel at Emerald Bridge.",
+      "summary": "Shockwaves sweep the continent: after Emperor Aldric's collapse, Soren Halstead purges Vaelor's corrupt court and takes the Imperial Throne himself, clutching a wilted willow leaf as he vows to unite the basin under one iron law. Orenthia's Crimson Dragoon Aeliana Voss joins the Ashen Banner, Fortress Alabaster blossoms to Castle Tier 3, and Kaelen meets Soren in a heartbreaking parley duel at Emerald Bridge.",
       "objective": "Meet Soren's parley at Emerald Bridge and prepare Fortress Alabaster for Malakor's rogue onslaught.",
       "estimated_minutes": 65,
       "primary_map": "fortress_great_hall",
@@ -631,7 +631,7 @@
       "key_beats": [
         "war_07: Clash on the Ironcrown Approaches ends in chaos when imperial assassins strike.",
         "Liora intercepts the cursed bolt meant for Kaelen; Soren freezes in horror across the field.",
-        "Isolde Frost fights to stabilize Liora at Fortress Alabaster as Kaelen faces his darkest hour."
+        "Abbess Magdalena and Mireille fight to stabilize Liora at Fortress Alabaster as Kaelen faces his darkest hour."
       ],
       "next_chapters": ["ch16_eve_of_ironcrown"]
     },

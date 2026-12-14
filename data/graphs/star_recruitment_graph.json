@@ -174,7 +174,7 @@
       ],
       "requires_castle_tier": 1,
       "requires_flag": "flag_fortress_claimed",
-      "requires_item": "item_saffron_bundle",
+      "requires_item": "ing_saffron",
       "summary": "Recruited in Cedarvale Town after bringing him a bundle of Sunhaven saffron to finish his refugee stew; opens the Castle Kitchen."
     },
     {
@@ -249,7 +249,7 @@
       "star_id": "roderick",
       "available_act": 3,
       "map_id": "brassgate_citadel",
-      "method": "story_join",
+      "method": "talk",
       "requires_stars": [
         "kaelen",
         "elena"
@@ -277,7 +277,7 @@
       "star_id": "magdalena",
       "available_act": 3,
       "map_id": "highspire_abbey",
-      "method": "story_join",
+      "method": "talk",
       "requires_stars": [
         "kaelen",
         "mireille"
@@ -291,7 +291,7 @@
       "star_id": "marcus_valerius",
       "available_act": 2,
       "map_id": "senate_undercroft",
-      "method": "story_join",
+      "method": "talk",
       "requires_stars": [
         "kaelen",
         "aeliana"
@@ -319,7 +319,7 @@
       "star_id": "ulfgar",
       "available_act": 4,
       "map_id": "frostwatch_village",
-      "method": "story_join",
+      "method": "talk",
       "requires_stars": [
         "kaelen",
         "isolde"
@@ -361,7 +361,7 @@
       "star_id": "durin",
       "available_act": 3,
       "map_id": "cinderpeak_mines",
-      "method": "story_join",
+      "method": "talk",
       "requires_stars": [
         "kaelen",
         "torin"
@@ -486,7 +486,7 @@
       "star_id": "freya_storm",
       "available_act": 4,
       "map_id": "glacier_sanctum",
-      "method": "story_join",
+      "method": "talk",
       "requires_stars": [
         "kaelen",
         "seraphina",
@@ -591,7 +591,7 @@
       ],
       "requires_castle_tier": 1,
       "requires_flag": "flag_fortress_claimed",
-      "requires_item": "item_heirloom_seeds",
+      "requires_item": "item_herb",
       "summary": "Bring Maren a pouch of Heirloom Willow-Orchard Seeds found in Whispering Woods; she transforms Fortress Alabaster's gardens."
     },
     {
@@ -618,7 +618,7 @@
       ],
       "requires_castle_tier": 1,
       "requires_flag": "flag_fortress_claimed",
-      "requires_item": "item_celadon_urn",
+      "requires_item": "trade_vase",
       "summary": "Show Balthazar a genuine Celadon Urn recovered from the Sunken Reliquary; amazed, he moves his appraisal desk to Fortress Alabaster."
     },
     {
@@ -784,7 +784,7 @@
       ],
       "requires_castle_tier": 1,
       "requires_flag": null,
-      "requires_item": "item_vintage_cider",
+      "requires_item": "trade_wine",
       "summary": "Recover Barnaby's hijacked Vintage Cider cask from brigands near Emerald Bridge; he joins Fortress Alabaster's tavern."
     },
     {
@@ -811,7 +811,7 @@
       ],
       "requires_castle_tier": 2,
       "requires_flag": null,
-      "requires_item": "item_silver_chisel",
+      "requires_item": "sharp_steel_stone",
       "summary": "Bring Mateo a Silver-Tempered Chisel crafted in Cedarvale; thrilled, he joins to sculpt Fortress Alabaster's courtyard monument."
     },
     {
@@ -852,7 +852,7 @@
       ],
       "requires_castle_tier": 2,
       "requires_flag": null,
-      "requires_item": "item_starlight_ink",
+      "requires_item": "trade_dye",
       "summary": "Bring Dorian a bottle of rare Starlight Ink from Highspire's traders; he establishes the Castle Portrait Gallery."
     },
     {
@@ -1076,7 +1076,7 @@
       ],
       "requires_castle_tier": 3,
       "requires_flag": "flag_cinderpeak_freed",
-      "requires_item": "item_ember_ore",
+      "requires_item": "trade_ore",
       "summary": "Deliver pure Ember Ore from the deep veins to Vorn inside Ember Foundry Depths; he joins to upgrade Fortress Alabaster's master forge."
     },
     {
@@ -1172,7 +1172,7 @@
       ],
       "requires_castle_tier": 2,
       "requires_flag": null,
-      "requires_item": "item_willow_incense",
+      "requires_item": "ing_honey",
       "summary": "Bring Sybil fresh Willow Incense & buds grown by Maren; she opens Fortress Alabaster's lakeside Teahouse."
     },
     {

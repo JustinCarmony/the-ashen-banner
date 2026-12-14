@@ -456,7 +456,7 @@
       "id": "dlg_ch11_night_raid_vanguard",
       "chapter_id": "ch11_night_raid_vanguard",
       "title": "Night of Eighteen Blades",
-      "advance_chapter": true,
+      "advance_chapter": false,
       "on_complete_flags": [
         "flag_night_raid_completed",
         "flag_malakor_defeated",
@@ -1237,7 +1237,7 @@
       "id": "dlg_ch14_glacier_sanctum",
       "chapter_id": "ch14_glacier_sanctum",
       "title": "The Glacier Sanctum",
-      "advance_chapter": true,
+      "advance_chapter": false,
       "on_complete_flags": [
         "flag_covenant_curse_revealed",
         "flag_glacier_sanctum_cleared"

@@ -245,6 +245,25 @@ const WORLD_MAP_PINS: Array[String] = [
 	"ironcrown_outskirts",
 ]
 
+const WORLD_MAP_SHORT_LABELS: Dictionary = {
+	"orenthia_senate_city": "Orenthia",
+	"emerald_bridge": "Emerald Bridge",
+	"red_lantern_camp": "Red Lantern",
+	"greenhollow_village": "Greenhollow",
+	"silverweir_ferry_crossing": "Ferry Crossing",
+	"sunhaven_port": "Sunhaven",
+	"corsair_cove": "Corsair Cove",
+	"willow_shrine": "Willow Shrine",
+	"fortress_courtyard": "Fortress Alabaster",
+	"mirefen_outpost": "Mirefen",
+	"cedarvale_town": "Cedarvale",
+	"highspire_abbey": "Highspire",
+	"brassgate_citadel": "Brassgate",
+	"iron_pass_fort": "Iron Pass",
+	"frostwatch_village": "Frostwatch",
+	"ironcrown_outskirts": "Ironcrown",
+}
+
 var map_id: String = "red_lantern_camp"
 var map_meta: Dictionary = {}
 var blueprint: Dictionary = {}
@@ -404,6 +423,7 @@ var _world_map_pin_layer: Control
 var _world_map_selected_id: String = ""
 var _world_map_pin_buttons: Dictionary = {}
 var _world_map_pin_ids: Array[String] = []
+var _world_map_pin_meta: Dictionary = {}
 var _world_map_info_title: Label
 var _world_map_info_region: Label
 var _world_map_info_desc: Label
@@ -3208,14 +3228,19 @@ func _spawn_entities() -> void:
 	# Interactive Monument & Lore Plaques
 	_spawn_lore_plaques(occupied_tiles)
 
-	# Dynamic Recruitable Stars currently located on this map!
+	# Dynamic Recruitable Stars currently located on this map (respecting available_act)!
+	var cur_act: int = int(QuestGraphEngine.get_current_chapter_data().get("act", 0))
 	var rec_stars: Array[Dictionary] = QuestGraphEngine.get_recruitable_stars_on_map(map_id)
+	var spawned_star_idx: int = 0
 	for i in range(rec_stars.size()):
 		var rnode: Dictionary = rec_stars[i]
+		if int(rnode.get("available_act", 0)) > cur_act:
+			continue
 		var sid: String = str(rnode.get("star_id", ""))
 		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
-		var sx: int = clampi(4 + (i * 3) % maxi(4, width - 8), 2, width - 3)
-		var sy: int = clampi(3 + int((i * 3) / maxi(4, width - 8)) * 2, 2, height - 3)
+		var sx: int = clampi(4 + (spawned_star_idx * 3) % maxi(4, width - 8), 2, width - 3)
+		var sy: int = clampi(3 + int((spawned_star_idx * 3) / maxi(4, width - 8)) * 2, 2, height - 3)
+		spawned_star_idx += 1
 		if _is_blocked_tile(sx, sy) or occupied_tiles.has(Vector2i(sx, sy)):
 			var alt: Vector2i = _find_nearest_walkable_tile(sx, sy, occupied_tiles)
 			sx = alt.x
@@ -5189,12 +5214,19 @@ func _try_interact() -> void:
 			var dlg_id: String = str(npc.get("dialogue_id", ""))
 			if bool(npc.get("is_recruitable_star", false)) and npc.has("star_id"):
 				var sid: String = str(npc["star_id"])
-				if dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
+				if not QuestGraphEngine.is_star_recruitable_now(sid):
+					var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+					var rnode: Dictionary = DataRegistry.star_recruitment.get(sid, {})
+					var hint: String = str(sdef.get("recruitment_hint", str(rnode.get("summary", "Come back later when your army grows stronger.")))).strip_edges()
+					if hint == "":
+						hint = "Come back later when your army grows stronger."
+					_show_chatter(sid, str(sdef.get("name", npc["name"])), str(sdef.get("constellation", "Star of Destiny")), hint)
+				elif dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
 					clear_ambient_bark()
 					_hide_interact_pill()
 					_ui_locked = true
 					_dialogue_box.play_scene(dlg_id)
-				elif QuestGraphEngine.is_star_recruitable_now(sid):
+				else:
 					GameState.recruit_star(sid, true)
 					if npc.has("node") and is_instance_valid(npc["node"]):
 						var nnode: Node = npc["node"]
@@ -5202,10 +5234,6 @@ func _try_interact() -> void:
 					_npcs.erase(npc)
 					if _ambient_glow_layer != null and is_instance_valid(_ambient_glow_layer):
 						_ambient_glow_layer.queue_redraw()
-				else:
-					var sdef: Dictionary = DataRegistry.stars.get(sid, {})
-					var hint: String = str(sdef.get("recruitment_hint", "Come back later when your army grows stronger."))
-					_show_chatter(sid, str(sdef.get("name", npc["name"])), str(sdef.get("constellation", "Star of Destiny")), hint)
 			elif bool(npc.get("is_fortress_star", false)):
 				var fsid: String = str(npc.get("fortress_star_id", ""))
 				var banter_id: String = _find_unplayed_banter_for_star(fsid)
@@ -5553,31 +5581,12 @@ func _load_ng_plus_meta() -> Dictionary:
 func _apply_ng_plus_carryover_if_needed() -> void:
 	if GameState.has_flag("ng_plus_fresh_run"):
 		return
-	if GameState.has_flag("ng_plus_bonus_applied"):
-		if GameState.has_flag("ng_plus_pending_welcome_toast") and GameState.current_chapter == "ch00_prologue":
-			GameState.set_flag("ng_plus_pending_welcome_toast", false)
-			var meta_applied: Dictionary = _load_ng_plus_meta()
-			var applied_bonus: int = int(meta_applied.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
-			if applied_bonus > 0 and DisplayServer.get_name() != "headless":
-				_show_toast("New Game+ Veteran Bonus!", "+%d Potch & Bestiary/Codex/CG/Old Books/Music Archives Carried Over" % applied_bonus, "star")
-		return
-	var meta: Dictionary = _load_ng_plus_meta()
-	if meta.is_empty() or not bool(meta.get("ng_plus_unlocked", false)):
-		return
-	GameState.set_flag("ng_plus_unlocked", true)
-	GameState.set_flag("ng_plus_bonus_applied", true)
-	var bestiary_v: Variant = meta.get("bestiary_defeated", [])
-	if typeof(bestiary_v) == TYPE_ARRAY:
-		for eid_v in (bestiary_v as Array):
-			var eid: String = str(eid_v)
-			if eid != "":
-				GameState.set_flag("bestiary_" + eid, true)
-	if GameState.current_chapter == "ch00_prologue":
-		var bonus: int = int(meta.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
-		if bonus > 0:
-			GameState.add_potch(bonus)
-			if DisplayServer.get_name() != "headless":
-				_show_toast("New Game+ Veteran Bonus!", "+%d Potch & Bestiary/Codex/CG/Old Books/Music Archives Carried Over" % bonus, "star")
+	if GameState.has_flag("ng_plus_bonus_applied") and GameState.has_flag("ng_plus_pending_welcome_toast") and GameState.current_chapter == "ch00_prologue":
+		GameState.set_flag("ng_plus_pending_welcome_toast", false)
+		var meta_applied: Dictionary = _load_ng_plus_meta()
+		var applied_bonus: int = int(meta_applied.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
+		if applied_bonus > 0 and DisplayServer.get_name() != "headless":
+			_show_toast("New Game+ Veteran Bonus!", "+%d Potch & Bestiary/Codex/CG/Old Books/Music Archives Carried Over" % applied_bonus, "star")
 
 
 func _get_current_chapter_campfire_scene() -> String:
@@ -6187,11 +6196,29 @@ func check_and_show_new_medals() -> Array[String]:
 	return newly_unlocked
 
 
+func _is_medal_toast_suppressed_by_modal() -> bool:
+	return _world_map_visible or _controls_modal_visible
+
+
+func _sync_medal_toast_modal_visibility() -> void:
+	var suppressed: bool = _is_medal_toast_suppressed_by_modal()
+	if _medal_toast_layer != null and is_instance_valid(_medal_toast_layer):
+		_medal_toast_layer.visible = not suppressed
+	if not suppressed and not _medal_toast_active and not _medal_toast_queue.is_empty():
+		_drain_medal_toast_queue()
+
+
 func _drain_medal_toast_queue() -> void:
 	if _medal_toast_panel == null or not is_instance_valid(_medal_toast_panel):
 		_medal_toast_queue.clear()
 		_medal_toast_active = false
 		return
+	if _is_medal_toast_suppressed_by_modal():
+		if _medal_toast_layer != null and is_instance_valid(_medal_toast_layer):
+			_medal_toast_layer.visible = false
+		return
+	if _medal_toast_layer != null and is_instance_valid(_medal_toast_layer):
+		_medal_toast_layer.visible = true
 	if DisplayServer.get_name() == "headless":
 		while not _medal_toast_queue.is_empty():
 			var head_v: Variant = _medal_toast_queue.pop_front()
@@ -6334,6 +6361,7 @@ func _build_world_map_overlay() -> void:
 
 	_world_map_pin_layer = Control.new()
 	_world_map_pin_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_world_map_pin_layer.resized.connect(_layout_world_map_pins)
 	map_canvas.add_child(_world_map_pin_layer)
 
 	# Inspector Sidebar
@@ -6481,6 +6509,7 @@ func _open_world_map() -> void:
 	AudioManager.play_sfx("sfx_menu_open")
 	_world_map_visible = true
 	_ui_locked = true
+	_sync_medal_toast_modal_visibility()
 	_world_map_layer.visible = true
 	_populate_world_map_pins()
 
@@ -6493,6 +6522,7 @@ func _close_world_map() -> void:
 	_ui_locked = false
 	if _world_map_layer != null:
 		_world_map_layer.visible = false
+	_sync_medal_toast_modal_visibility()
 
 
 func _world_map_effective_current_id() -> String:
@@ -6524,11 +6554,21 @@ func _can_fast_travel_to(target_id: String) -> bool:
 	return false
 
 
+func _make_world_map_pin_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = UITheme.make_panel_style(bg_color, border_color, 5, 2)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	return sb
+
+
 func _populate_world_map_pins() -> void:
 	for child in _world_map_pin_layer.get_children():
 		child.queue_free()
 	_world_map_pin_buttons.clear()
 	_world_map_pin_ids.clear()
+	_world_map_pin_meta.clear()
 
 	var eff_cur: String = _world_map_effective_current_id()
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
@@ -6547,6 +6587,10 @@ func _populate_world_map_pins() -> void:
 	if obj_map != "" and obj_map != "world_overworld" and DataRegistry.maps.has(obj_map) and not pin_set.has(obj_map):
 		pin_set[obj_map] = true
 		_world_map_pin_ids.append(obj_map)
+
+	var vp_w: float = get_viewport_rect().size.x
+	var compact_mode: bool = vp_w <= 1366.0
+	var pin_font_size: int = 10 if compact_mode else 11
 
 	for pid in _world_map_pin_ids:
 		var m: Dictionary = DataRegistry.maps.get(pid, {})
@@ -6569,23 +6613,26 @@ func _populate_world_map_pins() -> void:
 		elif discovered:
 			glyph = "✦"
 
-		var short_nm: String = str(m.get("name", pid)).replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
+		var full_nm: String = str(m.get("name", pid)).replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
+		var short_nm: String = str(WORLD_MAP_SHORT_LABELS.get(pid, full_nm))
+		var disp_nm: String = short_nm if compact_mode else full_nm
 		var btn: Button = Button.new()
-		btn.text = "%s %s" % [glyph, short_nm]
+		btn.text = "%s %s" % [glyph, disp_nm]
+		btn.custom_minimum_size = Vector2(0.0, 24.0)
 		btn.anchor_left = nx
 		btn.anchor_right = nx
 		btn.anchor_top = ny
 		btn.anchor_bottom = ny
-		btn.offset_left = -64
-		btn.offset_right = 64
-		btn.offset_top = -14
-		btn.offset_bottom = 14
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.offset_left = -56
+		btn.offset_right = 56
+		btn.offset_top = -12
+		btn.offset_bottom = 12
+		btn.add_theme_font_size_override("font_size", pin_font_size)
 		var border_c: Color = Color(0.45, 0.96, 1.0, 1.0) if is_cur else (UITheme.BORDER_CRIMSON if is_obj else (UITheme.BORDER_GOLD if discovered else Color(0.42, 0.42, 0.50, 0.85)))
 		var bg_c: Color = Color(0.14, 0.24, 0.30, 0.94) if is_cur else (Color(0.28, 0.10, 0.12, 0.94) if is_obj else (Color(0.14, 0.11, 0.09, 0.92) if discovered else Color(0.10, 0.10, 0.14, 0.82)))
-		btn.add_theme_stylebox_override("normal", UITheme.make_panel_style(bg_c, border_c, 6, 2))
-		btn.add_theme_stylebox_override("hover", UITheme.make_panel_style(Color(0.24, 0.19, 0.14, 0.98), UITheme.BORDER_GOLD, 6, 2))
-		btn.add_theme_stylebox_override("focus", UITheme.make_panel_style(Color(0.26, 0.20, 0.14, 0.98), Color(1.0, 0.92, 0.48, 1.0), 6, 2))
+		btn.add_theme_stylebox_override("normal", _make_world_map_pin_style(bg_c, border_c))
+		btn.add_theme_stylebox_override("hover", _make_world_map_pin_style(Color(0.24, 0.19, 0.14, 0.98), UITheme.BORDER_GOLD))
+		btn.add_theme_stylebox_override("focus", _make_world_map_pin_style(Color(0.26, 0.20, 0.14, 0.98), Color(1.0, 0.92, 0.48, 1.0)))
 		btn.add_theme_color_override("font_color", Color(0.98, 0.95, 0.84, 1.0) if discovered or is_obj else UITheme.TEXT_MUTED)
 		var cap_pid: String = pid
 		btn.pressed.connect(func() -> void:
@@ -6601,12 +6648,144 @@ func _populate_world_map_pins() -> void:
 		)
 		_world_map_pin_layer.add_child(btn)
 		_world_map_pin_buttons[pid] = btn
+		_world_map_pin_meta[pid] = {
+			"nx": nx,
+			"ny": ny,
+			"glyph": glyph,
+			"full_nm": full_nm,
+			"short_nm": short_nm,
+		}
+
+	_layout_world_map_pins()
+	call_deferred("_layout_world_map_pins")
 
 	var initial_pick: String = eff_cur if _world_map_pin_buttons.has(eff_cur) else (obj_map if _world_map_pin_buttons.has(obj_map) else (_world_map_pin_ids[0] if not _world_map_pin_ids.is_empty() else ""))
 	if initial_pick != "":
 		_select_world_map_pin(initial_pick)
 	if _world_map_overworld_btn != null:
 		_world_map_overworld_btn.visible = map_id != "world_overworld"
+
+
+func _layout_world_map_pins() -> void:
+	if not _world_map_visible or _world_map_pin_layer == null or not is_instance_valid(_world_map_pin_layer):
+		return
+	if _world_map_pin_ids.is_empty():
+		return
+
+	var vp_sz: Vector2 = get_viewport_rect().size
+	var compact_mode: bool = vp_sz.x <= 1366.0
+	var pin_font_size: int = 10 if compact_mode else 11
+	var layer_sz: Vector2 = _world_map_pin_layer.size
+	if layer_sz.x < 100.0 or layer_sz.y < 100.0:
+		var avail_w: float = maxf(320.0, vp_sz.x - 56.0 - 36.0 - 368.0 - 14.0 - 8.0)
+		var avail_h: float = maxf(240.0, vp_sz.y - 48.0 - 28.0 - 64.0 - 8.0)
+		var aspect: float = 1000.0 / 700.0
+		if avail_w / avail_h > aspect:
+			layer_sz = Vector2(avail_h * aspect, avail_h)
+		else:
+			layer_sz = Vector2(avail_w, avail_w / aspect)
+
+	var margin: float = 4.0
+	var gap_x: float = 4.0
+	var gap_y: float = 4.0
+	var items: Array[Dictionary] = []
+
+	for pid in _world_map_pin_ids:
+		var btn_v: Variant = _world_map_pin_buttons.get(pid, null)
+		if not (btn_v is Button):
+			continue
+		var btn: Button = btn_v as Button
+		if not is_instance_valid(btn) or btn.is_queued_for_deletion():
+			continue
+		var meta_v: Variant = _world_map_pin_meta.get(pid, {})
+		if typeof(meta_v) != TYPE_DICTIONARY:
+			continue
+		var meta: Dictionary = meta_v as Dictionary
+		var glyph: String = str(meta.get("glyph", "○"))
+		var disp_nm: String = str(meta.get("short_nm", pid)) if compact_mode else str(meta.get("full_nm", pid))
+		btn.text = "%s %s" % [glyph, disp_nm]
+		btn.add_theme_font_size_override("font_size", pin_font_size)
+
+		var msz: Vector2 = btn.get_combined_minimum_size()
+		var bw: float = ceilf(maxf(msz.x, 48.0))
+		var bh: float = ceilf(maxf(msz.y, 24.0))
+		var nx: float = float(meta.get("nx", 0.5))
+		var ny: float = float(meta.get("ny", 0.5))
+		var min_cx: float = bw * 0.5 + margin
+		var max_cx: float = maxf(min_cx, layer_sz.x - bw * 0.5 - margin)
+		var min_cy: float = bh * 0.5 + margin
+		var max_cy: float = maxf(min_cy, layer_sz.y - bh * 0.5 - margin)
+		items.append({
+			"btn": btn,
+			"cx": clampf(nx * layer_sz.x, min_cx, max_cx),
+			"cy": clampf(ny * layer_sz.y, min_cy, max_cy),
+			"w": bw,
+			"h": bh,
+			"min_x": min_cx,
+			"max_x": max_cx,
+			"min_y": min_cy,
+			"max_y": max_cy,
+		})
+
+	# Deterministic bounding-box repulsion pass so zero pin buttons overlap at 1280x720 or 1920x1080
+	var count: int = items.size()
+	for _iter in range(24):
+		var moved: bool = false
+		for i in range(count):
+			var a: Dictionary = items[i]
+			for j in range(i + 1, count):
+				var b: Dictionary = items[j]
+				var dx: float = float(b["cx"]) - float(a["cx"])
+				var dy: float = float(b["cy"]) - float(a["cy"])
+				var min_sep_x: float = (float(a["w"]) + float(b["w"])) * 0.5 + gap_x
+				var min_sep_y: float = (float(a["h"]) + float(b["h"])) * 0.5 + gap_y
+				var ov_x: float = min_sep_x - absf(dx)
+				var ov_y: float = min_sep_y - absf(dy)
+				if ov_x > 0.0 and ov_y > 0.0:
+					moved = true
+					if ov_y <= ov_x:
+						var sgn_y: float = 1.0 if dy >= 0.0 else -1.0
+						var need_y: float = ov_y + 1.0
+						var old_ay: float = float(a["cy"])
+						var old_by: float = float(b["cy"])
+						var new_ay: float = clampf(old_ay - sgn_y * need_y * 0.5, float(a["min_y"]), float(a["max_y"]))
+						var new_by: float = clampf(old_by + sgn_y * need_y * 0.5, float(b["min_y"]), float(b["max_y"]))
+						var rem_y: float = need_y - (absf(new_ay - old_ay) + absf(new_by - old_by))
+						if rem_y > 0.01:
+							new_ay = clampf(new_ay - sgn_y * rem_y, float(a["min_y"]), float(a["max_y"]))
+							new_by = clampf(new_by + sgn_y * rem_y, float(b["min_y"]), float(b["max_y"]))
+						a["cy"] = new_ay
+						b["cy"] = new_by
+					else:
+						var sgn_x: float = 1.0 if dx >= 0.0 else -1.0
+						var need_x: float = ov_x + 1.0
+						var old_ax: float = float(a["cx"])
+						var old_bx: float = float(b["cx"])
+						var new_ax: float = clampf(old_ax - sgn_x * need_x * 0.5, float(a["min_x"]), float(a["max_x"]))
+						var new_bx: float = clampf(old_bx + sgn_x * need_x * 0.5, float(b["min_x"]), float(b["max_x"]))
+						var rem_x: float = need_x - (absf(new_ax - old_ax) + absf(new_bx - old_bx))
+						if rem_x > 0.01:
+							new_ax = clampf(new_ax - sgn_x * rem_x, float(a["min_x"]), float(a["max_x"]))
+							new_bx = clampf(new_bx + sgn_x * rem_x, float(b["min_x"]), float(b["max_x"]))
+						a["cx"] = new_ax
+						b["cx"] = new_bx
+		if not moved:
+			break
+
+	for item in items:
+		var btn: Button = item["btn"] as Button
+		var bw: float = float(item["w"])
+		var bh: float = float(item["h"])
+		var left_px: float = roundf(float(item["cx"]) - bw * 0.5)
+		var top_px: float = roundf(float(item["cy"]) - bh * 0.5)
+		btn.anchor_left = 0.0
+		btn.anchor_right = 0.0
+		btn.anchor_top = 0.0
+		btn.anchor_bottom = 0.0
+		btn.offset_left = left_px
+		btn.offset_top = top_px
+		btn.offset_right = left_px + bw
+		btn.offset_bottom = top_px + bh
 
 
 func _cycle_world_map_pin(step: int) -> void:
@@ -7528,6 +7707,7 @@ func open_controls_modal() -> void:
 	AudioManager.play_sfx("sfx_menu_open")
 	_controls_modal_visible = true
 	_ui_locked = true
+	_sync_medal_toast_modal_visibility()
 	_controls_modal_layer.visible = true
 	if _controls_close_btn != null and is_instance_valid(_controls_close_btn):
 		_controls_close_btn.call_deferred("grab_focus")
@@ -7542,6 +7722,7 @@ func close_controls_modal() -> void:
 		_controls_modal_layer.visible = false
 	if not _has_blocking_overlay_open():
 		_ui_locked = false
+	_sync_medal_toast_modal_visibility()
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		var fo: Control = vp.gui_get_focus_owner()

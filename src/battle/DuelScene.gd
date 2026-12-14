@@ -1337,6 +1337,12 @@ func _show_conclusion() -> void:
 			SceneRouter.goto_epilogue("ending_true_108")
 		)
 	elif engine.outcome == "victory":
+		if engine.duel_id == "duel_05":
+			GameState.set_flag("flag_malakor_defeated", true)
+			GameState.set_flag("flag_duel_05_won", true)
+			GameState.set_flag("flag_night_raid_completed", true)
+			if GameState.current_chapter == "ch11_night_raid_vanguard":
+				QuestGraphEngine.complete_current_chapter()
 		var opp_name_v: String = str(engine.duel_data.get("opponent_name", "Rival"))
 		if is_tragic_final_victory:
 			_round_lbl.text = "DUEL ENDED"

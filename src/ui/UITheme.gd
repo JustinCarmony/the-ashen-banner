@@ -11,7 +11,7 @@ const TEXT_GOLD := Color(0.96, 0.82, 0.44, 1.0)
 const TEXT_MUTED := Color(0.72, 0.69, 0.65, 1.0)
 const HP_GREEN := Color(0.28, 0.78, 0.42, 1.0)
 const HP_WARN := Color(0.90, 0.64, 0.20, 1.0)
-const HP_DANGER := Color(0.86, 0.24, 0.26, 1.0)
+const HP_DANGER := Color(1.0, 0.44, 0.44, 1.0)
 
 const UI_SETTINGS_PATH: String = "user://ui_settings.json"
 const DEFAULT_THEME_ID: String = "alabaster_classic"

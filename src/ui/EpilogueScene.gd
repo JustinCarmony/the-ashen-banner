@@ -1474,6 +1474,8 @@ func show_campaign_chronicle() -> void:
 
 
 func _on_save_ng_plus_pressed() -> void:
+	if _ng_plus_saved:
+		return
 	var ok: bool = save_ng_plus_clear_data(_ending_id)
 	if ok:
 		_ng_plus_saved = true

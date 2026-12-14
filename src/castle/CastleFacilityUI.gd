@@ -473,11 +473,14 @@ func _build_ui() -> void:
 
 	_frame = PanelContainer.new()
 	UITheme.style_panel(_frame)
-	_frame.set_anchors_preset(Control.PRESET_CENTER)
-	_frame.offset_left = -500
-	_frame.offset_right = 500
-	_frame.offset_top = -310
-	_frame.offset_bottom = 310
+	_frame.anchor_left = 0.05
+	_frame.anchor_right = 0.95
+	_frame.anchor_top = 0.05
+	_frame.anchor_bottom = 0.95
+	_frame.offset_left = 0
+	_frame.offset_right = 0
+	_frame.offset_top = 0
+	_frame.offset_bottom = 0
 	add_child(_frame)
 
 	var vb := VBoxContainer.new()
@@ -2038,6 +2041,7 @@ func _add_course_selector(label_txt: String, list: Array, selected_id: String, o
 	_body.add_child(UITheme.make_label(label_txt, 15, UITheme.TEXT_GOLD))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 5)
 	for r_v in list.slice(0, 6):
@@ -2053,8 +2057,11 @@ func _add_course_selector(label_txt: String, list: Array, selected_id: String, o
 				fparts.append(str(ft_v).capitalize())
 			flavor_txt = "/".join(fparts)
 		b.text = "%s%s [%s]" % [mark, str(r.get("name", rid)), flavor_txt]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UITheme.style_button(b, UITheme.BORDER_GOLD if rid == selected_id else UITheme.BORDER_CRIMSON)
-		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_size_override("font_size", 12)
 		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_cursor")
 			on_pick.call(rid)
@@ -3002,7 +3009,7 @@ func _open_gallery(tab: String = "") -> void:
 	if _library_tab == "medals":
 		_set_header_emblem("medals")
 	else:
-		_set_header_emblem("fishing")
+		_set_header_emblem("suggestion_box")
 	_title.text = "Fortress Alabaster Library & Archives"
 
 	var bond_scenes: Array[Dictionary] = _load_companion_bond_scenes()
@@ -4987,6 +4994,9 @@ func _open_shop(shop_id: String) -> void:
 
 	var b_trade: Button = Button.new()
 	b_trade.text = "⚖ Open Regional Trade Post — Buy Low / Sell High (10 Orenthian Trade Goods)"
+	b_trade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_trade.clip_text = true
+	b_trade.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	UITheme.style_button(b_trade, UITheme.BORDER_GOLD)
 	b_trade.pressed.connect(_open_trade_post)
 	_body.add_child(b_trade)
@@ -4996,7 +5006,7 @@ func _open_shop(shop_id: String) -> void:
 		var iid: String = ""
 		var is_rune := false
 		if typeof(entry) == TYPE_DICTIONARY:
-			if int(entry.get("min_castle_tier", 0)) > GameState.castle_tier and GameState.castle_tier > 0:
+			if int(entry.get("min_castle_tier", 0)) > GameState.castle_tier:
 				continue
 			if entry.has("rune_id") and str(entry["rune_id"]) != "":
 				iid = str(entry["rune_id"])
@@ -5011,6 +5021,9 @@ func _open_shop(shop_id: String) -> void:
 		var price := int(data_obj.get("buy_price", data_obj.get("price", 150)))
 		var b := Button.new()
 		b.text = "Buy %s — %d Potch (%s)" % [data_obj.get("name", iid), price, data_obj.get("description", data_obj.get("desc", ""))]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UITheme.style_button(b)
 		var buy_id: String = iid
 		var buy_price: int = price
@@ -5230,20 +5243,82 @@ func _open_war_room() -> void:
 	head_vb.add_child(trophy_strip)
 	_body.add_child(head_card)
 
+	# Compact 1-row quick-launch bar so Tactical Army Campaigns & War #1 stay cleanly above the fold!
 	var wr_unlocked_letters: Array[Dictionary] = get_unlocked_letters()
 	var wr_unread_letters: int = count_unread_letters()
 	var wr_total_letters: int = get_suggestion_box_letters().size()
+	var wr_bounty_cleared: int = count_cleared_bounties()
+	var wr_bounty_total: int = maxi(12, get_monster_hunts().size())
+	var wr_bounty_unclaimed: int = count_unclaimed_bounties()
+	var wr_disp_cleared: int = count_cleared_dispatches()
+	var wr_disp_total: int = get_caravan_missions().size()
+	var wr_disp_ready: int = count_ready_dispatches()
+
+	var wr_quick_bar: HBoxContainer = HBoxContainer.new()
+	wr_quick_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wr_quick_bar.add_theme_constant_override("separation", 6)
+	_body.add_child(wr_quick_bar)
+
 	var b_wr_sbox: Button = Button.new()
-	b_wr_sbox.text = "❖ Check Fortress Suggestion Box — %d / %d Letters Unlocked (%d Unread!)" % [wr_unlocked_letters.size(), wr_total_letters, wr_unread_letters]
-	UITheme.style_button(b_wr_sbox, UITheme.BORDER_GOLD if wr_unread_letters > 0 else UITheme.BORDER_CRIMSON)
+	b_wr_sbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_wr_sbox.clip_text = true
+	b_wr_sbox.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var wr_unread_suffix: String = " (%d New)" % wr_unread_letters if wr_unread_letters > 0 else ""
+	b_wr_sbox.text = "❖ Suggestion Box %d/%d%s" % [wr_unlocked_letters.size(), wr_total_letters, wr_unread_suffix]
+	UITheme.style_button(b_wr_sbox, UITheme.BORDER_GOLD if wr_unread_letters > 0 else Color(0.56, 0.34, 0.28, 0.96))
+	b_wr_sbox.add_theme_font_size_override("font_size", 12)
 	b_wr_sbox.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_page_turn")
 		_open_suggestion_box()
 	)
-	_body.add_child(b_wr_sbox)
-	_body.add_child(_build_region_atlas_quick_card("war_room"))
-	_body.add_child(_build_bounty_board_quick_card())
-	_body.add_child(_build_dispatches_quick_card())
+	wr_quick_bar.add_child(b_wr_sbox)
+
+	var b_wr_atlas: Button = Button.new()
+	b_wr_atlas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_wr_atlas.clip_text = true
+	b_wr_atlas.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b_wr_atlas.text = "◈ Cartographer's Atlas"
+	UITheme.style_button(b_wr_atlas, Color(0.42, 0.80, 0.96, 1.0))
+	b_wr_atlas.add_theme_font_size_override("font_size", 12)
+	b_wr_atlas.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_atlas_return_to = "war_room"
+		_open_region_atlas()
+	)
+	wr_quick_bar.add_child(b_wr_atlas)
+
+	var b_wr_bounty: Button = Button.new()
+	b_wr_bounty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_wr_bounty.clip_text = true
+	b_wr_bounty.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var wr_bounty_suffix: String = " (★%d)" % wr_bounty_unclaimed if wr_bounty_unclaimed > 0 else ""
+	b_wr_bounty.text = "⚔ Bounty Board %d/%d%s" % [wr_bounty_cleared, wr_bounty_total, wr_bounty_suffix]
+	UITheme.style_button(b_wr_bounty, UITheme.BORDER_GOLD if wr_bounty_unclaimed > 0 else Color(0.92, 0.62, 0.26, 1.0))
+	b_wr_bounty.add_theme_font_size_override("font_size", 12)
+	b_wr_bounty.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_bounty_feedback.clear()
+		_open_bounty_board()
+	)
+	wr_quick_bar.add_child(b_wr_bounty)
+
+	var b_wr_disp: Button = Button.new()
+	b_wr_disp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_wr_disp.clip_text = true
+	b_wr_disp.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var wr_disp_suffix: String = " (★%d)" % wr_disp_ready if wr_disp_ready > 0 else ""
+	b_wr_disp.text = "⚑ Dispatches %d/%d%s" % [wr_disp_cleared, wr_disp_total, wr_disp_suffix]
+	UITheme.style_button(b_wr_disp, UITheme.HP_GREEN if wr_disp_ready > 0 else Color(0.96, 0.78, 0.36, 1.0))
+	b_wr_disp.add_theme_font_size_override("font_size", 12)
+	b_wr_disp.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_dispatch_picking_mission = ""
+		_dispatch_draft_squad.clear()
+		_dispatch_feedback = ""
+		_dispatch_last_report = ""
+		_open_dispatches()
+	)
+	wr_quick_bar.add_child(b_wr_disp)
 
 	_body.add_child(UITheme.make_label("Tactical Army Campaigns — Select a Campaign to Replay on the Sand-Table:", 15, UITheme.TEXT_GOLD))
 
@@ -6054,7 +6129,7 @@ func _build_parchment_letter_viewer(letter: Dictionary, filtered: Array[Dictiona
 	var s_top: Label = UITheme.make_label("★ STAMPED ✓" if read_done else "● WAX SEAL", 12, Color(1.0, 0.90, 0.54, 1.0))
 	s_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seal_vb.add_child(s_top)
-	var s_bot: Label = UITheme.make_label("ACKNOWLEDGED" if read_done else "UNREAD LETTER", 10, Color(0.98, 0.88, 0.78, 1.0))
+	var s_bot: Label = UITheme.make_label("ACKNOWLEDGED" if read_done else "UNREAD LETTER", 11, Color(0.98, 0.88, 0.78, 1.0))
 	s_bot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seal_vb.add_child(s_bot)
 	head_hb.add_child(seal_box)
@@ -6219,7 +6294,7 @@ func _build_letter_inbox_card(letter: Dictionary, is_active: bool) -> PanelConta
 	c_sb.content_margin_top = 1
 	c_sb.content_margin_bottom = 1
 	c_pill.add_theme_stylebox_override("panel", c_sb)
-	c_pill.add_child(UITheme.make_label(_letter_category_label(cat), 10, _letter_category_color(cat)))
+	c_pill.add_child(UITheme.make_label(_letter_category_label(cat), 11, _letter_category_color(cat)))
 	top_row.add_child(c_pill)
 
 	vb.add_child(UITheme.make_label(
@@ -7970,14 +8045,18 @@ func _open_bounty_board() -> void:
 	head_hb.add_child(head_vb)
 
 	var head_title_hb: HBoxContainer = HBoxContainer.new()
+	head_title_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_title_hb.add_theme_constant_override("separation", 8)
 	head_vb.add_child(head_title_hb)
 	head_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["bounty_board"]), 28))
-	head_title_hb.add_child(UITheme.make_label(
+	var bounty_banner_lbl: Label = UITheme.make_label(
 		"Fortress Alabaster Elite Monster Hunts  •  Cleared: %d / %d  •  Active Party Avg Lv.%d" % [cleared_cnt, total_hunts, avg_lv],
 		15,
 		UITheme.TEXT_GOLD
-	))
+	)
+	bounty_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bounty_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_title_hb.add_child(bounty_banner_lbl)
 	var intro_lbl: Label = UITheme.make_label(
 		"Regional bounties posted by Garrick Thorne, Brennan Oakhart, Talia Wren, Vesper Vane, Isolde Frost, Fenris Ashenpaw, and Nyx Veil. Hunt targets directly from the board and claim first-clear Potch & rare gear!",
 		12,
@@ -8117,7 +8196,7 @@ func _open_bounty_board() -> void:
 		crest_vb.add_child(rk_lbl)
 		var st_lbl: Label = UITheme.make_label(
 			"✓ CLEARED" if h_cleared else ("ACTIVE" if h_unlocked else "LOCKED"),
-			10,
+			11,
 			UITheme.HP_GREEN if h_cleared else (rank_col if h_unlocked else UITheme.TEXT_MUTED)
 		)
 		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -8137,7 +8216,7 @@ func _open_bounty_board() -> void:
 		pt_frame.add_child(poster_pt)
 		left_vb.add_child(pt_frame)
 
-		var p_name_lbl: Label = UITheme.make_label(poster_name, 10, UITheme.TEXT_CREAM)
+		var p_name_lbl: Label = UITheme.make_label(poster_name, 11, UITheme.TEXT_CREAM)
 		p_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		p_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		left_vb.add_child(p_name_lbl)
@@ -8161,6 +8240,7 @@ func _open_bounty_board() -> void:
 		var meta_row: HBoxContainer = HBoxContainer.new()
 		meta_row.add_theme_constant_override("separation", 10)
 		meta_row.add_child(UITheme.make_label("◈ %s — %s" % [region_name, map_name], 12, Color(0.84, 0.88, 0.96, 1.0)))
+		meta_row.add_child(UITheme.make_label("•", 12, UITheme.TEXT_MUTED))
 		var lv_advice: String = ""
 		var lv_col: Color = UITheme.HP_GREEN
 		if avg_lv >= rec_lv:
@@ -8684,14 +8764,18 @@ func _open_crafting() -> void:
 	head_hb.add_child(head_vb)
 
 	var craft_title_hb: HBoxContainer = HBoxContainer.new()
+	craft_title_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	craft_title_hb.add_theme_constant_override("separation", 8)
 	head_vb.add_child(craft_title_hb)
 	craft_title_hb.add_child(_make_emblem_icon(str(FACILITY_EMBLEMS["crafting"]), 28))
-	craft_title_hb.add_child(UITheme.make_label(
+	var craft_banner_lbl: Label = UITheme.make_label(
 		"Fortress Alabaster Master Artisans  •  Fortress Tier %d  •  %d / %d Recipes Crafted" % [GameState.castle_tier, crafted_cnt, total_cnt],
 		15,
 		UITheme.TEXT_GOLD
-	))
+	)
+	craft_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	craft_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	craft_title_hb.add_child(craft_banner_lbl)
 	var intro_lbl: Label = UITheme.make_label(
 		"Combine gathered herbs, cooking ingredients, whetstones, scrolls, and trade goods with Potch to craft Apothecary tonics, Armory armor, and attachable Runes.",
 		12,
@@ -8811,7 +8895,7 @@ func _open_crafting() -> void:
 		cat_sb.content_margin_top = 2
 		cat_sb.content_margin_bottom = 2
 		cat_pill.add_theme_stylebox_override("panel", cat_sb)
-		var cat_lbl: Label = UITheme.make_label(_crafting_category_label(rcat), 9, cat_col)
+		var cat_lbl: Label = UITheme.make_label(_crafting_category_label(rcat), 11, cat_col)
 		cat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cat_pill.add_child(cat_lbl)
 		left_vb.add_child(cat_pill)
@@ -8828,7 +8912,7 @@ func _open_crafting() -> void:
 		art_frame.add_child(art_pt)
 		left_vb.add_child(art_frame)
 
-		var art_lbl: Label = UITheme.make_label(artisan_name, 10, UITheme.TEXT_CREAM)
+		var art_lbl: Label = UITheme.make_label(artisan_name, 11, UITheme.TEXT_CREAM)
 		art_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		art_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		left_vb.add_child(art_lbl)

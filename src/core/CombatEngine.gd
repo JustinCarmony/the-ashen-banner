@@ -1892,6 +1892,7 @@ func apply_rewards_and_sync_state() -> Dictionary:
 					GameState.add_item(iid, 1)
 					drops.append(iid)
 
+	GameState.flags["battles_won"] = int(GameState.flags.get("battles_won", 0)) + 1
 	if total_potch > 0:
 		GameState.add_potch(total_potch)
 	var level_ups: Array[Dictionary] = []

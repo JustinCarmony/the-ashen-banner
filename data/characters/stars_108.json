@@ -2412,7 +2412,7 @@
         "skill_desc": "Restores armor durability and boosts melee attack of an adjacent squad."
       },
       "bio": "Torin Ironbrow's fiercely ambitious niece who snuck out of Cinderpeak with a satchel of ember-ore to prove she can temper steel finer than her uncle. She argues with Torin all morning and secretly leaves hot honey-tea beside his anvil every night.",
-      "recruitment_hint": "Hunting rare ember-ore veins near Cinderpeak Mines to impress Master Torin.",
+      "recruitment_hint": "Waiting at Cedarvale Town's roadhouse with a pack of ember-ore forge notes, hoping to track down her uncle Master Torin.",
       "epilogue": "Astrid invented a lightweight river-steel alloy that revolutionized plowshares and bridge cables alike, earning her own guild crest beside Torin's.",
       "sprite_palette": {
         "primary": "#7A3428",
@@ -2723,7 +2723,7 @@
         "skill_desc": "Clears fatigue and increases defense of allied troops during prolonged sieges."
       },
       "bio": "Jolly bald bathhouse master who claims 'no soldier ever made a wise decision with cold feet'. After tapping a steaming mineral spring beneath Fortress Alabaster's limestone foundation, Orlov builds a cedar bathhouse where Stars unwind and share rare banter.",
-      "recruitment_hint": "Testing mineral hot-springs near the entrance of Cinderpeak Mines.",
+      "recruitment_hint": "Testing blocked thermal valves and mineral hot-springs inside the Sunken Aqueduct beneath Sunhaven.",
       "epilogue": "Orlov turned Fortress Alabaster's cedar baths into the realm's most celebrated public spa, where former enemies soak side-by-side over salted plums.",
       "sprite_palette": {
         "primary": "#4A6E82",

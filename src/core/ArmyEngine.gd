@@ -20,6 +20,11 @@ const MATCHUP_BONUS := {
 	"infantry:cavalry": 1.30,
 }
 
+const WAR_BESTIARY_BOSS_MAP: Dictionary = {
+	"war_05": ["boss_lord_corvus_guard", "boss_lord_corvus"],
+	"war_08": ["boss_imperial_aegis_guard"],
+}
+
 var war_id: String = ""
 var war_data: Dictionary = {}
 var width: int = 12
@@ -593,6 +598,7 @@ func _evaluate_outcome() -> void:
 	if captured or not e_any or not e_cmd_alive or (survive_turns > 0 and turn_number > survive_turns and p_cmd_alive):
 		outcome = "victory"
 		GameState.completed_wars[war_id] = "victory"
+		_record_war_bestiary_victory()
 		var rew: Dictionary = war_data.get("rewards", {})
 		if int(rew.get("potch", 0)) > 0:
 			GameState.add_potch(int(rew["potch"]))
@@ -600,6 +606,17 @@ func _evaluate_outcome() -> void:
 			GameState.add_item(str(rew["item_id"]), 1)
 	elif not p_any or not p_cmd_alive:
 		outcome = "defeat"
+
+
+func _record_war_bestiary_victory() -> void:
+	var mapped_v: Variant = WAR_BESTIARY_BOSS_MAP.get(war_id, [])
+	if typeof(mapped_v) != TYPE_ARRAY:
+		return
+	for bid_v in (mapped_v as Array):
+		var bid: String = str(bid_v).strip_edges()
+		if bid != "" and DataRegistry.enemies.has(bid):
+			GameState.set_flag("defeated_enemy_" + bid, true)
+			GameState.defeated_bosses[bid] = true
 
 
 func _find_unit(uid: String) -> Dictionary:

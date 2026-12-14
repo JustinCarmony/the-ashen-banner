@@ -573,13 +573,13 @@
           "range": 3,
           "war_rune": "fire_spear",
           "sub_officers": [
-            "aeliana"
+            "vesper"
           ]
         },
         {
           "id": "p_w2_mireille",
-          "commander_id": "mireille",
-          "name": "Mireille's Lancers",
+          "commander_id": "aeliana",
+          "name": "Aeliana's Lancers",
           "unit_type": "cavalry",
           "x": 3,
           "y": 6,
@@ -899,8 +899,8 @@
         },
         {
           "id": "p_w3_rowan",
-          "commander_id": "rowan",
-          "name": "Rowan's Rangers",
+          "commander_id": "talia",
+          "name": "Talia's Rangers",
           "unit_type": "archer",
           "x": 3,
           "y": 7,
@@ -918,7 +918,7 @@
         {
           "id": "p_w3_torin",
           "commander_id": "torin",
-          "name": "Torin's Spear Corps",
+          "name": "Torin's Iron Vanguards",
           "unit_type": "cavalry",
           "x": 2,
           "y": 4,
@@ -935,8 +935,8 @@
         },
         {
           "id": "p_w3_seraphina",
-          "commander_id": "seraphina",
-          "name": "Seraphina's Sanctuary",
+          "commander_id": "mireille",
+          "name": "Mireille's Field Medics",
           "unit_type": "support",
           "x": 1,
           "y": 5,
@@ -948,7 +948,7 @@
           "range": 2,
           "war_rune": "healing_wind",
           "sub_officers": [
-            "isolde"
+            "seraphina"
           ]
         },
         {
@@ -1299,7 +1299,7 @@
         {
           "id": "p_w4_dante",
           "commander_id": "dante",
-          "name": "Dante's Highland Dragoons",
+          "name": "Dante's Outriders",
           "unit_type": "cavalry",
           "x": 4,
           "y": 2,
@@ -1680,8 +1680,8 @@
         },
         {
           "id": "p_w5_aeliana",
-          "commander_id": "aeliana",
-          "name": "Aeliana's Windbows",
+          "commander_id": "talia",
+          "name": "Talia's Windbows",
           "unit_type": "archer",
           "x": 3,
           "y": 6,
@@ -1693,13 +1693,13 @@
           "range": 3,
           "war_rune": "fire_spear",
           "sub_officers": [
-            "talia"
+            "aeliana"
           ]
         },
         {
           "id": "p_w5_mireille",
-          "commander_id": "mireille",
-          "name": "Mireille's Arcanists",
+          "commander_id": "seraphina",
+          "name": "Seraphina's Arcanists",
           "unit_type": "mage",
           "x": 2,
           "y": 1,
@@ -1716,7 +1716,7 @@
         },
         {
           "id": "p_w5_isolde",
-          "commander_id": "isolde",
+          "commander_id": "magdalena",
           "name": "Highspire Medics",
           "unit_type": "support",
           "x": 2,
@@ -1729,7 +1729,7 @@
           "range": 2,
           "war_rune": "healing_wind",
           "sub_officers": [
-            "seraphina"
+            "mireille"
           ]
         }
       ],
@@ -2045,8 +2045,8 @@
         },
         {
           "id": "p_w6_torin",
-          "commander_id": "torin",
-          "name": "Torin's Dragon-Lancers",
+          "commander_id": "aeliana",
+          "name": "Aeliana's Crimson Lancers",
           "unit_type": "cavalry",
           "x": 3,
           "y": 2,
@@ -2117,7 +2117,7 @@
         },
         {
           "id": "p_w6_seraphina",
-          "commander_id": "seraphina",
+          "commander_id": "magdalena",
           "name": "Abbey Relief Corps",
           "unit_type": "support",
           "x": 2,
@@ -2136,7 +2136,7 @@
         {
           "id": "p_w6_vesper",
           "commander_id": "vesper",
-          "name": "Obsidian Infiltrators",
+          "name": "Vesper's River Scouts",
           "unit_type": "archer",
           "x": 4,
           "y": 7,
@@ -2503,8 +2503,8 @@
         },
         {
           "id": "p_w7_dante",
-          "commander_id": "dante",
-          "name": "Dante's Snow-Lancers",
+          "commander_id": "aeliana",
+          "name": "Aeliana's Snow-Lancers",
           "unit_type": "cavalry",
           "x": 4,
           "y": 2,
@@ -2925,7 +2925,7 @@
         },
         {
           "id": "p_w8_torin",
-          "commander_id": "torin",
+          "commander_id": "roderick",
           "name": "Northern Lance Division",
           "unit_type": "cavalry",
           "x": 3,
@@ -3007,12 +3007,12 @@
           "range": 3,
           "war_rune": "lightning_volley",
           "sub_officers": [
-            "mireille"
+            "seraphina"
           ]
         },
         {
           "id": "p_w8_seraphina",
-          "commander_id": "seraphina",
+          "commander_id": "magdalena",
           "name": "Highspire Sanctuary Wing",
           "unit_type": "support",
           "x": 1,
