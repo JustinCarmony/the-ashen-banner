@@ -22,7 +22,8 @@ extends RefCounted
 ## Unite Attack Codex & 1-Click Squad Loader (CastleFacilityUI), 3 Saved Party Formation Presets & Auto-Build Balanced Squad (GameState & PauseMenu), & Minimap Toggle [N], Legend & Location Ribbon (MapScene, 0 Orphan Leaks),
 ## Banner & Crown 3x3 Tabletop Card Mini-Game (24 Cards, 6 Tavern Rivals, Deterministic N/E/S/W & Double/Triple Flips, 6/6 Simulated Matches, Save/Load, 0 Orphan Leaks) & All 12 Cross-Star Trio/Quartet Fortress Banters (Both Choice Branches),
 ## Wave 27 Auto-Battle Tactical AI Modes (Balanced / All-Out / Conserve MP / Heal First + Save/Load), Cartographer Clara Meridian's 7-Region Political Atlas (34 Maps, 108 Stars, 24 Side Quests, 11 Dungeon Puzzles + CastleFacilityUI 0 Leaks), & 8 Bespoke 64x64 PS1 UI Pixel Emblems,
-## Wave 28 Live PS1 UI Emblems (CastleFacilityUI / TabletopCardGame / FishingMiniGame), Suikoden II Chinchirorin Crown-Dice (All 6 Hand Tiers, 3 Escalating Rivals, Strict int/bool Flag Safety), 40/40 Music Hall Composer Liner Notes & Jukebox, & Fortress Alabaster Dawn/Noon/Dusk Atmosphere + Save-Crystal Restoration Pulse (0 Orphan Leaks).
+## Wave 28 Live PS1 UI Emblems (CastleFacilityUI / TabletopCardGame / FishingMiniGame), Suikoden II Chinchirorin Crown-Dice (All 6 Hand Tiers, 3 Escalating Rivals, Strict int/bool Flag Safety), 40/40 Music Hall Composer Liner Notes & Jukebox, & Fortress Alabaster Dawn/Noon/Dusk Atmosphere + Save-Crystal Restoration Pulse (0 Orphan Leaks),
+## Wave 31 Live Weakness Scouting (4 Scout Stars, Per-Battle Affinity Discovery, 0 String Flags), 3-Phase Lv 60 Covenant Dragon & Enriched Unite Banners, 228 Fortress Alabaster Living Ambient Barks (108 Stars x 2 + 12 Act Heralds + Live MapScene Mount/Clear), & 8 Bespoke 64x64 Elemental Seal Pixel Icons (0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -111,6 +112,7 @@ func run_all() -> Dictionary:
 	test_30_banner_and_crown_card_game_and_12_trio_banters()
 	_test_suite_31_wave27_tactics_atlas_emblems()
 	_test_suite_32_wave28_emblems_dice_jukebox_atmosphere()
+	_test_suite_33_wave31_scouting_barks_seals_dragon()
 
 	return {
 		"passed": passed,
@@ -10104,3 +10106,425 @@ func _test_suite_32_wave28_emblems_dice_jukebox_atmosphere() -> void:
 	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_assert(suite_orphans_end == suite_orphans_start, "Suite 32 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
 	print("  -> Verified Wave 28 Live PS1 UI Emblems (all 8 64x64 icons in CastleFacilityUI, TabletopCardGame & FishingMiniGame), Suikoden II Chinchirorin Crown-Dice (all 6 hand tiers + permutations, 3 escalating rivals, strict int/bool flags), all 40/40 Music Hall Composer Liner Notes & Jukebox stepping, and Fortress Alabaster Dawn/Noon/Dusk Atmosphere + Save-Crystal Restoration Pulse (0 orphan leaks).")
+
+
+func _test_suite_33_wave31_scouting_barks_seals_dragon() -> void:
+	var sname: String = "33_Wave31_Scouting_Barks_Seals_Dragon"
+	print("\n[Suite 33] Wave 31 Live Weakness Scouting, 3-Phase Lv 60 Covenant Dragon, Enriched Unite Banners, 228 Fortress Ambient Barks & 8 Elemental Seal Pixel Icons...")
+
+	var stree: SceneTree = Engine.get_main_loop() as SceneTree
+	var tree_root: Window = stree.root if stree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var suite_orphans_start: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	# --------------------------------------------------------------------------
+	# 1. Live Weakness Scouting, Per-Battle Discovery & Strict Zero-String Flag Safety
+	# --------------------------------------------------------------------------
+	var expected_scouts: Array[String] = ["nyx_shadow", "celeste_astro", "seraphina_lore", "clara_chart"]
+	_assert(CombatEngine.SCOUT_STARS.size() == 4, "CombatEngine.SCOUT_STARS has exact 4 canonical Scout Stars (got %d)" % CombatEngine.SCOUT_STARS.size(), sname)
+	for sc_id in expected_scouts:
+		_assert(CombatEngine.SCOUT_STARS.has(sc_id), "CombatEngine.SCOUT_STARS includes canonical Scout Star '%s'" % sc_id, sname)
+
+	GameState.new_game()
+	var probe_enemy_id: String = "en_covenant_shade_echo"
+	var non_scout_party: Array = ["kaelen", "liora", "garrick", "mireille"]
+	_assert(not CombatEngine.is_enemy_defeated_in_state(probe_enemy_id), "Fresh game has not defeated '%s'" % probe_enemy_id, sname)
+	_assert(not CombatEngine.is_enemy_intel_known(probe_enemy_id, non_scout_party), "is_enemy_intel_known() is false for undefeated enemy with no Scout Star in party", sname)
+
+	for sc_id in expected_scouts:
+		var party_str: Array = ["kaelen", sc_id]
+		var party_dict: Array = [{"id": "kaelen"}, {"id": sc_id}]
+		_assert(CombatEngine.is_enemy_intel_known(probe_enemy_id, party_str), "is_enemy_intel_known() becomes true when Scout Star '%s' is in party (String array)" % sc_id, sname)
+		_assert(CombatEngine.is_enemy_intel_known(probe_enemy_id, party_dict), "is_enemy_intel_known() becomes true when Scout Star '%s' is in party (Dictionary array)" % sc_id, sname)
+
+	# Confirm still false without scouts prior to defeat flag
+	_assert(not CombatEngine.is_enemy_intel_known(probe_enemy_id, non_scout_party), "is_enemy_intel_known() remains false without scouts before defeat flag is set", sname)
+
+	# Setting defeated_enemy_<id> strict bool flag unlocks full intel even without scouts
+	var def_flag_key: String = "defeated_enemy_" + probe_enemy_id
+	GameState.set_flag(def_flag_key, true)
+	var raw_def_flag: Variant = GameState.flags.get(def_flag_key, null)
+	_assert(typeof(raw_def_flag) == TYPE_BOOL and bool(raw_def_flag) == true, "Flag '%s' is strictly TYPE_BOOL true (got type=%d)" % [def_flag_key, typeof(raw_def_flag)], sname)
+	_assert(CombatEngine.is_enemy_defeated_in_state(probe_enemy_id), "is_enemy_defeated_in_state() returns true after '%s' bool flag is set" % def_flag_key, sname)
+	_assert(CombatEngine.is_enemy_intel_known(probe_enemy_id, non_scout_party), "is_enemy_intel_known() becomes true after '%s' bool flag is set" % def_flag_key, sname)
+
+	# Per-battle record_discovered_affinity() + get_enemy_scout_summary() progression on boss_covenant_dragon
+	GameState.new_game()
+	for seed_sid in ["garrick", "mireille"]:
+		GameState.recruit_star(seed_sid, false)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "garrick")
+	GameState.set_formation_slot(3, "liora")
+	GameState.set_formation_slot(4, "mireille")
+
+	var ce_scout: CombatEngine = CombatEngine.new()
+	ce_scout.start_battle(GameState.party_formation, ["boss_covenant_dragon"], true)
+	_assert(ce_scout.enemies.size() == 1 and str(ce_scout.enemies[0].get("id", "")) == "boss_covenant_dragon", "CombatEngine spawns boss_covenant_dragon cleanly for scouting test", sname)
+
+	var empty_sum: Dictionary = ce_scout.get_enemy_scout_summary({})
+	_assert(not bool(empty_sum.get("known_all", true)) and not bool(empty_sum.get("has_hidden", true)) and (empty_sum.get("weaknesses", []) as Array).is_empty() and (empty_sum.get("resistances", []) as Array).is_empty(), "get_enemy_scout_summary({}) returns safe empty summary", sname)
+
+	var drag_scout_e: Dictionary = ce_scout.enemies[0]
+	var sum_0: Dictionary = ce_scout.get_enemy_scout_summary(drag_scout_e)
+	_assert(not bool(sum_0.get("known_all", true)), "Initial Covenant Dragon scout summary known_all == false without scout or defeat", sname)
+	_assert((sum_0.get("weaknesses", []) as Array).is_empty(), "Initial Covenant Dragon scout summary reveals 0 weaknesses", sname)
+	_assert((sum_0.get("resistances", []) as Array).is_empty(), "Initial Covenant Dragon scout summary reveals 0 resistances", sname)
+	_assert(bool(sum_0.get("has_hidden", false)), "Initial Covenant Dragon scout summary marks has_hidden == true", sname)
+
+	# Neutral / empty elements must not alter discovery state
+	ce_scout.record_discovered_affinity("boss_covenant_dragon", "neutral")
+	ce_scout.record_discovered_affinity("boss_covenant_dragon", "")
+	var sum_neutral: Dictionary = ce_scout.get_enemy_scout_summary(drag_scout_e)
+	_assert((sum_neutral.get("weaknesses", []) as Array).is_empty() and (sum_neutral.get("resistances", []) as Array).is_empty() and bool(sum_neutral.get("has_hidden", false)), "Neutral/empty record_discovered_affinity() calls leave affinities hidden", sname)
+
+	# Strike water weakness (case-insensitive check)
+	ce_scout.record_discovered_affinity("boss_covenant_dragon", "WATER")
+	var sum_w: Dictionary = ce_scout.get_enemy_scout_summary(drag_scout_e)
+	var sum_w_weak: Array = sum_w.get("weaknesses", []) as Array
+	var sum_w_res: Array = sum_w.get("resistances", []) as Array
+	_assert(not bool(sum_w.get("known_all", true)), "After water hit only, known_all remains false", sname)
+	_assert(sum_w_weak.size() == 1 and sum_w_weak.has("water"), "After WATER hit, scout summary exposes 'water' weakness", sname)
+	_assert(sum_w_res.is_empty(), "After WATER hit only, resistances remain hidden", sname)
+	_assert(bool(sum_w.get("has_hidden", false)), "After WATER hit only, has_hidden remains true (3 resistances still hidden)", sname)
+
+	# Strike fire resistance
+	ce_scout.record_discovered_affinity("boss_covenant_dragon", "fire")
+	var sum_wf: Dictionary = ce_scout.get_enemy_scout_summary(drag_scout_e)
+	var sum_wf_res: Array = sum_wf.get("resistances", []) as Array
+	_assert(sum_wf_res.size() == 1 and sum_wf_res.has("fire"), "After fire hit, scout summary exposes 'fire' resistance", sname)
+	_assert(bool(sum_wf.get("has_hidden", false)), "After fire hit, has_hidden remains true (wind & light still hidden)", sname)
+
+	# Strike remaining wind & light resistances -> has_hidden flips to false
+	ce_scout.record_discovered_affinity("boss_covenant_dragon", "wind")
+	ce_scout.record_discovered_affinity("boss_covenant_dragon", "light")
+	var sum_all_hit: Dictionary = ce_scout.get_enemy_scout_summary(drag_scout_e)
+	var sum_all_weak: Array = sum_all_hit.get("weaknesses", []) as Array
+	var sum_all_res: Array = sum_all_hit.get("resistances", []) as Array
+	_assert(sum_all_weak.size() == 1 and sum_all_weak.has("water"), "All affinities struck: weakness 'water' exposed", sname)
+	_assert(sum_all_res.size() == 3 and sum_all_res.has("fire") and sum_all_res.has("wind") and sum_all_res.has("light"), "All affinities struck: all 3 resistances (fire/wind/light) exposed", sname)
+	_assert(not bool(sum_all_hit.get("has_hidden", true)), "All affinities struck: has_hidden becomes false", sname)
+
+	# Verify Scout Star in live party (clara_chart) immediately exposes all affinities on turn 0
+	GameState.recruit_star("clara_chart", false)
+	GameState.set_formation_slot(2, "clara_chart")
+	var ce_with_scout: CombatEngine = CombatEngine.new()
+	ce_with_scout.start_battle(GameState.party_formation, ["boss_covenant_dragon"], true)
+	var sum_clara: Dictionary = ce_with_scout.get_enemy_scout_summary(ce_with_scout.enemies[0])
+	var clara_weak: Array = sum_clara.get("weaknesses", []) as Array
+	var clara_res: Array = sum_clara.get("resistances", []) as Array
+	_assert(bool(sum_clara.get("known_all", false)), "Scout Star 'clara_chart' in active party sets known_all == true immediately", sname)
+	_assert(clara_weak.size() == 1 and clara_weak.has("water"), "Scout Star 'clara_chart' exposes 'water' weakness immediately", sname)
+	_assert(clara_res.size() == 3 and clara_res.has("fire") and clara_res.has("wind") and clara_res.has("light"), "Scout Star 'clara_chart' exposes all 3 resistances immediately", sname)
+	_assert(not bool(sum_clara.get("has_hidden", true)), "Scout Star 'clara_chart' marks has_hidden == false immediately", sname)
+
+	# Assert zero String values ever written to GameState.flags across all scouting operations
+	var string_flag_count: int = 0
+	for fk_v in GameState.flags.keys():
+		var fv: Variant = GameState.flags[fk_v]
+		if typeof(fv) == TYPE_STRING:
+			string_flag_count += 1
+	_assert(string_flag_count == 0, "Zero String values written to GameState.flags during scouting tests (found %d)" % string_flag_count, sname)
+
+	# --------------------------------------------------------------------------
+	# 2. 3-Phase Lv 60 Covenant Dragon (DataRegistry + Live Combat Phase Transitions)
+	# --------------------------------------------------------------------------
+	var dragon_def: Dictionary = DataRegistry.enemies.get("boss_covenant_dragon", {}) as Dictionary
+	_assert(not dragon_def.is_empty(), "DataRegistry.enemies contains boss_covenant_dragon", sname)
+	_assert(int(dragon_def.get("level", 0)) == 60, "boss_covenant_dragon is Lv 60 (got %d)" % int(dragon_def.get("level", 0)), sname)
+	_assert(bool(dragon_def.get("is_boss", false)), "boss_covenant_dragon has is_boss == true", sname)
+	var dragon_phases: Array = dragon_def.get("phases", []) as Array
+	_assert(dragon_phases.size() == 3, "boss_covenant_dragon has exact 3 authored phases (got %d)" % dragon_phases.size(), sname)
+
+	var p1_def: Dictionary = dragon_phases[0] as Dictionary if dragon_phases.size() >= 1 else {}
+	var p2_def: Dictionary = dragon_phases[1] as Dictionary if dragon_phases.size() >= 2 else {}
+	var p3_def: Dictionary = dragon_phases[2] as Dictionary if dragon_phases.size() >= 3 else {}
+	_assert(int(p1_def.get("phase", 0)) == 1 and is_equal_approx(float(p1_def.get("hp_threshold_pct", 0.0)), 1.0), "Covenant Dragon Phase 1 threshold == 1.0", sname)
+	_assert(int(p2_def.get("phase", 0)) == 2 and is_equal_approx(float(p2_def.get("hp_threshold_pct", 0.0)), 0.65), "Covenant Dragon Phase 2 threshold == 0.65 (got %.2f)" % float(p2_def.get("hp_threshold_pct", 0.0)), sname)
+	_assert(int(p3_def.get("phase", 0)) == 3 and is_equal_approx(float(p3_def.get("hp_threshold_pct", 0.0)), 0.30), "Covenant Dragon Phase 3 threshold == 0.30 (got %.2f)" % float(p3_def.get("hp_threshold_pct", 0.0)), sname)
+	for pi_idx in range(dragon_phases.size()):
+		var ph_d: Dictionary = dragon_phases[pi_idx] as Dictionary
+		var ph_nm: String = str(ph_d.get("name", "")).strip_edges()
+		var ph_dl: String = str(ph_d.get("dialogue", "")).strip_edges()
+		_assert(ph_nm != "" and ph_dl != "", "Covenant Dragon Phase %d has non-empty name & dialogue" % (pi_idx + 1), sname)
+		_assert(not ph_nm.contains("*") and not ph_dl.contains("*"), "Covenant Dragon Phase %d text has zero raw '*'" % (pi_idx + 1), sname)
+
+	# Live combat test: trigger Phase II (<=65%) & Phase III (<=30%) enriched boss_phase events
+	GameState.new_game()
+	for p_sid in ["garrick", "mireille"]:
+		GameState.recruit_star(p_sid, false)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "garrick")
+	GameState.set_formation_slot(3, "liora")
+	GameState.set_formation_slot(4, "mireille")
+	for a_sid in GameState.get_active_party_ids():
+		GameState.award_xp(a_sid, 250000)
+
+	var ce_drag: CombatEngine = CombatEngine.new()
+	ce_drag.start_battle(GameState.party_formation, ["boss_covenant_dragon"], true)
+	var drag_live: Dictionary = ce_drag.enemies[0]
+	var drag_max_hp: int = int(drag_live.get("max_hp", 1))
+	var drag_str_p1: int = int(drag_live.get("str", 1))
+	_assert(drag_max_hp >= 50000, "Live Covenant Dragon max_hp >= 50000 (got %d)" % drag_max_hp, sname)
+
+	# Keep party immortal & dragon harmless for deterministic phase transition verification
+	for a_c in ce_drag.allies:
+		a_c["max_hp"] = 99999
+		a_c["hp"] = 99999
+	drag_live["skills"] = []
+
+	var emitted_phase_signals: Array = []
+	ce_drag.boss_phase_changed.connect(func(b_name: String, ph_num: int, b_dlg: String) -> void:
+		emitted_phase_signals.append({"boss": b_name, "phase": ph_num, "dialogue": b_dlg})
+	)
+
+	# Cross 65% HP threshold -> Phase II
+	drag_live["hp"] = int(floor(float(drag_max_hp) * 0.64))
+	var p2_cmds: Array[Dictionary] = []
+	p2_cmds.append({"actor_uid": ce_drag.allies[0]["uid"], "type": "defend"})
+	var evs_p2: Array[Dictionary] = ce_drag.execute_round(p2_cmds)
+
+	var found_p2_ev: Dictionary = {}
+	for ev in evs_p2:
+		if str(ev.get("type", "")) == "boss_phase" and int(ev.get("phase", 0)) == 2:
+			found_p2_ev = ev
+			break
+	_assert(not found_p2_ev.is_empty(), "Live Covenant Dragon emits enriched boss_phase event for Phase II at <=65% HP", sname)
+	_assert(str(found_p2_ev.get("phase_name", "")) == str(p2_def.get("name", "")), "Phase II boss_phase event carries authored phase_name '%s' (got '%s')" % [str(p2_def.get("name", "")), str(found_p2_ev.get("phase_name", ""))], sname)
+	_assert(str(found_p2_ev.get("phase_dialogue", "")) == str(p2_def.get("dialogue", "")), "Phase II boss_phase event carries authored phase_dialogue", sname)
+	_assert(str(found_p2_ev.get("actor", "")) == "Ashen Sky Dragon" and str(found_p2_ev.get("actor_uid", "")) == str(drag_live["uid"]), "Phase II boss_phase event identifies Ashen Sky Dragon & uid", sname)
+	_assert(int(drag_live.get("phase", 0)) == 2 and bool(drag_live.get("phase_2_triggered", false)), "Covenant Dragon state advances to phase 2 with phase_2_triggered == true", sname)
+	_assert(int(drag_live.get("str", 0)) > drag_str_p1, "Covenant Dragon Phase II increases STR (%d -> %d)" % [drag_str_p1, int(drag_live.get("str", 0))], sname)
+	_assert((drag_live.get("statuses", {}) as Dictionary).has("atk_up"), "Covenant Dragon Phase II applies atk_up status", sname)
+	var drag_str_p2: int = int(drag_live.get("str", 1))
+
+	# Cross 30% HP threshold -> Phase III
+	drag_live["hp"] = int(floor(float(drag_max_hp) * 0.29))
+	var p3_cmds: Array[Dictionary] = []
+	p3_cmds.append({"actor_uid": ce_drag.allies[0]["uid"], "type": "defend"})
+	var evs_p3: Array[Dictionary] = ce_drag.execute_round(p3_cmds)
+
+	var found_p3_ev: Dictionary = {}
+	for ev in evs_p3:
+		if str(ev.get("type", "")) == "boss_phase" and int(ev.get("phase", 0)) == 3:
+			found_p3_ev = ev
+			break
+	_assert(not found_p3_ev.is_empty(), "Live Covenant Dragon emits enriched boss_phase event for Phase III at <=30% HP", sname)
+	_assert(str(found_p3_ev.get("phase_name", "")) == str(p3_def.get("name", "")), "Phase III boss_phase event carries authored phase_name '%s' (got '%s')" % [str(p3_def.get("name", "")), str(found_p3_ev.get("phase_name", ""))], sname)
+	_assert(str(found_p3_ev.get("phase_dialogue", "")) == str(p3_def.get("dialogue", "")), "Phase III boss_phase event carries authored phase_dialogue", sname)
+	_assert(int(drag_live.get("phase", 0)) == 3 and int(drag_live.get("current_phase", 0)) == 2, "Covenant Dragon state advances to phase 3 (current_phase == 2)", sname)
+	_assert(int(drag_live.get("str", 0)) > drag_str_p2, "Covenant Dragon Phase III escalates STR further (%d -> %d)" % [drag_str_p2, int(drag_live.get("str", 0))], sname)
+	_assert(emitted_phase_signals.size() == 2, "boss_phase_changed signal emitted twice (Phase II & Phase III; got %d)" % emitted_phase_signals.size(), sname)
+	if emitted_phase_signals.size() == 2:
+		var sig2: Dictionary = emitted_phase_signals[0] as Dictionary
+		var sig3: Dictionary = emitted_phase_signals[1] as Dictionary
+		_assert(int(sig2.get("phase", 0)) == 2 and int(sig3.get("phase", 0)) == 3, "boss_phase_changed signal phases match [2, 3]", sname)
+	_check_combatant_valid(drag_live, "Covenant Dragon Phase III", sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Enriched Unite Attack Banners (bond_bonus & total_damage + Live Discovery)
+	# --------------------------------------------------------------------------
+	var willow_unite: Dictionary = {}
+	for u_v in DataRegistry.unite_attacks:
+		var ud: Dictionary = u_v as Dictionary
+		if str(ud.get("id", "")) == "unite_willow_oath":
+			willow_unite = ud
+			break
+	_assert(not willow_unite.is_empty(), "DataRegistry.unite_attacks contains canonical 'unite_willow_oath' (kaelen + liora)", sname)
+
+	# 3A. Unbonded Unite execution -> bond_bonus == 0.0, total_damage > 0, matches sum of unite_hit amounts
+	GameState.new_game()
+	for a_sid in GameState.get_active_party_ids():
+		GameState.award_xp(a_sid, 25000)
+	var ce_u1: CombatEngine = CombatEngine.new()
+	ce_u1.start_battle(GameState.party_formation, ["boss_covenant_dragon"], true)
+	ce_u1.enemies[0]["skills"] = []
+	ce_u1.enemies[0]["str"] = 0
+	var u1_cmds: Array[Dictionary] = []
+	u1_cmds.append({"actor_uid": ce_u1.allies[0]["uid"], "type": "unite", "unite": willow_unite, "target_uid": ce_u1.enemies[0]["uid"]})
+	var evs_u1: Array[Dictionary] = ce_u1.execute_round(u1_cmds)
+
+	var banner_u1: Dictionary = {}
+	var hit_sum_u1: int = 0
+	for ev in evs_u1:
+		var et: String = str(ev.get("type", ""))
+		if et == "unite_banner":
+			banner_u1 = ev
+		elif et == "unite_hit":
+			hit_sum_u1 += int(ev.get("amount", 0))
+	_assert(not banner_u1.is_empty(), "Unbonded Unite Attack emits enriched unite_banner event", sname)
+	_assert(banner_u1.has("bond_bonus") and is_equal_approx(float(banner_u1.get("bond_bonus", -1.0)), 0.0), "Unbonded unite_banner reports bond_bonus == 0.0 (got %.3f)" % float(banner_u1.get("bond_bonus", -1.0)), sname)
+	_assert(banner_u1.has("total_damage") and int(banner_u1.get("total_damage", 0)) > 0, "Unbonded unite_banner reports positive total_damage (%d)" % int(banner_u1.get("total_damage", 0)), sname)
+	_assert(int(banner_u1.get("total_damage", -1)) == hit_sum_u1 and int(banner_u1.get("damage", -2)) == hit_sum_u1, "Unbonded unite_banner total_damage == damage == sum(unite_hit amounts) (%d)" % hit_sum_u1, sname)
+	_assert(str(banner_u1.get("name", "")) == "Willow Oath" and str(banner_u1.get("callout", "")).strip_edges() != "", "unite_banner preserves Unite name & callout text", sname)
+	# Willow Oath is fire element -> hitting Covenant Dragon automatically discovers fire resistance!
+	var post_u1_scout: Dictionary = ce_u1.get_enemy_scout_summary(ce_u1.enemies[0])
+	_assert((post_u1_scout.get("resistances", []) as Array).has("fire"), "Fire Unite Attack organically records 'fire' affinity discovery on Covenant Dragon", sname)
+
+	# 3B. Bonded Unite execution (Liora max bond) -> bond_bonus > 0.0 & total_damage > 0
+	GameState.set_flag("flag_bond_liora_max", true)
+	var ce_u2: CombatEngine = CombatEngine.new()
+	ce_u2.start_battle(GameState.party_formation, ["boss_covenant_dragon"], true)
+	ce_u2.enemies[0]["skills"] = []
+	ce_u2.enemies[0]["str"] = 0
+	var u2_cmds: Array[Dictionary] = []
+	u2_cmds.append({"actor_uid": ce_u2.allies[0]["uid"], "type": "unite", "unite": willow_unite, "target_uid": ce_u2.enemies[0]["uid"]})
+	var evs_u2: Array[Dictionary] = ce_u2.execute_round(u2_cmds)
+
+	var banner_u2: Dictionary = {}
+	var hit_sum_u2: int = 0
+	for ev in evs_u2:
+		var et: String = str(ev.get("type", ""))
+		if et == "unite_banner":
+			banner_u2 = ev
+		elif et == "unite_hit":
+			hit_sum_u2 += int(ev.get("amount", 0))
+	_assert(not banner_u2.is_empty(), "Bonded Unite Attack emits enriched unite_banner event", sname)
+	_assert(banner_u2.has("bond_bonus") and float(banner_u2.get("bond_bonus", 0.0)) > 0.0, "Bonded unite_banner reports positive bond_bonus (got %.3f)" % float(banner_u2.get("bond_bonus", 0.0)), sname)
+	_assert(banner_u2.has("total_damage") and int(banner_u2.get("total_damage", 0)) > 0 and int(banner_u2.get("total_damage", -1)) == hit_sum_u2, "Bonded unite_banner total_damage matches sum(unite_hit) (%d)" % hit_sum_u2, sname)
+
+	# Re-verify zero String flags in GameState.flags after all combat/bond checks
+	var post_combat_str_flags: int = 0
+	for fk2_v in GameState.flags.keys():
+		if typeof(GameState.flags[fk2_v]) == TYPE_STRING:
+			post_combat_str_flags += 1
+	_assert(post_combat_str_flags == 0, "Zero String values written to GameState.flags after combat & Unite checks (found %d)" % post_combat_str_flags, sname)
+
+	# --------------------------------------------------------------------------
+	# 4. 228 Fortress Alabaster Living Ambient Barks (DataRegistry & MapScene)
+	# --------------------------------------------------------------------------
+	_assert(DataRegistry.ambient_barks.size() == 108, "DataRegistry.ambient_barks.size() == 108 (got %d)" % DataRegistry.ambient_barks.size(), sname)
+	_assert(DataRegistry.act_heralds.size() == 4, "DataRegistry.act_heralds.size() == 4 (got %d)" % DataRegistry.act_heralds.size(), sname)
+
+	var seen_whispers: Dictionary = {}
+	var all_star_ids: Array = DataRegistry.stars.keys()
+	all_star_ids.sort()
+	_assert(all_star_ids.size() == 108, "DataRegistry.stars has exact 108 Stars for 1:1 ambient bark verification", sname)
+
+	for sid_v in all_star_ids:
+		var sid: String = str(sid_v)
+		_assert(DataRegistry.ambient_barks.has(sid), "DataRegistry.ambient_barks covers Star '%s'" % sid, sname)
+		var b_act1: String = DataRegistry.get_ambient_bark(sid, 1)
+		var b_act2: String = DataRegistry.get_ambient_bark(sid, 2)
+		var b_act3: String = DataRegistry.get_ambient_bark(sid, 3)
+		var b_act4: String = DataRegistry.get_ambient_bark(sid, 4)
+
+		_assert(b_act1.strip_edges() != "" and b_act1.length() <= 120, "Star '%s' Act 1 default whisper non-empty & <= 120 chars (len=%d)" % [sid, b_act1.length()], sname)
+		_assert(b_act3.strip_edges() != "" and b_act3.length() <= 120, "Star '%s' Act 3 late_war whisper non-empty & <= 120 chars (len=%d)" % [sid, b_act3.length()], sname)
+		_assert(b_act1 == b_act2, "Star '%s' Act 1 & Act 2 resolve identical default whisper" % sid, sname)
+		_assert(b_act3 == b_act4, "Star '%s' Act 3 & Act 4 resolve identical late_war whisper" % sid, sname)
+		_assert(b_act1 != b_act3, "Star '%s' Act 1 default and Act 3/4 late_war whispers are distinct" % sid, sname)
+		_assert(not b_act1.contains("*") and not b_act1.contains("[") and not b_act1.contains("]"), "Star '%s' default whisper has zero raw '*' and zero BBCode" % sid, sname)
+		_assert(not b_act3.contains("*") and not b_act3.contains("[") and not b_act3.contains("]"), "Star '%s' late_war whisper has zero raw '*' and zero BBCode" % sid, sname)
+		_assert(not seen_whispers.has(b_act1), "Star '%s' default whisper is globally unique across all 228 whispers" % sid, sname)
+		seen_whispers[b_act1] = sid + ":default"
+		_assert(not seen_whispers.has(b_act3), "Star '%s' late_war whisper is globally unique across all 228 whispers" % sid, sname)
+		seen_whispers[b_act3] = sid + ":late_war"
+
+	# Verify Act Heralds for Acts 1, 2, 3, and 4
+	for act_num in range(1, 5):
+		var heralds: Array = DataRegistry.get_act_herald_barks(act_num)
+		_assert(heralds.size() >= 3, "DataRegistry.get_act_herald_barks(%d) returns >= 3 lines (got %d)" % [act_num, heralds.size()], sname)
+		for hi in range(heralds.size()):
+			var h_line: String = str(heralds[hi])
+			_assert(h_line.strip_edges() != "" and h_line.length() <= 120, "Act %d herald[%d] non-empty & <= 120 chars" % [act_num, hi], sname)
+			_assert(not h_line.contains("*") and not h_line.contains("[") and not h_line.contains("]"), "Act %d herald[%d] has zero raw '*' and zero BBCode" % [act_num, hi], sname)
+			_assert(not seen_whispers.has(h_line), "Act %d herald[%d] is globally unique across all 228 whispers" % [act_num, hi], sname)
+			seen_whispers[h_line] = "act_herald:%d:%d" % [act_num, hi]
+
+	_assert(seen_whispers.size() == 228, "All 228/228 Fortress Alabaster whispers (216 Star + 12 Herald) are globally unique (got %d)" % seen_whispers.size(), sname)
+
+	# Verify clamping & empty/unknown guards on DataRegistry ambient bark helpers
+	_assert(DataRegistry.get_act_herald_barks(0) == DataRegistry.get_act_herald_barks(1), "get_act_herald_barks(0) clamps cleanly to Act 1", sname)
+	_assert(DataRegistry.get_act_herald_barks(99) == DataRegistry.get_act_herald_barks(4), "get_act_herald_barks(99) clamps cleanly to Act 4", sname)
+	_assert(DataRegistry.get_ambient_bark("", 1) == "" and DataRegistry.get_ambient_bark("unknown_star_xyz", 1) == "", "get_ambient_bark() safely returns empty string for blank/unknown star IDs", sname)
+
+	# Mount MapScene.tscn on fortress_courtyard -> trigger_ambient_bark_for_star & clear_ambient_bark with 0 orphan leaks
+	GameState.new_game()
+	var map_packed: PackedScene = load("res://src/world/MapScene.tscn") as PackedScene
+	_assert(map_packed != null, "MapScene.tscn loads cleanly for ambient bark verification", sname)
+	if map_packed != null:
+		var orphans_before_map: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"map_id": "fortress_courtyard", "spawn_id": "default"}
+		var ms_bark: Node2D = map_packed.instantiate() as Node2D
+		_assert(ms_bark != null, "MapScene.tscn instantiates cleanly on fortress_courtyard", sname)
+		if ms_bark != null:
+			if tree_root != null:
+				tree_root.add_child(ms_bark)
+
+			# Trigger canonical Star whisper ("kaelen")
+			var k_bark: String = str(ms_bark.call("trigger_ambient_bark_for_star", "kaelen", Vector2(320, 320)))
+			var exp_k_bark: String = DataRegistry.get_ambient_bark("kaelen", 1)
+			_assert(k_bark != "" and k_bark == exp_k_bark, "trigger_ambient_bark_for_star('kaelen', Vector2(320, 320)) returns Kaelen's Act 1 whisper", sname)
+
+			var bark_bubble: Control = ms_bark.get("_ambient_bark_bubble") as Control
+			var bark_spk_lbl: Label = ms_bark.get("_ambient_bark_speaker_lbl") as Label
+			var bark_txt_lbl: Label = ms_bark.get("_ambient_bark_text_lbl") as Label
+			_assert(bark_bubble != null and bark_bubble.visible, "trigger_ambient_bark_for_star('kaelen') displays ambient bark bubble", sname)
+			_assert(str(ms_bark.get("_ambient_bark_active_star_id")) == "kaelen", "MapScene records active ambient bark star ID == 'kaelen'", sname)
+			_assert(bark_spk_lbl != null and bark_spk_lbl.text.contains("Kaelen"), "Ambient bark speaker label displays Kaelen (got '%s')" % (bark_spk_lbl.text if bark_spk_lbl != null else ""), sname)
+			_assert(bark_txt_lbl != null and bark_txt_lbl.text == exp_k_bark, "Ambient bark text label displays exact whisper", sname)
+			_assert(ms_bark.get("_ambient_bark_tween") == null, "Headless trigger_ambient_bark_for_star() leaves 0 lingering tweens", sname)
+
+			# Also verify Act Herald trigger & graceful unknown-ID guard
+			var herald_bark: String = str(ms_bark.call("trigger_ambient_bark_for_star", "act_herald", Vector2(320, 320)))
+			_assert(herald_bark != "" and DataRegistry.get_act_herald_barks(1).has(herald_bark), "trigger_ambient_bark_for_star('act_herald') renders valid Act 1 Fortress herald whisper", sname)
+			_assert(bark_spk_lbl != null and bark_spk_lbl.text.contains("Fortress Alabaster"), "Act herald speaker label reads Fortress Alabaster", sname)
+			var unknown_bark: String = str(ms_bark.call("trigger_ambient_bark_for_star", "kaelen_vance", Vector2(320, 320)))
+			_assert(unknown_bark == "", "Unknown alias 'kaelen_vance' safely returns empty string without error", sname)
+
+			# Clear ambient bark cleanly
+			ms_bark.call("clear_ambient_bark")
+			_assert(bark_bubble != null and not bark_bubble.visible, "clear_ambient_bark() hides the ambient bark bubble", sname)
+			_assert(str(ms_bark.get("_ambient_bark_active_star_id")) == "", "clear_ambient_bark() clears _ambient_bark_active_star_id", sname)
+			_assert(ms_bark.get("_ambient_bark_tween") == null, "clear_ambient_bark() leaves 0 active tweens", sname)
+
+			if tree_root != null and ms_bark.get_parent() == tree_root:
+				tree_root.remove_child(ms_bark)
+			ms_bark.free()
+
+		var orphans_after_map: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_map == orphans_before_map, "MapScene ambient bark mount/trigger/clear frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_map, orphans_after_map], sname)
+
+	# --------------------------------------------------------------------------
+	# 5. 8 Bespoke 64x64 Elemental Seal Pixel Icons
+	# --------------------------------------------------------------------------
+	var elem_seal_paths: Array[String] = [
+		"res://assets/art/ui/icon_elem_fire.png",
+		"res://assets/art/ui/icon_elem_ice.png",
+		"res://assets/art/ui/icon_elem_lightning.png",
+		"res://assets/art/ui/icon_elem_wind.png",
+		"res://assets/art/ui/icon_elem_earth.png",
+		"res://assets/art/ui/icon_elem_water.png",
+		"res://assets/art/ui/icon_elem_radiant.png",
+		"res://assets/art/ui/icon_elem_shadow.png",
+	]
+	_assert(elem_seal_paths.size() == 8, "Exactly 8 Elemental Seal pixel icon paths audited", sname)
+	for spath in elem_seal_paths:
+		_assert(FileAccess.file_exists(spath), "Elemental Seal icon exists on disk: %s" % spath, sname)
+		_assert(ResourceLoader.exists(spath), "Elemental Seal icon exists in ResourceLoader: %s" % spath, sname)
+		var res_seal: Resource = ResourceLoader.load(spath)
+		_assert(res_seal != null and res_seal is Texture2D, "Elemental Seal icon loads as valid Texture2D: %s" % spath, sname)
+		if res_seal is Texture2D:
+			var stex: Texture2D = res_seal as Texture2D
+			_assert(stex.get_width() == 64 and stex.get_height() == 64, "Elemental Seal Texture2D is exactly 64x64: %s (got %dx%d)" % [spath, stex.get_width(), stex.get_height()], sname)
+			var simg: Image = stex.get_image()
+			_assert(simg != null and simg.get_width() == 64 and simg.get_height() == 64, "Elemental Seal Image is valid 64x64: %s" % spath, sname)
+			var opaque_px: int = 0
+			var non_empty_colors: Dictionary = {}
+			if simg != null:
+				for py in range(0, 64, 4):
+					for px in range(0, 64, 4):
+						var col: Color = simg.get_pixel(px, py)
+						if col.a > 0.05:
+							opaque_px += 1
+							non_empty_colors[col.to_html(false)] = true
+			_assert(opaque_px > 0, "Elemental Seal icon has visible non-empty alpha artwork: %s (sampled opaque=%d)" % [spath, opaque_px], sname)
+			_assert(non_empty_colors.size() >= 2, "Elemental Seal icon has multi-tone pixel artwork: %s (distinct colors=%d)" % [spath, non_empty_colors.size()], sname)
+
+	# Final Suite 33 cleanup & global 0-orphan-leak assertion
+	SceneRouter.pending_context = prev_pending_ctx
+	GameState.new_game()
+	AudioManager.stop_bgm()
+	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(suite_orphans_end == suite_orphans_start, "Suite 33 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
+	print("  -> Verified Wave 31 Live Weakness Scouting (4 Scout Stars, per-battle discovery, 0 String flags), 3-Phase Lv 60 Covenant Dragon (65%/30% phase_name & phase_dialogue events), enriched Unite Attack banners (bond_bonus & total_damage), all 228/228 Fortress Alabaster living whispers + live MapScene mount/clear, and all 8 bespoke 64x64 Elemental Seal pixel icons (0 orphan leaks).")

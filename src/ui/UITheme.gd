@@ -16,6 +16,17 @@ const HP_DANGER := Color(0.86, 0.24, 0.26, 1.0)
 const UI_SETTINGS_PATH: String = "user://ui_settings.json"
 const DEFAULT_THEME_ID: String = "alabaster_classic"
 
+const ELEMENT_ICON_PATHS: Dictionary = {
+	"fire": "res://assets/art/ui/icon_elem_fire.png",
+	"ice": "res://assets/art/ui/icon_elem_ice.png",
+	"lightning": "res://assets/art/ui/icon_elem_lightning.png",
+	"wind": "res://assets/art/ui/icon_elem_wind.png",
+	"earth": "res://assets/art/ui/icon_elem_earth.png",
+	"water": "res://assets/art/ui/icon_elem_water.png",
+	"radiant": "res://assets/art/ui/icon_elem_radiant.png",
+	"shadow": "res://assets/art/ui/icon_elem_shadow.png",
+}
+
 const WINDOW_THEMES: Array[Dictionary] = [
 	{
 		"id": "alabaster_classic",
@@ -246,3 +257,60 @@ static func make_label(text: String, size: int = 16, col: Color = TEXT_CREAM) ->
 	lbl.add_theme_font_size_override("font_size", size)
 	lbl.add_theme_color_override("font_color", col)
 	return lbl
+
+
+static func normalize_element_key(raw_element: String) -> String:
+	var key: String = raw_element.strip_edges().to_lower()
+	if key == "":
+		return ""
+	match key:
+		"fire", "flame", "ember", "inferno":
+			return "fire"
+		"ice", "frost", "cold", "glacier":
+			return "ice"
+		"lightning", "thunder", "bolt", "storm", "volt":
+			return "lightning"
+		"wind", "gale", "air", "cyclone":
+			return "wind"
+		"earth", "stone", "rock", "terra":
+			return "earth"
+		"water", "tide", "aqua":
+			return "water"
+		"radiant", "holy", "light", "sun", "solar", "starlight":
+			return "radiant"
+		"shadow", "dark", "void", "abyss":
+			return "shadow"
+		_:
+			return ""
+
+
+static func get_element_icon_path(raw_element: String) -> String:
+	var canonical: String = normalize_element_key(raw_element)
+	if canonical == "":
+		return ""
+	return str(ELEMENT_ICON_PATHS.get(canonical, ""))
+
+
+static func get_element_icon(raw_element: String) -> Texture2D:
+	var path: String = get_element_icon_path(raw_element)
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var res: Resource = load(path)
+	if res is Texture2D:
+		return res as Texture2D
+	return null
+
+
+static func make_element_icon_rect(raw_element: String, size_px: int = 20) -> TextureRect:
+	var tex: Texture2D = get_element_icon(raw_element)
+	if tex == null:
+		return null
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = tex
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.custom_minimum_size = Vector2(float(size_px), float(size_px))
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr

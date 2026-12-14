@@ -38,7 +38,11 @@ var _party_cards: Dictionary = {}      # uid -> {card, hp_bar, hp_lbl, max_hp}
 var _intel_strip: PanelContainer
 var _intel_name_lbl: Label
 var _intel_hp_lbl: Label
+var _intel_weak_group: HBoxContainer
+var _intel_weak_icons: HBoxContainer
 var _intel_weak_lbl: Label
+var _intel_resist_group: HBoxContainer
+var _intel_resist_icons: HBoxContainer
 var _intel_resist_lbl: Label
 var _intel_status_box: HBoxContainer
 
@@ -1075,38 +1079,64 @@ func _build_intel_strip() -> void:
 	add_child(_intel_strip)
 
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 12)
 	row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	row.mouse_filter = MOUSE_FILTER_IGNORE
 	_intel_strip.add_child(row)
 
 	_intel_name_lbl = _make_outlined_label("", 14, UITheme.TEXT_GOLD, 3)
-	_intel_name_lbl.custom_minimum_size = Vector2(240.0, 22.0)
+	_intel_name_lbl.custom_minimum_size = Vector2(215.0, 22.0)
 	_intel_name_lbl.clip_text = true
 	_intel_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(_intel_name_lbl)
 
 	_intel_hp_lbl = _make_outlined_label("", 13, UITheme.HP_GREEN, 3)
-	_intel_hp_lbl.custom_minimum_size = Vector2(140.0, 22.0)
+	_intel_hp_lbl.custom_minimum_size = Vector2(130.0, 22.0)
 	_intel_hp_lbl.clip_text = true
 	_intel_hp_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_hp_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(_intel_hp_lbl)
 
+	_intel_weak_group = HBoxContainer.new()
+	_intel_weak_group.add_theme_constant_override("separation", 5)
+	_intel_weak_group.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_intel_weak_group.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(_intel_weak_group)
+
+	_intel_weak_icons = HBoxContainer.new()
+	_intel_weak_icons.add_theme_constant_override("separation", 3)
+	_intel_weak_icons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_intel_weak_icons.mouse_filter = MOUSE_FILTER_IGNORE
+	_intel_weak_icons.visible = false
+	_intel_weak_group.add_child(_intel_weak_icons)
+
 	_intel_weak_lbl = _make_outlined_label("", 13, Color(1.0, 0.62, 0.28, 1.0), 3)
-	_intel_weak_lbl.custom_minimum_size = Vector2(230.0, 22.0)
+	_intel_weak_lbl.custom_minimum_size = Vector2(170.0, 22.0)
 	_intel_weak_lbl.clip_text = true
 	_intel_weak_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_weak_lbl.mouse_filter = MOUSE_FILTER_IGNORE
-	row.add_child(_intel_weak_lbl)
+	_intel_weak_group.add_child(_intel_weak_lbl)
+
+	_intel_resist_group = HBoxContainer.new()
+	_intel_resist_group.add_theme_constant_override("separation", 5)
+	_intel_resist_group.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_intel_resist_group.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(_intel_resist_group)
+
+	_intel_resist_icons = HBoxContainer.new()
+	_intel_resist_icons.add_theme_constant_override("separation", 3)
+	_intel_resist_icons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_intel_resist_icons.mouse_filter = MOUSE_FILTER_IGNORE
+	_intel_resist_icons.visible = false
+	_intel_resist_group.add_child(_intel_resist_icons)
 
 	_intel_resist_lbl = _make_outlined_label("", 13, Color(0.54, 0.84, 1.0, 1.0), 3)
-	_intel_resist_lbl.custom_minimum_size = Vector2(230.0, 22.0)
+	_intel_resist_lbl.custom_minimum_size = Vector2(170.0, 22.0)
 	_intel_resist_lbl.clip_text = true
 	_intel_resist_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_resist_lbl.mouse_filter = MOUSE_FILTER_IGNORE
-	row.add_child(_intel_resist_lbl)
+	_intel_resist_group.add_child(_intel_resist_lbl)
 
 	_intel_status_box = HBoxContainer.new()
 	_intel_status_box.add_theme_constant_override("separation", 4)
@@ -1114,6 +1144,34 @@ func _build_intel_strip() -> void:
 	_intel_status_box.size_flags_horizontal = SIZE_EXPAND_FILL
 	_intel_status_box.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(_intel_status_box)
+
+
+func _clear_hbox_immediate(box: HBoxContainer) -> void:
+	if box == null or not is_instance_valid(box):
+		return
+	for c in box.get_children():
+		box.remove_child(c)
+		c.free()
+
+
+func _populate_intel_element_icons(box: HBoxContainer, elements: Array) -> void:
+	_clear_hbox_immediate(box)
+	if box == null or not is_instance_valid(box):
+		return
+	var seen: Dictionary = {}
+	var added: int = 0
+	for elem_v in elements:
+		if added >= 4:
+			break
+		var key: String = UITheme.normalize_element_key(str(elem_v))
+		if key == "" or seen.has(key):
+			continue
+		var icon_rect: TextureRect = UITheme.make_element_icon_rect(key, 18)
+		if icon_rect != null:
+			seen[key] = true
+			box.add_child(icon_rect)
+			added += 1
+	box.visible = added > 0
 
 
 func show_enemy_intel(enemy: Dictionary) -> void:
@@ -1155,31 +1213,42 @@ func show_enemy_intel(enemy: Dictionary) -> void:
 	var resist_list: String = _format_element_list(resist_arr)
 
 	if weak_list != "":
-		_intel_weak_lbl.text = "🔥 WEAK: %s" % weak_list
+		_populate_intel_element_icons(_intel_weak_icons, weak_arr)
+		_intel_weak_lbl.text = ("WEAK: %s" % weak_list) if _intel_weak_icons.get_child_count() > 0 else ("🔥 WEAK: %s" % weak_list)
 		_intel_weak_lbl.add_theme_color_override("font_color", Color(1.0, 0.62, 0.28, 1.0))
 		_intel_weak_lbl.visible = true
 	elif has_hidden:
+		_clear_hbox_immediate(_intel_weak_icons)
+		_intel_weak_icons.visible = false
 		_intel_weak_lbl.text = "🔍 Affinity: Unknown"
 		_intel_weak_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.56, 1.0))
 		_intel_weak_lbl.visible = true
 	else:
+		_clear_hbox_immediate(_intel_weak_icons)
+		_intel_weak_icons.visible = false
 		_intel_weak_lbl.text = ""
 		_intel_weak_lbl.visible = false
+	_intel_weak_group.visible = _intel_weak_lbl.visible or _intel_weak_icons.visible
 
 	if resist_list != "":
-		_intel_resist_lbl.text = "🛡 RES: %s" % resist_list
+		_populate_intel_element_icons(_intel_resist_icons, resist_arr)
+		_intel_resist_lbl.text = ("RES: %s" % resist_list) if _intel_resist_icons.get_child_count() > 0 else ("🛡 RES: %s" % resist_list)
 		_intel_resist_lbl.add_theme_color_override("font_color", Color(0.54, 0.84, 1.0, 1.0))
 		_intel_resist_lbl.visible = true
 	elif has_hidden and weak_list != "":
+		_clear_hbox_immediate(_intel_resist_icons)
+		_intel_resist_icons.visible = false
 		_intel_resist_lbl.text = "🔍 More affinities hidden"
 		_intel_resist_lbl.add_theme_color_override("font_color", Color(0.76, 0.72, 0.62, 1.0))
 		_intel_resist_lbl.visible = true
 	else:
+		_clear_hbox_immediate(_intel_resist_icons)
+		_intel_resist_icons.visible = false
 		_intel_resist_lbl.text = ""
 		_intel_resist_lbl.visible = false
+	_intel_resist_group.visible = _intel_resist_lbl.visible or _intel_resist_icons.visible
 
-	for c in _intel_status_box.get_children():
-		c.queue_free()
+	_clear_hbox_immediate(_intel_status_box)
 	var badges: Array = engine.get_unit_status_badges(enemy)
 	_intel_status_box.visible = not badges.is_empty()
 	_populate_status_badges(_intel_status_box, badges)

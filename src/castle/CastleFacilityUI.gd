@@ -766,6 +766,28 @@ func _open_hearthside_archive() -> void:
 		_body.add_child(btn)
 
 
+func _resolve_temper_element_key(tdef: Dictionary) -> String:
+	var explicit_elem: String = str(tdef.get("element", "")).strip_edges()
+	if explicit_elem != "":
+		var norm: String = UITheme.normalize_element_key(explicit_elem)
+		if norm != "":
+			return norm
+	var tid: String = str(tdef.get("id", "")).strip_edges().to_lower()
+	match tid:
+		"ember":
+			return "fire"
+		"frost":
+			return "ice"
+		"gale":
+			return "wind"
+		"ironclad":
+			return "earth"
+		"starlight":
+			return "radiant"
+		_:
+			return UITheme.normalize_element_key(tid)
+
+
 func _open_blacksmith() -> void:
 	_clear()
 	_set_header_emblem("blacksmith")
@@ -941,11 +963,18 @@ func _open_blacksmith() -> void:
 			t_sb.content_margin_top = 2
 			t_sb.content_margin_bottom = 2
 			t_pill.add_theme_stylebox_override("panel", t_sb)
-			t_pill.add_child(UITheme.make_label(
-				"%s %s (%s)" % [str(temper_info.get("icon", "✦")), str(temper_info.get("name", "")), str(temper_info.get("bonus_label", ""))],
+			var t_pill_hb: HBoxContainer = HBoxContainer.new()
+			t_pill_hb.add_theme_constant_override("separation", 5)
+			var active_t_elem: String = _resolve_temper_element_key(temper_info)
+			var active_t_crest: TextureRect = UITheme.make_element_icon_rect(active_t_elem, 18)
+			if active_t_crest != null:
+				t_pill_hb.add_child(active_t_crest)
+			t_pill_hb.add_child(UITheme.make_label(
+				"%s (%s)" % [str(temper_info.get("name", "")), str(temper_info.get("bonus_label", ""))] if active_t_crest != null else "%s %s (%s)" % [str(temper_info.get("icon", "✦")), str(temper_info.get("name", "")), str(temper_info.get("bonus_label", ""))],
 				12,
 				t_col
 			))
+			t_pill.add_child(t_pill_hb)
 			name_row.add_child(t_pill)
 		info_vb.add_child(name_row)
 
@@ -1041,6 +1070,7 @@ func _open_blacksmith() -> void:
 
 		var tgrid: GridContainer = GridContainer.new()
 		tgrid.columns = 5
+		tgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tgrid.add_theme_constant_override("h_separation", 6)
 		tgrid.add_theme_constant_override("v_separation", 6)
 		for tdef in all_tempers:
@@ -1052,23 +1082,34 @@ func _open_blacksmith() -> void:
 			var t_req: int = int(tdef.get("min_weapon_level", 5))
 			var t_cost: int = int(tdef.get("cost", 800))
 			var t_col: Color = tdef.get("color", UITheme.TEXT_GOLD) as Color
+			var t_elem: String = _resolve_temper_element_key(tdef)
 			var is_active: bool = (tid == temper_id)
 			var lv_locked: bool = (wlv < t_req)
+
+			var t_cell: HBoxContainer = HBoxContainer.new()
+			t_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			t_cell.add_theme_constant_override("separation", 4)
+			var t_crest: TextureRect = UITheme.make_element_icon_rect(t_elem, 22)
+			if t_crest != null:
+				if lv_locked and not is_active:
+					t_crest.modulate = Color(0.65, 0.65, 0.72, 0.85)
+				t_cell.add_child(t_crest)
 
 			var tb: Button = Button.new()
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tb.add_theme_font_size_override("font_size", 11)
+			var label_prefix: String = "" if t_crest != null else (t_icon + " ")
 			if is_active:
-				tb.text = "✓ %s %s\n%s" % [t_icon, t_short, t_bonus]
+				tb.text = "✓ %s%s\n%s" % [label_prefix, t_short, t_bonus]
 				tb.disabled = true
 				UITheme.style_button(tb, t_col)
 				tb.add_theme_color_override("font_disabled_color", t_col)
 			elif lv_locked:
-				tb.text = "🔒 %s %s\nLv.%d+ • %dP" % [t_icon, t_short, t_req, t_cost]
+				tb.text = "🔒 %s%s\nLv.%d+ • %dP" % [label_prefix, t_short, t_req, t_cost]
 				tb.disabled = true
 				UITheme.style_button(tb, Color(0.34, 0.32, 0.42, 0.80))
 			else:
-				tb.text = "%s %s\n%s • %dP" % [t_icon, t_short, t_bonus, t_cost]
+				tb.text = "%s%s\n%s • %dP" % [label_prefix, t_short, t_bonus, t_cost]
 				UITheme.style_button(tb, t_col if GameState.potch >= t_cost else UITheme.BORDER_CRIMSON)
 				tb.add_theme_color_override("font_color", t_col)
 				var cap_sid_t: String = sid
@@ -1091,7 +1132,8 @@ func _open_blacksmith() -> void:
 						_blacksmith_feedback_color = UITheme.HP_DANGER
 					_open_blacksmith()
 				)
-			tgrid.add_child(tb)
+			t_cell.add_child(tb)
+			tgrid.add_child(t_cell)
 		card_vb.add_child(tgrid)
 
 		_body.add_child(card)
@@ -1139,6 +1181,7 @@ func _open_rune_master() -> void:
 		_body.add_child(UITheme.make_label("%s — Runes: %s" % [sname, JSON.stringify(st.get("runes", {}))], 15, UITheme.TEXT_GOLD))
 		var grid: GridContainer = GridContainer.new()
 		grid.columns = 4
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 6)
 		for rid in available_runes:
@@ -1147,10 +1190,33 @@ func _open_rune_master() -> void:
 			var rdef_v: Variant = DataRegistry.runes.get(rid, {})
 			var rdef: Dictionary = rdef_v as Dictionary if typeof(rdef_v) == TYPE_DICTIONARY else {}
 			var rname: String = str(rdef.get("name", rid))
+			var rune_elem: String = str(rdef.get("element", ""))
 			var is_synth_owned: bool = GameState.has_flag("flag_rune_owned_" + rid) or GameState.has_item(rid, 1)
+			var rune_card: PanelContainer = PanelContainer.new()
+			rune_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var rc_sb: StyleBoxFlat = UITheme.make_panel_style(
+				Color(0.11, 0.09, 0.16, 0.94),
+				Color(0.68, 0.50, 0.98, 0.85) if is_synth_owned else Color(0.46, 0.40, 0.30, 0.75),
+				5,
+				1
+			)
+			rc_sb.content_margin_left = 6
+			rc_sb.content_margin_right = 6
+			rc_sb.content_margin_top = 4
+			rc_sb.content_margin_bottom = 4
+			rune_card.add_theme_stylebox_override("panel", rc_sb)
+			var rc_hb: HBoxContainer = HBoxContainer.new()
+			rc_hb.add_theme_constant_override("separation", 6)
+			rune_card.add_child(rc_hb)
+			if UITheme.get_element_icon(rune_elem) != null:
+				var elem_crest: TextureRect = UITheme.make_element_icon_rect(rune_elem, 22)
+				if elem_crest != null:
+					rc_hb.add_child(elem_crest)
 			var b: Button = Button.new()
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.text = ("✦ " + rname) if is_synth_owned else rname
 			UITheme.style_button(b, Color(0.68, 0.50, 0.98, 1.0) if is_synth_owned else UITheme.BORDER_GOLD)
+			b.add_theme_font_size_override("font_size", 14)
 			var cap_sid_r: String = sid
 			var cap_rid: String = rid
 			var cap_rname: String = rname
@@ -1172,7 +1238,8 @@ func _open_rune_master() -> void:
 					_rune_master_feedback_color = UITheme.HP_DANGER
 					_open_rune_master()
 			)
-			grid.add_child(b)
+			rc_hb.add_child(b)
+			grid.add_child(rune_card)
 		_body.add_child(grid)
 
 
@@ -3007,13 +3074,18 @@ func _render_library_bestiary_tab() -> void:
 			UITheme.TEXT_CREAM
 		))
 
-		var weak_str: String = _join_elements(ed.get("weaknesses", []))
-		var res_str: String = _join_elements(ed.get("resistances", []))
+		var elem_row: HFlowContainer = HFlowContainer.new()
+		elem_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		elem_row.add_theme_constant_override("h_separation", 10)
+		elem_row.add_theme_constant_override("v_separation", 4)
+		elem_row.add_child(_build_bestiary_element_group("Weak:", ed.get("weaknesses", []), Color(1.0, 0.66, 0.34, 1.0), not is_def))
+		elem_row.add_child(UITheme.make_label("•", 12, UITheme.TEXT_MUTED))
+		elem_row.add_child(_build_bestiary_element_group("Resist:", ed.get("resistances", []), Color(0.54, 0.84, 1.0, 1.0), not is_def))
 		var imm_str: String = _join_elements(ed.get("immunities", []))
-		var elem_line: String = "Weak: %s   •   Resist: %s" % [weak_str, res_str]
 		if imm_str != "None":
-			elem_line += "   •   Immune: %s" % imm_str
-		info.add_child(UITheme.make_label(elem_line, 12, Color(0.68, 0.86, 0.98, 1.0)))
+			elem_row.add_child(UITheme.make_label("•", 12, UITheme.TEXT_MUTED))
+			elem_row.add_child(UITheme.make_label("Immune: %s" % imm_str, 12, Color(0.84, 0.72, 1.0, 1.0)))
+		info.add_child(elem_row)
 
 		var desc_lbl: Label = UITheme.make_label(str(ed.get("description", "")), 13, UITheme.TEXT_MUTED)
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3023,6 +3095,36 @@ func _render_library_bestiary_tab() -> void:
 
 	if shown == 0:
 		_body.add_child(UITheme.make_label("No bestiary entries match this filter yet. Defeat foes and bosses across Orenthia to highlight them here!", 15, UITheme.TEXT_MUTED))
+
+
+func _build_bestiary_element_group(prefix_label: String, elems_v: Variant, accent_col: Color, dimmed: bool) -> HBoxContainer:
+	var group: HBoxContainer = HBoxContainer.new()
+	group.add_theme_constant_override("separation", 5)
+	group.alignment = BoxContainer.ALIGNMENT_BEGIN
+	group.add_child(UITheme.make_label(prefix_label, 12, accent_col if not dimmed else Color(accent_col.r, accent_col.g, accent_col.b, 0.75)))
+	if typeof(elems_v) != TYPE_ARRAY or (elems_v as Array).is_empty():
+		group.add_child(UITheme.make_label("None", 12, UITheme.TEXT_MUTED))
+		return group
+	var arr: Array = elems_v as Array
+	var added: int = 0
+	for item_v in arr:
+		var raw_s: String = str(item_v).strip_edges()
+		if raw_s == "":
+			continue
+		var badge: HBoxContainer = HBoxContainer.new()
+		badge.add_theme_constant_override("separation", 3)
+		badge.alignment = BoxContainer.ALIGNMENT_CENTER
+		var crest: TextureRect = UITheme.make_element_icon_rect(raw_s, 18)
+		if crest != null:
+			if dimmed:
+				crest.modulate = Color(0.78, 0.78, 0.84, 0.85)
+			badge.add_child(crest)
+		badge.add_child(UITheme.make_label(raw_s.capitalize(), 12, Color(0.86, 0.92, 0.98, 1.0) if not dimmed else UITheme.TEXT_MUTED))
+		group.add_child(badge)
+		added += 1
+	if added == 0:
+		group.add_child(UITheme.make_label("None", 12, UITheme.TEXT_MUTED))
+	return group
 
 
 func _join_elements(arr_v: Variant) -> String:

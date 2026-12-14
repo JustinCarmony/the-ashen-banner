@@ -901,6 +901,117 @@ def main() -> int:
 
     reports.append(rep_atlas)
 
+    # 19. data/castle/ambient_barks.json (228 Fortress Alabaster Living Whispers) & 8 Bespoke 64x64 Elemental Seal Icons
+    rep_ambient = DbReport("castle/ambient_barks.json")
+    amb_doc = load_json("data/castle/ambient_barks.json")
+    amb_heralds = amb_doc.get("act_heralds", {})
+    amb_stars = amb_doc.get("star_barks", {})
+    rep_ambient.records = (
+        (len(amb_stars) if isinstance(amb_stars, dict) else 0)
+        + (len(amb_heralds) if isinstance(amb_heralds, dict) else 0)
+    )
+
+    rep_ambient.check(isinstance(amb_heralds, dict), "ambient_barks.act_heralds must be a JSON object")
+    rep_ambient.check(isinstance(amb_stars, dict), "ambient_barks.star_barks must be a JSON object")
+
+    seen_whispers: dict[str, str] = {}
+    total_whisper_count = 0
+
+    def check_whisper_plain_text(label: str, raw_val: Any) -> str:
+        nonlocal total_whisper_count
+        is_str = isinstance(raw_val, str)
+        rep_ambient.check(is_str, f"{label} must be a string")
+        txt = raw_val if is_str else str(raw_val)
+        stripped = txt.strip()
+        rep_ambient.check(bool(stripped), f"{label} is empty/whitespace")
+        rep_ambient.check(len(stripped) <= 120, f"{label} exceeds 120 chars (len={len(stripped)})")
+        rep_ambient.check("*" not in txt, f"{label} contains raw '*': {txt[:60]}")
+        rep_ambient.check(
+            "[i]" not in txt and "[/i]" not in txt and "[" not in txt and "]" not in txt,
+            f"{label} contains BBCode/brackets: {txt[:60]}",
+        )
+        total_whisper_count += 1
+        if stripped:
+            rep_ambient.check(
+                stripped not in seen_whispers,
+                f"{label} duplicates whisper from {seen_whispers.get(stripped, '?')}: {stripped[:60]}",
+            )
+            if stripped not in seen_whispers:
+                seen_whispers[stripped] = label
+        return stripped
+
+    expected_act_keys = {"1", "2", "3", "4"}
+    if isinstance(amb_heralds, dict):
+        rep_ambient.check(
+            set(amb_heralds.keys()) == expected_act_keys,
+            f"ambient_barks.act_heralds keys {sorted(amb_heralds.keys())} != {sorted(expected_act_keys)}",
+        )
+        for act_k in ("1", "2", "3", "4"):
+            h_lines = amb_heralds.get(act_k)
+            rep_ambient.check(
+                isinstance(h_lines, list) and len(h_lines) >= 3,
+                f"ambient_barks.act_heralds['{act_k}'] must have >= 3 whispers (got {len(h_lines) if isinstance(h_lines, list) else type(h_lines).__name__})",
+            )
+            if isinstance(h_lines, list):
+                for idx, line in enumerate(h_lines):
+                    check_whisper_plain_text(f"act_heralds[{act_k}][{idx}]", line)
+
+    if isinstance(amb_stars, dict):
+        amb_star_keys = set(amb_stars.keys())
+        missing_amb_stars = sorted(star_ids - amb_star_keys)
+        extra_amb_stars = sorted(amb_star_keys - star_ids)
+        rep_ambient.check(
+            len(amb_stars) == 108,
+            f"Expected exact 108 entries in ambient_barks.star_barks, got {len(amb_stars)}",
+        )
+        rep_ambient.check(
+            len(missing_amb_stars) == 0,
+            f"ambient_barks.star_barks missing Stars from stars_108.json: {missing_amb_stars[:10]} (total {len(missing_amb_stars)})",
+        )
+        rep_ambient.check(
+            len(extra_amb_stars) == 0,
+            f"ambient_barks.star_barks has unknown Stars not in stars_108.json: {extra_amb_stars[:10]} (total {len(extra_amb_stars)})",
+        )
+        for sid in sorted(amb_star_keys):
+            entry = amb_stars[sid]
+            rep_ambient.check(isinstance(entry, dict), f"star_barks['{sid}'] must be a JSON object")
+            if isinstance(entry, dict):
+                def_txt = check_whisper_plain_text(f"star_barks[{sid}].default", entry.get("default"))
+                lw_txt = check_whisper_plain_text(f"star_barks[{sid}].late_war", entry.get("late_war"))
+                rep_ambient.check(
+                    def_txt != lw_txt,
+                    f"star_barks['{sid}'] default and late_war whispers must be distinct",
+                )
+
+    rep_ambient.check(
+        total_whisper_count == 228,
+        f"Expected 228 total whispers in ambient_barks.json (12 heralds + 216 star whispers), got {total_whisper_count}",
+    )
+    rep_ambient.check(
+        len(seen_whispers) == total_whisper_count,
+        f"Duplicate whispers detected in ambient_barks.json (unique={len(seen_whispers)} vs total={total_whisper_count})",
+    )
+
+    # Validate all 8 new 64x64 Elemental Seal pixel icons under assets/art/ui/
+    required_elemental_seals = [
+        "icon_elem_fire.png",
+        "icon_elem_ice.png",
+        "icon_elem_lightning.png",
+        "icon_elem_wind.png",
+        "icon_elem_earth.png",
+        "icon_elem_water.png",
+        "icon_elem_radiant.png",
+        "icon_elem_shadow.png",
+    ]
+    for seal_name in required_elemental_seals:
+        spath = ui_dir / seal_name
+        exists_nonempty = spath.is_file() and spath.stat().st_size > 0
+        rep_ambient.check(exists_nonempty, f"Elemental Seal pixel icon missing or empty: assets/art/ui/{seal_name}")
+        ssize = read_png_size(spath)
+        rep_ambient.check(ssize == (64, 64), f"Elemental Seal pixel icon assets/art/ui/{seal_name} must be valid 64x64 PNG (got {ssize})")
+
+    reports.append(rep_ambient)
+
     # Print clean summary table
     print("=" * 86)
     print("THE ASHEN BANNER — CROSS-DATABASE INTEGRITY REPORT (L1e)")
