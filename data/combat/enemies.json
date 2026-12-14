@@ -349,7 +349,7 @@
       "color_accent": "#68D4FF",
       "sprite_size": 64,
       "stats": {
-        "hp": 105,
+        "hp": 155,
         "atk": 18,
         "def": 16,
         "mag": 36,
@@ -409,7 +409,7 @@
       "color_accent": "#E6B84C",
       "sprite_size": 64,
       "stats": {
-        "hp": 185,
+        "hp": 265,
         "atk": 38,
         "def": 30,
         "mag": 16,
@@ -467,7 +467,7 @@
       "color_accent": "#7CE0C4",
       "sprite_size": 64,
       "stats": {
-        "hp": 150,
+        "hp": 225,
         "atk": 39,
         "def": 20,
         "mag": 28,
@@ -645,7 +645,7 @@
       "color_accent": "#98E884",
       "sprite_size": 64,
       "stats": {
-        "hp": 170,
+        "hp": 260,
         "atk": 34,
         "def": 28,
         "mag": 32,
@@ -817,7 +817,7 @@
       "color_accent": "#E8D298",
       "sprite_size": 64,
       "stats": {
-        "hp": 175,
+        "hp": 255,
         "atk": 46,
         "def": 22,
         "mag": 34,
@@ -1050,7 +1050,7 @@
       "color_accent": "#D4A43C",
       "sprite_size": 64,
       "stats": {
-        "hp": 275,
+        "hp": 440,
         "atk": 64,
         "def": 36,
         "mag": 26,
@@ -1106,7 +1106,7 @@
       "color_accent": "#C870F0",
       "sprite_size": 64,
       "stats": {
-        "hp": 240,
+        "hp": 390,
         "atk": 36,
         "def": 26,
         "mag": 68,
@@ -1220,7 +1220,7 @@
       "color_accent": "#E6B848",
       "sprite_size": 64,
       "stats": {
-        "hp": 265,
+        "hp": 415,
         "atk": 42,
         "def": 28,
         "mag": 76,
@@ -1404,7 +1404,7 @@
       "color_accent": "#C4B44C",
       "sprite_size": 64,
       "stats": {
-        "hp": 410,
+        "hp": 610,
         "atk": 84,
         "def": 46,
         "mag": 56,
@@ -1525,7 +1525,7 @@
       "color_accent": "#E68A4A",
       "sprite_size": 64,
       "stats": {
-        "hp": 330,
+        "hp": 500,
         "atk": 54,
         "def": 34,
         "mag": 92,
@@ -1586,7 +1586,7 @@
       "color_accent": "#D6B254",
       "sprite_size": 64,
       "stats": {
-        "hp": 440,
+        "hp": 650,
         "atk": 92,
         "def": 54,
         "mag": 52,
@@ -1704,7 +1704,7 @@
       "color_accent": "#F28B30",
       "sprite_size": 64,
       "stats": {
-        "hp": 520,
+        "hp": 680,
         "atk": 102,
         "def": 66,
         "mag": 44,
@@ -1764,7 +1764,7 @@
       "color_accent": "#FFC24A",
       "sprite_size": 64,
       "stats": {
-        "hp": 495,
+        "hp": 630,
         "atk": 98,
         "def": 52,
         "mag": 86,
@@ -1881,7 +1881,7 @@
       "color_accent": "#FFE066",
       "sprite_size": 64,
       "stats": {
-        "hp": 540,
+        "hp": 700,
         "atk": 88,
         "def": 56,
         "mag": 104,
@@ -1996,7 +1996,7 @@
       "color_accent": "#E8A23A",
       "sprite_size": 64,
       "stats": {
-        "hp": 620,
+        "hp": 800,
         "atk": 122,
         "def": 62,
         "mag": 42,
@@ -2056,7 +2056,7 @@
       "color_accent": "#F26430",
       "sprite_size": 64,
       "stats": {
-        "hp": 560,
+        "hp": 720,
         "atk": 126,
         "def": 54,
         "mag": 58,
@@ -2114,7 +2114,7 @@
       "color_accent": "#D63A3E",
       "sprite_size": 64,
       "stats": {
-        "hp": 760,
+        "hp": 980,
         "atk": 138,
         "def": 76,
         "mag": 48,
@@ -2413,7 +2413,7 @@
       "color_accent": "#9EE8FF",
       "sprite_size": 64,
       "stats": {
-        "hp": 810,
+        "hp": 1040,
         "atk": 118,
         "def": 68,
         "mag": 144,
@@ -2473,7 +2473,7 @@
       "color_accent": "#E0F6FF",
       "sprite_size": 64,
       "stats": {
-        "hp": 1080,
+        "hp": 1360,
         "atk": 166,
         "def": 98,
         "mag": 108,
@@ -2531,7 +2531,7 @@
       "color_accent": "#8AF0E6",
       "sprite_size": 64,
       "stats": {
-        "hp": 980,
+        "hp": 1240,
         "atk": 170,
         "def": 82,
         "mag": 122,
@@ -4975,11 +4975,11 @@
       "color_accent": "#FFE270",
       "sprite_size": 128,
       "stats": {
-        "hp": 45600,
-        "atk": 353,
-        "def": 146,
-        "mag": 336,
-        "mdef": 152,
+        "hp": 52500,
+        "atk": 495,
+        "def": 180,
+        "mag": 482,
+        "mdef": 182,
         "spd": 78,
         "luck": 36
       },
@@ -5038,7 +5038,48 @@
       ],
       "description": "Optional secret superboss slumbering in the hidden astral ring of the Vault of Covenants.",
       "bgm": "bgm_final_boss",
-      "backdrop": "bg_vault_of_covenants"
+      "backdrop": "bg_vault_of_covenants",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "Phase I \u2014 Astral Awakening",
+          "hp_threshold_pct": 1.0,
+          "atk_mult": 1.0,
+          "def_mult": 1.0,
+          "dialogue": "Ashen Sky Dragon: 'MORTAL BANNERS DARE TROUBLE THE FIRST SKY? PROVE YOUR OATH IN FLAME!'",
+          "skills": [
+            "breath",
+            "claw",
+            "roar"
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "Phase II \u2014 Solar Dominion",
+          "hp_threshold_pct": 0.65,
+          "atk_mult": 1.15,
+          "def_mult": 1.05,
+          "dialogue": "Ashen Sky Dragon: 'YOUR STEEL BITES DEEP! NOW ENDURE THE ASHEN SUPERNOVA!'",
+          "skills": [
+            "breath",
+            "claw",
+            "roar"
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "Phase III \u2014 Sovereign Cataclysm",
+          "hp_threshold_pct": 0.3,
+          "atk_mult": 1.28,
+          "def_mult": 1.0,
+          "dialogue": "Ashen Sky Dragon: 'MAGNIFICENT! STAND BEFORE THE FIRST DAWN AND CLAIM THE HEAVENS!'",
+          "skills": [
+            "breath",
+            "claw",
+            "roar"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -678,12 +678,499 @@ def sim_war_battle(
     return False, 30, alive_p / max(1, total_p), "timeout"
 
 
+# ==============================================================================
+# ARENA BOSS RUSH GAUNTLET & AUTO-BATTLE 4-TACTIC ADVERSARIAL SIMULATORS
+# ==============================================================================
+
+# Exact 4-tier Arena Boss Rush Gauntlet from src/castle/CastleFacilityUI.gd
+ARENA_GAUNTLET_TIERS: tuple[dict[str, Any], ...] = (
+    {
+        "tier": 1,
+        "id": "arena_trial_1",
+        "name": "Bronze Trial — Border Vanguard",
+        "enemies": ["boss_reliquary_warden", "boss_aqueduct_hydra"],
+        "ui_recommended_level": 15,
+        "prepared_party_level": 35,
+    },
+    {
+        "tier": 2,
+        "id": "arena_trial_2",
+        "name": "Silver Trial — Senate & Marsh Champions",
+        "enemies": ["boss_undercroft_inquisitor", "boss_marsh_leviathan"],
+        "ui_recommended_level": 28,
+        "prepared_party_level": 45,
+    },
+    {
+        "tier": 3,
+        "id": "arena_trial_3",
+        "name": "Gold Trial — Northern Titans",
+        "enemies": ["boss_foundry_colossus", "boss_glacier_archon"],
+        "ui_recommended_level": 48,
+        "prepared_party_level": 53,
+    },
+    {
+        "tier": 4,
+        "id": "arena_trial_4",
+        "name": "Sovereign Trial — The Covenant Dragon",
+        "enemies": ["boss_covenant_dragon"],
+        "ui_recommended_level": 60,
+        "prepared_party_level": 59,
+    },
+)
+
+AUTO_BATTLE_TACTICS: tuple[str, ...] = ("Balanced", "All-Out", "Conserve MP", "Heal First")
+
+# Representative random encounters across Acts I-IV from data/combat/encounters.json
+AUTO_BATTLE_SCENARIOS: tuple[dict[str, Any], ...] = (
+    {"act": 1, "zone_id": "zone_sunken_reliquary", "group_idx": 0, "party_level": 9},
+    {"act": 2, "zone_id": "zone_plague_catacombs", "group_idx": 1, "party_level": 27},
+    {"act": 3, "zone_id": "zone_iron_pass_fort", "group_idx": 2, "party_level": 38},
+    {"act": 4, "zone_id": "zone_ironcrown_palace", "group_idx": 2, "party_level": 52},
+)
+
+
+def endgame_hero_at_level(star: dict[str, Any], lv: int, slot: int = 0) -> dict[str, Any]:
+    """Build an endgame-prepared combatant with Masterwork Forge (Lv 16), Tempering, Armor & Runes."""
+    wlv = 16 if lv >= 45 else min(16, max(12, 1 + lv // 3))
+    h = hero_at_level(star, lv, wlv, slot)
+    sid = str(star["id"])
+    # Endgame helm/shield/accessory bonuses above baseline shop gear (mirrors data/combat/items.json)
+    h["max_hp"] += 120
+    h["hp"] = h["max_hp"]
+    h["def"] += 38
+    h["mdef"] += 34
+    h["extra_attacks"] = 0
+    h["crit_mult"] = 1.0
+    h["crit_dmg_bonus"] = 0.0
+    h["dmg_taken_mult"] = 1.0
+
+    # Torin's Elemental Tempering + Endgame Runes (Double-Beat, Killer, Fury, Shield, Water/Thunder)
+    if sid == "kaelen":
+        h["str"] += 18
+        h["mag"] += 16
+        h["lck"] += 14
+        h["extra_attacks"] = 1  # rune_double_beat
+        h["dmg_taken_mult"] = 1.15
+    elif sid == "garrick":
+        h["str"] += 32  # Warlord's Armband + Ember temper
+        h["crit_mult"] = 2.0  # rune_killer + innate rune_fury
+        h["crit_dmg_bonus"] = 0.25
+    elif sid == "brennan":
+        h["def"] += 30
+        h["max_hp"] += 80
+        h["hp"] = h["max_hp"]
+        h["extra_attacks"] = 1
+    elif sid == "liora":
+        h["str"] += 18
+        h["spd"] += 18
+        h["extra_attacks"] = 1
+    elif sid == "talia":
+        h["str"] += 22
+        h["spd"] += 16
+        h["crit_mult"] = 2.0
+        h["crit_dmg_bonus"] = 0.25
+    elif sid == "mireille":
+        h["mag"] += 30
+        h["mdef"] += 24
+        h["mp_charges"] = max(14, h["mp_charges"] + 4)
+    return h
+
+
+def sim_arena_fight(
+    party: list[dict[str, Any]],
+    enemies: list[dict[str, Any]],
+    rng: random.Random,
+    difficulty: str = "classic",
+    use_unites: bool = True,
+) -> tuple[bool, int, float]:
+    """Simulate an Arena Boss Rush fight with full CombatEngine boss telegraphs, phases, runes & Unites."""
+    diff_mult = DIFFICULTY_MULTS.get(difficulty, 1.0)
+    allies = [dict(a) for a in party]
+    foes = [_build_enemy(e, diff_mult) for e in enemies]
+    for f in foes:
+        f["boss_turn_count"] = 0
+        f["charging_ultimate"] = False
+        f["phase_2_triggered"] = False
+
+    heals_left = 10
+    for rnd in range(1, 61):
+        any_charging = any(f["hp"] > 0 and f["charging_ultimate"] for f in foes)
+        for a in allies:
+            a["defending"] = False
+
+        unite_used_this_round = False
+        actors = [(a, "a") for a in allies if a["hp"] > 0] + [(f, "e") for f in foes if f["hp"] > 0]
+        actors.sort(key=lambda x: x[0].get("spd", 10), reverse=True)
+        already_acted: set[str] = set()
+
+        for act, side in actors:
+            if act["hp"] <= 0:
+                continue
+            if side == "a":
+                if act["id"] in already_acted:
+                    continue
+                if act.get("stun", 0) > 0:
+                    act["stun"] = 0
+                    continue
+                alive_f = [f for f in foes if f["hp"] > 0]
+                if not alive_f:
+                    return True, rnd, sum(1 for a in allies if a["hp"] > 0) / max(1, len(allies))
+
+                # Guard telegraphed boss ultimates (mirrors CombatEngine._perform_boss_ultimate guard check)
+                if any_charging:
+                    low_a = sorted(
+                        [a for a in allies if 0 < a["hp"] < a["max_hp"] * 0.55],
+                        key=lambda x: x["hp"] / max(1, x["max_hp"]),
+                    )
+                    if low_a and act["is_healer"] and act["mp_charges"] > 0:
+                        act["mp_charges"] -= 1
+                        for ally in allies:
+                            if ally["hp"] > 0:
+                                heal = max(60, int(act["mag"] * 1.9 + ally["max_hp"] * 0.40))
+                                ally["hp"] = min(ally["max_hp"], ally["hp"] + heal)
+                    else:
+                        act["defending"] = True
+                    already_acted.add(act["id"])
+                    continue
+
+                low_a = sorted(
+                    [a for a in allies if 0 < a["hp"] < a["max_hp"] * 0.50],
+                    key=lambda x: x["hp"] / max(1, x["max_hp"]),
+                )
+                if low_a and act["is_healer"] and act["mp_charges"] > 0:
+                    act["mp_charges"] -= 1
+                    if len(low_a) >= 2:
+                        for ally in allies:
+                            if ally["hp"] > 0:
+                                heal = max(60, int(act["mag"] * 1.9 + ally["max_hp"] * 0.40))
+                                ally["hp"] = min(ally["max_hp"], ally["hp"] + heal)
+                    else:
+                        tgt = low_a[0]
+                        heal = max(80, int(act["mag"] * 2.2 + tgt["max_hp"] * 0.48))
+                        tgt["hp"] = min(tgt["max_hp"], tgt["hp"] + heal)
+                    already_acted.add(act["id"])
+                    continue
+                if low_a and heals_left > 0 and low_a[0]["hp"] < low_a[0]["max_hp"] * 0.35:
+                    heals_left -= 1
+                    tgt = low_a[0]
+                    tgt["hp"] = min(tgt["max_hp"], tgt["hp"] + int(tgt["max_hp"] * 0.60))
+                    already_acted.add(act["id"])
+                    continue
+
+                # Unite Attack: Ashen Vanguard (kaelen + garrick, 2.4x * 1.25 bond synergy)
+                if use_unites and not unite_used_this_round and act["id"] in ("kaelen", "garrick"):
+                    partner_id = "garrick" if act["id"] == "kaelen" else "kaelen"
+                    partner = next(
+                        (
+                            a
+                            for a in allies
+                            if a["id"] == partner_id
+                            and a["hp"] > 0
+                            and partner_id not in already_acted
+                            and a.get("stun", 0) == 0
+                        ),
+                        None,
+                    )
+                    if partner is not None:
+                        unite_used_this_round = True
+                        already_acted.add(act["id"])
+                        already_acted.add(partner_id)
+                        tgt = alive_f[0]
+                        comb = (act["str"] + act["mag"] * 0.35) + (partner["str"] + partner["mag"] * 0.35)
+                        raw = (comb * 0.85 * 2.4 * 1.25 - tgt["def"] * 0.5) * rng.uniform(0.95, 1.08)
+                        tgt["hp"] = max(0, tgt["hp"] - max(5, int(round(raw))))
+                        continue
+
+                tgt = alive_f[0]
+                if act["is_caster"] and act["mp_charges"] > 0:
+                    act["mp_charges"] -= 1
+                    spell_pow = 180.0 + act["mag"] * 0.55
+                    raw = (spell_pow * 0.38 + float(act["mag"]) * 1.55 - float(tgt["mdef"]) * 0.50) * rng.uniform(0.92, 1.08)
+                    tgt["hp"] = max(0, tgt["hp"] - max(1, int(round(raw))))
+                else:
+                    hits = 1 + int(act.get("extra_attacks", 0))
+                    for _ in range(hits):
+                        if tgt["hp"] <= 0:
+                            break
+                        hit_chance = min(0.99, max(0.45, 0.88 + (act["skl"] - tgt["spd"]) * 0.007))
+                        if rng.random() > hit_chance:
+                            continue
+                        crit_base = 0.08 + (act["lck"] + act["skl"]) * 0.0035
+                        crit_chance = min(0.72, max(0.05, crit_base * float(act.get("crit_mult", 1.0))))
+                        raw = (float(act["str"]) * 1.65 - float(tgt["def"]) * 0.72) * act["fury_mult"]
+                        raw *= rng.uniform(0.92, 1.08)
+                        if rng.random() < crit_chance:
+                            raw *= 1.55 + float(act.get("crit_dmg_bonus", 0.0))
+                        tgt["hp"] = max(0, tgt["hp"] - max(1, int(round(raw))))
+                already_acted.add(act["id"])
+            else:
+                if act["charging_ultimate"]:
+                    act["charging_ultimate"] = False
+                    act["boss_turn_count"] += 1
+                    atk_p = max(float(act["str"]) * act["atk_buff"], float(act["mag"]))
+                    for tgt in [a for a in allies if a["hp"] > 0]:
+                        def_mit = (float(tgt["def"]) + float(tgt["mdef"])) * 0.36
+                        raw = max(12.0, (atk_p * 1.65 - def_mit) * 1.45) * rng.uniform(0.94, 1.06)
+                        raw *= float(tgt.get("dmg_taken_mult", 1.0))
+                        if tgt.get("defending", False):
+                            raw *= 0.35
+                        tgt["hp"] = max(0, tgt["hp"] - max(1, int(round(raw))))
+                elif act["is_boss"] and act["max_hp"] >= 1200 and (act["boss_turn_count"] + 1) % 3 == 0:
+                    act["boss_turn_count"] += 1
+                    act["charging_ultimate"] = True
+                else:
+                    act["boss_turn_count"] += 1
+                    pre_hp = {a["id"]: a["hp"] for a in allies if a["hp"] > 0}
+                    _enemy_turn(act, allies, rng)
+                    for a in allies:
+                        if a["id"] in pre_hp and a["hp"] < pre_hp[a["id"]]:
+                            dealt = pre_hp[a["id"]] - a["hp"]
+                            mult = float(a.get("dmg_taken_mult", 1.0)) * (0.45 if a.get("defending", False) else 1.0)
+                            if mult != 1.0:
+                                adj = max(1, int(round(dealt * mult)))
+                                a["hp"] = max(0, pre_hp[a["id"]] - adj)
+
+        for a in allies:
+            if a["hp"] > 0 and a.get("burn", 0) > 0:
+                a["hp"] = max(0, a["hp"] - max(1, int(a["max_hp"] * 0.07)))
+                a["burn"] -= 1
+
+        for f in foes:
+            if f["hp"] > 0:
+                hp_pct = f["hp"] / max(1, f["max_hp"])
+                for pi, ph in enumerate(f["phases"]):
+                    thr = float(ph.get("hp_threshold_pct", ph.get("hp_threshold", 0.5)))
+                    if pi > f["current_phase"] and hp_pct <= thr:
+                        f["current_phase"] = pi
+                        f["str"] = max(1, int(round(f["base_str"] * float(ph.get("atk_mult", 1.15)))))
+                        f["def"] = max(1, int(round(f["base_def"] * float(ph.get("def_mult", 1.0)))))
+                        f["phase_2_triggered"] = True
+                if f["is_boss"] and not f["phase_2_triggered"] and hp_pct <= 0.50:
+                    f["phase_2_triggered"] = True
+                    f["str"] = max(1, int(round(f["str"] * 1.12)))
+
+        if not any(f["hp"] > 0 for f in foes):
+            return True, rnd, sum(1 for a in allies if a["hp"] > 0) / max(1, len(allies))
+        if not any(a["hp"] > 0 for a in allies):
+            return False, rnd, 0.0
+
+    return False, 60, sum(1 for a in allies if a["hp"] > 0) / max(1, len(allies))
+
+
+def _can_target_melee(
+    attacker: dict[str, Any],
+    target: dict[str, Any],
+    allies_grp: list[dict[str, Any]],
+    enemies_grp: list[dict[str, Any]],
+) -> bool:
+    """Mirrors CombatEngine.can_target_melee S/M/L range & front/back row rules."""
+    rng_type = str(attacker.get("range", "S"))
+    if rng_type == "L":
+        return True
+    e_front = any(e["hp"] > 0 and e.get("row", "front") == "front" for e in enemies_grp)
+    if rng_type == "M":
+        return not (target.get("row", "front") == "back" and e_front)
+    a_front = any(a["hp"] > 0 and a.get("row", "front") == "front" for a in allies_grp)
+    if attacker.get("row", "front") == "back" and a_front:
+        return False
+    if target.get("row", "front") == "back" and e_front:
+        return False
+    return True
+
+
+def sim_auto_battle_tactic(
+    party: list[dict[str, Any]],
+    enemies: list[dict[str, Any]],
+    tactic: str,
+    rng: random.Random,
+    difficulty: str = "classic",
+    start_hp_pct: float = 0.72,
+    max_turns: int = 30,
+) -> tuple[bool, int, int, float]:
+    """Simulate a random encounter under one of CombatEngine's 4 Auto-Battle Tactics.
+
+    Returns (won, rounds, mp_spent, avg_ending_hp_pct).
+    """
+    diff_mult = DIFFICULTY_MULTS.get(difficulty, 1.0)
+    allies = [dict(a) for a in party]
+    for a in allies:
+        a["hp"] = max(1, int(round(a["max_hp"] * start_hp_pct)))
+        a["defending"] = False
+
+    foes: list[dict[str, Any]] = []
+    for idx, e in enumerate(enemies):
+        f = _build_enemy(e, diff_mult)
+        f["row"] = "front" if idx < 3 else "back"
+        foes.append(f)
+
+    total_mp_spent = 0
+    for rnd in range(1, max_turns + 1):
+        for a in allies:
+            a["defending"] = False
+        alive_a = [a for a in allies if a["hp"] > 0]
+        alive_f = [f for f in foes if f["hp"] > 0]
+        if not alive_f:
+            avg_hp = sum(a["hp"] / max(1, a["max_hp"]) for a in allies) / max(1, len(allies))
+            return True, rnd - 1, total_mp_spent, avg_hp
+        if not alive_a:
+            return False, rnd - 1, total_mp_spent, 0.0
+
+        cmds: dict[str, tuple[str, Any]] = {}
+        booked: set[str] = set()
+
+        if tactic == "Balanced":
+            low_ally = next((a for a in alive_a if a["hp"] / max(1, a["max_hp"]) < 0.45), None)
+            for a in alive_a:
+                if low_ally is not None and a["is_healer"] and a["mp_charges"] > 0:
+                    cmds[a["id"]] = ("heal", low_ally["id"])
+                else:
+                    tgt = next((f for f in alive_f if _can_target_melee(a, f, allies, foes)), None)
+                    if tgt is not None:
+                        cmds[a["id"]] = ("attack", tgt)
+                    elif a["is_caster"] and a["mp_charges"] > 0:
+                        cmds[a["id"]] = ("spell", alive_f[0])
+                    else:
+                        cmds[a["id"]] = ("defend", None)
+        elif tactic == "All-Out":
+            k = next((a for a in alive_a if a["id"] == "kaelen" and a.get("stun", 0) == 0), None)
+            g = next((a for a in alive_a if a["id"] == "garrick" and a.get("stun", 0) == 0), None)
+            if k is not None and g is not None:
+                booked.add("kaelen")
+                booked.add("garrick")
+                cmds["kaelen"] = ("unite", (k, g, max(alive_f, key=lambda x: x["hp"])))
+            for a in alive_a:
+                if a["id"] in booked:
+                    continue
+                tgt = next((f for f in alive_f if _can_target_melee(a, f, allies, foes)), None)
+                if a["is_caster"] and a["mp_charges"] > 0:
+                    cmds[a["id"]] = ("spell", alive_f[0])
+                elif tgt is not None:
+                    cmds[a["id"]] = ("attack", tgt)
+                elif a["mp_charges"] > 0:
+                    cmds[a["id"]] = ("spell", alive_f[0])
+                else:
+                    cmds[a["id"]] = ("defend", None)
+        elif tactic == "Conserve MP":
+            for a in alive_a:
+                tgt = next((f for f in alive_f if _can_target_melee(a, f, allies, foes)), None)
+                if tgt is not None:
+                    cmds[a["id"]] = ("attack", tgt)
+                else:
+                    cmds[a["id"]] = ("defend", None)
+        else:  # Heal First
+            wounded = [a for a in alive_a if a["hp"] / max(1, a["max_hp"]) < 0.75]
+            most_wounded = min(wounded, key=lambda x: x["hp"] / max(1, x["max_hp"])) if wounded else None
+            for a in alive_a:
+                if most_wounded is not None and a["is_healer"] and a["mp_charges"] > 0:
+                    cmds[a["id"]] = ("heal_party" if len(wounded) >= 2 else "heal", most_wounded["id"])
+                    continue
+                own_ratio = a["hp"] / max(1, a["max_hp"])
+                if a["row"] == "back" and own_ratio < 0.50:
+                    cmds[a["id"]] = ("defend", None)
+                    continue
+                if a["row"] == "front" and (own_ratio < 0.55 or most_wounded is not None):
+                    cmds[a["id"]] = ("defend", None)
+                    continue
+                tgt = next((f for f in alive_f if _can_target_melee(a, f, allies, foes)), None)
+                if tgt is not None:
+                    cmds[a["id"]] = ("attack", tgt)
+                else:
+                    cmds[a["id"]] = ("defend", None)
+
+        actors = [(a, "a") for a in alive_a if a["id"] in cmds] + [(f, "e") for f in alive_f]
+        actors.sort(
+            key=lambda x: x[0].get("spd", 10) + (500 if x[1] == "a" and cmds[x[0]["id"]][0] == "defend" else 0),
+            reverse=True,
+        )
+
+        for act, side in actors:
+            if act["hp"] <= 0:
+                continue
+            if side == "a":
+                if act.get("stun", 0) > 0:
+                    act["stun"] = 0
+                    continue
+                alive_f_now = [f for f in foes if f["hp"] > 0]
+                if not alive_f_now:
+                    break
+                ctype, cval = cmds[act["id"]]
+                if ctype == "defend":
+                    act["defending"] = True
+                elif ctype == "heal_party" and act["mp_charges"] > 0:
+                    act["mp_charges"] -= 1
+                    total_mp_spent += 1
+                    for ally in allies:
+                        if ally["hp"] > 0:
+                            heal = max(50, int(act["mag"] * 1.6 + ally["max_hp"] * 0.35))
+                            ally["hp"] = min(ally["max_hp"], ally["hp"] + heal)
+                elif ctype == "heal" and act["mp_charges"] > 0:
+                    act["mp_charges"] -= 1
+                    total_mp_spent += 1
+                    tgt_a = next((x for x in allies if x["id"] == cval and x["hp"] > 0), None)
+                    if tgt_a is not None:
+                        heal = max(65, int(act["mag"] * 2.0 + tgt_a["max_hp"] * 0.45))
+                        tgt_a["hp"] = min(tgt_a["max_hp"], tgt_a["hp"] + heal)
+                elif ctype == "unite":
+                    k_u, g_u, utgt = cval
+                    if utgt["hp"] <= 0:
+                        utgt = alive_f_now[0]
+                    comb = (k_u["str"] + k_u["mag"] * 0.35) + (g_u["str"] + g_u["mag"] * 0.35)
+                    raw = (comb * 0.85 * 2.4 - utgt["def"] * 0.5) * rng.uniform(0.95, 1.08)
+                    utgt["hp"] = max(0, utgt["hp"] - max(5, int(round(raw))))
+                elif ctype == "spell" and act["mp_charges"] > 0:
+                    act["mp_charges"] -= 1
+                    total_mp_spent += 1
+                    tgt = cval if cval["hp"] > 0 else alive_f_now[0]
+                    spell_pow = 100.0 + act["mag"] * 0.45
+                    raw = (spell_pow * 0.38 + float(act["mag"]) * 1.55 - float(tgt["mdef"]) * 0.50) * rng.uniform(0.92, 1.08)
+                    tgt["hp"] = max(0, tgt["hp"] - max(1, int(round(raw))))
+                elif ctype == "attack":
+                    tgt = cval if cval["hp"] > 0 else alive_f_now[0]
+                    hit_chance = min(0.99, max(0.45, 0.88 + (act["skl"] - tgt["spd"]) * 0.007))
+                    if rng.random() <= hit_chance:
+                        crit_chance = min(0.72, max(0.05, 0.08 + (act["lck"] + act["skl"]) * 0.0035))
+                        raw = (float(act["str"]) * 1.65 - float(tgt["def"]) * 0.72) * act["fury_mult"]
+                        raw *= rng.uniform(0.92, 1.08)
+                        if rng.random() < crit_chance:
+                            raw *= 1.55
+                        tgt["hp"] = max(0, tgt["hp"] - max(1, int(round(raw))))
+            else:
+                alive_a_now = [a for a in allies if a["hp"] > 0]
+                if not alive_a_now:
+                    break
+                pre_hp = {a["id"]: a["hp"] for a in alive_a_now}
+                _enemy_turn(act, allies, rng)
+                for a in alive_a_now:
+                    if a.get("defending", False) and a["hp"] < pre_hp[a["id"]]:
+                        dealt = pre_hp[a["id"]] - a["hp"]
+                        a["hp"] = max(0, pre_hp[a["id"]] - max(1, int(round(dealt * 0.45))))
+
+        for a in allies:
+            if a["hp"] > 0 and a.get("burn", 0) > 0:
+                a["hp"] = max(0, a["hp"] - max(1, int(a["max_hp"] * 0.07)))
+                a["burn"] -= 1
+
+        if not any(f["hp"] > 0 for f in foes):
+            avg_hp = sum(a["hp"] / max(1, a["max_hp"]) for a in allies) / max(1, len(allies))
+            return True, rnd, total_mp_spent, avg_hp
+        if not any(a["hp"] > 0 for a in allies):
+            return False, rnd, total_mp_spent, 0.0
+
+    avg_hp = sum(a["hp"] / max(1, a["max_hp"]) for a in allies) / max(1, len(allies))
+    return False, max_turns, total_mp_spent, avg_hp
+
+
 def run_suite(
     stars: dict[str, dict[str, Any]],
     enemies: dict[str, dict[str, Any]],
     war_battles: list[dict[str, Any]],
+    monster_hunts: list[dict[str, Any]],
+    encounters: dict[str, dict[str, Any]],
     boss_trials_per_diff: int,
     war_trials_per_diff: int,
+    hunt_trials_per_diff: int = 20,
+    arena_trials_per_diff: int = 20,
+    auto_trials_per_tactic: int = 10,
     seed: int = 2026,
     monte_carlo: bool = False,
 ) -> dict[str, Any]:
@@ -705,6 +1192,8 @@ def run_suite(
         errors.append(f"Expected 20 major bosses, found {len(bosses)}")
     if len(war_battles) != 8:
         errors.append(f"Expected 8 war battles, found {len(war_battles)}")
+    if len(monster_hunts) != 12:
+        errors.append(f"Expected 12 monster hunts, found {len(monster_hunts)}")
 
     total_boss_trials = 0
     for diff in DIFFICULTIES:
@@ -804,10 +1293,244 @@ def run_suite(
                     flags.append({"severity": "critical", "category": "war", "id": wb["id"], "issue": "trivial_1_turn_ko_classic", "detail": msg})
                     warnings.append(msg)
 
+    # ==========================================================================
+    # ADVERSARIAL AUDIT 1: 12 ELITE BOUNTY HUNTS (Rank D -> Rank SS)
+    # ==========================================================================
+    hunt_results: dict[str, list[dict[str, Any]]] = {d: [] for d in DIFFICULTIES}
+    total_hunt_trials = 0
+    prev_potch = 0
+    potch_monotonic = True
+    for h in monster_hunts:
+        potch = int(h.get("potch_reward", 0))
+        if potch <= prev_potch:
+            potch_monotonic = False
+            msg = f"NON_MONOTONIC_POTCH: Hunt {h['id']} ({h.get('rank')}) potch_reward={potch} <= previous {prev_potch}"
+            flags.append({"severity": "critical", "category": "bounty_hunt", "id": h["id"], "issue": "non_monotonic_potch", "detail": msg})
+            warnings.append(msg)
+        prev_potch = potch
+
+    for diff in DIFFICULTIES:
+        for h in monster_hunts:
+            hid = str(h["id"])
+            lv = max(1, int(h.get("recommended_level", 10)))
+            wlv = min(16, max(1, 1 + lv // 4))
+            party = [hero_at_level(s, lv, wlv, idx) for idx, s in enumerate(core_stars)]
+            h_enemies = [enemies[eid] for eid in h.get("enemies", []) if eid in enemies]
+
+            wins = 0
+            win_turns_sum = 0
+            all_turns_sum = 0
+            surv_sum = 0.0
+            for _ in range(hunt_trials_per_diff):
+                w, r, surv = sim_fight(party, h_enemies, rng, difficulty=diff)
+                total_hunt_trials += 1
+                all_turns_sum += r
+                surv_sum += surv
+                if w:
+                    wins += 1
+                    win_turns_sum += r
+
+            win_rate = round(wins / max(1, hunt_trials_per_diff), 3)
+            avg_turns = round(win_turns_sum / wins, 2) if wins > 0 else round(all_turns_sum / max(1, hunt_trials_per_diff), 2)
+            survival_rate = round(surv_sum / max(1, hunt_trials_per_diff), 3)
+            hunt_results[diff].append({
+                "hunt_id": hid,
+                "rank": str(h.get("rank", "?")),
+                "recommended_level": lv,
+                "potch_reward": int(h.get("potch_reward", 0)),
+                "enemy_count": len(h_enemies),
+                "trials": hunt_trials_per_diff,
+                "win_rate": win_rate,
+                "avg_turns": avg_turns,
+                "survival_rate": survival_rate,
+            })
+
+            if diff in ("classic", "tactician"):
+                if wins > 0 and avg_turns < 2.0:
+                    msg = f"TRIVIAL_BOUNTY_HUNT: {hid} [{h.get('rank')}] ({diff}) avg_turns={avg_turns} (< 2.0)"
+                    flags.append({"severity": "critical", "category": "bounty_hunt", "id": hid, "issue": f"trivial_1_turn_{diff}", "detail": msg})
+                    warnings.append(msg)
+                if avg_turns > 16.0:
+                    msg = f"SPONGE_BOUNTY_HUNT: {hid} [{h.get('rank')}] ({diff}) avg_turns={avg_turns} (> 16.0)"
+                    flags.append({"severity": "critical", "category": "bounty_hunt", "id": hid, "issue": f"sponge_{diff}", "detail": msg})
+                    warnings.append(msg)
+                if diff == "classic" and win_rate < 0.80:
+                    msg = f"UNFAIR_CLASSIC_HUNT: {hid} [{h.get('rank')}] win_rate={win_rate*100:.1f}% (< 80%)"
+                    flags.append({"severity": "critical", "category": "bounty_hunt", "id": hid, "issue": "unfair_classic", "detail": msg})
+                    warnings.append(msg)
+                if diff == "tactician" and win_rate < 0.60:
+                    msg = f"UNFAIR_TACTICIAN_HUNT: {hid} [{h.get('rank')}] win_rate={win_rate*100:.1f}% (< 60%)"
+                    flags.append({"severity": "critical", "category": "bounty_hunt", "id": hid, "issue": "unfair_tactician", "detail": msg})
+                    warnings.append(msg)
+
+    # ==========================================================================
+    # ADVERSARIAL AUDIT 2: GARRICK'S 4-TIER ARENA BOSS RUSH GAUNTLET
+    # ==========================================================================
+    arena_results: dict[str, list[dict[str, Any]]] = {"classic": [], "tactician": []}
+    total_arena_trials = 0
+    for diff in ("classic", "tactician"):
+        for tier_def in ARENA_GAUNTLET_TIERS:
+            tid = str(tier_def["id"])
+            lv = int(tier_def["prepared_party_level"])
+            party = [endgame_hero_at_level(s, lv, idx) for idx, s in enumerate(core_stars)]
+            t_enemies = [enemies[eid] for eid in tier_def["enemies"] if eid in enemies]
+
+            wins = 0
+            win_turns_sum = 0
+            all_turns_sum = 0
+            surv_sum = 0.0
+            for _ in range(arena_trials_per_diff):
+                w, r, surv = sim_arena_fight(party, t_enemies, rng, difficulty=diff, use_unites=True)
+                total_arena_trials += 1
+                all_turns_sum += r
+                surv_sum += surv
+                if w:
+                    wins += 1
+                    win_turns_sum += r
+
+            win_rate = round(wins / max(1, arena_trials_per_diff), 3)
+            avg_turns = round(win_turns_sum / wins, 2) if wins > 0 else round(all_turns_sum / max(1, arena_trials_per_diff), 2)
+            survival_rate = round(surv_sum / max(1, arena_trials_per_diff), 3)
+            arena_results[diff].append({
+                "tier": int(tier_def["tier"]),
+                "id": tid,
+                "name": str(tier_def["name"]),
+                "enemies": list(tier_def["enemies"]),
+                "prepared_party_level": lv,
+                "trials": arena_trials_per_diff,
+                "win_rate": win_rate,
+                "avg_turns": avg_turns,
+                "survival_rate": survival_rate,
+            })
+
+            if diff == "classic" and win_rate < 0.85:
+                msg = f"ARENA_UNFAIR_CLASSIC: {tid} (Lv {lv} prepared) win_rate={win_rate*100:.1f}% (< 85%)"
+                flags.append({"severity": "critical", "category": "arena", "id": tid, "issue": "arena_unfair_classic", "detail": msg})
+                warnings.append(msg)
+            if diff == "tactician" and win_rate < 0.60:
+                msg = f"ARENA_UNFAIR_TACTICIAN: {tid} (Lv {lv} prepared) win_rate={win_rate*100:.1f}% (< 60%)"
+                flags.append({"severity": "critical", "category": "arena", "id": tid, "issue": "arena_unfair_tactician", "detail": msg})
+                warnings.append(msg)
+            if int(tier_def["tier"]) == 4:
+                if wins > 0 and avg_turns < 3.0:
+                    msg = f"SUPERBOSS_TRIVIAL: {tid} ({diff}) avg_turns={avg_turns} (< 3.0)"
+                    flags.append({"severity": "critical", "category": "arena", "id": tid, "issue": f"superboss_trivial_{diff}", "detail": msg})
+                    warnings.append(msg)
+                if avg_turns > 22.0:
+                    msg = f"SUPERBOSS_SPONGE: {tid} ({diff}) avg_turns={avg_turns} (> 22.0)"
+                    flags.append({"severity": "critical", "category": "arena", "id": tid, "issue": f"superboss_sponge_{diff}", "detail": msg})
+                    warnings.append(msg)
+
+    # Under-leveled Lv 40 sanity check vs Tier 4 Covenant Dragon (MUST lose cleanly!)
+    underlevel_check: dict[str, dict[str, Any]] = {}
+    underlevel_trials = arena_trials_per_diff
+    dragon_def = enemies["boss_covenant_dragon"]
+    for diff in ("classic", "tactician"):
+        p40 = [hero_at_level(s, 40, 11, idx) for idx, s in enumerate(core_stars)]
+        wins = 0
+        turns_sum = 0
+        for _ in range(underlevel_trials):
+            w, r, _ = sim_arena_fight(p40, [dragon_def], rng, difficulty=diff, use_unites=False)
+            total_arena_trials += 1
+            wins += int(w)
+            turns_sum += r
+        win_rate = round(wins / max(1, underlevel_trials), 3)
+        avg_turns = round(turns_sum / max(1, underlevel_trials), 2)
+        underlevel_check[diff] = {
+            "party_level": 40,
+            "boss": "boss_covenant_dragon",
+            "trials": underlevel_trials,
+            "win_rate": win_rate,
+            "avg_turns": avg_turns,
+            "prestigious_defeat_ok": win_rate <= 0.10,
+        }
+        if win_rate > 0.10:
+            msg = f"SUPERBOSS_PRESTIGE_BROKEN: Lv 40 under-leveled party beat boss_covenant_dragon ({diff}) win_rate={win_rate*100:.1f}% (> 10%)"
+            flags.append({"severity": "critical", "category": "arena", "id": "arena_trial_4_underleveled", "issue": f"superboss_too_weak_{diff}", "detail": msg})
+            warnings.append(msg)
+
+    # ==========================================================================
+    # ADVERSARIAL AUDIT 3: AUTO-BATTLE 4-TACTIC SWEEP (Acts I-IV)
+    # ==========================================================================
+    auto_results: list[dict[str, Any]] = []
+    total_auto_trials = 0
+    conserve_mp_total_spent = 0
+    max_auto_turns_observed = 0
+    heal_first_highest_all_acts = True
+
+    for sc in AUTO_BATTLE_SCENARIOS:
+        act_num = int(sc["act"])
+        zid = str(sc["zone_id"])
+        gidx = int(sc["group_idx"])
+        lv = int(sc["party_level"])
+        wlv = min(16, max(1, 1 + lv // 4))
+        zone = encounters.get(zid, {})
+        groups = zone.get("groups", [])
+        eids = groups[gidx]["enemies"] if gidx < len(groups) else []
+        edefs = [enemies[eid] for eid in eids if eid in enemies]
+        party = [hero_at_level(s, lv, wlv, idx) for idx, s in enumerate(core_stars)]
+
+        tactic_stats: dict[str, dict[str, Any]] = {}
+        for tac in AUTO_BATTLE_TACTICS:
+            wins = 0
+            turns_sum = 0
+            max_t = 0
+            mp_sum = 0
+            end_hp_sum = 0.0
+            for _ in range(auto_trials_per_tactic):
+                w, r, mp_used, end_hp = sim_auto_battle_tactic(party, edefs, tac, rng, difficulty="classic", start_hp_pct=0.72)
+                total_auto_trials += 1
+                wins += int(w)
+                turns_sum += r
+                max_t = max(max_t, r)
+                mp_sum += mp_used
+                end_hp_sum += end_hp
+
+            max_auto_turns_observed = max(max_auto_turns_observed, max_t)
+            win_rate = round(wins / max(1, auto_trials_per_tactic), 3)
+            avg_turns = round(turns_sum / max(1, auto_trials_per_tactic), 2)
+            avg_end_hp = round(end_hp_sum / max(1, auto_trials_per_tactic), 3)
+            tactic_stats[tac] = {
+                "trials": auto_trials_per_tactic,
+                "win_rate": win_rate,
+                "avg_turns": avg_turns,
+                "max_turns": max_t,
+                "total_mp_spent": mp_sum,
+                "avg_ending_hp_pct": avg_end_hp,
+            }
+
+            if max_t > 25 or win_rate < 1.0:
+                msg = f"AUTO_BATTLE_STALEMATE: Act {act_num} ({zid}) tactic={tac} max_turns={max_t} win_rate={win_rate*100:.1f}%"
+                flags.append({"severity": "critical", "category": "auto_battle", "id": f"act{act_num}_{tac}", "issue": "auto_battle_stalemate", "detail": msg})
+                warnings.append(msg)
+            if tac == "Conserve MP":
+                conserve_mp_total_spent += mp_sum
+                if mp_sum > 0:
+                    msg = f"CONSERVE_MP_LEAK: Act {act_num} ({zid}) Conserve MP spent {mp_sum} MP (must be 0)"
+                    flags.append({"severity": "critical", "category": "auto_battle", "id": f"act{act_num}_conserve_mp", "issue": "conserve_mp_leak", "detail": msg})
+                    warnings.append(msg)
+
+        hf_hp = tactic_stats["Heal First"]["avg_ending_hp_pct"]
+        other_max_hp = max(tactic_stats[t]["avg_ending_hp_pct"] for t in AUTO_BATTLE_TACTICS if t != "Heal First")
+        if hf_hp <= other_max_hp:
+            heal_first_highest_all_acts = False
+            msg = f"HEAL_FIRST_NOT_HIGHEST_HP: Act {act_num} ({zid}) Heal First={hf_hp*100:.1f}% <= other max={other_max_hp*100:.1f}%"
+            flags.append({"severity": "critical", "category": "auto_battle", "id": f"act{act_num}_heal_first", "issue": "heal_first_not_highest_hp", "detail": msg})
+            warnings.append(msg)
+
+        auto_results.append({
+            "act": act_num,
+            "zone_id": zid,
+            "party_level": lv,
+            "enemies": list(eids),
+            "tactics": tactic_stats,
+        })
+
     diff_summary: dict[str, Any] = {}
     for diff in DIFFICULTIES:
         br = boss_results[diff]
         wr = war_results[diff]
+        hr = hunt_results[diff]
         diff_summary[diff] = {
             "enemy_mult": DIFFICULTY_MULTS[diff],
             "boss_avg_win_rate": round(sum(x["win_rate"] for x in br) / max(1, len(br)), 3),
@@ -816,6 +1539,9 @@ def run_suite(
             "war_avg_win_rate": round(sum(x["win_rate"] for x in wr) / max(1, len(wr)), 3),
             "war_avg_turns": round(sum(x["avg_turns_to_victory"] for x in wr) / max(1, len(wr)), 2),
             "war_avg_survival": round(sum(x["survival_rate"] for x in wr) / max(1, len(wr)), 3),
+            "bounty_hunt_avg_win_rate": round(sum(x["win_rate"] for x in hr) / max(1, len(hr)), 3),
+            "bounty_hunt_avg_turns": round(sum(x["avg_turns"] for x in hr) / max(1, len(hr)), 2),
+            "bounty_hunt_avg_survival": round(sum(x["survival_rate"] for x in hr) / max(1, len(hr)), 3),
         }
 
     # Backward-compatible classic boss_balance view
@@ -831,14 +1557,46 @@ def run_suite(
         for x in boss_results["classic"]
     ]
 
+    grand_total_trials = total_boss_trials + total_war_trials + total_hunt_trials + total_arena_trials + total_auto_trials
     output: dict[str, Any] = {
         "mode": "monte_carlo" if monte_carlo else "standard",
-        "total_trials": total_boss_trials + total_war_trials,
+        "total_trials": grand_total_trials,
         "boss_trials": total_boss_trials,
         "war_trials": total_war_trials,
+        "bounty_hunt_trials": total_hunt_trials,
+        "arena_trials": total_arena_trials,
+        "auto_battle_trials": total_auto_trials,
         "difficulties_tested": list(DIFFICULTIES),
         "summary_by_difficulty": diff_summary,
         "boss_balance": classic_boss_balance,
+        "bounty_hunts_summary": {
+            "count": len(monster_hunts),
+            "potch_monotonic_rank_d_to_ss": potch_monotonic,
+            "classic_avg_win_rate": diff_summary["classic"]["bounty_hunt_avg_win_rate"],
+            "classic_avg_turns": diff_summary["classic"]["bounty_hunt_avg_turns"],
+            "tactician_avg_win_rate": diff_summary["tactician"]["bounty_hunt_avg_win_rate"],
+            "tactician_avg_turns": diff_summary["tactician"]["bounty_hunt_avg_turns"],
+        },
+        "arena_boss_rush": {
+            "tiers": arena_results,
+            "underleveled_lv40_vs_covenant_dragon": underlevel_check,
+        },
+        "auto_battle_tactics_audit": {
+            "max_turns_observed": max_auto_turns_observed,
+            "stalemate_free": max_auto_turns_observed <= 25,
+            "conserve_mp_total_spent": conserve_mp_total_spent,
+            "heal_first_highest_ending_hp_all_acts": heal_first_highest_all_acts,
+            "acts": auto_results if monte_carlo else [
+                {
+                    "act": a["act"],
+                    "zone_id": a["zone_id"],
+                    "heal_first_end_hp": a["tactics"]["Heal First"]["avg_ending_hp_pct"],
+                    "conserve_mp_spent": a["tactics"]["Conserve MP"]["total_mp_spent"],
+                    "max_turns": max(t["max_turns"] for t in a["tactics"].values()),
+                }
+                for a in auto_results
+            ],
+        },
         "flags": flags,
         "warnings": warnings,
         "errors": errors,
@@ -846,6 +1604,7 @@ def run_suite(
     if monte_carlo:
         output["boss_monte_carlo"] = boss_results
         output["war_monte_carlo"] = war_results
+        output["bounty_hunts_monte_carlo"] = hunt_results
     else:
         output["war_balance_classic"] = [
             {
@@ -862,7 +1621,7 @@ def run_suite(
 def main() -> int:
     ap = argparse.ArgumentParser(description="Multi-Difficulty Monte Carlo Balance Simulator for The Ashen Banner")
     ap.add_argument("--verify", action="store_true", help="Fast verification mode used by harness/verify.py")
-    ap.add_argument("--monte-carlo", action="store_true", help="Run full 1,000+ trial multi-difficulty Monte Carlo suite")
+    ap.add_argument("--monte-carlo", action="store_true", help="Run full 2,600+ trial multi-difficulty adversarial Monte Carlo suite")
     ap.add_argument("--trials", type=int, default=None, help="Trials per scenario (boss/war per difficulty)")
     ap.add_argument("--seed", type=int, default=2026, help="Deterministic RNG seed")
     ap.add_argument("--out", type=str, default=None, help="Optional path to write JSON balance report")
@@ -871,26 +1630,43 @@ def main() -> int:
     stars = {s["id"]: s for s in load("characters/stars_108.json")["stars"]}
     enemies = {e["id"]: e for e in load("combat/enemies.json")["enemies"]}
     war_battles = load("army/war_battles.json")["war_battles"]
+    monster_hunts = load("quests/monster_hunts.json")["hunts"]
+    encounters = load("combat/encounters.json")["encounters"]
 
     if args.monte_carlo:
-        # 20 bosses * 3 diffs * 20 = 1,200 + 8 wars * 3 diffs * 15 = 360 => 1,560 trials (>= 1,000)
+        # 20 bosses*3*20 (1,200) + 8 wars*3*15 (360) + 12 hunts*3*20 (720)
+        # + 4 arena*2*20 + 2 underleveled*20 (200) + 4 acts*4 tactics*10 (160) => 2,640 trials!
         boss_t = args.trials if args.trials is not None else 20
         war_t = max(10, args.trials) if args.trials is not None else 15
+        hunt_t = args.trials if args.trials is not None else 20
+        arena_t = args.trials if args.trials is not None else 20
+        auto_t = max(10, args.trials // 2) if args.trials is not None else 10
     elif args.verify:
-        # Fast L3 verification: 20 bosses * 3 * 5 = 300 + 8 wars * 3 * 3 = 72 => 372 trials (< 0.2s)
+        # Fast L3 verification (< 0.3s): covers bosses, wars, hunts, arena & auto-battle tactics
         boss_t = args.trials if args.trials is not None else 5
         war_t = 3
+        hunt_t = 3
+        arena_t = 3
+        auto_t = 2
     else:
-        # Default run: concise summary across all 3 difficulties + 20 bosses + 8 war battles
-        boss_t = args.trials if args.trials is not None else 10
-        war_t = 5
+        # Default run (< 0.5s): concise summary across all audits
+        boss_t = args.trials if args.trials is not None else 8
+        war_t = 4
+        hunt_t = 4
+        arena_t = 4
+        auto_t = 3
 
     report = run_suite(
         stars=stars,
         enemies=enemies,
         war_battles=war_battles,
+        monster_hunts=monster_hunts,
+        encounters=encounters,
         boss_trials_per_diff=boss_t,
         war_trials_per_diff=war_t,
+        hunt_trials_per_diff=hunt_t,
+        arena_trials_per_diff=arena_t,
+        auto_trials_per_tactic=auto_t,
         seed=args.seed,
         monte_carlo=args.monte_carlo,
     )
@@ -902,7 +1678,7 @@ def main() -> int:
             out_path = ROOT / out_path
         out_path.write_text(rendered + "\n")
     print(rendered)
-    return 1 if report["errors"] else 0
+    return 1 if (report["errors"] or report["flags"]) else 0
 
 
 if __name__ == "__main__":

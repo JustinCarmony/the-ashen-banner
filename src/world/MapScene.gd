@@ -2220,7 +2220,20 @@ func _refresh_atmosphere_button() -> void:
 		border_col = Color(1.0, 0.80, 0.44, 1.0)
 	elif fmode == FORTRESS_ATMO_DUSK:
 		border_col = Color(1.0, 0.68, 0.28, 1.0)
-	UITheme.style_button(_atmosphere_btn, border_col)
+	_style_hud_button(_atmosphere_btn, border_col)
+
+
+func _style_hud_button(btn: Button, accent: Color = UITheme.BORDER_GOLD) -> void:
+	UITheme.style_button(btn, accent)
+	btn.add_theme_font_size_override("font_size", 14)
+	for state_name in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBox = btn.get_theme_stylebox(state_name)
+		if sb is StyleBoxFlat:
+			var flat: StyleBoxFlat = sb as StyleBoxFlat
+			flat.content_margin_left = 8
+			flat.content_margin_right = 8
+			flat.content_margin_top = 5
+			flat.content_margin_bottom = 5
 
 
 func _exit_tree() -> void:
@@ -3887,8 +3900,13 @@ func _build_hud() -> void:
 	_hud_layer.layer = 20
 	add_child(_hud_layer)
 
-	var top_bar := PanelContainer.new()
-	UITheme.style_panel(top_bar)
+	var top_bar: PanelContainer = PanelContainer.new()
+	var top_sb: StyleBoxFlat = UITheme.make_panel_style(UITheme.BG_DARK, UITheme.BORDER_GOLD, 6, 2)
+	top_sb.content_margin_left = 12
+	top_sb.content_margin_right = 12
+	top_sb.content_margin_top = 7
+	top_sb.content_margin_bottom = 7
+	top_bar.add_theme_stylebox_override("panel", top_sb)
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_left = 14
 	top_bar.offset_right = -14
@@ -3896,31 +3914,43 @@ func _build_hud() -> void:
 	top_bar.offset_bottom = 66
 	_hud_layer.add_child(top_bar)
 
-	var hb := HBoxContainer.new()
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
 	top_bar.add_child(hb)
 
-	var left_vb := VBoxContainer.new()
+	var left_vb: VBoxContainer = VBoxContainer.new()
+	left_vb.clip_contents = true
 	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.custom_minimum_size = Vector2(0, 0)
+	left_vb.add_theme_constant_override("separation", 1)
 	hb.add_child(left_vb)
-	_loc_lbl = UITheme.make_label(str(map_meta.get("name", map_id)), 18, UITheme.TEXT_GOLD)
+	_loc_lbl = UITheme.make_label(str(map_meta.get("name", map_id)), 17, UITheme.TEXT_GOLD)
+	_loc_lbl.clip_text = true
+	_loc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_loc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_loc_lbl.custom_minimum_size = Vector2(0, 0)
 	left_vb.add_child(_loc_lbl)
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
 	_obj_lbl = UITheme.make_label("Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))], 13, UITheme.TEXT_CREAM)
+	_obj_lbl.clip_text = true
+	_obj_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_obj_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_obj_lbl.custom_minimum_size = Vector2(0, 0)
 	left_vb.add_child(_obj_lbl)
 
-	_stats_lbl = UITheme.make_label("", 15, UITheme.TEXT_GOLD)
+	_stats_lbl = UITheme.make_label("", 14, UITheme.TEXT_GOLD)
 	hb.add_child(_stats_lbl)
 
 	_hearth_btn = Button.new()
 	_hearth_btn.text = "🔥 Hearth [H]"
-	UITheme.style_button(_hearth_btn, UITheme.BORDER_GOLD)
+	_style_hud_button(_hearth_btn, UITheme.BORDER_GOLD)
 	_hearth_btn.visible = false
 	_hearth_btn.pressed.connect(_trigger_chapter_campfire_scene)
 	hb.add_child(_hearth_btn)
 
 	_fish_btn = Button.new()
 	_fish_btn.text = "🎣 Fish [F]"
-	UITheme.style_button(_fish_btn, Color(0.38, 0.88, 0.96, 1.0))
+	_style_hud_button(_fish_btn, Color(0.38, 0.88, 0.96, 1.0))
 	_fish_btn.visible = false
 	_fish_btn.pressed.connect(func() -> void:
 		open_fishing_mini_game()
@@ -3929,7 +3959,7 @@ func _build_hud() -> void:
 
 	_atmosphere_btn = Button.new()
 	_atmosphere_btn.text = "%s [V]" % get_fortress_atmosphere_label()
-	UITheme.style_button(_atmosphere_btn, UITheme.BORDER_GOLD)
+	_style_hud_button(_atmosphere_btn, UITheme.BORDER_GOLD)
 	_atmosphere_btn.visible = false
 	_atmosphere_btn.pressed.connect(func() -> void:
 		if _atmosphere_btn != null and is_instance_valid(_atmosphere_btn):
@@ -3941,19 +3971,19 @@ func _build_hud() -> void:
 
 	_map_btn = Button.new()
 	_map_btn.text = "Map [M]"
-	UITheme.style_button(_map_btn, UITheme.BORDER_GOLD)
+	_style_hud_button(_map_btn, UITheme.BORDER_GOLD)
 	_map_btn.pressed.connect(_toggle_world_map)
 	hb.add_child(_map_btn)
 
 	_help_btn = Button.new()
 	_help_btn.text = "? [F1]"
-	UITheme.style_button(_help_btn)
+	_style_hud_button(_help_btn)
 	_help_btn.pressed.connect(_toggle_controls_modal)
 	hb.add_child(_help_btn)
 
 	var menu_btn: Button = Button.new()
 	menu_btn.text = "Menu [Esc]"
-	UITheme.style_button(menu_btn)
+	_style_hud_button(menu_btn)
 	menu_btn.pressed.connect(_toggle_pause_menu)
 	hb.add_child(menu_btn)
 
@@ -4239,7 +4269,7 @@ func _close_chatter() -> void:
 func _refresh_hud() -> void:
 	if _stats_lbl == null or _obj_lbl == null:
 		return
-	_stats_lbl.text = "Stars: %d/108  •  Castle T%d  •  %d Potch   " % [GameState.get_star_count(), GameState.castle_tier, GameState.potch]
+	_stats_lbl.text = "Stars: %d/108  •  Castle T%d  •  %d Potch" % [GameState.get_star_count(), GameState.castle_tier, GameState.potch]
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
 	_obj_lbl.text = "Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))]
 	_refresh_quest_tracker_pill()

@@ -339,6 +339,16 @@
       "findings": 4,
       "fixed": 4,
       "summary": "Generated 8 bespoke 64x64 32-bit PS1 UI facility & minigame emblems via Retro Diffusion (rd_plus__topdown_asset, remove_bg=True; 10 gens incl. 2 iterative visual QA rerolls, spent $0.60, remaining RD balance $4.61): icon_card_banner, icon_fishing_koi, icon_suggestion_letter, icon_theater_masks, icon_forge_hammer, icon_bounty_skull, icon_alchemy_flask, icon_medal_starlight (all 64x64 RGBA, semi_alpha=0, spotless transparent backgrounds). Visually inspected 2x dark-slate contact sheet (harness/screenshots/sheet_ui_emblems.png): rerolled icon_card_banner (replaced hanging-tapestry diamond with unmistakable crimson-and-gold crown playing card) & icon_forge_hammer (replaced upright narrow mallet with bold diagonal glowing starlight-steel rune war-hammer), trimmed two stray 1px vertical artifact threads beneath icon_medal_starlight, and fixed contact-sheet header clipping. Verified tools/sprite_pipeline.py --verify exits 0 (20 UI sprites, 0 errors). Synced README.md with verified Wave 23-26 metrics: 163,184 grand total authored words (151,517 dialogue across 345/345 wired scenes + 11,667 books/codex/letters), 17.5h/24.9h/41.3h playtime telemetry, Banner & Crown card mini-game, 16-Pillar Mastery & 20-row Epilogue Chronicle, War Sand-Table Replay & Grid Undo [Z], Duel Flawless Honors, Live Medal Toasts, NG+ Legacy/Fresh Selector, 60-Unite Squad Loader, 3 Saved Party Presets & Auto-Build, Minimap [N] & Entry Ribbon, 95/95 mastered audio (40 BGM max_loop_seam=0.0176 + 55 Foley SFX max_peak=0.9290), 16 CI gates (6,428 DB checks across 17 JSON registries + L1f GDScript hygiene), 42,765 Godot assertions, 14-scene 42-cycle 0-leak audit, Universal macOS bundle verifier, and 34 Critic Cycles."
+    },
+    {
+      "cycle": 35,
+      "ts": 1797222465,
+      "domain": "ui_layout_1280x720",
+      "reviewer": "layout_critic",
+      "score": 10.0,
+      "findings": 3,
+      "fixed": 3,
+      "summary": "Fixed all 3 1280x720 UI layout overflow bugs caught by live headless UILayoutAuditRunner across 37 audited views (5,278 visible controls, 827 panels, 568 buttons, 306 TextureRects, 0->0 orphan leaks): (1) MapScene.gd HUD top_bar clamped from w=1649px to w=1252px (h=57px) with clip_text + OVERRUN_TRIM_ELLIPSIS on _loc_lbl/_obj_lbl, clip_contents on left_vb, and compact HUD button margins so all 6 HUD buttons fit on-screen simultaneously; (2) PauseMenu.gd frame tightened from h=785px (end.y=813) to h=688px (y=16..704) with compact 32px nav tabs and side-by-side Title/Close [Esc] footer buttons (115x34 each) across all 10 tabs; (3) ArmyBattleScene.gd top_hb/bot_panel/_preview_panel clamped from w=1528px (end.x=1546) to w=1244px (x=18..1262) via clip_text + OVERRUN_TRIM_ELLIPSIS on _info_lbl/_unit_lbl and compact 10px-margin top action buttons. Wired L2e_ui_layout_audit as CI Gate #17 in harness/verify.py (17/17 PASS)."
     }
   ]
 }

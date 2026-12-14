@@ -93,13 +93,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _style_top_action_button(btn: Button, accent: Color = UITheme.BORDER_GOLD) -> void:
+	UITheme.style_button(btn, accent)
+	btn.add_theme_font_size_override("font_size", 15)
+	for state_name in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBox = btn.get_theme_stylebox(state_name)
+		if sb is StyleBoxFlat:
+			var flat: StyleBoxFlat = sb as StyleBoxFlat
+			flat.content_margin_left = 10
+			flat.content_margin_right = 10
+			flat.content_margin_top = 6
+			flat.content_margin_bottom = 6
+
+
 func _build_ui() -> void:
-	var bg := ColorRect.new()
+	var bg: ColorRect = ColorRect.new()
 	bg.set_anchors_preset(PRESET_FULL_RECT)
 	bg.color = Color(0.07, 0.07, 0.11, 1.0)
 	add_child(bg)
 
-	var main_vb := VBoxContainer.new()
+	var main_vb: VBoxContainer = VBoxContainer.new()
 	main_vb.set_anchors_preset(PRESET_FULL_RECT)
 	main_vb.offset_left = 18
 	main_vb.offset_right = -18
@@ -108,41 +121,44 @@ func _build_ui() -> void:
 	main_vb.add_theme_constant_override("separation", 8)
 	add_child(main_vb)
 
-	var top_hb := HBoxContainer.new()
-	top_hb.add_theme_constant_override("separation", 8)
+	var top_hb: HBoxContainer = HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 6)
 	main_vb.add_child(top_hb)
-	_info_lbl = UITheme.make_label("", 19, UITheme.TEXT_GOLD)
+	_info_lbl = UITheme.make_label("", 16, UITheme.TEXT_GOLD)
 	_info_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	_info_lbl.clip_text = true
+	_info_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_info_lbl.custom_minimum_size = Vector2(0, 0)
 	top_hb.add_child(_info_lbl)
 
 	_undo_btn = Button.new()
 	_undo_btn.name = "UndoMoveButton"
-	_undo_btn.text = "↩ Undo Move [Z]"
+	_undo_btn.text = "↩ Undo [Z]"
 	_undo_btn.disabled = true
-	UITheme.style_button(_undo_btn, UITheme.BORDER_GOLD)
+	_style_top_action_button(_undo_btn, UITheme.BORDER_GOLD)
 	_undo_btn.pressed.connect(func() -> void: undo_last_move())
 	top_hb.add_child(_undo_btn)
 
 	_skill_btn = Button.new()
-	_skill_btn.text = "War Rune Attack: OFF"
-	UITheme.style_button(_skill_btn)
+	_skill_btn.text = "War Rune: OFF"
+	_style_top_action_button(_skill_btn)
 	_skill_btn.pressed.connect(func() -> void:
 		_use_skill_next = not _use_skill_next
-		_skill_btn.text = "War Rune Attack: %s" % ("ON (+50%)" if _use_skill_next else "OFF")
+		_skill_btn.text = "War Rune: %s" % ("ON (+50%)" if _use_skill_next else "OFF")
 		if _hovered_pos.x >= 0:
 			_update_preview(_hovered_pos)
 	)
 	top_hb.add_child(_skill_btn)
 
 	_rally_btn = Button.new()
-	_rally_btn.text = "Cast Army Rally / Heal"
-	UITheme.style_button(_rally_btn)
+	_rally_btn.text = "Rally / Heal"
+	_style_top_action_button(_rally_btn)
 	_rally_btn.pressed.connect(_on_support_rune)
 	top_hb.add_child(_rally_btn)
 
 	_end_btn = Button.new()
 	_end_btn.text = "End Turn →"
-	UITheme.style_button(_end_btn, UITheme.BORDER_CRIMSON)
+	_style_top_action_button(_end_btn, UITheme.BORDER_CRIMSON)
 	_end_btn.pressed.connect(_on_end_turn)
 	top_hb.add_child(_end_btn)
 
@@ -172,10 +188,16 @@ func _build_ui() -> void:
 	_portrait_rect.texture = DataRegistry.get_portrait_texture("elena")
 	bhb.add_child(_portrait_rect)
 
-	var bvb := VBoxContainer.new()
+	var bvb: VBoxContainer = VBoxContainer.new()
 	bvb.size_flags_horizontal = SIZE_EXPAND_FILL
+	bvb.clip_contents = true
+	bvb.custom_minimum_size = Vector2(0, 0)
 	bhb.add_child(bvb)
 	_unit_lbl = UITheme.make_label("Select a blue allied unit to move or strike.", 15, UITheme.TEXT_GOLD)
+	_unit_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	_unit_lbl.clip_text = true
+	_unit_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_unit_lbl.custom_minimum_size = Vector2(0, 0)
 	bvb.add_child(_unit_lbl)
 	_log_lbl = RichTextLabel.new()
 	_log_lbl.size_flags_vertical = SIZE_EXPAND_FILL
@@ -702,7 +724,7 @@ func _update_undo_button() -> void:
 		return
 	var enabled: bool = can_undo_move()
 	_undo_btn.disabled = not enabled
-	_undo_btn.text = "↩ Undo Move [Z]"
+	_undo_btn.text = "↩ Undo [Z]"
 
 
 func undo_last_move() -> bool:
@@ -792,7 +814,7 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 				var was_flanked: bool = bool(res.get("flanked", false))
 				var dealt_dmg: int = int(res.get("dmg_to_def", 0))
 				_use_skill_next = false
-				_skill_btn.text = "War Rune Attack: OFF"
+				_skill_btn.text = "War Rune: OFF"
 				_pending_move_undo.clear()
 				_selected_uid = ""
 				_reachable.clear()

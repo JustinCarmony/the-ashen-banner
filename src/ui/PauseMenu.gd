@@ -86,20 +86,20 @@ func _build_ui() -> void:
 	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_frame.offset_left = 40
 	_frame.offset_right = -40
-	_frame.offset_top = 28
-	_frame.offset_bottom = -28
+	_frame.offset_top = 16
+	_frame.offset_bottom = -16
 	_root.add_child(_frame)
 
-	var hb := HBoxContainer.new()
+	var hb: HBoxContainer = HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 16)
 	_frame.add_child(hb)
 
 	# Left Nav Column
-	var nav := VBoxContainer.new()
+	var nav: VBoxContainer = VBoxContainer.new()
 	nav.custom_minimum_size = Vector2(236, 0)
-	nav.add_theme_constant_override("separation", 6)
+	nav.add_theme_constant_override("separation", 3)
 	hb.add_child(nav)
-	nav.add_child(UITheme.make_label("THE ASHEN BANNER", 20, UITheme.TEXT_GOLD))
+	nav.add_child(UITheme.make_label("THE ASHEN BANNER", 18, UITheme.TEXT_GOLD))
 
 	var sq_total: int = DataRegistry.side_quests.size() if DataRegistry.side_quests.size() > 0 else 24
 	var nav_defs: Array[Array] = [
@@ -124,7 +124,8 @@ func _build_ui() -> void:
 		_tab_callbacks[tab_key] = tab_cb
 		var b: Button = Button.new()
 		b.text = tab_lbl
-		UITheme.style_button(b)
+		b.custom_minimum_size = Vector2(0, 32)
+		_style_compact_nav_button(b, UITheme.BORDER_GOLD, 14, 10, 4)
 		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_cursor")
 			_switch_tab(tab_key, false)
@@ -132,32 +133,40 @@ func _build_ui() -> void:
 		nav.add_child(b)
 		_nav_buttons[tab_key] = b
 
-	var spacer := Control.new()
+	var spacer: Control = Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nav.add_child(spacer)
 
-	var nav_hint: Label = UITheme.make_label("[Q/E] or [L1/R1]: Switch Tabs", 12, Color(0.76, 0.86, 0.96, 0.92))
+	var nav_hint: Label = UITheme.make_label("[Q/E] or [L1/R1]: Switch Tabs", 11, Color(0.76, 0.86, 0.96, 0.92))
 	nav_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nav.add_child(nav_hint)
 
-	_nav_summary_lbl = UITheme.make_label("", 13, UITheme.TEXT_MUTED)
+	_nav_summary_lbl = UITheme.make_label("", 12, UITheme.TEXT_MUTED)
 	_nav_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nav.add_child(_nav_summary_lbl)
 
+	var footer_hb: HBoxContainer = HBoxContainer.new()
+	footer_hb.add_theme_constant_override("separation", 6)
+	nav.add_child(footer_hb)
+
 	_title_btn = Button.new()
-	_title_btn.text = "Return to Title"
-	UITheme.style_button(_title_btn, UITheme.BORDER_CRIMSON)
-	_title_btn.pressed.connect(func():
+	_title_btn.text = "Title"
+	_title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_btn.custom_minimum_size = Vector2(96, 34)
+	_style_compact_nav_button(_title_btn, UITheme.BORDER_CRIMSON, 13, 8, 5)
+	_title_btn.pressed.connect(func() -> void:
 		close_menu()
 		SceneRouter.goto_title()
 	)
-	nav.add_child(_title_btn)
+	footer_hb.add_child(_title_btn)
 
 	_close_btn = Button.new()
-	_close_btn.text = "Close Menu [Esc]"
-	UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+	_close_btn.text = "Close [Esc]"
+	_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_close_btn.custom_minimum_size = Vector2(96, 34)
+	_style_compact_nav_button(_close_btn, UITheme.BORDER_CRIMSON, 13, 8, 5)
 	_close_btn.pressed.connect(close_menu)
-	nav.add_child(_close_btn)
+	footer_hb.add_child(_close_btn)
 
 	# Right Content Pane
 	var right_vb := VBoxContainer.new()
@@ -287,13 +296,26 @@ func _ensure_focus_valid() -> void:
 	_focus_active_nav()
 
 
+func _style_compact_nav_button(btn: Button, accent: Color = UITheme.BORDER_GOLD, font_sz: int = 14, pad_x: int = 10, pad_y: int = 4) -> void:
+	UITheme.style_button(btn, accent)
+	btn.add_theme_font_size_override("font_size", font_sz)
+	for state_name in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBox = btn.get_theme_stylebox(state_name)
+		if sb is StyleBoxFlat:
+			var flat: StyleBoxFlat = sb as StyleBoxFlat
+			flat.content_margin_left = pad_x
+			flat.content_margin_right = pad_x
+			flat.content_margin_top = pad_y
+			flat.content_margin_bottom = pad_y
+
+
 func _apply_window_theme() -> void:
 	if _frame != null:
 		UITheme.style_panel(_frame)
 	if _title_btn != null:
-		UITheme.style_button(_title_btn, UITheme.BORDER_CRIMSON)
+		_style_compact_nav_button(_title_btn, UITheme.BORDER_CRIMSON, 13, 8, 5)
 	if _close_btn != null:
-		UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+		_style_compact_nav_button(_close_btn, UITheme.BORDER_CRIMSON, 13, 8, 5)
 	_set_active_nav(_active_tab)
 
 
@@ -321,10 +343,10 @@ func _set_active_nav(tab_key: String) -> void:
 		var k: String = str(k_v)
 		var btn: Button = _nav_buttons[k] as Button
 		if k == tab_key:
-			UITheme.style_button(btn, Color(1.0, 0.90, 0.50, 1.0))
+			_style_compact_nav_button(btn, Color(1.0, 0.90, 0.50, 1.0), 14, 10, 4)
 			btn.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
 		else:
-			UITheme.style_button(btn, UITheme.BORDER_GOLD)
+			_style_compact_nav_button(btn, UITheme.BORDER_GOLD, 14, 10, 4)
 
 
 func _refresh_nav_summary() -> void:
