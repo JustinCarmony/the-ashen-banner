@@ -12,6 +12,7 @@ const AUTO_TACTIC_ALL_OUT: int = 1
 const AUTO_TACTIC_CONSERVE_MP: int = 2
 const AUTO_TACTIC_HEAL_FIRST: int = 3
 const AUTO_TACTIC_FLAG: String = "auto_tactic_mode"
+const SCOUT_STARS: Array[String] = ["nyx_shadow", "celeste_astro", "seraphina_lore", "clara_chart"]
 
 var allies: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
@@ -24,6 +25,7 @@ var current_raid_squad: int = 0
 var fled: bool = false
 var active_formation_auras: Array = []
 var _formation_unite_bonus_pct: float = 0.0
+var discovered_affinities: Dictionary = {} # enemy_id -> {elem_lower: true}
 var rng := RandomNumberGenerator.new()
 
 
@@ -38,6 +40,7 @@ func start_battle(party_ids: Array, enemy_ids: Array, boss: bool = false) -> voi
 	allies.clear()
 	enemies.clear()
 	battle_log.clear()
+	discovered_affinities.clear()
 	active_formation_auras = []
 	_formation_unite_bonus_pct = 0.0
 	turn_number = 0
@@ -60,6 +63,7 @@ func start_raid_battle(squads: Array, boss_enemy_ids: Array) -> void:
 	is_boss_battle = true
 	fled = false
 	battle_log.clear()
+	discovered_affinities.clear()
 	turn_number = 0
 	enemies.clear()
 	for idx in range(min(6, boss_enemy_ids.size())):
@@ -383,6 +387,134 @@ func get_unit_status_badges(unit: Dictionary) -> Array:
 		badges.append({"label": "DEF-", "color": Color(0.92, 0.40, 0.46, 1.0), "turns": maxi(1, int(statuses.get("def_down", 1)))})
 
 	return badges
+
+
+static func is_enemy_defeated_in_state(enemy_id: String) -> bool:
+	var eid: String = enemy_id.strip_edges()
+	if eid == "":
+		return false
+	return (
+		GameState.defeated_bosses.has(eid)
+		or GameState.has_flag("defeated_enemy_" + eid)
+		or GameState.has_flag("bestiary_" + eid)
+	)
+
+
+static func is_enemy_intel_known(enemy_id: String, party_ids: Array) -> bool:
+	if is_enemy_defeated_in_state(enemy_id):
+		return true
+	for sid_v in party_ids:
+		var sid: String = ""
+		if typeof(sid_v) == TYPE_DICTIONARY:
+			sid = str((sid_v as Dictionary).get("id", "")).strip_edges()
+		else:
+			sid = str(sid_v).strip_edges()
+		if sid != "" and SCOUT_STARS.has(sid):
+			return true
+	return false
+
+
+static func _get_weapon_temper_element(star_id: String) -> String:
+	var sid: String = star_id.strip_edges()
+	if sid == "":
+		return ""
+	var temper_id: String = ""
+	if GameState.roster_state.has(sid):
+		var st_v: Variant = GameState.roster_state[sid]
+		if typeof(st_v) == TYPE_DICTIONARY:
+			temper_id = str((st_v as Dictionary).get("temper", "")).strip_edges().to_lower()
+	if temper_id == "":
+		var flag_v: Variant = GameState.flags.get("temper_" + sid, "")
+		if typeof(flag_v) == TYPE_STRING:
+			temper_id = str(flag_v).strip_edges().to_lower()
+	match temper_id:
+		"ember":
+			return "fire"
+		"frost":
+			return "water"
+		"gale":
+			return "wind"
+		"ironclad":
+			return "earth"
+		"starlight":
+			return "light"
+		_:
+			return ""
+
+
+func record_discovered_affinity(enemy_id: String, raw_element: String) -> void:
+	var eid: String = enemy_id.strip_edges()
+	var elem: String = raw_element.strip_edges().to_lower()
+	if eid == "" or elem == "" or elem == "neutral":
+		return
+	var entry: Dictionary = {}
+	if discovered_affinities.has(eid) and typeof(discovered_affinities[eid]) == TYPE_DICTIONARY:
+		entry = discovered_affinities[eid] as Dictionary
+	entry[elem] = true
+	discovered_affinities[eid] = entry
+
+
+func get_enemy_scout_summary(enemy: Dictionary) -> Dictionary:
+	if enemy.is_empty():
+		return {
+			"known_all": false,
+			"weaknesses": [],
+			"resistances": [],
+			"has_hidden": false,
+		}
+	var eid: String = str(enemy.get("id", "")).strip_edges()
+	var party_ids: Array[String] = []
+	for a in allies:
+		var sid: String = str(a.get("id", "")).strip_edges()
+		if sid != "" and not party_ids.has(sid):
+			party_ids.append(sid)
+	if party_ids.is_empty():
+		party_ids = GameState.get_active_party_ids()
+
+	var known_all: bool = is_enemy_intel_known(eid, party_ids)
+	var raw_weak: Array[String] = []
+	var raw_weak_v: Variant = enemy.get("weaknesses", [])
+	if typeof(raw_weak_v) == TYPE_ARRAY:
+		for w_v in (raw_weak_v as Array):
+			var w_str: String = str(w_v).strip_edges().to_lower()
+			if w_str != "" and not raw_weak.has(w_str):
+				raw_weak.append(w_str)
+
+	var raw_res: Array[String] = []
+	var raw_res_v: Variant = enemy.get("resistances", [])
+	if typeof(raw_res_v) == TYPE_ARRAY:
+		for r_v in (raw_res_v as Array):
+			var r_str: String = str(r_v).strip_edges().to_lower()
+			if r_str != "" and not raw_res.has(r_str):
+				raw_res.append(r_str)
+
+	var known_weak: Array[String] = []
+	var known_res: Array[String] = []
+	var has_hidden: bool = false
+	if known_all:
+		known_weak = raw_weak.duplicate()
+		known_res = raw_res.duplicate()
+		has_hidden = false
+	else:
+		var disc_v: Variant = discovered_affinities.get(eid, {})
+		var disc: Dictionary = disc_v as Dictionary if typeof(disc_v) == TYPE_DICTIONARY else {}
+		for w_el in raw_weak:
+			if disc.has(w_el):
+				known_weak.append(w_el)
+			else:
+				has_hidden = true
+		for r_el in raw_res:
+			if disc.has(r_el):
+				known_res.append(r_el)
+			else:
+				has_hidden = true
+
+	return {
+		"known_all": known_all,
+		"weaknesses": known_weak,
+		"resistances": known_res,
+		"has_hidden": has_hidden,
+	}
 
 
 func can_target_melee(attacker: Dictionary, target: Dictionary) -> bool:
@@ -1159,6 +1291,15 @@ func _perform_physical_attack(actor: Dictionary, target: Dictionary) -> Array[Di
 		raw *= float(tp.get("damage_taken_mult", 1.0))
 		var dmg: int = max(1, int(round(raw)))
 		_apply_damage(target, dmg)
+		if str(actor.get("side", "")) == "ally" and str(target.get("side", "")) == "enemy":
+			var target_eid: String = str(target.get("id", ""))
+			var temper_elem: String = _get_weapon_temper_element(str(actor.get("id", "")))
+			if temper_elem != "":
+				record_discovered_affinity(target_eid, temper_elem)
+			var tw_v: Variant = target.get("weaknesses", [])
+			var tr_v: Variant = target.get("resistances", [])
+			if (typeof(tw_v) == TYPE_ARRAY and (tw_v as Array).has("physical")) or (typeof(tr_v) == TYPE_ARRAY and (tr_v as Array).has("physical")):
+				record_discovered_affinity(target_eid, "physical")
 		evs.append({
 			"type": "crit" if is_crit else "attack",
 			"actor": actor["name"], "actor_uid": actor["uid"],
@@ -1271,14 +1412,20 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 				t["statuses"]["aegis"] = 2
 				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "text": "%s weaves a blink ward around %s!" % [actor["name"], t["name"]]})
 		else:
-			var mult := 1.0 + float(p.get("elem_power", {}).get(elem, 0.0))
-			if t.get("weaknesses", []).has(elem):
+			var elem_lower: String = elem.strip_edges().to_lower()
+			var mult := 1.0 + float(p.get("elem_power", {}).get(elem_lower, 0.0))
+			var affinity_hit: String = "neutral"
+			if t.get("weaknesses", []).has(elem_lower):
 				mult *= 1.45
-			elif t.get("resistances", []).has(elem):
+				affinity_hit = "weak"
+			elif t.get("resistances", []).has(elem_lower):
 				mult *= 0.6
-			var resist: float = float(t.get("passives", {}).get("elem_resist", {}).get(elem, 0.0))
+				affinity_hit = "resist"
+			if str(actor.get("side", "")) == "ally" and str(t.get("side", "")) == "enemy":
+				record_discovered_affinity(str(t.get("id", "")), elem_lower)
+			var resist: float = float(t.get("passives", {}).get("elem_resist", {}).get(elem_lower, 0.0))
 			mult *= maxf(0.25, 1.0 - resist)
-			var is_phys := eff.begins_with("physical") or elem == "physical"
+			var is_phys := eff.begins_with("physical") or elem_lower == "physical"
 			var atk_stat: float = float(actor["str"]) if is_phys else float(actor["mag"])
 			var def_stat: float = 0.0 if eff == "damage_ignore_def" else (float(t["def"]) * 0.55 if is_phys else float(t["mdef"]) * 0.5)
 			var hit_count := 3 if eff == "multi_hit_3" else 1
@@ -1290,7 +1437,7 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 					raw *= 0.45
 				var dmg: int = max(1, int(round(raw)))
 				_apply_damage(t, dmg)
-				evs.append({"type": "magic", "element": elem, "actor": actor["name"], "actor_uid": actor["uid"], "target": t["name"], "target_uid": t["uid"], "amount": dmg,
+				evs.append({"type": "magic", "element": elem_lower, "affinity_hit": affinity_hit, "actor": actor["name"], "actor_uid": actor["uid"], "target": t["name"], "target_uid": t["uid"], "amount": dmg,
 					"text": "%s unleashes %s on %s for %d damage!" % [actor["name"], spell.get("name", "Rune"), t["name"], dmg]})
 			if eff.contains("drain") or eff.contains("self_heal"):
 				actor["hp"] = min(int(actor["max_hp"]), int(actor["hp"]) + max(15, int(power * 0.25)))
@@ -1344,12 +1491,14 @@ func _perform_unite_attack(unite: Dictionary, target_uid: String) -> Array[Dicti
 		return evs
 
 	var uname := str(unite.get("name", "Unite Attack"))
-	var bond_mult: float = 1.0 + _formation_unite_bonus_pct
+	var star_bond_bonus: float = 0.0
 	for p_hero in participants:
-		bond_mult += GameState.get_bond_bonus(str(p_hero["id"]))
+		star_bond_bonus += GameState.get_bond_bonus(str(p_hero["id"]))
+	var bond_mult: float = 1.0 + _formation_unite_bonus_pct + star_bond_bonus
 	var mult := float(unite.get("damage_multiplier", unite.get("multiplier", 1.8))) * bond_mult
 	var tmode := str(unite.get("target_mode", unite.get("target", "single")))
 	var callout_txt := str(unite.get("dialogue", unite.get("callout", unite.get("flavor_dialogue", "Together!"))))
+	var unite_elem: String = str(unite.get("element", "")).strip_edges().to_lower()
 	var targets: Array[Dictionary] = []
 	if tmode in ["all", "all_enemies"]:
 		targets = _get_alive(enemies)
@@ -1364,19 +1513,29 @@ func _perform_unite_attack(unite: Dictionary, target_uid: String) -> Array[Dicti
 		if not t.is_empty():
 			targets = [t]
 
+	var total_dmg: int = 0
+	var hit_evs: Array[Dictionary] = []
+	for t in targets:
+		var raw: float = (combined_str * 0.85 * mult - float(t["def"]) * 0.5) * rng.randf_range(0.95, 1.08)
+		var dmg: int = max(5, int(round(raw)))
+		_apply_damage(t, dmg)
+		total_dmg += dmg
+		if unite_elem != "" and unite_elem != "neutral":
+			record_discovered_affinity(str(t.get("id", "")), unite_elem)
+		hit_evs.append({"type": "unite_hit", "target": t["name"], "target_uid": t["uid"], "amount": dmg,
+			"text": "%s hits %s for %d damage!" % [uname, t["name"], dmg]})
+
 	evs.append({
 		"type": "unite_banner",
 		"name": uname,
 		"stars": unite.get("required_stars", []),
 		"callout": callout_txt,
+		"bond_bonus": star_bond_bonus,
+		"total_damage": total_dmg,
+		"damage": total_dmg,
 		"text": "UNITE ATTACK: %s! \"%s\"" % [uname, callout_txt],
 	})
-	for t in targets:
-		var raw: float = (combined_str * 0.85 * mult - float(t["def"]) * 0.5) * rng.randf_range(0.95, 1.08)
-		var dmg: int = max(5, int(round(raw)))
-		_apply_damage(t, dmg)
-		evs.append({"type": "unite_hit", "target": t["name"], "target_uid": t["uid"], "amount": dmg,
-			"text": "%s hits %s for %d damage!" % [uname, t["name"], dmg]})
+	evs.append_array(hit_evs)
 
 	var unbal_val = unite.get("unbalances_users", unite.get("unbalances_caster", false))
 	if typeof(unbal_val) == TYPE_ARRAY:
@@ -1478,6 +1637,7 @@ func _check_boss_phase_transitions(events: Array[Dictionary]) -> void:
 					c["statuses"]["atk_up"] = 99
 					if new_phase_num >= 2:
 						c["phase_2_triggered"] = true
+					var phase_name: String = str(ph.get("name", "Phase %d" % new_phase_num))
 					var dlg: String = str(ph.get("dialogue", "%s unleashes full power!" % boss_name))
 					boss_phase_changed.emit(boss_name, new_phase_num, dlg)
 					events.append({
@@ -1485,6 +1645,8 @@ func _check_boss_phase_transitions(events: Array[Dictionary]) -> void:
 						"actor": boss_name,
 						"actor_uid": str(c["uid"]),
 						"phase": new_phase_num,
+						"phase_name": phase_name,
+						"phase_dialogue": dlg,
 						"text": dlg,
 					})
 
@@ -1494,9 +1656,13 @@ func _check_boss_phase_transitions(events: Array[Dictionary]) -> void:
 			c["phase"] = 2
 			c["str"] = maxi(1, int(round(float(int(c["str"])) * 1.12)))
 			c["statuses"]["atk_up"] = 99
+			var phase_name_fb: String = "Phase II — Ashen Fury"
 			var bark: String = "%s erupts with Ashen fury! \"Enough — behold my true strength!\" (PHASE 2: +12%% ATK!)" % boss_name
 			if authored_phases.size() >= 2:
 				var p2: Dictionary = authored_phases[1]
+				var authored_name: String = str(p2.get("name", ""))
+				if authored_name != "":
+					phase_name_fb = authored_name
 				var authored_dlg: String = str(p2.get("dialogue", ""))
 				if authored_dlg != "":
 					bark = authored_dlg
@@ -1507,6 +1673,8 @@ func _check_boss_phase_transitions(events: Array[Dictionary]) -> void:
 				"actor": boss_name,
 				"actor_uid": str(c["uid"]),
 				"phase": 2,
+				"phase_name": phase_name_fb,
+				"phase_dialogue": bark,
 				"text": bark,
 			})
 
@@ -1712,6 +1880,9 @@ func apply_rewards_and_sync_state() -> Dictionary:
 		total_potch += maxi(0, int(round(float(e_potch) * maxf(0.0, potch_mult))))
 		base_xp += e_xp
 		avg_enemy_lv = max(avg_enemy_lv, int(e.get("level", 1)))
+		var defeated_eid: String = str(e.get("id", "")).strip_edges()
+		if defeated_eid != "" and DataRegistry.enemies.has(defeated_eid):
+			GameState.set_flag("defeated_enemy_" + defeated_eid, true)
 		if e.get("is_boss", false):
 			GameState.defeated_bosses[e["id"]] = true
 		for dr in e.get("drops", []):

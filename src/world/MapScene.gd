@@ -143,6 +143,17 @@ const LOCATION_RIBBON_FADE_IN_SEC: float = 0.30
 const LOCATION_RIBBON_HOLD_SEC: float = 1.40
 const LOCATION_RIBBON_FADE_OUT_SEC: float = 0.30
 
+const AMBIENT_BARK_LAYER: int = 18
+const AMBIENT_BARK_RADIUS_TILES: float = 3.5
+const AMBIENT_BARK_GLOBAL_COOLDOWN_SEC: float = 6.5
+const AMBIENT_BARK_STAR_COOLDOWN_SEC: float = 22.0
+const AMBIENT_BARK_FADE_IN_SEC: float = 0.25
+const AMBIENT_BARK_HOLD_SEC: float = 2.80
+const AMBIENT_BARK_FADE_OUT_SEC: float = 0.35
+const AMBIENT_BARK_MAX_WIDTH: float = 340.0
+const AMBIENT_BARK_VIEWPORT_W: float = 1280.0
+const AMBIENT_BARK_VIEWPORT_H: float = 720.0
+
 const FOOTSTEP_INTERVAL_SEC: float = 0.34
 const FOOTSTEP_VOLUME_OFFSET_DB: float = -7.0
 const STONE_FOOTSTEP_TILES: Array[int] = [3, 5, 6, 7, 11, 15]
@@ -306,6 +317,20 @@ var _location_ribbon_layer: CanvasLayer = null
 var _location_ribbon_panel: PanelContainer = null
 var _location_ribbon_lbl: Label = null
 var _location_ribbon_tween: Tween = null
+
+# Fortress Alabaster Living Ambient Parchment Whisper Bubble
+var _ambient_bark_layer: CanvasLayer = null
+var _ambient_bark_bubble: PanelContainer = null
+var _ambient_bark_speaker_lbl: Label = null
+var _ambient_bark_text_lbl: Label = null
+var _ambient_bark_tween: Tween = null
+var _ambient_bark_clock: float = 0.0
+var _ambient_bark_global_cd: float = 1.5
+var _ambient_bark_star_last_time: Dictionary = {}
+var _ambient_bark_active_star_id: String = ""
+var _ambient_bark_world_pos: Vector2 = Vector2.ZERO
+var _ambient_bark_active_node: Node2D = null
+var _ambient_bark_herald_idx: int = 0
 
 # Live Hall of Embers Medal Unlocked Toast Banner
 var _medal_toast_layer: CanvasLayer = null
@@ -1867,6 +1892,9 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	_clear_layer_children(_fortress_decor_layer)
 	_clear_layer_children(_entity_layer)
 	_cleanup_restore_pulse()
+	clear_ambient_bark()
+	_ambient_bark_global_cd = 1.5
+	_ambient_bark_star_last_time.clear()
 	_particles_node = null
 	_player_node = null
 	_player_sprite = null
@@ -2274,6 +2302,12 @@ func _exit_tree() -> void:
 		_restore_pulse_tween.kill()
 	_restore_pulse_tween = null
 	_restore_pulse_node = null
+	clear_ambient_bark()
+	_ambient_bark_star_last_time.clear()
+	_ambient_bark_bubble = null
+	_ambient_bark_speaker_lbl = null
+	_ambient_bark_text_lbl = null
+	_ambient_bark_layer = null
 
 
 func _connect_global_signals() -> void:
@@ -4037,6 +4071,7 @@ func _build_hud() -> void:
 
 	_build_chapter_title_card()
 	_build_location_ribbon()
+	_build_ambient_bark_bubble()
 	_build_medal_toast_banner()
 	_build_world_map_overlay()
 	_build_plaque_modal()
@@ -4243,6 +4278,7 @@ func _build_chatter_box() -> void:
 
 
 func _show_chatter(portrait_id: String, speaker_name: String, subtitle: String, body_text: String) -> void:
+	clear_ambient_bark()
 	AudioManager.play_sfx("sfx_confirm")
 	_ui_locked = true
 	_chatter_speaker_lbl.text = speaker_name
@@ -4317,6 +4353,8 @@ func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _ui_locked:
+		if _ambient_bark_bubble != null and is_instance_valid(_ambient_bark_bubble) and _ambient_bark_bubble.visible:
+			clear_ambient_bark()
 		_footstep_timer = minf(_footstep_timer, 0.06)
 		_update_followers(delta, false)
 		return
@@ -4375,6 +4413,7 @@ func _physics_process(delta: float) -> void:
 	_update_followers(delta, moved)
 	if DisplayServer.get_name() != "headless":
 		step_npc_living_world(delta)
+	_update_ambient_barks(delta, moved)
 	_update_interact_hint()
 
 
@@ -4547,6 +4586,7 @@ func _toggle_pause_menu() -> void:
 		_pause_menu.close_menu()
 		_ui_locked = false
 	else:
+		clear_ambient_bark()
 		_ui_locked = true
 		_pause_menu.open_menu()
 
@@ -4633,6 +4673,7 @@ func open_fishing_mini_game(spot_override: String = "") -> bool:
 		return false
 	if _has_blocking_overlay_open():
 		return false
+	clear_ambient_bark()
 	_ui_locked = true
 	_fishing_ui.start_fishing(target_spot)
 	return true
@@ -4731,6 +4772,7 @@ func _try_interact() -> void:
 			if _is_save_crystal_facility(fac):
 				_interact_with_save_crystal(fac)
 			else:
+				clear_ambient_bark()
 				_ui_locked = true
 				_facility_ui.open_facility(str(fac.get("facility_type", "inn")), fac)
 		"fishing_spot":
@@ -4752,6 +4794,7 @@ func _try_interact() -> void:
 			if bool(npc.get("is_recruitable_star", false)) and npc.has("star_id"):
 				var sid: String = str(npc["star_id"])
 				if dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
+					clear_ambient_bark()
 					_ui_locked = true
 					_dialogue_box.play_scene(dlg_id)
 				elif QuestGraphEngine.is_star_recruitable_now(sid):
@@ -4770,6 +4813,7 @@ func _try_interact() -> void:
 				var fsid: String = str(npc.get("fortress_star_id", ""))
 				var banter_id: String = _find_unplayed_banter_for_star(fsid)
 				if banter_id != "" and DataRegistry.dialogues.has(banter_id):
+					clear_ambient_bark()
 					GameState.set_flag("played_banter_" + banter_id, true)
 					_ui_locked = true
 					_dialogue_box.play_scene(banter_id)
@@ -4777,6 +4821,7 @@ func _try_interact() -> void:
 					var line_info: Dictionary = _build_fortress_star_line(fsid)
 					_show_chatter(fsid, str(line_info["speaker"]), str(line_info["subtitle"]), str(line_info["text"]))
 			elif dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
+				clear_ambient_bark()
 				_ui_locked = true
 				_dialogue_box.play_scene(dlg_id)
 			elif str(npc.get("chatter", "")) != "":
@@ -4882,6 +4927,7 @@ func _check_chapter_auto_scene() -> void:
 		var corsair_dlg: String = "dlg_ch03_corsair_duel"
 		if not GameState.has_flag("played_scene_" + corsair_dlg) and DataRegistry.dialogues.has(corsair_dlg):
 			GameState.set_flag("played_scene_" + corsair_dlg, true)
+			clear_ambient_bark()
 			_ui_locked = true
 			_dialogue_box.play_scene(corsair_dlg)
 			return
@@ -4891,6 +4937,7 @@ func _check_chapter_auto_scene() -> void:
 		var vault_dlg: String = "dlg_ch18_covenant_confrontation"
 		if not GameState.has_flag("played_scene_" + vault_dlg) and DataRegistry.dialogues.has(vault_dlg):
 			GameState.set_flag("played_scene_" + vault_dlg, true)
+			clear_ambient_bark()
 			_ui_locked = true
 			_dialogue_box.play_scene(vault_dlg)
 			return
@@ -4901,6 +4948,7 @@ func _check_chapter_auto_scene() -> void:
 		var played_flag: String = "played_scene_" + dlg_id
 		if dlg_id != "" and not GameState.has_flag(played_flag) and DataRegistry.dialogues.has(dlg_id):
 			GameState.set_flag(played_flag, true)
+			clear_ambient_bark()
 			_ui_locked = true
 			_dialogue_box.play_scene(dlg_id)
 
@@ -5030,6 +5078,7 @@ func _trigger_chapter_campfire_scene() -> void:
 func _on_campfire_scene_requested(scene_id: String) -> void:
 	if scene_id == "" or not DataRegistry.dialogues.has(scene_id):
 		return
+	clear_ambient_bark()
 	GameState.set_flag("played_scene_" + scene_id, true)
 	_ui_locked = true
 	_refresh_hud()
@@ -5257,6 +5306,251 @@ func show_location_ribbon(map_name: String, region_name: String = "") -> String:
 			_location_ribbon_panel.visible = false
 	)
 	return ribbon_text
+
+
+func _build_ambient_bark_bubble() -> void:
+	if _ambient_bark_layer != null and is_instance_valid(_ambient_bark_layer):
+		return
+	_ambient_bark_layer = CanvasLayer.new()
+	_ambient_bark_layer.layer = AMBIENT_BARK_LAYER
+	add_child(_ambient_bark_layer)
+
+	_ambient_bark_bubble = PanelContainer.new()
+	_ambient_bark_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ambient_bark_bubble.visible = false
+	_ambient_bark_bubble.modulate.a = 0.0
+	_ambient_bark_bubble.anchor_left = 0.0
+	_ambient_bark_bubble.anchor_top = 0.0
+	_ambient_bark_bubble.anchor_right = 0.0
+	_ambient_bark_bubble.anchor_bottom = 0.0
+
+	var parchment_sb: StyleBoxFlat = StyleBoxFlat.new()
+	parchment_sb.bg_color = Color(0.95, 0.91, 0.80, 0.95)
+	parchment_sb.border_color = Color(0.64, 0.45, 0.19, 0.96)
+	parchment_sb.set_border_width_all(2)
+	parchment_sb.border_width_left = 4
+	parchment_sb.set_corner_radius_all(8)
+	parchment_sb.content_margin_left = 12
+	parchment_sb.content_margin_right = 12
+	parchment_sb.content_margin_top = 7
+	parchment_sb.content_margin_bottom = 8
+	parchment_sb.shadow_color = Color(0.04, 0.02, 0.05, 0.44)
+	parchment_sb.shadow_size = 6
+	_ambient_bark_bubble.add_theme_stylebox_override("panel", parchment_sb)
+	_ambient_bark_layer.add_child(_ambient_bark_bubble)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 2)
+	_ambient_bark_bubble.add_child(vb)
+
+	_ambient_bark_speaker_lbl = UITheme.make_label("", 12, Color(0.48, 0.14, 0.16, 1.0))
+	_ambient_bark_speaker_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_ambient_bark_speaker_lbl)
+
+	_ambient_bark_text_lbl = UITheme.make_label("", 13, Color(0.16, 0.11, 0.07, 1.0))
+	_ambient_bark_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ambient_bark_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ambient_bark_text_lbl.custom_minimum_size = Vector2(220.0, 0.0)
+	vb.add_child(_ambient_bark_text_lbl)
+
+
+func _get_current_story_act() -> int:
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	return clampi(int(ch.get("act", 1)), 1, 4)
+
+
+func _position_ambient_bark_bubble(world_pos: Vector2) -> void:
+	if _ambient_bark_bubble == null or not is_instance_valid(_ambient_bark_bubble):
+		return
+	var vp: Viewport = get_viewport()
+	var screen_pos: Vector2 = world_pos
+	var vp_w: float = AMBIENT_BARK_VIEWPORT_W
+	var vp_h: float = AMBIENT_BARK_VIEWPORT_H
+	if vp != null:
+		var vrect: Rect2 = vp.get_visible_rect()
+		if vrect.size.x >= 320.0 and vrect.size.y >= 240.0:
+			vp_w = minf(AMBIENT_BARK_VIEWPORT_W, vrect.size.x)
+			vp_h = minf(AMBIENT_BARK_VIEWPORT_H, vrect.size.y)
+		screen_pos = vp.get_canvas_transform() * world_pos
+
+	_ambient_bark_bubble.reset_size()
+	var min_sz: Vector2 = _ambient_bark_bubble.get_combined_minimum_size()
+	var bw: float = clampf(maxf(min_sz.x, _ambient_bark_bubble.size.x), 200.0, AMBIENT_BARK_MAX_WIDTH + 28.0)
+	var bh: float = clampf(maxf(min_sz.y, _ambient_bark_bubble.size.y), 44.0, 140.0)
+	_ambient_bark_bubble.size = Vector2(bw, bh)
+
+	var desired_x: float = screen_pos.x - bw * 0.5
+	var desired_y: float = screen_pos.y - bh - 46.0
+	var margin_x: float = 16.0
+	var top_safe_y: float = 74.0
+	var bottom_safe_y: float = 46.0
+	var max_x: float = maxf(margin_x, vp_w - bw - margin_x)
+	var max_y: float = maxf(top_safe_y, vp_h - bh - bottom_safe_y)
+	_ambient_bark_bubble.position = Vector2(
+		clampf(desired_x, margin_x, max_x),
+		clampf(desired_y, top_safe_y, max_y)
+	)
+
+
+func clear_ambient_bark() -> void:
+	if _ambient_bark_tween != null and _ambient_bark_tween.is_running():
+		_ambient_bark_tween.kill()
+	_ambient_bark_tween = null
+	_ambient_bark_active_star_id = ""
+	_ambient_bark_active_node = null
+	if _ambient_bark_bubble != null and is_instance_valid(_ambient_bark_bubble):
+		_ambient_bark_bubble.visible = false
+		_ambient_bark_bubble.modulate.a = 0.0
+
+
+func trigger_ambient_bark_for_star(star_id: String, world_pos: Vector2) -> String:
+	var act: int = _get_current_story_act()
+	var bark_text: String = ""
+	var speaker_name: String = ""
+
+	if star_id == "act_herald":
+		var heralds: Array = DataRegistry.get_act_herald_barks(act)
+		if heralds.is_empty():
+			return ""
+		bark_text = str(heralds[_ambient_bark_herald_idx % heralds.size()])
+		_ambient_bark_herald_idx += 1
+		speaker_name = "Fortress Alabaster"
+	else:
+		bark_text = DataRegistry.get_ambient_bark(star_id, act)
+		if bark_text == "":
+			return ""
+		var sdef: Dictionary = DataRegistry.get_star(star_id)
+		speaker_name = str(sdef.get("name", star_id.capitalize()))
+
+	if _ambient_bark_bubble == null or not is_instance_valid(_ambient_bark_bubble):
+		_build_ambient_bark_bubble()
+	if _ambient_bark_bubble == null or not is_instance_valid(_ambient_bark_bubble):
+		return bark_text
+
+	if _ambient_bark_tween != null and _ambient_bark_tween.is_running():
+		_ambient_bark_tween.kill()
+	_ambient_bark_tween = null
+
+	_ambient_bark_active_star_id = star_id
+	_ambient_bark_world_pos = world_pos
+	_ambient_bark_global_cd = AMBIENT_BARK_GLOBAL_COOLDOWN_SEC
+	_ambient_bark_star_last_time[star_id] = _ambient_bark_clock
+
+	if _ambient_bark_speaker_lbl != null and is_instance_valid(_ambient_bark_speaker_lbl):
+		_ambient_bark_speaker_lbl.text = "✦ %s" % speaker_name
+	if _ambient_bark_text_lbl != null and is_instance_valid(_ambient_bark_text_lbl):
+		var target_w: float = clampf(float(bark_text.length()) * 4.4, 210.0, AMBIENT_BARK_MAX_WIDTH - 24.0)
+		_ambient_bark_text_lbl.custom_minimum_size = Vector2(target_w, 0.0)
+		_ambient_bark_text_lbl.text = bark_text
+
+	_ambient_bark_bubble.visible = true
+	_position_ambient_bark_bubble(world_pos)
+
+	if DisplayServer.get_name() == "headless":
+		_ambient_bark_bubble.modulate.a = 1.0
+		return bark_text
+
+	_ambient_bark_bubble.modulate.a = 0.0
+	_ambient_bark_tween = create_tween()
+	_ambient_bark_tween.tween_property(_ambient_bark_bubble, "modulate:a", 1.0, AMBIENT_BARK_FADE_IN_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_ambient_bark_tween.tween_interval(AMBIENT_BARK_HOLD_SEC)
+	_ambient_bark_tween.tween_property(_ambient_bark_bubble, "modulate:a", 0.0, AMBIENT_BARK_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_ambient_bark_tween.tween_callback(func() -> void:
+		if is_instance_valid(_ambient_bark_bubble):
+			_ambient_bark_bubble.visible = false
+		_ambient_bark_active_star_id = ""
+		_ambient_bark_active_node = null
+		_ambient_bark_tween = null
+	)
+	return bark_text
+
+
+func _update_ambient_barks(delta: float, player_moved: bool) -> void:
+	_ambient_bark_clock += delta
+	if _ambient_bark_global_cd > 0.0:
+		_ambient_bark_global_cd = maxf(0.0, _ambient_bark_global_cd - delta)
+
+	if _ui_locked or _map_transitioning or _has_blocking_overlay_open():
+		if _ambient_bark_bubble != null and is_instance_valid(_ambient_bark_bubble) and _ambient_bark_bubble.visible:
+			clear_ambient_bark()
+		return
+
+	if not is_fortress_map():
+		return
+
+	if _ambient_bark_bubble != null and is_instance_valid(_ambient_bark_bubble) and _ambient_bark_bubble.visible:
+		if _ambient_bark_active_node != null and is_instance_valid(_ambient_bark_active_node):
+			_ambient_bark_world_pos = _ambient_bark_active_node.position
+		_position_ambient_bark_bubble(_ambient_bark_world_pos)
+		return
+
+	if not player_moved or _ambient_bark_global_cd > 0.0:
+		return
+
+	var max_dist: float = AMBIENT_BARK_RADIUS_TILES * float(TILE_SIZE)
+	var best_star_id: String = ""
+	var best_pos: Vector2 = Vector2.ZERO
+	var best_node: Node2D = null
+	var best_dist: float = max_dist + 1.0
+
+	for npc in _npcs:
+		if not bool(npc.get("is_fortress_star", false)):
+			continue
+		var sid: String = str(npc.get("fortress_star_id", ""))
+		if sid == "" or not GameState.recruited_stars.has(sid):
+			continue
+		if not DataRegistry.ambient_barks.has(sid):
+			continue
+		if _ambient_bark_star_last_time.has(sid):
+			var elapsed_star: float = _ambient_bark_clock - float(_ambient_bark_star_last_time[sid])
+			if elapsed_star < AMBIENT_BARK_STAR_COOLDOWN_SEC:
+				continue
+		var npos: Vector2 = Vector2(
+			float(int(npc.get("x", 0))) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5,
+			float(int(npc.get("y", 0))) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5
+		)
+		var nnode: Node2D = null
+		var n_v: Variant = npc.get("node", null)
+		if n_v is Node2D and is_instance_valid(n_v):
+			nnode = n_v as Node2D
+			npos = nnode.position
+		var dist: float = _player_pos.distance_to(npos)
+		if dist <= max_dist and dist < best_dist:
+			best_dist = dist
+			best_star_id = sid
+			best_pos = npos
+			best_node = nnode
+
+	for fac in _facilities:
+		var fid: String = str(fac.get("npc_id", ""))
+		if fid == "" or not GameState.recruited_stars.has(fid):
+			continue
+		if not DataRegistry.ambient_barks.has(fid):
+			continue
+		if _ambient_bark_star_last_time.has(fid):
+			var elapsed_fac: float = _ambient_bark_clock - float(_ambient_bark_star_last_time[fid])
+			if elapsed_fac < AMBIENT_BARK_STAR_COOLDOWN_SEC:
+				continue
+		var fpos: Vector2 = Vector2(
+			float(int(fac.get("x", 0))) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5,
+			float(int(fac.get("y", 0))) * float(TILE_SIZE) + float(TILE_SIZE) * 0.5
+		)
+		var fnode: Node2D = null
+		var f_v: Variant = fac.get("node", null)
+		if f_v is Node2D and is_instance_valid(f_v):
+			fnode = f_v as Node2D
+			fpos = fnode.position
+		var dist_f: float = _player_pos.distance_to(fpos)
+		if dist_f <= max_dist and dist_f < best_dist:
+			best_dist = dist_f
+			best_star_id = fid
+			best_pos = fpos
+			best_node = fnode
+
+	if best_star_id != "":
+		_ambient_bark_active_node = best_node
+		trigger_ambient_bark_for_star(best_star_id, best_pos)
 
 
 func _build_medal_toast_banner() -> void:
@@ -5647,6 +5941,7 @@ func _toggle_world_map() -> void:
 func _open_world_map() -> void:
 	if _world_map_layer == null:
 		return
+	clear_ambient_bark()
 	AudioManager.play_sfx("sfx_menu_open")
 	_world_map_visible = true
 	_ui_locked = true
@@ -6324,6 +6619,7 @@ func _build_plaque_modal() -> void:
 func _open_plaque_modal(pl: Dictionary) -> void:
 	if _plaque_modal_layer == null:
 		return
+	clear_ambient_bark()
 	AudioManager.play_sfx("sfx_page_turn")
 	var pl_id: String = str(pl.get("id", ""))
 	if pl_id != "":
@@ -6500,6 +6796,7 @@ func _build_side_quest_modal() -> void:
 func _open_side_quest_modal(res: Dictionary, marker_data: Dictionary = {}) -> void:
 	if _sq_modal_layer == null:
 		return
+	clear_ambient_bark()
 	var qtitle: String = str(res.get("title", marker_data.get("title", "Side Quest")))
 	var region_name: String = str(res.get("region", ""))
 	var giver_id: String = str(res.get("giver_star_id", marker_data.get("giver_star_id", "")))
@@ -6685,6 +6982,7 @@ func _toggle_controls_modal() -> void:
 func open_controls_modal() -> void:
 	if _controls_modal_layer == null or not is_instance_valid(_controls_modal_layer):
 		return
+	clear_ambient_bark()
 	AudioManager.play_sfx("sfx_menu_open")
 	_controls_modal_visible = true
 	_ui_locked = true

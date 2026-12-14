@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "description": "Atmospheric 1-line castle whisper barks for all 108 Stars of Destiny and Act-reactive Fortress Alabaster heralds.",
+  "act_heralds": {
+    "1": [
+      "Silver-Weir fog hugs the limestone walls while fresh mortar dries at dawn.",
+      "Hammers ring across Fortress Alabaster as refugees turn ruins into a home.",
+      "New banners stitch the morning breeze while riverboats unload timber below."
+    ],
+    "2": [
+      "Messengers race the courtyard stones with treaties sealed in green Orenthian wax.",
+      "Lanterns multiply along the Silver-Weir piers as allies answer the Ashen Banner.",
+      "From forge to kitchen, Fortress Alabaster hums like a city reborn in white stone."
+    ],
+    "3": [
+      "Signal beacons flare north of the Silver-Weir as Vaelorian columns draw closer.",
+      "Whetted steel rings from every rampart; the long war has reached our threshold.",
+      "War drums echo faintly over the water, yet not a single lantern here flickers."
+    ],
+    "4": [
+      "Frost creeps down from Ironcrown as the coalition gathers for its final march.",
+      "Every window in Fortress Alabaster burns bright on the eve of Ironcrown's siege.",
+      "One hundred oaths steady the wind tonight; tomorrow we answer Ironcrown's shadow."
+    ]
+  },
+  "star_barks": {
+    "kaelen": {
+      "default": "Even far from Greenhollow, the river mist still smells like willow bark.",
+      "late_war": "At Ironcrown I will face Soren myself, and bring him back if I can."
+    },
+    "elena": {
+      "default": "Three supply barges arrived ahead of schedule—rare good ink in my ledger.",
+      "late_war": "Every route to Ironcrown costs blood; I mean to spend as little as possible."
+    },
+    "liora": {
+      "default": "If Kaelen skips supper one more time, I am locking the war room doors.",
+      "late_war": "Keep your chin up, little brother—Ironcrown won't break what we built here."
+    },
+    "garrick": {
+      "default": "Half these farmboys hold spears like rakes, yet they already stand taller.",
+      "late_war": "Sharpen your boots and your grit, lads; Ironcrown's walls wait for no one."
+    },
+    "talia": {
+      "default": "Pine wind off the Silver-Weir carries hoofbeats two leagues before scouts do.",
+      "late_war": "The northern treeline has gone quiet—Vaelorian outriders are pulling back to Ironcrown."
+    },
+    "brennan": {
+      "default": "Carved a tiny oak sparrow for the kitchen windowsill—hope nobody saw me.",
+      "late_war": "My maul's timber is freshly oiled; nobody touches our folks on the road north."
+    },
+    "mireille": {
+      "default": "Willow-bark poultices are steeping cleanly; both banks of the river need mercy.",
+      "late_war": "Soren, please still be inside that armor when we reach Ironcrown's gates."
+    },
+    "torin": {
+      "default": "Listen to that temper ring—no Vaelorian slag-iron ever sang that true.",
+      "late_war": "Every blade leaving my anvil tonight will bite straight through Ironcrown plate."
+    },
+    "seraphina": {
+      "default": "The Hearth-Ember Seal hums softly whenever new Stars cross the limestone bridge.",
+      "late_war": "Twin Seals draw close at Ironcrown; soon we learn if the Covenant can heal."
+    },
+    "vesper": {
+      "default": "Still running ferries across the Silver-Weir for free—Kaelen owes me a vineyard.",
+      "late_war": "Keep my hull patched and the tide high; we're sailing straight toward Ironcrown."
+    },
+    "cedric": {
+      "default": "Scuffed boot leather dishonors the watch, though Mother would laugh at my fuss.",
+      "late_war": "Sunday's letter to Sunhaven is sealed; now let Ironcrown test Orenthian discipline."
+    },
+    "nyx": {
+      "default": "Three rumors before breakfast, and two of them actually match my notebook.",
+      "late_war": "Even Ironcrown's inner court leaks whispers when panic starts chewing their sleeves."
+    },
+    "rowan": {
+      "default": "A hot cauldron of river-perch chowder wins more skirmishes than polished armor.",
+      "late_war": "No soldier marches on Ironcrown with an empty belly while my hearth still burns!"
+    },
+    "dante": {
+      "default": "Ten-to-one on an underdog with a glowing palm—best wager I ever placed.",
+      "late_war": "House odds favor Ironcrown's marble throne, which means our payout will be legendary."
+    },
+    "isolde": {
+      "default": "Lowland air is too warm, yet the backbone in this courtyard feels solid.",
+      "late_war": "Let Ironcrown send its frost and steel; the Highland clans know both well."
+    },
+    "orion": {
+      "default": "Hold still—if I sneeze near the mirror, someone's boots end up in Sunhaven.",
+      "late_war": "My mirror's compass trembles toward Ironcrown; stay close when I fold the air."
+    },
+    "fenris": {
+      "default": "Moonlight over Fortress Alabaster's garden smells clean—no Vaelorian ash on the breeze.",
+      "late_war": "Wolf Ridge remembers Malakor's torches; my fangs are ready for Ironcrown's gates."
+    },
+    "aeliana": {
+      "default": "Keep that spear tip level, recruits—and somebody check where Helena slipped off to.",
+      "late_war": "House Voss marches under the Ashen Banner now; let Ironcrown witness true lancers."
+    },
+    "roderick": {
+      "default": "Snapping my imperial crest felt heavy at first; guarding these walls feels right.",
+      "late_war": "Forgive me, old friend Cassian—I ride toward Ironcrown with a cleaner conscience."
+    },
+    "calista_solano": {
+      "default": "Tell Vesper my corsairs tie cleaner knots than his precious river-clippers ever will.",
+      "late_war": "The Free Fleet's cannons are primed; Ironcrown's supply barges won't survive the strait."
+    },
+    "magdalena": {
+      "default": "Breathe gently, child—Fortress Alabaster's walls were built to shelter weary hearts.",
+      "late_war": "Keep the abbey lanterns trimmed tonight; the road to Ironcrown will test our grace."
+    },
+    "marcus_valerius": {
+      "default": "My knees despise this Silver-Weir damp, yet Orenthia's true republic breathes again here.",
+      "late_war": "When Ironcrown falls, we must write a peace worthy of every name we lost."
+    },
+    "tomas_reed": {
+      "default": "Ran four staircases with Elena's dispatches—think Rowan saved me a meat bun?",
+      "late_war": "My bugle's polished bright, Kaelen; give the sign and I'll sound Ironcrown's charge!"
+    },
+    "ulfgar": {
+      "default": "Ha! This limestone floor barely groans when I stomp—good stonework, little commander!",
+      "late_war": "Winter winds off Ironcrown feel like home; my bear-cloak is itching for battle."
+    },
+    "lucian": {
+      "default": "A lance should shield the helpless, not police them—Sir Roderick taught me that.",
+      "late_war": "At Ironcrown I'll redeem the Ashworth name without betraying a single prisoner."
+    },
+    "kestrel_inez": {
+      "default": "Easy now, brass-cat—one more turn on this tension spring and you'll purr.",
+      "late_war": "Ironcrown's drawbridge winches use Brassgate gears; I know exactly where they snap."
+    },
+    "durin": {
+      "default": "Good solid bedrock under Fortress Alabaster—no collapsed tunnels on my watch.",
+      "late_war": "Malakor's slave-pits end when Ironcrown cracks, and my maul's first in line."
+    },
+    "vex_sparrow": {
+      "default": "Relax, Nyx—I only climbed the roof to check the gutter tiles, honest.",
+      "late_war": "Ironcrown's palace vaults have three blind ledges; save me a rope and a wink."
+    },
+    "helena_voss": {
+      "default": "Don't tell Aeliana, but tavern footwork beats academy posture every single afternoon.",
+      "late_war": "My silver rapier's dancing with nerves—let's show Ironcrown how Orenthia parries!"
+    },
+    "lyra_snowmane": {
+      "default": "Fenris grins too much around lowlanders now, though Kaelen earned our trust fairly.",
+      "late_war": "My frostbow string is dry and taut; Ironcrown's sentries won't hear the release."
+    },
+    "alaric_bell": {
+      "default": "Dawn's bell rang clear across the Silver-Weir—may its bronze steady every soul.",
+      "late_war": "This cracked belfry hammer has one more hymn to toll at Ironcrown's doors."
+    },
+    "dietrich": {
+      "default": "Rations counted, halberd oiled—General Cassian told me to guard the future.",
+      "late_war": "No soldier starves on our march to Ironcrown while my supply cart still rolls."
+    },
+    "linnea_ash": {
+      "default": "Night-blooming jasmine grows steady by the water; quieter than the Mist Marsh ever was.",
+      "late_war": "Ironcrown's shadows feel familiar—this time I cut strings for Elena, not tyrants."
+    },
+    "kenji_takahashi": {
+      "default": "Still water beside the pier mirrors a clear stance better than any master.",
+      "late_war": "Before Ironcrown's storm breaks, one breath, one cut, and zero wasted motion."
+    },
+    "meilin_zhou": {
+      "default": "Kaelen's left shoulder still dips on his third strike—wait till I catch him.",
+      "late_war": "Your father's tonfa forms will carry you through Ironcrown if your center holds."
+    },
+    "freya_storm": {
+      "default": "My eyes see mist, yet the hundred stars above this roof shine like embers.",
+      "late_war": "Storm-threads knot tight over Ironcrown; keep your oath warm against the frost."
+    },
+    "marta_inn": {
+      "default": "Fresh cedar sheets on every cot—and heaven help whoever tracks mud upstairs!",
+      "late_war": "Rest deep tonight, dears; hot tea will be waiting when you return from Ironcrown."
+    },
+    "gideon_vault": {
+      "default": "Crate four-hundred-twelve is missing Liora's signature again—order keeps an army alive!",
+      "late_war": "Every quiver and salve for Ironcrown is tallied twice; not one bandage short."
+    },
+    "astrid_coal": {
+      "default": "Uncle Torin grumbled at my quench oil, yet he drank every drop of honey-tea.",
+      "late_war": "Watch my ember-steel outshine Ironcrown's finest—and don't tell Torin I'm nervous."
+    },
+    "julian_quill": {
+      "default": "Forty chests of rescued treaties, and still my ink-stained fingers crave one more volume.",
+      "late_war": "Whatever happens at Ironcrown, our chronicles will preserve the truth Corvus tried burning."
+    },
+    "satsuki": {
+      "default": "Half a pinch of ginger separated us in Sunhaven—Rowan won't escape my rematch!",
+      "late_war": "After we topple Ironcrown, Rowan and I settle our culinary score properly."
+    },
+    "corin_salt": {
+      "default": "Pulled a tarnished silver goblet from the moat—nearly spooked three fat perch!",
+      "late_war": "Deep currents run cold toward Ironcrown, yet I can still hold breath four minutes."
+    },
+    "maren_clover": {
+      "default": "The rescued Cedarvale apple saplings put out pale blossoms by the garden wall.",
+      "late_war": "I packed fresh willow-bark for Mireille; green things outlast even Ironcrown's winter."
+    },
+    "orlov_bath": {
+      "default": "Steam's rising sweet through the cedar slats—nobody thinks straight with cold feet!",
+      "late_war": "Soak those battle-weary bones before Ironcrown; warm joints swing faster than frozen ones."
+    },
+    "balthazar_appraise": {
+      "default": "Tap a Third-Era celadon rim lightly—genuine glaze rings like a winter thrush.",
+      "late_war": "Should Ironcrown's treasury spill relics onto the road, bring them straight to my loupe."
+    },
+    "lysandre_bard": {
+      "default": "Two tavern ballads by noon, and Garrick still insists his beard isn't silver-streaked.",
+      "late_war": "Give me a melody worthy of Ironcrown's dawn—history deserves a chorus that soars!"
+    },
+    "nadia_coldwell": {
+      "default": "If another hero hides a cracked rib behind a grin, I'm fetching splints myself.",
+      "late_war": "Mireille and I have bone-needles stacked high; come back from Ironcrown in one piece."
+    },
+    "korrak_fang": {
+      "default": "Brennan dodged my arm-wrestling rematch again—tell him my right paw's warmed up!",
+      "late_war": "Stay behind my shoulders, pups—nobody from Ironcrown lays a claw on our courtyard."
+    },
+    "nessa_tide": {
+      "default": "Keep the hawser coiled tight; Calista hates sloppy rigging on Fortress Alabaster's pier.",
+      "late_war": "My boarding axe is thirsty for imperial oak—let Ironcrown's river pickets try us."
+    },
+    "zephyr_blink": {
+      "default": "Master Orion left his spare boots in the rafters again—why do I even bother?",
+      "late_war": "If Orion sneezes us into Ironcrown's moat, my wind gale is hauling us straight out."
+    },
+    "cora_nightshade": {
+      "default": "Marsh-root tincture smells sharp today; Maren traded me fresh mint to soften it.",
+      "late_war": "My fever draughts are corked tight for Ironcrown's cold—please keep them from freezing."
+    },
+    "brina_spark": {
+      "default": "Relax, Durin—those blue sparkles barely singed the mortar on the north parapet!",
+      "late_war": "Wait till Ironcrown's iron gate meets my new Cinderpeak powder—boom goes the lock!"
+    },
+    "oskar_rime": {
+      "default": "Easy there, Silver-Hoof—no Vaelorian duke will ever spur your flanks raw again.",
+      "late_war": "The northern destriers know Ironcrown's snowdrifts by heart; they'll carry our riders true."
+    },
+    "cassia_loom": {
+      "default": "A double hem on the Ashen Banner keeps river wind from fraying the crimson silk.",
+      "late_war": "Every cloak leaving my worktable tonight is lined warm for Ironcrown's bitter ridge."
+    },
+    "garran_shop": {
+      "default": "Wool socks, lantern oil, healing herbs—buy two today and save yourself a limping march!",
+      "late_war": "Stock up before Ironcrown, friends—Vaelorian quartermasters charge triple for half the quality!"
+    },
+    "halvard_armor": {
+      "default": "A breastplate should fit like a tailored vest—tell Torin shields save more necks than swords.",
+      "late_war": "Riveted every shoulder-plate twice; Ironcrown's lancers won't punch through Brassgate steel."
+    },
+    "barnaby_plum": {
+      "default": "Uncorked an autumn Greenhollow cider—sunlight bottled before Vaelorian boots ever crossed.",
+      "late_war": "I'm saving my finest reserve vintage for the night our banners return from Ironcrown."
+    },
+    "yves_bellringer": {
+      "default": "Every Star's name sits steady on the Stone Tablet; not a single soul forgotten.",
+      "late_war": "I rang evening vespers softly tonight, praying my obituary ledger stays thin at Ironcrown."
+    },
+    "mateo_chisel": {
+      "default": "This white limestone sings beneath a mallet—Fortress Alabaster practically begs for arches.",
+      "late_war": "When Ironcrown is behind us, I'll carve every Star's crest right into this courtyard."
+    },
+    "clara_chart": {
+      "default": "No blank spaces left on my Silver-Weir survey—even the goat paths have ink now!",
+      "late_war": "Found three unmapped ice ledges flanking Ironcrown; Elena's war table needed good news."
+    },
+    "silas_warden": {
+      "default": "Green marsh-oil burns steadier than tallow when Silver-Weir fog rolls over the piers.",
+      "late_war": "Stay behind my green lantern on the northern march; fog near Ironcrown hides deep traps."
+    },
+    "dorian_paint": {
+      "default": "Cobalt shadow on white limestone at sunrise—worth every muddy mile to paint it.",
+      "late_war": "Save me a glimpse of sunrise over Ironcrown; ash and gold will make an unforgettable mural."
+    },
+    "valen_blade": {
+      "default": "Still owe Garrick fourteen silver—remind me not to walk past the tavern too slowly.",
+      "late_war": "Keep the speeches short, commander; point my greatsword at Ironcrown and buy the drinks after."
+    },
+    "fiona_silver": {
+      "default": "An owl nested in the cedar eaves—she says Talia's fletching still drifts slightly left.",
+      "late_war": "No timber baron or Ironcrown scout slips past my bowstring beneath a northern moon."
+    },
+    "emil_rune": {
+      "default": "Lady Seraphina mentioned ancient Seal harmonics—quick, where did I drop my fourth quill?",
+      "late_war": "If the Twin Seals were forged as safeguards, Ironcrown will finally prove our thesis!"
+    },
+    "ren_shadow": {
+      "default": "Left warm roasted chestnuts on the garden rail—Linnea pretends not to notice, yet smiles.",
+      "late_war": "I'll slip ahead into Ironcrown's rafters before dawn and cut the bell-ropes clean."
+    },
+    "sabine_duel": {
+      "default": "Helena's riposte has fire, though her lunge still begs for Brassgate polish—en garde!",
+      "late_war": "Malakor turned honest dueling into butchery; at Ironcrown, honor claims the final touch."
+    },
+    "torsten_axe": {
+      "default": "Seasoned cedar splits clean for Orlov's bathhouse—smells like Frostwatch pines after snow.",
+      "late_war": "If Vaelorian sappers blow the bridges before Ironcrown, my axe will fell us a new span."
+    },
+    "thaddeus_monk": {
+      "default": "Bare soles on morning stone keep pride humble—Master Mei-Lin hits harder every sunrise.",
+      "late_war": "Strength without restraint shatters; hold your calm at Ironcrown, young bearer of embers."
+    },
+    "beatrix_envoy": {
+      "default": "Three grain barges cleared Cedarvale's tollhouse—Corvus's monopoly never stood a chance.",
+      "late_war": "Once Ironcrown's blockade snaps, every free guild along the Silver-Weir will reopen trade."
+    },
+    "milo_piper": {
+      "default": "Carved a fresh willow reed—even Oskar's restless colts calm down for this tune.",
+      "late_war": "I'll play a Greenhollow air outside Ironcrown's campfires so nobody forgets home."
+    },
+    "albrecht_iron": {
+      "default": "Checked the courtyard buttresses twice—Fortress Alabaster's stone won't budge a finger.",
+      "late_war": "I know Vaelorian curtain walls brick by brick; Ironcrown's lower sluice is its weak rib."
+    },
+    "elara_sun": {
+      "default": "Amber panes in the rose window catch dawn light like warm honey across the hall.",
+      "late_war": "My prism glass holds Highspire sunlight ready to burn Ironcrown's darkest shadows away."
+    },
+    "pippin_oar": {
+      "default": "Best view of the Silver-Weir is from the top parapet—especially with Tomas's spare apples!",
+      "late_war": "Spot a Vaelorian pennant near Ironcrown, and I'll whistle loud enough to wake river fish."
+    },
+    "darius_pike": {
+      "default": "Young Cedric still snaps to attention when I pass—good lad, knows what a guard owes folk.",
+      "late_war": "Emerald Bridge held its nerve; now let's carry that same steady pike line to Ironcrown."
+    },
+    "greta_tavern": {
+      "default": "One slam of my pewter flagon settled three corsairs and a knight before supper cooled!",
+      "late_war": "Pour one last mug for courage, lads—the victory tab after Ironcrown is on the house!"
+    },
+    "kaede_fan": {
+      "default": "Painted silk turns softly in lantern light—until steel ribs need to answer an ambush.",
+      "late_war": "Tonight we dance beneath paper lanterns so tomorrow's march on Ironcrown carries warmth."
+    },
+    "vorn_anvil": {
+      "default": "Coal burns white. Iron turns gold. Torin finally smiles.",
+      "late_war": "Forge runs hot. Ironcrown steel breaks. We endure."
+    },
+    "celeste_star": {
+      "default": "Brass lenses aligned cleanly tonight—all constellations lean gently toward the Silver-Weir.",
+      "late_war": "The night sky above Ironcrown burns bright with destiny; our hundred lights answer back."
+    },
+    "rory_hound": {
+      "default": "Caught Fenris slipping smoked jerky to my rescue hounds—no wonder they ignore my whistle!",
+      "late_war": "My hounds can track a stranded scout through Ironcrown's worst blizzard without faltering."
+    },
+    "ivo_cobbler": {
+      "default": "An army marches on dry heels—no copper charged to any recruit under twenty!",
+      "late_war": "Double-stitched every pair of frost-boots in the hall; nobody's toes freeze outside Ironcrown."
+    },
+    "valeria_blade": {
+      "default": "Respecting prisoners takes stronger steel than executing them—Kaelen understands that.",
+      "late_war": "Malakor jailed me at Iron Pass for speaking truth; at Ironcrown, my blade ends the trial."
+    },
+    "leander_ship": {
+      "default": "Pine pitch smells right on the slipways—Fortress Alabaster's fleet rides proud on the tide.",
+      "late_war": "Every hull is caulked for northern ice; our ships will land the Ashen Banner near Ironcrown."
+    },
+    "hemlock_elder": {
+      "default": "Heh! Thirty years dusting this limestone basement, and finally a worthy tenant moves in!",
+      "late_war": "Old keys remember older oaths—keep your wits sharp inside Ironcrown's hollow halls, lad."
+    },
+    "sybil_tea": {
+      "default": "Steeping midnight oolong over lotus steam—Elena's sharpest plans always bloom on cup two.",
+      "late_war": "Take a quiet sip of silver-willow tea before Ironcrown; calm hands steady a trembling blade."
+    },
+    "garth_fist": {
+      "default": "Taught three bakers a crisp left hook today—tax collectors won't bully our market wing!",
+      "late_war": "Armor rattles nice and loud, yet my bare knuckles still pack enough thunder for Ironcrown."
+    },
+    "irina_frost": {
+      "default": "Lysandre's lute softens my northern frost-chant—river and glacier sound finer together.",
+      "late_war": "My skald-song will cut straight through Ironcrown's gale so not one climber falters."
+    },
+    "malcolm_greatsword": {
+      "default": "Swore I'd never swing claymore for politicians again—glad Kaelen fights for neighbors instead.",
+      "late_war": "For my brother and for Cedarvale, this heavy steel sees the march to Ironcrown through."
+    },
+    "phoebe_herald": {
+      "default": "Fresh ink on the Alabaster Broadsheet—front page covers Rowan's stew and three new Stars!",
+      "late_war": "Type's set and paper's stacked; I'm printing the headline the hour Ironcrown's tyrant falls!"
+    },
+    "hector_cavalry": {
+      "default": "Oskar lets me brush the northern colts—faster hooves saved three villages before dawn.",
+      "late_war": "Point me down the Brass Road toward Ironcrown; I'll outride any Vaelorian courier alive."
+    },
+    "naomi_weaver": {
+      "default": "Still remember knitting scarves for Kaelen, Liora, and Soren—my shuttle prays for all three.",
+      "late_war": "Wrap warm for Ironcrown's chill, Kaelen, and please bring both our boys home whole."
+    },
+    "zarek_dagger": {
+      "default": "Corvus tried drowning my ledger in the canal—turns out whispered truths float pretty well.",
+      "late_war": "My informants inside Ironcrown say the palace guards are already packing saddlebags."
+    },
+    "arthur_quarter": {
+      "default": "Balanced six columns of oat sacks before lunch—Liora nearly hugged my abacus in half!",
+      "late_war": "Grain wagons for the Ironcrown siege are sealed dry; nobody faces winter short of bread."
+    },
+    "bryn_glacier": {
+      "default": "Ate my cheese roll atop the tallest limestone spire—best breeze in all Orenthia!",
+      "late_war": "Ironcrown's northern ice crag looks sheer to generals, which makes it my favorite shortcut."
+    },
+    "orpheus_cello": {
+      "default": "Resin on horsehair sounds warmer in this Great Hall than any chilly Senate conservatory.",
+      "late_war": "Before we march on Ironcrown, let one slow cello chord gather every courage in the room."
+    },
+    "tamsin_claws": {
+      "default": "The younger recruits laugh louder in the garden now—nobody bullies pups on my patrol.",
+      "late_war": "Silverfang elders sleep safe behind these walls; now we push Ironcrown's shadow back forever."
+    },
+    "quintus_tinker": {
+      "default": "Oiled the dumbwaiter pulleys between wings—runs quieter than Brassgate's famous chime!",
+      "late_war": "Packed six brass spring-picks in my sleeve; no locked dungeon door inside Ironcrown stops us."
+    },
+    "caspian_sword": {
+      "default": "By the Reed-Crest vow, a true knight polishes both his blade and his manners!",
+      "late_war": "Let bards doubt chivalry all they please—at Ironcrown my oath stands firmer than granite!"
+    },
+    "soraya_alchemy": {
+      "default": "Distilled pure river-amber oil for Mireille's salves—and kept Brina's sparks two tables away.",
+      "late_war": "Every vial of antiseptic resin is corked and labeled; our infirmary is ready for Ironcrown."
+    },
+    "willem_stone": {
+      "default": "My grandfather laid Fortress Alabaster's first courses—he'd weep to see her gleam today.",
+      "late_war": "Our limestone citadel can weather any storm; go shatter Ironcrown and come home to her."
+    },
+    "evelyn_lance": {
+      "default": "Twelve-foot canals taught me balance—dockside pickets vault cleaner every afternoon.",
+      "late_war": "No icy trench around Ironcrown is too wide for a Mirefen spear-warden in full stride."
+    },
+    "tobias_fish": {
+      "default": "Silver-Weir water's glassy today—calm hearts always tempt the Golden River-Carp to bite.",
+      "late_war": "Keep your heart steady at Ironcrown, lad; the river will still be waiting when you return."
+    },
+    "ingrid_hammer": {
+      "default": "Quenched frost-steel in meltwater with Astrid—Torin pretended not to be impressed, ha!",
+      "late_war": "Pale-blue Highland blades don't grow brittle in snow; Ironcrown's cold makes them sharper."
+    },
+    "florian_rose": {
+      "default": "Eucalyptus steam for Orlov's baths and climbing roses on every rampart—style lifts morale!",
+      "late_war": "Even on Ironcrown's dark eve, beauty reminds our soldiers exactly what peace smells like."
+    },
+    "amara_blade": {
+      "default": "Daily pier sparring keeps my scimitar bright—Calista still owes me a fair rematch!",
+      "late_war": "Sunlit steel flashes brightest in northern gloom; Ironcrown's guards won't see my draw coming."
+    },
+    "edgar_raven": {
+      "default": "Three white ravens returned from across the Silver-Weir carrying safe-home notes from kin.",
+      "late_war": "My fastest pigeons wait in the rookery—the instant Ironcrown yields, every village hears peace."
+    },
+    "rhys_emberguard": {
+      "default": "Pulled the Red Lantern standard from river flames—I'll never let this banner kiss dirt again.",
+      "late_war": "Raise the Ashen Banner high, Kaelen; I will carry it straight into Ironcrown beside you."
+    },
+    "sera_willowkeep": {
+      "default": "Every twilight lantern burns by the willow, guarding the promises three children carved.",
+      "late_war": "The hundred-and-eighth candle shines steady tonight; walk into Ironcrown bathed in its light."
+    }
+  }
+}

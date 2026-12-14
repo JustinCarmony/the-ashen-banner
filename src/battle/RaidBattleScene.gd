@@ -24,6 +24,7 @@ var _boss_sprite: TextureRect
 var _boss_base_pos: Vector2 = Vector2(118.0, 192.0)
 var _boss_name_lbl: Label
 var _boss_phase_lbl: Label
+var _boss_intel_lbl: Label
 var _boss_badge_holder: CenterContainer
 var _boss_bar: ProgressBar
 var _boss_hp_lbl: Label
@@ -43,6 +44,11 @@ var _telegraph_lbl: Label
 var _telegraph_pulse_tween: Tween = null
 var _boss_charge_tween: Tween = null
 var _arena_shake_tween: Tween = null
+
+var _battle_banner: PanelContainer
+var _battle_banner_title_lbl: Label
+var _battle_banner_sub_lbl: Label
+var _battle_banner_tween: Tween = null
 
 var _unite_overlay: Control
 var _unite_flash: ColorRect
@@ -569,6 +575,9 @@ func _exit_tree() -> void:
 	if _arena_shake_tween != null and _arena_shake_tween.is_valid():
 		_arena_shake_tween.kill()
 	_arena_shake_tween = null
+	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
+		_battle_banner_tween.kill()
+	_battle_banner_tween = null
 	_kill_telegraph_tweens()
 
 
@@ -839,6 +848,7 @@ func _build_ui() -> void:
 	bvb.add_child(_unite_bar)
 
 	_build_telegraph_banner()
+	_build_battle_banner()
 	_build_unite_overlay()
 	_build_squad_cutin_overlay()
 	_build_phase_overlay()
@@ -885,7 +895,17 @@ func _build_boss_stage() -> void:
 
 	_boss_phase_lbl = _make_outlined_label("Phase I — The Iron Vanguard Wall", 15, Color(1.0, 0.68, 0.52, 1.0), 4)
 	_boss_phase_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_phase_lbl.custom_minimum_size = Vector2(340.0, 22.0)
+	_boss_phase_lbl.clip_text = true
+	_boss_phase_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_boss_box.add_child(_boss_phase_lbl)
+
+	_boss_intel_lbl = _make_outlined_label("🔍 Affinity: Unknown", 12, Color(0.86, 0.78, 0.56, 1.0), 3)
+	_boss_intel_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_intel_lbl.custom_minimum_size = Vector2(340.0, 18.0)
+	_boss_intel_lbl.clip_text = true
+	_boss_intel_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_boss_box.add_child(_boss_intel_lbl)
 
 	_boss_badge_holder = CenterContainer.new()
 	_boss_badge_holder.custom_minimum_size = Vector2(0, 22)
@@ -918,6 +938,113 @@ func _build_telegraph_banner() -> void:
 	_telegraph_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_telegraph_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_telegraph_banner.add_child(_telegraph_lbl)
+
+
+func _build_battle_banner() -> void:
+	_battle_banner = PanelContainer.new()
+	_battle_banner.name = "TacticalProclamationBanner"
+	_battle_banner.add_theme_stylebox_override("panel", _make_compact_style(Color(0.18, 0.04, 0.06, 0.96), Color(1.0, 0.72, 0.24, 1.0), 8, 3, 24, 10))
+	_battle_banner.set_anchors_preset(PRESET_CENTER_TOP)
+	_battle_banner.offset_left = -380
+	_battle_banner.offset_right = 380
+	_battle_banner.offset_top = 196
+	_battle_banner.offset_bottom = 270
+	_battle_banner.mouse_filter = MOUSE_FILTER_IGNORE
+	_battle_banner.visible = false
+	add_child(_battle_banner)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 3)
+	vb.mouse_filter = MOUSE_FILTER_IGNORE
+	_battle_banner.add_child(vb)
+
+	_battle_banner_title_lbl = _make_outlined_label("", 18, Color(1.0, 0.92, 0.50, 1.0), 4)
+	_battle_banner_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_battle_banner_title_lbl.custom_minimum_size = Vector2(700.0, 26.0)
+	_battle_banner_title_lbl.clip_text = true
+	_battle_banner_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_battle_banner_title_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	vb.add_child(_battle_banner_title_lbl)
+
+	_battle_banner_sub_lbl = _make_outlined_label("", 13, UITheme.TEXT_CREAM, 3)
+	_battle_banner_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_battle_banner_sub_lbl.custom_minimum_size = Vector2(700.0, 20.0)
+	_battle_banner_sub_lbl.clip_text = true
+	_battle_banner_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_battle_banner_sub_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	vb.add_child(_battle_banner_sub_lbl)
+
+
+func _hide_battle_banner() -> void:
+	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
+		_battle_banner_tween.kill()
+	_battle_banner_tween = null
+	if _battle_banner != null and is_instance_valid(_battle_banner):
+		_battle_banner.visible = false
+		_battle_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_battle_banner.scale = Vector2(1.0, 1.0)
+
+
+func _show_battle_banner(title: String, subtitle: String, accent: Color = Color(1.0, 0.72, 0.24, 1.0)) -> void:
+	if _battle_banner == null or not is_instance_valid(_battle_banner):
+		return
+	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
+		_battle_banner_tween.kill()
+	_battle_banner_tween = null
+
+	var bg_col: Color = accent.darkened(0.82)
+	bg_col.a = 0.96
+	_battle_banner.add_theme_stylebox_override("panel", _make_compact_style(bg_col, accent, 8, 3, 24, 10))
+	_battle_banner_title_lbl.text = title
+	_battle_banner_title_lbl.add_theme_color_override("font_color", accent.lightened(0.45))
+	_battle_banner_sub_lbl.text = subtitle
+	_battle_banner_sub_lbl.visible = subtitle.strip_edges() != ""
+	_battle_banner.visible = true
+	_battle_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_battle_banner.scale = Vector2(1.0, 1.0)
+
+	if _headless:
+		return
+
+	_battle_banner.modulate.a = 0.0
+	_battle_banner.scale = Vector2(0.92, 0.92)
+	_battle_banner.pivot_offset = _battle_banner.size * 0.5
+	_battle_banner_tween = create_tween()
+	_battle_banner_tween.set_parallel(true)
+	_battle_banner_tween.tween_property(_battle_banner, "modulate:a", 1.0, _t(0.18))
+	_battle_banner_tween.tween_property(_battle_banner, "scale", Vector2(1.0, 1.0), _t(0.22)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_battle_banner_tween.chain().tween_interval(_t(1.65))
+	_battle_banner_tween.chain().tween_property(_battle_banner, "modulate:a", 0.0, _t(0.26))
+	_battle_banner_tween.chain().tween_callback(func() -> void:
+		if _battle_banner != null and is_instance_valid(_battle_banner):
+			_battle_banner.visible = false
+			_battle_banner.modulate.a = 1.0
+	)
+
+
+func _trigger_unite_proclamation_banner(ev: Dictionary) -> void:
+	var uname: String = str(ev.get("name", "Unite Attack")).strip_edges()
+	if uname == "":
+		uname = "Unite Attack"
+	var total_dmg: int = int(ev.get("total_damage", ev.get("damage", 0)))
+	var bond_bonus: float = float(ev.get("bond_bonus", 0.0))
+	if bond_bonus <= 0.0:
+		var stars_v: Variant = ev.get("stars", [])
+		if typeof(stars_v) == TYPE_ARRAY:
+			for sid_v in (stars_v as Array):
+				bond_bonus += GameState.get_bond_bonus(str(sid_v))
+	var bond_pct: int = int(round(bond_bonus * 100.0))
+	var sub_parts: Array[String] = []
+	if total_dmg > 0:
+		sub_parts.append("TOTAL BURST: %d DMG" % total_dmg)
+	if bond_pct > 0:
+		sub_parts.append("★ +%d%% BOND SYNERGY ★" % bond_pct)
+	if sub_parts.is_empty():
+		var callout_s: String = str(ev.get("callout", "")).strip_edges()
+		if callout_s != "":
+			sub_parts.append(callout_s)
+	_show_battle_banner("✦ UNITE COMBO: %s ✦" % uname.to_upper(), "  •  ".join(sub_parts), Color(1.0, 0.84, 0.28, 1.0))
 
 
 func _build_squad_cutin_overlay() -> void:
@@ -1122,6 +1249,7 @@ func _build_phase_overlay() -> void:
 
 
 func _show_main_actions() -> void:
+	_hide_battle_banner()
 	_in_unite_menu = false
 	_unite_bar.visible = false
 	_actions.visible = true
@@ -1307,6 +1435,7 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 
 	var out: String = engine.get_battle_outcome()
 	if out == "victory":
+		_hide_battle_banner()
 		_in_end_screen = true
 		engine.apply_rewards_and_sync_state()
 		GameState.set_flag("flag_malakor_raid_won", true)
@@ -1322,6 +1451,7 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 		_actions.add_child(cont)
 		cont.call_deferred("grab_focus")
 	elif out == "defeat":
+		_hide_battle_banner()
 		_in_end_screen = true
 		AudioManager.play_bgm("bgm_gameover", 0.25)
 		_actions.visible = true
@@ -1365,15 +1495,23 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 			"unite_banner":
 				AudioManager.play_sfx("sfx_unite_activate")
 				_shake_arena(9.5, 0.26)
+				_trigger_unite_proclamation_banner(ev)
 				await _play_unite_cutin(ev)
 			"boss_phase":
 				var ph_num: int = int(ev.get("phase", 2))
 				_triggered_phases[maxi(1, ph_num - 1)] = true
+				var bp_name: String = str(ev.get("phase_name", "Phase %d" % ph_num)).strip_edges()
+				if bp_name == "":
+					bp_name = "Phase %d" % ph_num
+				var bp_dlg: String = str(ev.get("phase_dialogue", txt)).strip_edges()
+				if _boss_phase_lbl != null and is_instance_valid(_boss_phase_lbl):
+					_boss_phase_lbl.text = bp_name
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(12.0, 0.36)
 				_refresh_boss_badges()
+				_show_battle_banner("🔥 %s — %s 🔥" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
 				if not _headless:
-					await _play_phase_banner("⚠  %s — PHASE %d ENRAGE!  ⚠" % [boss_name.to_upper(), ph_num], txt)
+					await _play_phase_banner("⚠  %s — %s  ⚠" % [boss_name.to_upper(), bp_name.to_upper()], bp_dlg)
 			"boss_telegraph":
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(7.5, 0.24)
@@ -1451,6 +1589,7 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					_animate_boss_hit(Color(2.1, 2.1, 2.1, 1.0))
 					_spawn_popup_at(_boss_box.position + Vector2(120.0, 32.0), "-%d" % amount, Color(1.0, 0.96, 0.90, 1.0), 23, false, "boss")
 					_update_visual_boss_hp(-amount)
+					_refresh_boss_intel()
 				else:
 					_animate_hero_hit(hero_card_info, Color(1.6, 0.35, 0.35, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(1.0, 0.40, 0.36, 1.0), 21, false)
@@ -1469,6 +1608,7 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					_animate_boss_hit(Color(0.7, 2.2, 2.5, 1.0))
 					_spawn_popup_at(_boss_box.position + Vector2(120.0, 28.0), "-%d" % amount, Color(0.38, 0.92, 1.0, 1.0), 24, false, "boss")
 					_update_visual_boss_hp(-amount)
+					_refresh_boss_intel()
 				else:
 					_animate_hero_hit(hero_card_info, Color(0.6, 1.6, 2.2, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(0.45, 0.90, 1.0, 1.0), 21, false)
@@ -1540,6 +1680,7 @@ func _check_and_play_boss_phase_banners() -> void:
 			_boss_phase_lbl.text = ph_name
 			AudioManager.play_sfx("sfx_war_horn")
 			_shake_arena(12.0, 0.36)
+			_show_battle_banner("🔥 %s — %s 🔥" % [str(boss["name"]).to_upper(), ph_name.to_upper()], dlg, Color(1.0, 0.36, 0.16, 1.0))
 			if not _headless:
 				await _play_phase_banner("⚠  %s  ⚠" % ph_name.to_upper(), dlg)
 
@@ -1787,9 +1928,59 @@ func _refresh_all() -> void:
 
 	_refresh_squad_tabs()
 	_refresh_hero_cards()
+	_refresh_boss_intel()
 	_refresh_boss_badges()
 	_refresh_telegraph_banner()
 	_refresh_log()
+
+
+func _format_element_list(raw_list: Variant) -> String:
+	if typeof(raw_list) != TYPE_ARRAY:
+		return ""
+	var arr: Array = raw_list as Array
+	if arr.is_empty():
+		return ""
+	var names: Array[String] = []
+	for item_var in arr:
+		var s: String = str(item_var).strip_edges()
+		if s != "":
+			names.append(s.capitalize())
+	if names.is_empty():
+		return ""
+	return ", ".join(names)
+
+
+func _refresh_boss_intel() -> void:
+	if _boss_intel_lbl == null or not is_instance_valid(_boss_intel_lbl):
+		return
+	var boss: Dictionary = _get_primary_boss()
+	if boss.is_empty():
+		_boss_intel_lbl.visible = false
+		return
+	var scout: Dictionary = engine.get_enemy_scout_summary(boss)
+	var w_txt: String = _format_element_list(scout.get("weaknesses", []))
+	var r_txt: String = _format_element_list(scout.get("resistances", []))
+	var has_hidden: bool = bool(scout.get("has_hidden", false))
+	var parts: Array[String] = []
+	if w_txt != "":
+		parts.append("🔥 WEAK: %s" % w_txt)
+	if r_txt != "":
+		parts.append("🛡 RES: %s" % r_txt)
+	if parts.is_empty() and has_hidden:
+		_boss_intel_lbl.text = "🔍 Affinity: Unknown"
+		_boss_intel_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.56, 1.0))
+		_boss_intel_lbl.visible = true
+	elif not parts.is_empty():
+		if has_hidden:
+			parts.append("🔍 ?")
+		_boss_intel_lbl.text = "  •  ".join(parts)
+		_boss_intel_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.34, 1.0) if w_txt != "" else Color(0.54, 0.84, 1.0, 1.0))
+		_boss_intel_lbl.visible = true
+	else:
+		_boss_intel_lbl.text = ""
+		_boss_intel_lbl.visible = false
+	if _boss_box != null and is_instance_valid(_boss_box):
+		_boss_box.tooltip_text = "%s — %s" % [str(boss.get("name", "Boss")), _boss_intel_lbl.text if _boss_intel_lbl.text != "" else "No elemental affinities"]
 
 
 func _kill_telegraph_tweens() -> void:

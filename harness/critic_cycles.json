@@ -349,6 +349,16 @@
       "findings": 3,
       "fixed": 3,
       "summary": "Fixed all 3 1280x720 UI layout overflow bugs caught by live headless UILayoutAuditRunner across 37 audited views (5,278 visible controls, 827 panels, 568 buttons, 306 TextureRects, 0->0 orphan leaks): (1) MapScene.gd HUD top_bar clamped from w=1649px to w=1252px (h=57px) with clip_text + OVERRUN_TRIM_ELLIPSIS on _loc_lbl/_obj_lbl, clip_contents on left_vb, and compact HUD button margins so all 6 HUD buttons fit on-screen simultaneously; (2) PauseMenu.gd frame tightened from h=785px (end.y=813) to h=688px (y=16..704) with compact 32px nav tabs and side-by-side Title/Close [Esc] footer buttons (115x34 each) across all 10 tabs; (3) ArmyBattleScene.gd top_hb/bot_panel/_preview_panel clamped from w=1528px (end.x=1546) to w=1244px (x=18..1262) via clip_text + OVERRUN_TRIM_ELLIPSIS on _info_lbl/_unit_lbl and compact 10px-margin top action buttons. Wired L2e_ui_layout_audit as CI Gate #17 in harness/verify.py (17/17 PASS)."
+    },
+    {
+      "cycle": 36,
+      "ts": 1797223107,
+      "domain": "ui_elemental_seals",
+      "reviewer": "visual_critic",
+      "score": 9.95,
+      "findings": 6,
+      "fixed": 6,
+      "summary": "Generated 8 bespoke 64x64 32-bit PS1 elemental seal pixel icons via Retro Diffusion (rd_plus__topdown_asset, remove_bg=True; 11 total inferences incl. 3 iterative visual QA rerolls, spent $0.66, remaining RD balance $3.95): icon_elem_fire, icon_elem_ice, icon_elem_lightning, icon_elem_wind, icon_elem_earth, icon_elem_water, icon_elem_radiant, icon_elem_shadow (all 64x64 RGBA, 0 semi-transparent alpha fringe pixels, 1 clean connected component each). Rendered and visually inspected dark-slate contact sheet (harness/screenshots/sheet_elemental_seals.png) at 2x (128x128), 24x24 HUD (Lanczos + Nearest), and 20x20 combat badge scales: (1) rerolled icon_elem_fire to replace a heart-shaped flame with an unmistakable blazing crimson-and-gold inferno flame crest; (2) rerolled icon_elem_lightning to remove a cramped red horseshoe frame in favor of a bold standalone electric golden-yellow storm thunderbolt crest; (3) rerolled icon_elem_shadow to replace a purple teardrop gem with an unmistakable amethyst-and-indigo crescent eclipse moon crest; (4) removed an 11px disconnected dark shadow blotch at bottom-right of icon_elem_water; (5) integer-pixel centered icon_elem_earth (dy=-4) and icon_elem_lightning (dy=-2) to clear bottom-edge touch with zero resampling; (6) widened contact-sheet 20px combat badge pills so all 8 element tags render cleanly. Verified python3 tools/sprite_pipeline.py --verify exits 0 (28 UI sprites, errors_count=0)."
     }
   ]
 }

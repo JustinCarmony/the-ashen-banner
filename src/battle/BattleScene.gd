@@ -66,6 +66,11 @@ var _telegraph_lbl: Label
 var _telegraph_pulse_tween: Tween = null
 var _boss_charge_tweens: Array = []
 
+var _battle_banner: PanelContainer
+var _battle_banner_title_lbl: Label
+var _battle_banner_sub_lbl: Label
+var _battle_banner_tween: Tween = null
+
 var _back_action: Callable = Callable()
 var _active_pulse_tween: Tween = null
 var _arena_shake_tween: Tween = null
@@ -786,6 +791,9 @@ func _exit_tree() -> void:
 	if _arena_shake_tween != null and _arena_shake_tween.is_valid():
 		_arena_shake_tween.kill()
 	_arena_shake_tween = null
+	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
+		_battle_banner_tween.kill()
+	_battle_banner_tween = null
 	_kill_telegraph_tweens()
 
 
@@ -1048,6 +1056,7 @@ func _build_ui(backdrop: String) -> void:
 
 	_build_intel_strip()
 	_build_telegraph_banner()
+	_build_battle_banner()
 	_build_unite_overlay()
 	_build_boss_phase_overlay()
 	_build_victory_overlay()
@@ -1072,18 +1081,30 @@ func _build_intel_strip() -> void:
 	_intel_strip.add_child(row)
 
 	_intel_name_lbl = _make_outlined_label("", 14, UITheme.TEXT_GOLD, 3)
+	_intel_name_lbl.custom_minimum_size = Vector2(240.0, 22.0)
+	_intel_name_lbl.clip_text = true
+	_intel_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(_intel_name_lbl)
 
 	_intel_hp_lbl = _make_outlined_label("", 13, UITheme.HP_GREEN, 3)
+	_intel_hp_lbl.custom_minimum_size = Vector2(140.0, 22.0)
+	_intel_hp_lbl.clip_text = true
+	_intel_hp_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_hp_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(_intel_hp_lbl)
 
 	_intel_weak_lbl = _make_outlined_label("", 13, Color(1.0, 0.62, 0.28, 1.0), 3)
+	_intel_weak_lbl.custom_minimum_size = Vector2(230.0, 22.0)
+	_intel_weak_lbl.clip_text = true
+	_intel_weak_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_weak_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(_intel_weak_lbl)
 
 	_intel_resist_lbl = _make_outlined_label("", 13, Color(0.54, 0.84, 1.0, 1.0), 3)
+	_intel_resist_lbl.custom_minimum_size = Vector2(230.0, 22.0)
+	_intel_resist_lbl.clip_text = true
+	_intel_resist_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_intel_resist_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(_intel_resist_lbl)
 
@@ -1102,6 +1123,7 @@ func show_enemy_intel(enemy: Dictionary) -> void:
 		_hide_enemy_intel()
 		return
 	var ename: String = str(enemy.get("name", "Enemy"))
+	var eid: String = str(enemy.get("id", "")).strip_edges()
 	var elv: int = int(enemy.get("level", 1))
 	var ehp: int = int(enemy.get("hp", 0))
 	var emax: int = maxi(1, int(enemy.get("max_hp", 1)))
@@ -1112,17 +1134,45 @@ func show_enemy_intel(enemy: Dictionary) -> void:
 	_intel_hp_lbl.text = "HP %d / %d" % [ehp, emax]
 	_intel_hp_lbl.add_theme_color_override("font_color", hp_col)
 
-	var weak_list: String = _format_element_list(enemy.get("weaknesses", []))
+	var scout: Dictionary = engine.get_enemy_scout_summary(enemy)
+	var known_all: bool = bool(scout.get("known_all", false))
+	var has_hidden: bool = bool(scout.get("has_hidden", false))
+	var weak_arr: Array = scout.get("weaknesses", []) as Array
+	var resist_arr: Array = scout.get("resistances", []) as Array
+
+	# Ad-hoc/unregistered enemies (not in DataRegistry.enemies) display directly-assigned affinities
+	var is_registered_enemy: bool = eid != "" and DataRegistry.enemies.has(eid)
+	if not is_registered_enemy and not known_all and weak_arr.is_empty() and resist_arr.is_empty():
+		var direct_w: Variant = enemy.get("weaknesses", [])
+		var direct_r: Variant = enemy.get("resistances", [])
+		if typeof(direct_w) == TYPE_ARRAY:
+			weak_arr = direct_w as Array
+		if typeof(direct_r) == TYPE_ARRAY:
+			resist_arr = direct_r as Array
+		has_hidden = false
+
+	var weak_list: String = _format_element_list(weak_arr)
+	var resist_list: String = _format_element_list(resist_arr)
+
 	if weak_list != "":
 		_intel_weak_lbl.text = "🔥 WEAK: %s" % weak_list
+		_intel_weak_lbl.add_theme_color_override("font_color", Color(1.0, 0.62, 0.28, 1.0))
+		_intel_weak_lbl.visible = true
+	elif has_hidden:
+		_intel_weak_lbl.text = "🔍 Affinity: Unknown"
+		_intel_weak_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.56, 1.0))
 		_intel_weak_lbl.visible = true
 	else:
 		_intel_weak_lbl.text = ""
 		_intel_weak_lbl.visible = false
 
-	var resist_list: String = _format_element_list(enemy.get("resistances", []))
 	if resist_list != "":
-		_intel_resist_lbl.text = "🛡 RESIST: %s" % resist_list
+		_intel_resist_lbl.text = "🛡 RES: %s" % resist_list
+		_intel_resist_lbl.add_theme_color_override("font_color", Color(0.54, 0.84, 1.0, 1.0))
+		_intel_resist_lbl.visible = true
+	elif has_hidden and weak_list != "":
+		_intel_resist_lbl.text = "🔍 More affinities hidden"
+		_intel_resist_lbl.add_theme_color_override("font_color", Color(0.76, 0.72, 0.62, 1.0))
 		_intel_resist_lbl.visible = true
 	else:
 		_intel_resist_lbl.text = ""
@@ -1168,6 +1218,89 @@ func _build_telegraph_banner() -> void:
 	_telegraph_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_telegraph_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_telegraph_banner.add_child(_telegraph_lbl)
+
+
+func _build_battle_banner() -> void:
+	_battle_banner = PanelContainer.new()
+	_battle_banner.name = "TacticalProclamationBanner"
+	_battle_banner.add_theme_stylebox_override("panel", _make_compact_style(Color(0.18, 0.04, 0.06, 0.96), Color(1.0, 0.72, 0.24, 1.0), 8, 3, 24, 10))
+	_battle_banner.set_anchors_preset(PRESET_CENTER_TOP)
+	_battle_banner.offset_left = -380
+	_battle_banner.offset_right = 380
+	_battle_banner.offset_top = 152
+	_battle_banner.offset_bottom = 226
+	_battle_banner.mouse_filter = MOUSE_FILTER_IGNORE
+	_battle_banner.visible = false
+	add_child(_battle_banner)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 3)
+	vb.mouse_filter = MOUSE_FILTER_IGNORE
+	_battle_banner.add_child(vb)
+
+	_battle_banner_title_lbl = _make_outlined_label("", 18, Color(1.0, 0.92, 0.50, 1.0), 4)
+	_battle_banner_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_battle_banner_title_lbl.custom_minimum_size = Vector2(700.0, 26.0)
+	_battle_banner_title_lbl.clip_text = true
+	_battle_banner_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_battle_banner_title_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	vb.add_child(_battle_banner_title_lbl)
+
+	_battle_banner_sub_lbl = _make_outlined_label("", 13, UITheme.TEXT_CREAM, 3)
+	_battle_banner_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_battle_banner_sub_lbl.custom_minimum_size = Vector2(700.0, 20.0)
+	_battle_banner_sub_lbl.clip_text = true
+	_battle_banner_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_battle_banner_sub_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	vb.add_child(_battle_banner_sub_lbl)
+
+
+func _hide_battle_banner() -> void:
+	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
+		_battle_banner_tween.kill()
+	_battle_banner_tween = null
+	if _battle_banner != null and is_instance_valid(_battle_banner):
+		_battle_banner.visible = false
+		_battle_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_battle_banner.scale = Vector2(1.0, 1.0)
+
+
+func _show_battle_banner(title: String, subtitle: String, accent: Color = Color(1.0, 0.72, 0.24, 1.0)) -> void:
+	if _battle_banner == null or not is_instance_valid(_battle_banner):
+		return
+	if _battle_banner_tween != null and _battle_banner_tween.is_valid():
+		_battle_banner_tween.kill()
+	_battle_banner_tween = null
+
+	var bg_col: Color = accent.darkened(0.82)
+	bg_col.a = 0.96
+	_battle_banner.add_theme_stylebox_override("panel", _make_compact_style(bg_col, accent, 8, 3, 24, 10))
+	_battle_banner_title_lbl.text = title
+	_battle_banner_title_lbl.add_theme_color_override("font_color", accent.lightened(0.45))
+	_battle_banner_sub_lbl.text = subtitle
+	_battle_banner_sub_lbl.visible = subtitle.strip_edges() != ""
+	_battle_banner.visible = true
+	_battle_banner.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_battle_banner.scale = Vector2(1.0, 1.0)
+
+	if _headless:
+		return
+
+	_battle_banner.modulate.a = 0.0
+	_battle_banner.scale = Vector2(0.92, 0.92)
+	_battle_banner.pivot_offset = _battle_banner.size * 0.5
+	_battle_banner_tween = create_tween()
+	_battle_banner_tween.set_parallel(true)
+	_battle_banner_tween.tween_property(_battle_banner, "modulate:a", 1.0, _t(0.18))
+	_battle_banner_tween.tween_property(_battle_banner, "scale", Vector2(1.0, 1.0), _t(0.22)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_battle_banner_tween.chain().tween_interval(_t(1.65))
+	_battle_banner_tween.chain().tween_property(_battle_banner, "modulate:a", 0.0, _t(0.26))
+	_battle_banner_tween.chain().tween_callback(func() -> void:
+		if _battle_banner != null and is_instance_valid(_battle_banner):
+			_battle_banner.visible = false
+			_battle_banner.modulate.a = 1.0
+	)
 
 
 func _build_unite_overlay() -> void:
@@ -1424,9 +1557,15 @@ func _refresh_sprites() -> void:
 
 		var weak_text: String = _format_weaknesses(e)
 		if weak_text != "":
-			var weak_lbl: Label = _make_outlined_label(weak_text, 11, Color(1.0, 0.78, 0.32, 1.0), 3)
+			var is_unknown_tag: bool = weak_text.begins_with("🔍")
+			var weak_col: Color = Color(0.84, 0.78, 0.60, 0.95) if is_unknown_tag else Color(1.0, 0.78, 0.32, 1.0)
+			var weak_lbl: Label = _make_outlined_label(weak_text, 11, weak_col, 3)
 			weak_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			weak_lbl.custom_minimum_size = Vector2(maxf(float(sz), 132.0), 16.0)
+			weak_lbl.clip_text = true
+			weak_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			box.add_child(weak_lbl)
+		box.tooltip_text = _format_enemy_scout_tooltip(e)
 
 		_arena.add_child(box)
 		_enemy_nodes[uid] = {
@@ -1645,10 +1784,32 @@ func _format_element_list(raw_list: Variant) -> String:
 
 
 func _format_weaknesses(enemy: Dictionary) -> String:
-	var elem_text: String = _format_element_list(enemy.get("weaknesses", []))
-	if elem_text == "":
-		return ""
-	return "Weak: %s" % elem_text
+	var scout: Dictionary = engine.get_enemy_scout_summary(enemy)
+	var weak_text: String = _format_element_list(scout.get("weaknesses", []))
+	var res_text: String = _format_element_list(scout.get("resistances", []))
+	var has_hidden: bool = bool(scout.get("has_hidden", false))
+	if weak_text != "":
+		return "WEAK: %s" % weak_text
+	if res_text != "":
+		return "RES: %s" % res_text
+	if has_hidden:
+		return "🔍 Unknown"
+	return ""
+
+
+func _format_enemy_scout_tooltip(enemy: Dictionary) -> String:
+	var ename: String = str(enemy.get("name", "Enemy"))
+	var scout: Dictionary = engine.get_enemy_scout_summary(enemy)
+	var parts: Array[String] = [ename]
+	var w_txt: String = _format_element_list(scout.get("weaknesses", []))
+	var r_txt: String = _format_element_list(scout.get("resistances", []))
+	if w_txt != "":
+		parts.append("WEAK: %s" % w_txt)
+	if r_txt != "":
+		parts.append("RES: %s" % r_txt)
+	if bool(scout.get("has_hidden", false)):
+		parts.append("🔍 Unscouted affinities remain")
+	return "  •  ".join(parts)
 
 
 func _refresh_party_hud() -> void:
@@ -1806,6 +1967,7 @@ func _highlight_active_ally() -> void:
 
 
 func _begin_command_phase() -> void:
+	_hide_battle_banner()
 	_queued_commands.clear()
 	_selected_ally_idx = 0
 	_advance_to_next_ally()
@@ -2175,7 +2337,8 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 				btn_label += "  •  %s" % weak_text
 			if action_type == "rune":
 				var spell_elem: String = str(payload.get("element", "")).to_lower()
-				var raw_w: Variant = t.get("weaknesses", [])
+				var scout_t: Dictionary = engine.get_enemy_scout_summary(t)
+				var raw_w: Variant = scout_t.get("weaknesses", [])
 				if spell_elem != "" and typeof(raw_w) == TYPE_ARRAY:
 					var w_arr: Array = raw_w
 					if w_arr.has(spell_elem):
@@ -2366,12 +2529,20 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 			"unite_banner":
 				AudioManager.play_sfx("sfx_unite_activate")
 				_shake_arena(9.5, 0.26)
+				_trigger_unite_proclamation_banner(ev)
 				await _play_unite_cutin(ev)
 			"boss_phase":
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(11.0, 0.36)
+				var bp_actor: String = str(ev.get("actor", "Boss"))
+				var bp_phase: int = int(ev.get("phase", 2))
+				var bp_name: String = str(ev.get("phase_name", "Phase %d" % bp_phase)).strip_edges()
+				if bp_name == "":
+					bp_name = "Phase %d" % bp_phase
+				var bp_dlg: String = str(ev.get("phase_dialogue", txt)).strip_edges()
+				_show_battle_banner("🔥 %s — %s 🔥" % [bp_actor.to_upper(), bp_name.to_upper()], bp_dlg, Color(1.0, 0.36, 0.16, 1.0))
 				if not _headless:
-					await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
+					await _play_boss_phase_cutin(bp_actor, bp_dlg, bp_name)
 			"boss_telegraph":
 				AudioManager.play_sfx("sfx_war_horn")
 				_shake_arena(6.5, 0.24)
@@ -2712,8 +2883,36 @@ func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") ->
 	_hide_unite_cutin()
 
 
-func _play_boss_phase_cutin(actor_name: String, taunt_text: String) -> void:
-	_boss_actor_lbl.text = "⚠  %s — PHASE SHIFT  ⚠" % actor_name.to_upper()
+func _trigger_unite_proclamation_banner(ev: Dictionary) -> void:
+	var uname: String = str(ev.get("name", "Unite Attack")).strip_edges()
+	if uname == "":
+		uname = "Unite Attack"
+	var total_dmg: int = int(ev.get("total_damage", ev.get("damage", 0)))
+	var bond_bonus: float = float(ev.get("bond_bonus", 0.0))
+	if bond_bonus <= 0.0:
+		var stars_v: Variant = ev.get("stars", [])
+		if typeof(stars_v) == TYPE_ARRAY:
+			for sid_v in (stars_v as Array):
+				bond_bonus += GameState.get_bond_bonus(str(sid_v))
+	var bond_pct: int = int(round(bond_bonus * 100.0))
+	var sub_parts: Array[String] = []
+	if total_dmg > 0:
+		sub_parts.append("TOTAL BURST: %d DMG" % total_dmg)
+	if bond_pct > 0:
+		sub_parts.append("★ +%d%% BOND SYNERGY ★" % bond_pct)
+	if sub_parts.is_empty():
+		var callout_s: String = str(ev.get("callout", "")).strip_edges()
+		if callout_s != "":
+			sub_parts.append(callout_s)
+	_show_battle_banner("✦ UNITE COMBO: %s ✦" % uname.to_upper(), "  •  ".join(sub_parts), Color(1.0, 0.84, 0.28, 1.0))
+
+
+func _play_boss_phase_cutin(actor_name: String, taunt_text: String, phase_name: String = "") -> void:
+	var clean_pn: String = phase_name.strip_edges()
+	if clean_pn != "":
+		_boss_actor_lbl.text = "⚠  %s — %s  ⚠" % [actor_name.to_upper(), clean_pn.to_upper()]
+	else:
+		_boss_actor_lbl.text = "⚠  %s — PHASE SHIFT  ⚠" % actor_name.to_upper()
 	_boss_text_lbl.text = taunt_text
 	_boss_overlay.visible = true
 	_boss_overlay.modulate.a = 0.0
@@ -3241,6 +3440,7 @@ func _pick_victory_quip_hero() -> Dictionary:
 
 func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 	_hide_enemy_intel()
+	_hide_battle_banner()
 	var potch_gained: int = int(rewards.get("potch", 0))
 	var xp_gained: int = int(rewards.get("xp", 0))
 	var raw_drops: Array = rewards.get("drops", [])
@@ -3436,6 +3636,7 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 
 func _show_end_panel(title: String, desc: String, cb: Callable) -> void:
 	_hide_enemy_intel()
+	_hide_battle_banner()
 	_clear_cmd_list()
 	_cmd_title.text = title
 	_log_lbl.text = desc

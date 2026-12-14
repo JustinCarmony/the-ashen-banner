@@ -18,6 +18,8 @@ var items: Dictionary = {}              # item_id -> dict
 var enemies: Dictionary = {}            # enemy_id -> dict
 var encounters: Dictionary = {}         # zone_id -> dict
 var battle_barks: Dictionary = {}       # star_barks & role_barks combat lines
+var ambient_barks: Dictionary = {}      # star_id -> {default, late_war} Fortress Alabaster whispers
+var act_heralds: Dictionary = {}        # act ("1".."4") -> Array of Fortress Alabaster herald whispers
 var duels: Dictionary = {}              # duel_id -> dict
 var war_battles: Dictionary = {}        # war_id -> dict
 var castle_tiers: Array = []            # 4 tier dicts
@@ -60,6 +62,8 @@ func load_all() -> void:
 	enemies.clear()
 	encounters.clear()
 	battle_barks.clear()
+	ambient_barks.clear()
+	act_heralds.clear()
 	duels.clear()
 	war_battles.clear()
 	castle_tiers.clear()
@@ -151,6 +155,13 @@ func load_all() -> void:
 	if typeof(ach_v) == TYPE_ARRAY:
 		achievements = ach_v as Array
 	card_game = _read_json("res://data/castle/card_game.json")
+	var amb_doc: Dictionary = _read_json("res://data/castle/ambient_barks.json")
+	var amb_stars_v: Variant = amb_doc.get("star_barks", {})
+	if typeof(amb_stars_v) == TYPE_DICTIONARY:
+		ambient_barks = amb_stars_v as Dictionary
+	var amb_heralds_v: Variant = amb_doc.get("act_heralds", {})
+	if typeof(amb_heralds_v) == TYPE_DICTIONARY:
+		act_heralds = amb_heralds_v as Dictionary
 	var shops_doc = _read_json("res://data/castle/shops.json")
 	for sh in shops_doc.get("shops", []):
 		shops[sh["id"]] = sh
@@ -285,6 +296,30 @@ func get_star_bark(star_id: String, kind: String) -> String:
 			return "Not done yet... I can still stand!"
 		_:
 			return "Another step toward peace along the Silver-Weir."
+
+
+func get_ambient_bark(star_id: String, act: int = 1) -> String:
+	if star_id == "":
+		return ""
+	var entry_v: Variant = ambient_barks.get(star_id, {})
+	if typeof(entry_v) != TYPE_DICTIONARY:
+		return ""
+	var entry: Dictionary = entry_v as Dictionary
+	if entry.is_empty():
+		return ""
+	var key: String = "late_war" if act >= 3 else "default"
+	var line: String = str(entry.get(key, ""))
+	if line == "" and key != "default":
+		line = str(entry.get("default", ""))
+	return line
+
+
+func get_act_herald_barks(act: int) -> Array:
+	var clamped_act: int = clampi(act, 1, 4)
+	var lines_v: Variant = act_heralds.get(str(clamped_act), [])
+	if typeof(lines_v) == TYPE_ARRAY:
+		return (lines_v as Array).duplicate()
+	return []
 
 
 func get_portrait_texture(character_id: String) -> Texture2D:
