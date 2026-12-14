@@ -27,6 +27,7 @@ const FOUNDING_MEMORY_IDS: Array[String] = [
 ]
 
 const BONDS_DIR_PATH: String = "res://data/dialogue/bonds"
+const TabletopCardGameScript = preload("res://src/castle/TabletopCardGame.gd")
 const BOND_DATA_PATHS: Array[String] = [
 	"res://data/dialogue/bonds/core_18_bonds.json",
 	"res://data/dialogue/bonds/heaven_19_36_bonds.json",
@@ -181,6 +182,8 @@ var _unite_codex_filter: String = "all" # all | in_party | recruited | bonded
 var _unite_codex_feedback: String = ""
 var _unite_codex_feedback_color: Color = UITheme.HP_GREEN
 var _unite_codex_return_to: String = "" # "" | arena | library
+var _card_game_ui: TabletopCardGameScript = null
+var _card_game_return_to: String = "" # "" | dice | inn
 
 
 func _ready() -> void:
@@ -230,6 +233,8 @@ func _build_ui() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _card_game_ui != null and is_instance_valid(_card_game_ui) and _card_game_ui.visible:
+		return
 	if visible and event.is_action_pressed("cancel"):
 		_close()
 		get_viewport().set_input_as_handled()
@@ -237,6 +242,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _close() -> void:
 	_cook_reveal_token += 1
+	if _card_game_ui != null and is_instance_valid(_card_game_ui):
+		_card_game_ui.visible = false
 	AudioManager.play_sfx("sfx_cancel")
 	visible = false
 	closed.emit()
@@ -347,6 +354,8 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 			_open_bounty_board()
 		"suggestion_box": _open_suggestion_box()
 		"theater": _open_theater()
+		"card_game", "banner_and_crown":
+			_open_card_game("", str(meta.get("rival_id", "")))
 		_: _open_inn()
 	_focus_first_control()
 
@@ -402,6 +411,7 @@ func _open_inn() -> void:
 	_body.add_child(b_trade)
 
 	if GameState.current_map.begins_with("fortress_"):
+		_body.add_child(_build_card_game_quick_card("inn"))
 		_body.add_child(_build_crafting_quick_card("all"))
 		_body.add_child(_build_dispatches_quick_card())
 		_body.add_child(_build_bounty_board_quick_card())
@@ -1539,9 +1549,104 @@ func _open_dice() -> void:
 		)
 		hb.add_child(b)
 	_body.add_child(hb)
+	_body.add_child(_build_card_game_quick_card("dice"))
 	_body.add_child(_build_bounty_board_quick_card())
 	if _is_fortress_theater_available():
 		_body.add_child(_build_theater_quick_card())
+
+
+func _ensure_card_game_ui() -> TabletopCardGameScript:
+	if _card_game_ui == null or not is_instance_valid(_card_game_ui):
+		_card_game_ui = TabletopCardGameScript.new()
+		_card_game_ui.layer = layer + 3
+		_card_game_ui.game_closed.connect(_on_card_game_closed)
+		add_child(_card_game_ui)
+	return _card_game_ui
+
+
+func _open_card_game(return_to: String = "", rival_id: String = "") -> void:
+	_card_game_return_to = return_to
+	var cg: TabletopCardGameScript = _ensure_card_game_ui()
+	cg.open_game(rival_id)
+
+
+func _on_card_game_closed() -> void:
+	if not visible:
+		return
+	if _card_game_return_to == "dice":
+		_open_dice()
+		_focus_first_control()
+	elif _card_game_return_to == "inn":
+		_open_inn()
+		_focus_first_control()
+	else:
+		_close()
+
+
+func _build_card_game_quick_card(return_to: String = "dice") -> PanelContainer:
+	var beaten: int = TabletopCardGameScript.get_beaten_rival_count()
+	var total_rivals: int = TabletopCardGameScript.get_total_rival_count()
+	var owned_cards: int = TabletopCardGameScript.get_owned_card_count()
+	var total_cards: int = TabletopCardGameScript.get_total_card_count()
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.24, 0.08, 0.12, 0.96),
+		UITheme.BORDER_GOLD,
+		8,
+		2
+	))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.custom_minimum_size = Vector2(64, 64)
+	pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		Color(0.11, 0.04, 0.07, 0.98),
+		UITheme.BORDER_GOLD,
+		6,
+		2
+	))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture("dante")
+	pt_frame.add_child(pt)
+	hb.add_child(pt_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	info_vb.add_child(UITheme.make_label(
+		"🃏 Banner & Crown (Card Duel · %d/%d Rivals)" % [beaten, total_rivals],
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var sub_lbl: Label = UITheme.make_label(
+		"3x3 Tabletop Card Duel — Flip adjacent rival cards by N/E/S/W ranks, score Double Flips, win Potch purses, and collect all %d/%d Starlight cards!" % [owned_cards, total_cards],
+		12,
+		UITheme.TEXT_CREAM
+	)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.text = "🃏 Play Cards"
+	open_b.custom_minimum_size = Vector2(168, 46)
+	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
+	open_b.add_theme_font_size_override("font_size", 15)
+	var cap_ret: String = return_to
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_card_game(cap_ret)
+	)
+	hb.add_child(open_b)
+	return card
 
 
 func _is_bathhouse_banter_unlocked(bid: String, sc: Dictionary) -> bool:

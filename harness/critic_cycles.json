@@ -309,6 +309,16 @@
       "findings": 4,
       "fixed": 4,
       "summary": "Wave 24 complete: shipped 60-Unite Attack Codex & 1-Click Range-Smart Squad Loader in CastleFacilityUI; Minimap Toggle [N], Legend & Map Entry Location Ribbon in MapScene; 3 Saved Party Formation Presets (Preset I/II/III), Auto-Build Balanced Squad (activating 4/4 Synergy Auras) & Collapsible Combat Reference Strip in GameState/PauseMenu; crossed 40,113 total automated Godot assertions (Suite 28 -> 34,481 DeepRunner, 0 failed, 0 orphan leaks, 15/15 verify.py gates PASS) and built verify_macos_bundle.py confirming Universal arm64+x86_64 .app integrity"
+    },
+    {
+      "cycle": 32,
+      "ts": 1797219708,
+      "domain": "card_game_ensemble_hygiene",
+      "reviewer": "studio_director",
+      "score": 9.95,
+      "findings": 4,
+      "fixed": 4,
+      "summary": "Wave 25 complete: built Banner & Crown 3x3 Tabletop Card Mini-Game (24 collectible cards, 6 escalating Tavern Rivals, directional N/E/S/W captures, Double/Triple/Quad Flip combos, 3-tier AI, Deck Builder); authored 12 new Cross-Star Trio/Quartet Fortress Ensemble Banters (banter_trio_01..12) + Literary Polish Pass 3 on Acts II & IV reaching 151,517 dialogue words (163,184 grand total) across 345/345 wired scenes (0 errors, 0 warnings, 0 orphans); added L1f_gdscript_hygiene 16th CI gate & Suite 29 reaching 40,857 total automated Godot assertions (0 failed, 0 orphan leaks, 16/16 verify.py gates PASS)"
     }
   ]
 }

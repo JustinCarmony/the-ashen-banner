@@ -1,0 +1,369 @@
+{
+  "version": "1.0",
+  "title": "Banner & Crown",
+  "subtitle": "3x3 Tavern Tabletop Card Duel of the Silver-Weir",
+  "cards": [
+    {
+      "id": "card_tomas_reed",
+      "name": "Tomas Reed",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "tomas_reed",
+      "ranks": {"n": 4, "e": 3, "s": 2, "w": 4},
+      "starter": true,
+      "flavor": "Swift-Bow of the Reedbeds, quick to draw on both marshland patrols and tavern felt."
+    },
+    {
+      "id": "card_brennan",
+      "name": "Brennan Oakhart",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "brennan",
+      "ranks": {"n": 3, "e": 4, "s": 5, "w": 2},
+      "starter": true,
+      "flavor": "Shield of the Millbridge whose oak-rimmed buckler turned aside three cavalry charges."
+    },
+    {
+      "id": "card_mireille",
+      "name": "Mireille Halstead",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "mireille",
+      "ranks": {"n": 2, "e": 5, "s": 3, "w": 4},
+      "starter": true,
+      "flavor": "Silver-Willow Apothecary who mends shattered bones with calm hands and bitter tea."
+    },
+    {
+      "id": "card_cedric",
+      "name": "Cedric Hale",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "cedric",
+      "ranks": {"n": 5, "e": 2, "s": 4, "w": 3},
+      "starter": true,
+      "flavor": "Warden of the East Pike, steadfast watchman of the caravan causeway."
+    },
+    {
+      "id": "card_rowan",
+      "name": "Rowan Emberkettle",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "rowan",
+      "ranks": {"n": 4, "e": 4, "s": 3, "w": 3},
+      "starter": true,
+      "flavor": "Sovereign of the Hearth-Pan who feeds a hundred hungry Stars before dawn."
+    },
+    {
+      "id": "card_torin",
+      "name": "Torin Ironbrow",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "torin",
+      "ranks": {"n": 3, "e": 5, "s": 4, "w": 3},
+      "starter": true,
+      "flavor": "Master of the Ember Anvil who walked out of Brassgate rather than forge siege-rams for tyrants."
+    },
+    {
+      "id": "card_talia",
+      "name": "Talia Wren",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "talia",
+      "ranks": {"n": 5, "e": 4, "s": 2, "w": 4},
+      "starter": true,
+      "flavor": "Feather of the Whispering Pines, whose arrows thread narrow river mist without a whisper."
+    },
+    {
+      "id": "card_orion",
+      "name": "Orion Blink",
+      "rarity": "common",
+      "faction": "ashen",
+      "portrait_id": "orion",
+      "ranks": {"n": 4, "e": 3, "s": 4, "w": 5},
+      "starter": true,
+      "flavor": "The Absentminded Wayfarer, forever stepping through a blink-mirror half a beat early."
+    },
+    {
+      "id": "card_vesper",
+      "name": "Vesper Vane",
+      "rarity": "uncommon",
+      "faction": "ashen",
+      "portrait_id": "vesper",
+      "ranks": {"n": 5, "e": 6, "s": 4, "w": 4},
+      "starter": false,
+      "flavor": "Captain of the Silver-Weir who can pilot a river sloop through fog by bell-echo alone."
+    },
+    {
+      "id": "card_nyx",
+      "name": "Nyx Veil",
+      "rarity": "uncommon",
+      "faction": "ashen",
+      "portrait_id": "nyx",
+      "ranks": {"n": 6, "e": 4, "s": 5, "w": 5},
+      "starter": false,
+      "flavor": "The Whispering Magnifier who spots a counterfeit signet or a bluffing gambler at twenty paces."
+    },
+    {
+      "id": "card_dante",
+      "name": "Dante Sterling",
+      "rarity": "uncommon",
+      "faction": "ashen",
+      "portrait_id": "dante",
+      "ranks": {"n": 5, "e": 5, "s": 6, "w": 4},
+      "starter": false,
+      "flavor": "The Six-Sided Gentleman who brought Banner and Crown from the harbor parlors to Fortress Alabaster."
+    },
+    {
+      "id": "card_corvus",
+      "name": "Senator Lord Corvus",
+      "rarity": "uncommon",
+      "faction": "vaelor",
+      "portrait_id": "corvus",
+      "ranks": {"n": 5, "e": 4, "s": 6, "w": 6},
+      "starter": false,
+      "flavor": "Velvet-robed broker of the Orenthia Senate who priced grain locks higher than northern lives."
+    },
+    {
+      "id": "card_garrick",
+      "name": "Garrick Thorne",
+      "rarity": "rare",
+      "faction": "ashen",
+      "portrait_id": "garrick",
+      "ranks": {"n": 7, "e": 6, "s": 5, "w": 5},
+      "starter": false,
+      "flavor": "The Iron-Scarred Lion, drillmaster of Fortress Alabaster and unbroken veteran of the border."
+    },
+    {
+      "id": "card_liora",
+      "name": "Liora Vance",
+      "rarity": "rare",
+      "faction": "ashen",
+      "portrait_id": "liora",
+      "ranks": {"n": 6, "e": 7, "s": 5, "w": 6},
+      "starter": false,
+      "flavor": "Spear of Greenhollow whose fierce loyalty kept Kaelen standing through the darkest nights."
+    },
+    {
+      "id": "card_seraphina",
+      "name": "Seraphina Dusk",
+      "rarity": "rare",
+      "faction": "ashen",
+      "portrait_id": "seraphina",
+      "ranks": {"n": 5, "e": 6, "s": 7, "w": 6},
+      "starter": false,
+      "flavor": "Keeper of the Fractured Seals who reads the silver lines of fate before steel is drawn."
+    },
+    {
+      "id": "card_fortress_alabaster",
+      "name": "Fortress Alabaster",
+      "rarity": "rare",
+      "faction": "relic",
+      "portrait_id": "",
+      "ranks": {"n": 6, "e": 6, "s": 6, "w": 6},
+      "starter": false,
+      "flavor": "The white river-citadel where 108 Stars gather beneath one roof along the Silver-Weir."
+    },
+    {
+      "id": "card_elena",
+      "name": "Elena Maris",
+      "rarity": "epic",
+      "faction": "ashen",
+      "portrait_id": "elena",
+      "ranks": {"n": 7, "e": 8, "s": 6, "w": 7},
+      "starter": false,
+      "flavor": "Architect of the Silver River, calculating three campaigns ahead with chalk and river charts."
+    },
+    {
+      "id": "card_cassian",
+      "name": "General Cassian Falk",
+      "rarity": "epic",
+      "faction": "vaelor",
+      "portrait_id": "cassian",
+      "ranks": {"n": 8, "e": 7, "s": 7, "w": 6},
+      "starter": false,
+      "flavor": "Frostwatch's wolf-mantled general, honored even by his foes for unwavering martial discipline."
+    },
+    {
+      "id": "card_malakor",
+      "name": "Prince Malakor",
+      "rarity": "epic",
+      "faction": "vaelor",
+      "portrait_id": "malakor",
+      "ranks": {"n": 8, "e": 8, "s": 6, "w": 7},
+      "starter": false,
+      "flavor": "Heir of Ironcrown whose crimson flare-lanterns ignited the Red Lantern Gorge tragedy."
+    },
+    {
+      "id": "card_seal_ember",
+      "name": "Seal of the Ember",
+      "rarity": "epic",
+      "faction": "relic",
+      "portrait_id": "",
+      "ranks": {"n": 9, "e": 7, "s": 6, "w": 8},
+      "starter": false,
+      "flavor": "The warm half of the Twin Covenant Seals, kindling refuge and unyielding resolve."
+    },
+    {
+      "id": "card_kaelen",
+      "name": "Kaelen Vance",
+      "rarity": "starlight",
+      "faction": "ashen",
+      "portrait_id": "kaelen",
+      "ranks": {"n": 9, "e": 8, "s": 7, "w": 8},
+      "starter": false,
+      "flavor": "Bearer of the Hearth-Ember and Commander of the Ashen Banner, fighting to heal a divided basin."
+    },
+    {
+      "id": "card_soren",
+      "name": "Emperor Soren",
+      "rarity": "starlight",
+      "faction": "vaelor",
+      "portrait_id": "soren",
+      "ranks": {"n": 8, "e": 9, "s": 8, "w": 7},
+      "starter": false,
+      "flavor": "Sworn brother of the Willow Bridge Pact, bearing the cold Crown to end northern famine forever."
+    },
+    {
+      "id": "card_seal_crown",
+      "name": "Seal of the Crown",
+      "rarity": "starlight",
+      "faction": "relic",
+      "portrait_id": "",
+      "ranks": {"n": 8, "e": 9, "s": 9, "w": 7},
+      "starter": false,
+      "flavor": "The sovereign half of the Twin Covenant Seals, demanding absolute order at any cost."
+    },
+    {
+      "id": "card_covenant_dragon",
+      "name": "Ashen Sky Dragon",
+      "rarity": "starlight",
+      "faction": "relic",
+      "portrait_id": "",
+      "ranks": {"n": 9, "e": 9, "s": 8, "w": 8},
+      "starter": false,
+      "flavor": "Ancient guardian of the Vault of Covenants whose twin wings cast shadow from Frostwatch to Sunhaven."
+    }
+  ],
+  "rivals": [
+    {
+      "id": "rival_01_tomas",
+      "rank": 1,
+      "name": "Tomas Reed",
+      "title": "Tavern Regular of the Reedbeds",
+      "star_id": "tomas_reed",
+      "deck": [
+        "card_tomas_reed",
+        "card_brennan",
+        "card_mireille",
+        "card_cedric",
+        "card_rowan"
+      ],
+      "ai_level": 1,
+      "potch_reward": 600,
+      "reward_card_id": "card_vesper",
+      "intro_quote": "Pull up a stool, Commander! Dante taught me Banner and Crown last watch—let us see if your cards shoot straighter than my reed-bow!",
+      "win_quote": "Whoa, clean sweep! You flipped my flank before I even saw the angle. Here is your potch—and Captain Vesper's card I won down at the docks!",
+      "lose_quote": "Haha! Beginners' luck or marshland eyes—I will take it! Shuffle up again whenever you want a rematch!"
+    },
+    {
+      "id": "rival_02_vesper",
+      "rank": 2,
+      "name": "Vesper Vane",
+      "title": "River-Shark of the Silver-Weir",
+      "star_id": "vesper",
+      "deck": [
+        "card_vesper",
+        "card_torin",
+        "card_talia",
+        "card_orion",
+        "card_rowan"
+      ],
+      "ai_level": 1,
+      "potch_reward": 1200,
+      "reward_card_id": "card_nyx",
+      "intro_quote": "Every ferryman from Sunhaven to Mirefen plays Banner and Crown on calm water. Mind your corners, Commander, or I will capsize your line.",
+      "win_quote": "Smooth sailing and a sharp turn of the helm! You read my harbor flanks like a chart. Take this purse and Nyx Veil's card—she dropped it on my deck.",
+      "lose_quote": "Steady as the current! Left your eastern side open to a crosswind. Study the edges and step aboard again!"
+    },
+    {
+      "id": "rival_03_nyx",
+      "rank": 3,
+      "name": "Nyx Veil",
+      "title": "The Velvet Sleuth of the Felt",
+      "star_id": "nyx",
+      "deck": [
+        "card_nyx",
+        "card_corvus",
+        "card_dante",
+        "card_vesper",
+        "card_talia"
+      ],
+      "ai_level": 2,
+      "potch_reward": 2000,
+      "reward_card_id": "card_garrick",
+      "intro_quote": "Every card leaves a tell in how you hold it, Kaelen. Guard your weak faces, because I am already counting your double-flip angles.",
+      "win_quote": "Magnificent deduction! You baited me into the center square and sprung a textbook trap. Take the potch—and Garrick Thorne's rare card from my case file.",
+      "lose_quote": "Case closed, Commander. You telegraphed that corner drop two turns early. Come back once you have sharpened your poker face."
+    },
+    {
+      "id": "rival_04_dante",
+      "rank": 4,
+      "name": "Dante Sterling",
+      "title": "Tavern Champion of Fortress Alabaster",
+      "star_id": "dante",
+      "deck": [
+        "card_dante",
+        "card_garrick",
+        "card_seraphina",
+        "card_fortress_alabaster",
+        "card_corvus"
+      ],
+      "ai_level": 2,
+      "potch_reward": 3500,
+      "reward_card_id": "card_liora",
+      "intro_quote": "Dice are a dance with fortune, my friend, but Banner and Crown is pure geometry and nerve. Let us deal a proper high-stakes table!",
+      "win_quote": "Bravo! Not a single wasted tile—even my Fortress Alabaster card fell to your banner! Take the tavern purse and Liora Vance's signature card!",
+      "lose_quote": "Ah, the house keeps its crown tonight! A spirited duel, Commander—tune your five-card hand and challenge my table again anytime."
+    },
+    {
+      "id": "rival_05_elena",
+      "rank": 5,
+      "name": "Elena Maris",
+      "title": "Grand Strategist of the 3x3 Board",
+      "star_id": "elena",
+      "deck": [
+        "card_elena",
+        "card_liora",
+        "card_cassian",
+        "card_fortress_alabaster",
+        "card_seal_ember"
+      ],
+      "ai_level": 3,
+      "potch_reward": 5500,
+      "reward_card_id": "card_kaelen",
+      "intro_quote": "Nine squares, ten cards, zero room for sentiment. Show me the same tactical discipline here that you bring to the war table, Kaelen.",
+      "win_quote": "Brilliant counter-tempo! You anticipated my corner lock and broke my flank in one decisive placement. Take this reward and your own Starlight Legend card.",
+      "lose_quote": "Every exposed edge is a supply line waiting to be severed. Review the board, adjust your hand, and let us run another tactical drill."
+    },
+    {
+      "id": "rival_06_sovereign_echo",
+      "rank": 6,
+      "name": "Sovereign Echo",
+      "title": "Phantom Cardmaster of the Twin Seals",
+      "star_id": "covenant_shade",
+      "deck": [
+        "card_soren",
+        "card_malakor",
+        "card_seal_crown",
+        "card_covenant_dragon",
+        "card_cassian"
+      ],
+      "ai_level": 3,
+      "potch_reward": 10000,
+      "reward_card_id": "card_covenant_dragon",
+      "intro_quote": "By lantern-light and silver water, an echo of the ancient Covenant sets nine stones upon the table. Prove your Banner can withstand the Crown.",
+      "win_quote": "Unbelievable mastery... Even the Twin Seals and the Ashen Sky Dragon bow before your crimson banner. Claim the Grand Purse and the Dragon's Starlight card!",
+      "lose_quote": "The Crown endures across nine squares of iron symmetry. Gather stronger Legends across the tavern and face the Covenant once more."
+    }
+  ]
+}

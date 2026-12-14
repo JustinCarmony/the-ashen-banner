@@ -18,7 +18,8 @@ extends RefCounted
 ## all 18 Fortress Crafting & Rune Synthesis Recipes (Atomic Validation + End-to-End Execution) & all 60/60 Unite Attacks Unbonded vs Bonded Synergy Matrix,
 ## all 12 Fortress Expedition Dispatches (Tier/Party/Affinity/Lifecycle/Idempotence/Save-Load), full 15-Pillar 100% Campaign Mastery Tracker, & all AudioManager BGM Aliases + Duel/War BGM Resolution,
 ## all 24 Hall of Embers Campaign Achievements (0->24 Progressive Unlock, Tier Distribution, Progress Text & Epilogue Chronicle), 6-Family Weapon-Type Slash VFX (BattleScene & RaidBattleScene), & Animated World Water Shimmer / Save-Crystal Beacons (0 Orphan Leaks),
-## War Sand-Table Replay Archive (8 Campaigns & Victory Tracking), Tactical Grid Undo Move (ArmyBattleScene), Duel Flawless Honors (80% HP & Mercy True Ending), Live Medal Unlock Toast (Single-Fire Dedup), & NG+ Legacy vs. Fresh Title Selector (0 Orphan Leaks).
+## War Sand-Table Replay Archive (8 Campaigns & Victory Tracking), Tactical Grid Undo Move (ArmyBattleScene), Duel Flawless Honors (80% HP & Mercy True Ending), Live Medal Unlock Toast (Single-Fire Dedup), & NG+ Legacy vs. Fresh Title Selector (0 Orphan Leaks),
+## Unite Attack Codex & 1-Click Squad Loader (CastleFacilityUI), 3 Saved Party Formation Presets & Auto-Build Balanced Squad (GameState & PauseMenu), & Minimap Toggle [N], Legend & Location Ribbon (MapScene, 0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -103,6 +104,7 @@ func run_all() -> Dictionary:
 	test_26_dispatches_12_mastery_15_and_audio_aliases()
 	test_27_achievements_24_weapon_vfx_and_beacons()
 	test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus()
+	test_29_unite_squad_loader_presets3_auto_sort_minimap_ribbon()
 
 	return {
 		"passed": passed,
@@ -7796,3 +7798,615 @@ func test_28_war_replay_army_undo_duel_flawless_medal_toast_ng_plus() -> void:
 	SceneRouter.pending_context = prev_pending_ctx
 	AudioManager.stop_bgm()
 	print("  -> Verified War Sand-Table Replay Archive (8/8 campaigns & flags), Tactical Grid Undo Move (all 8 War Battles + Wait/End Turn), Duel Flawless Honors (all 7 duels @ 79%/80%/100% + duel_07 Mercy True Oath), Live Medal Unlock Toast (single-fire dedup across all 24 medals), and NG+ Legacy vs. Fresh Title Selector (0 orphan leaks).")
+
+
+# ==============================================================================
+# 29. UNITE SQUAD LOADER, 3 FORMATION PRESETS, AUTO-SORT & MINIMAP RIBBON
+# ==============================================================================
+func _collect_active_ui_texts(node: Node, labels_out: Array[String], buttons_out: Array[String]) -> void:
+	if node == null or node.is_queued_for_deletion():
+		return
+	if node is Label:
+		labels_out.append((node as Label).text)
+	elif node is RichTextLabel:
+		labels_out.append((node as RichTextLabel).text)
+	elif node is Button:
+		buttons_out.append((node as Button).text)
+	for child in node.get_children():
+		_collect_active_ui_texts(child, labels_out, buttons_out)
+
+
+func test_29_unite_squad_loader_presets3_auto_sort_minimap_ribbon() -> void:
+	var sname: String = "29_UniteSquadLoader_Presets3_AutoSort_MinimapRibbon"
+	print("\n[Suite 29] Unite Attack Codex & 1-Click Squad Loader, 3 Formation Presets & Auto-Build Balanced Squad, & Minimap Toggle [N] / Legend / Location Ribbon...")
+
+	var stree: SceneTree = Engine.get_main_loop() as SceneTree
+	var tree_root: Window = stree.root if stree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+
+	# Build Unite lookup map by ID for fast assertions
+	var unite_by_id: Dictionary = {}
+	for u_v in DataRegistry.unite_attacks:
+		if typeof(u_v) == TYPE_DICTIONARY:
+			var ud: Dictionary = u_v as Dictionary
+			unite_by_id[str(ud.get("id", ""))] = ud
+	_assert(DataRegistry.unite_attacks.size() == 60, "DataRegistry.unite_attacks contains exact 60 Unites (got %d)" % DataRegistry.unite_attacks.size(), sname)
+
+	# --------------------------------------------------------------------------
+	# 1. Unite Attack Codex & 1-Click Squad Loader (CastleFacilityUI)
+	# --------------------------------------------------------------------------
+	var orphans_before_codex: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var codex_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(codex_ui)
+
+	# 1A. Fresh game (kaelen + liora only): verify all 4 filters across all 60 Unites & tier ordering
+	GameState.new_game()
+	var fresh_all: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("all")
+	var fresh_party: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("in_party")
+	var fresh_rec: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("recruited")
+	var fresh_bond: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("bonded")
+	_assert(fresh_all.size() == 60, "Fresh game filter 'all' returns all 60 Unites (got %d)" % fresh_all.size(), sname)
+	_assert(fresh_party.size() >= 1, "Fresh game filter 'in_party' includes Kaelen+Liora Unite (got %d)" % fresh_party.size(), sname)
+	_assert(fresh_rec.size() == fresh_party.size(), "Fresh game filter 'recruited' matches 'in_party' when only 2 Stars recruited", sname)
+	_assert(fresh_bond.is_empty(), "Fresh game filter 'bonded' is empty with no bond flags (got %d)" % fresh_bond.size(), sname)
+
+	var fresh_has_willow: bool = false
+	for u_fp in fresh_party:
+		if str(u_fp.get("id", "")) == "unite_willow_oath":
+			fresh_has_willow = true
+			break
+	_assert(fresh_has_willow, "Fresh game 'in_party' filter contains unite_willow_oath (Kaelen + Liora)", sname)
+
+	var fresh_active_ids: Array[String] = GameState.get_active_party_ids()
+	var prev_tier_fresh: int = 0
+	var fresh_party_count_check: int = 0
+	var fresh_rec_count_check: int = 0
+	for u_f in fresh_all:
+		var uid_f: String = str(u_f.get("id", ""))
+		var st_f: Dictionary = codex_ui.get_unite_status(u_f, fresh_active_ids)
+		var req_tot_f: int = int(st_f.get("total_required", 0))
+		var r_party_f: bool = bool(st_f.get("ready_in_party", false))
+		var r_rec_f: bool = bool(st_f.get("all_recruited", false))
+		var cur_tier_f: int = 0 if r_party_f else (1 if r_rec_f else 2)
+		_assert(req_tot_f >= 2 and req_tot_f <= 4, "Fresh audit %s has 2..4 required Stars (got %d)" % [uid_f, req_tot_f], sname)
+		_assert(cur_tier_f >= prev_tier_fresh, "Fresh filter 'all' preserves tier sort order at %s (tier %d >= %d)" % [uid_f, cur_tier_f, prev_tier_fresh], sname)
+		_assert(not bool(st_f.get("has_bond", false)) and int(st_f.get("bond_bonus_pct", -1)) == 0, "Fresh audit %s has 0%% bond bonus" % uid_f, sname)
+		prev_tier_fresh = cur_tier_f
+		if r_party_f:
+			fresh_party_count_check += 1
+		if r_rec_f:
+			fresh_rec_count_check += 1
+	_assert(fresh_party.size() == fresh_party_count_check, "Fresh 'in_party' count (%d) matches exact status tally (%d)" % [fresh_party.size(), fresh_party_count_check], sname)
+	_assert(fresh_rec.size() == fresh_rec_count_check, "Fresh 'recruited' count (%d) matches exact status tally (%d)" % [fresh_rec.size(), fresh_rec_count_check], sname)
+
+	# 1B. Partial recruitment (10 stars) + Bond flags: verify all 4 filters + unrecruited & unknown ID rejections
+	var partial_stars: Array[String] = ["garrick", "elena", "talia", "brennan", "mireille", "dante", "orion", "seraphina"]
+	for psid in partial_stars:
+		GameState.recruit_star(psid, false)
+	GameState.set_flag("flag_bond_kaelen_max", true)
+	GameState.set_flag("flag_bond_liora_max", true)
+	GameState.set_flag("flag_bond_elena_max", true)
+
+	var part_all: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("all")
+	var part_party: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("in_party")
+	var part_rec: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("recruited")
+	var part_bond: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("bonded")
+	_assert(part_all.size() == 60, "Partial roster filter 'all' returns all 60 Unites", sname)
+	_assert(part_rec.size() > part_party.size(), "Partial roster 'recruited' (%d) exceeds 'in_party' (%d)" % [part_rec.size(), part_party.size()], sname)
+	_assert(part_bond.size() >= 4, "Partial roster 'bonded' includes all Unites involving Kaelen/Liora/Elena (got %d)" % part_bond.size(), sname)
+
+	var part_active_ids: Array[String] = GameState.get_active_party_ids()
+	var expected_part_rec: int = 0
+	var expected_part_bond: int = 0
+	var prev_tier_part: int = 0
+	for u_p in part_all:
+		var uid_p: String = str(u_p.get("id", ""))
+		var st_p: Dictionary = codex_ui.get_unite_status(u_p, part_active_ids)
+		var rp_p: bool = bool(st_p.get("ready_in_party", false))
+		var rr_p: bool = bool(st_p.get("all_recruited", false))
+		var hb_p: bool = bool(st_p.get("has_bond", false))
+		var cur_tier_p: int = 0 if rp_p else (1 if rr_p else 2)
+		_assert(cur_tier_p >= prev_tier_part, "Partial filter 'all' maintains tier ordering at %s" % uid_p, sname)
+		prev_tier_part = cur_tier_p
+		if rr_p:
+			expected_part_rec += 1
+		if hb_p:
+			expected_part_bond += 1
+	_assert(part_rec.size() == expected_part_rec, "Partial 'recruited' filter matches exact recruited tally (%d)" % expected_part_rec, sname)
+	_assert(part_bond.size() == expected_part_bond, "Partial 'bonded' filter matches exact bonded tally (%d)" % expected_part_bond, sname)
+	for u_bp in part_bond:
+		var bpct: int = codex_ui.get_unite_bond_bonus_pct(u_bp)
+		_assert(bpct >= 15 and bpct % 15 == 0, "Bonded Unite %s reports positive +15%% multiple bond bonus (got +%d%%)" % [str(u_bp.get("id", "")), bpct], sname)
+
+	# Unrecruited rejection & unknown ID rejection must preserve party_formation untouched
+	var form_before_reject: Array[String] = GameState.party_formation.duplicate()
+	var locked_unite_ids: Array[String] = [
+		"unite_wild_pack",
+		"unite_ballad_of_two_rivers",
+		"unite_bastion_oath",
+		"unite_prism_of_108_constellations",
+		"unite_silver_quarter_heist",
+		"unite_iron_conscience",
+	]
+	for luid in locked_unite_ids:
+		var rej: Dictionary = codex_ui.load_unite_squad_into_party(luid)
+		var miss_arr: Array = rej.get("missing_stars", []) as Array
+		_assert(not bool(rej.get("ok", true)), "Unrecruited Unite '%s' rejected cleanly (ok == false)" % luid, sname)
+		_assert(not miss_arr.is_empty(), "Unrecruited Unite '%s' reports non-empty missing_stars" % luid, sname)
+		_assert(GameState.party_formation == form_before_reject, "Unrecruited rejection for '%s' leaves party_formation unchanged" % luid, sname)
+
+	for bad_uid in ["unite_nonexistent_id", ""]:
+		var bad_res: Dictionary = codex_ui.load_unite_squad_into_party(bad_uid)
+		_assert(not bool(bad_res.get("ok", true)), "Unknown Unite ID '%s' rejected cleanly" % bad_uid, sname)
+		_assert(str(bad_res.get("reason", "")).contains("Unknown"), "Unknown Unite ID '%s' includes descriptive reason" % bad_uid, sname)
+		_assert(GameState.party_formation == form_before_reject, "Unknown Unite ID '%s' leaves party_formation unchanged" % bad_uid, sname)
+
+	# 1C. Full 108-Star Roster: test load_unite_squad_into_party() across 13 diverse Unite Attacks
+	#     (2-Star SS/LL/LS/MS/LM/MM, 3-Star SSS/LLL/LMS/MSS/LLM, 4-Star LMSS & 4-Star LLLL overflow)
+	for s_v in DataRegistry.stars_ordered:
+		var sd: Dictionary = s_v as Dictionary
+		GameState.recruit_star(str(sd.get("id", "")), false)
+
+	# Seed a known 6-member active party before running the 1-click loader sweep
+	GameState.party_formation = ["kaelen", "garrick", "brennan", "mireille", "orion", "talia"]
+	var diverse_unites: Array[String] = [
+		"unite_ashen_vanguard",              # 2-Star SS (Front)
+		"unite_celestial_judgment",          # 2-Star LL (Back)
+		"unite_crimson_pincer",              # 2-Star SL (Mixed)
+		"unite_willow_oath",                 # 2-Star SM (Mixed)
+		"unite_hawk_and_arrow",              # 2-Star LM (Mixed)
+		"unite_trickster_gambit",            # 2-Star MM (Flexible)
+		"unite_wild_pack",                   # 3-Star SSS (All Front)
+		"unite_ballad_of_two_rivers",        # 3-Star LLL (All Back)
+		"unite_bastion_oath",                # 3-Star LMS (Mixed S/M/L)
+		"unite_banner_of_dawn",              # 3-Star MSS (Mixed)
+		"unite_noble_blades",                # 3-Star LLM (Mixed)
+		"unite_ashen_legion",                # 4-Star LMSS (4-Star Mixed)
+		"unite_prism_of_108_constellations", # 4-Star LLLL (4-Star Back Overflow -> 3 Back + 1 Front)
+	]
+
+	for uid in diverse_unites:
+		_assert(unite_by_id.has(uid), "Diverse Unite '%s' exists in DataRegistry" % uid, sname)
+		var udef: Dictionary = unite_by_id[uid] as Dictionary
+		var res: Dictionary = codex_ui.load_unite_squad_into_party(uid)
+		_assert(bool(res.get("ok", false)), "load_unite_squad_into_party('%s') succeeds" % uid, sname)
+		_assert(str(res.get("unite_id", "")) == uid, "load_unite_squad_into_party('%s') echoes unite_id" % uid, sname)
+		_assert(str(res.get("unite_name", "")) != "", "load_unite_squad_into_party('%s') returns non-empty unite_name" % uid, sname)
+
+		var returned_form: Array = res.get("formation", []) as Array
+		_assert(returned_form.size() == 6 and returned_form == GameState.party_formation, "Unite '%s' returned formation matches GameState.party_formation" % uid, sname)
+
+		var front_row: Array = res.get("front_row", []) as Array
+		var back_row: Array = res.get("back_row", []) as Array
+		var active_ids: Array[String] = GameState.get_active_party_ids()
+		_assert(active_ids.size() == 6, "Unite '%s' conserves full 6-Star party (got %d)" % [uid, active_ids.size()], sname)
+
+		# Verify uniqueness & combat eligibility of all 6 members
+		var seen_u: Dictionary = {}
+		var dup_found: bool = false
+		var all_valid_battle: bool = true
+		for slot_i in range(6):
+			var psid: String = GameState.party_formation[slot_i]
+			if psid == "" or seen_u.has(psid):
+				dup_found = true
+			seen_u[psid] = true
+			var psdef: Dictionary = DataRegistry.stars.get(psid, {}) as Dictionary
+			if not GameState.recruited_stars.has(psid) or not bool(psdef.get("playable_in_battle", true)):
+				all_valid_battle = false
+		_assert(not dup_found, "Unite '%s' formation has 6 unique non-empty Stars (no duplicates)" % uid, sname)
+		_assert(all_valid_battle, "Unite '%s' formation contains only recruited battle-playable Stars" % uid, sname)
+		_assert(active_ids.has("kaelen"), "Unite '%s' conserves Kaelen in active 6-member party" % uid, sname)
+
+		# Verify front_row & back_row match slots 0..2 and 3..5
+		var f_match: bool = front_row.size() == 3
+		var b_match: bool = back_row.size() == 3
+		for fi in range(mini(3, front_row.size())):
+			if str(front_row[fi]) != GameState.party_formation[fi]:
+				f_match = false
+		for bi in range(mini(3, back_row.size())):
+			if str(back_row[bi]) != GameState.party_formation[3 + bi]:
+				b_match = false
+		_assert(f_match and b_match, "Unite '%s' front_row/back_row arrays match slots 0..2 / 3..5" % uid, sname)
+
+		# Verify Unite is now ready_in_party and present in get_filtered_unite_attacks("in_party")
+		var post_st: Dictionary = codex_ui.get_unite_status(udef, active_ids)
+		_assert(bool(post_st.get("ready_in_party", false)), "Unite '%s' reports ready_in_party == true after 1-click load" % uid, sname)
+		var in_party_now: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("in_party")
+		var found_in_party: bool = false
+		for ip_u in in_party_now:
+			if str(ip_u.get("id", "")) == uid:
+				found_in_party = true
+				break
+		_assert(found_in_party, "Unite '%s' appears in get_filtered_unite_attacks('in_party') after load" % uid, sname)
+
+		# Verify range-smart row assignment for every required Star
+		var req_stars: Array = res.get("required_stars", []) as Array
+		var req_s_cnt: int = 0
+		var req_l_cnt: int = 0
+		for rsid_v in req_stars:
+			var rsid: String = str(rsid_v)
+			var rsdef: Dictionary = DataRegistry.stars.get(rsid, {}) as Dictionary
+			var rwr: String = str(rsdef.get("weapon_range", "S")).to_upper()
+			if rwr == "S":
+				req_s_cnt += 1
+			elif rwr == "L":
+				req_l_cnt += 1
+
+		var req_back_hits: int = 0
+		var req_front_hits: int = 0
+		for rsid_v in req_stars:
+			var rsid: String = str(rsid_v)
+			var slot_pos: int = GameState.party_formation.find(rsid)
+			_assert(slot_pos >= 0 and slot_pos < 6, "Unite '%s' required Star '%s' placed in active party" % [uid, rsid], sname)
+			var rsdef: Dictionary = DataRegistry.stars.get(rsid, {}) as Dictionary
+			var rwr: String = str(rsdef.get("weapon_range", "S")).to_upper()
+			if slot_pos < 3:
+				req_front_hits += 1
+			else:
+				req_back_hits += 1
+			if rwr == "S" and req_s_cnt <= 3:
+				_assert(slot_pos < 3, "Unite '%s' S-range Star '%s' placed in Front Row (slot %d)" % [uid, rsid, slot_pos], sname)
+			elif rwr == "L" and req_l_cnt <= 3:
+				_assert(slot_pos >= 3, "Unite '%s' L-range Star '%s' placed in Back Row (slot %d)" % [uid, rsid, slot_pos], sname)
+
+		if uid == "unite_prism_of_108_constellations":
+			_assert(req_back_hits == 3 and req_front_hits == 1, "4-Star LLLL Unite places 3 L-range Stars in Back Row and overflows 1 into Front Row (back=%d, front=%d)" % [req_back_hits, req_front_hits], sname)
+
+	# Verify full 108-Star roster 'recruited' filter == 60/60
+	var full_rec_unites: Array[Dictionary] = codex_ui.get_filtered_unite_attacks("recruited")
+	_assert(full_rec_unites.size() == 60, "With all 108 Stars recruited, 'recruited' filter returns all 60/60 Unites (got %d)" % full_rec_unites.size(), sname)
+
+	# 1D. Open & render Unite Codex UI across all 4 filter modes + Arena/Library return buttons + 0 orphan leaks
+	for fmode in ["all", "in_party", "recruited", "bonded"]:
+		var ret_mode: String = "arena" if fmode == "all" else ("library" if fmode == "in_party" else "")
+		codex_ui.open_facility("unite_codex", {"filter": fmode, "return_to": ret_mode})
+		_assert(codex_ui.visible, "CastleFacilityUI Unite Codex opens visibly for filter '%s'" % fmode, sname)
+		var ui_labels: Array[String] = []
+		var ui_buttons: Array[String] = []
+		_collect_active_ui_texts(codex_ui, ui_labels, ui_buttons)
+		_assert(_labels_contain_substring(ui_labels, "60 Unites"), "Unite Codex (%s) renders '60 Unites' header" % fmode, sname)
+		_assert(_labels_contain_substring(ui_labels, "Current Battle Formation"), "Unite Codex (%s) renders Current Battle Formation card" % fmode, sname)
+		_assert(_labels_contain_substring(ui_buttons, "All (60)"), "Unite Codex (%s) renders 'All (60)' filter pill" % fmode, sname)
+		_assert(_labels_contain_substring(ui_buttons, "Load Squad into Party"), "Unite Codex (%s) renders 1-click Load Squad button" % fmode, sname)
+		if ret_mode == "arena":
+			_assert(_labels_contain_substring(ui_buttons, "Back to Garrick's Training Arena"), "Unite Codex renders Arena back button when return_to='arena'", sname)
+		elif ret_mode == "library":
+			_assert(_labels_contain_substring(ui_buttons, "Back to Fortress Alabaster Library"), "Unite Codex renders Library back button when return_to='library'", sname)
+
+	codex_ui._close()
+	_assert(not codex_ui.visible, "CastleFacilityUI Unite Codex closes cleanly via _close()", sname)
+	if tree_root != null and codex_ui.get_parent() == tree_root:
+		tree_root.remove_child(codex_ui)
+	codex_ui.free()
+	var orphans_after_codex: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_codex == orphans_before_codex, "CastleFacilityUI Unite Codex opens/filters/closes with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_codex, orphans_after_codex], sname)
+
+	# --------------------------------------------------------------------------
+	# 2. 3 Saved Party Formation Presets & Auto-Build Balanced Squad (GameState & PauseMenu)
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+
+	# 2A. Empty preset & invalid index guards
+	for slot_i in range(3):
+		_assert(GameState.get_formation_preset_count(slot_i) == 0, "Fresh game Preset %d starts empty (count == 0)" % slot_i, sname)
+		var empty_load: Dictionary = GameState.load_formation_preset(slot_i)
+		_assert(not bool(empty_load.get("ok", true)) and int(empty_load.get("loaded_count", -1)) == 0, "Loading empty Preset %d rejected cleanly" % slot_i, sname)
+
+	for bad_slot in [-2, -1, 3, 4, 99]:
+		_assert(not GameState.save_formation_preset(bad_slot), "save_formation_preset(%d) rejects out-of-range index" % bad_slot, sname)
+		_assert(GameState.get_formation_preset_count(bad_slot) == 0, "get_formation_preset_count(%d) returns 0 for out-of-range index" % bad_slot, sname)
+		var bad_load: Dictionary = GameState.load_formation_preset(bad_slot)
+		_assert(not bool(bad_load.get("ok", true)), "load_formation_preset(%d) rejects out-of-range index" % bad_slot, sname)
+
+	# 2B. Recruit all 108 Stars, save & load all 3 distinct 6-hero presets (0..2)
+	for s_v in DataRegistry.stars_ordered:
+		var sd: Dictionary = s_v as Dictionary
+		GameState.recruit_star(str(sd.get("id", "")), false)
+
+	var preset_squads: Array = [
+		["kaelen", "garrick", "brennan", "mireille", "orion", "talia"],
+		["fenris", "torin", "rowan", "seraphina", "dante", "lysandre_bard"],
+		["kaelen", "liora", "cedric", "elena", "nyx", "aeliana"],
+	]
+	for p_idx in range(3):
+		var target_sq: Array = preset_squads[p_idx] as Array
+		GameState.party_formation = ["", "", "", "", "", ""]
+		for si in range(6):
+			GameState.party_formation[si] = str(target_sq[si])
+		_assert(GameState.save_formation_preset(p_idx), "save_formation_preset(%d) returns true" % p_idx, sname)
+		_assert(GameState.get_formation_preset_count(p_idx) == 6, "get_formation_preset_count(%d) == 6 after save" % p_idx, sname)
+
+	# Mutate active formation away, then restore each preset 0..2 and verify slot-for-slot fidelity
+	GameState.party_formation = ["vesper", "", "", "", "", ""]
+	for p_idx in range(3):
+		var expected_sq: Array = preset_squads[p_idx] as Array
+		var lres: Dictionary = GameState.load_formation_preset(p_idx)
+		_assert(bool(lres.get("ok", false)), "load_formation_preset(%d) succeeds" % p_idx, sname)
+		_assert(int(lres.get("loaded_count", 0)) == 6, "load_formation_preset(%d) loads all 6 Stars" % p_idx, sname)
+		_assert(int(lres.get("preset_idx", -1)) == p_idx, "load_formation_preset(%d) echoes preset_idx" % p_idx, sname)
+		for si in range(6):
+			_assert(GameState.party_formation[si] == str(expected_sq[si]), "Preset %d slot %d matches '%s' (got '%s')" % [p_idx, si, str(expected_sq[si]), GameState.party_formation[si]], sname)
+
+	# 2C. Sanitization guard in load_formation_preset: skips duplicates, unknown IDs, non-combat stars, unrecruited stars
+	GameState.formation_presets[2] = ["kaelen", "kaelen", "marta_inn", "unknown_star_999", "liora", ""]
+	var san_res: Dictionary = GameState.load_formation_preset(2)
+	_assert(bool(san_res.get("ok", false)) and int(san_res.get("loaded_count", 0)) == 2, "Corrupted preset loads only 2 valid unique battle Stars (got %d)" % int(san_res.get("loaded_count", 0)), sname)
+	_assert(GameState.party_formation[0] == "kaelen" and GameState.party_formation[4] == "liora", "Sanitized preset preserves valid slots 0 & 4", sname)
+	_assert(GameState.party_formation[1] == "" and GameState.party_formation[2] == "" and GameState.party_formation[3] == "", "Sanitized preset drops duplicate, non-combat (marta_inn) & unknown Stars", sname)
+
+	# All-invalid preset (non-combat + unknown only) must fail cleanly without wiping current party
+	var party_before_bad_preset: Array[String] = GameState.party_formation.duplicate()
+	GameState.formation_presets[2] = ["marta_inn", "unknown_star_999", "", "", "", ""]
+	var bad_preset_res: Dictionary = GameState.load_formation_preset(2)
+	_assert(not bool(bad_preset_res.get("ok", true)) and int(bad_preset_res.get("loaded_count", -1)) == 0, "All-invalid preset rejected cleanly (ok == false)", sname)
+	_assert(GameState.party_formation == party_before_bad_preset, "Rejected invalid preset leaves current party_formation untouched", sname)
+
+	# Restore clean Preset 2 before SaveManager round-trip
+	GameState.party_formation = ["kaelen", "liora", "cedric", "elena", "nyx", "aeliana"]
+	_assert(GameState.save_formation_preset(2), "Restored clean Preset 2 before SaveManager round-trip", sname)
+
+	# 2D. SaveManager round-trip persistence for all 3 presets (slot 11)
+	var preset_save_slot: int = 11
+	_assert(SaveManager.save_game(preset_save_slot), "SaveManager.save_game(11) persists all 3 formation presets", sname)
+	GameState.new_game()
+	_assert(GameState.get_formation_preset_count(0) == 0 and GameState.get_formation_preset_count(1) == 0 and GameState.get_formation_preset_count(2) == 0, "new_game() clears all 3 formation presets prior to reload", sname)
+	_assert(SaveManager.load_game(preset_save_slot), "SaveManager.load_game(11) restores saved campaign cleanly", sname)
+	for p_idx in range(3):
+		var expected_sq: Array = preset_squads[p_idx] as Array
+		_assert(GameState.get_formation_preset_count(p_idx) == 6, "Post-reload Preset %d retains count == 6" % p_idx, sname)
+		var rl_res: Dictionary = GameState.load_formation_preset(p_idx)
+		_assert(bool(rl_res.get("ok", false)) and int(rl_res.get("loaded_count", 0)) == 6, "Post-reload load_formation_preset(%d) succeeds with 6 Stars" % p_idx, sname)
+		for si in range(6):
+			_assert(GameState.party_formation[si] == str(expected_sq[si]), "Post-reload Preset %d slot %d == '%s'" % [p_idx, si, str(expected_sq[si])], sname)
+	SaveManager.delete_save(preset_save_slot)
+
+	# 2E. Legacy save fallback (missing / malformed / short formation_presets key)
+	var legacy_doc: Dictionary = GameState.serialize()
+	legacy_doc.erase("formation_presets")
+	GameState.deserialize(legacy_doc)
+	_assert(GameState.formation_presets.size() == 3, "Legacy save without 'formation_presets' initializes 3 preset slots", sname)
+	for p_idx in range(3):
+		_assert(GameState.get_formation_preset_count(p_idx) == 0, "Legacy save without 'formation_presets' leaves Preset %d empty" % p_idx, sname)
+
+	var malformed_doc: Dictionary = GameState.serialize()
+	malformed_doc["formation_presets"] = "corrupted_string"
+	GameState.deserialize(malformed_doc)
+	_assert(GameState.formation_presets.size() == 3 and GameState.get_formation_preset_count(0) == 0, "Malformed non-array 'formation_presets' falls back safely to 3 empty slots", sname)
+
+	var short_doc: Dictionary = GameState.serialize()
+	short_doc["formation_presets"] = [["kaelen", "liora"]]
+	GameState.deserialize(short_doc)
+	_assert(GameState.formation_presets.size() == 3, "Short 1-entry 'formation_presets' pads safely to 3 slots", sname)
+	_assert(GameState.get_formation_preset_count(0) == 2 and GameState.get_formation_preset_count(1) == 0 and GameState.get_formation_preset_count(2) == 0, "Short 'formation_presets' preserves Preset 0 (2 Stars) and empties Presets 1 & 2", sname)
+
+	# 2F. auto_sort_optimal_party() across empty guard, progressive roster sizes (1..6, 15, 108) & Synergy Auras
+	GameState.new_game()
+	GameState.recruited_stars.clear()
+	var empty_sort: Dictionary = GameState.auto_sort_optimal_party()
+	_assert(not bool(empty_sort.get("ok", true)), "auto_sort_optimal_party() returns ok == false when 0 combat Stars recruited", sname)
+
+	var prog_rosters: Array = [
+		{"stars": ["kaelen"], "exp_f": 1, "exp_b": 0},
+		{"stars": ["kaelen", "liora"], "exp_f": 2, "exp_b": 0},
+		{"stars": ["kaelen", "garrick", "mireille"], "exp_f": 2, "exp_b": 1},
+		{"stars": ["kaelen", "garrick", "mireille", "orion"], "exp_f": 2, "exp_b": 2},
+		{"stars": ["kaelen", "garrick", "brennan", "mireille", "orion"], "exp_f": 3, "exp_b": 2},
+		{"stars": ["kaelen", "garrick", "brennan", "mireille", "orion", "talia"], "exp_f": 3, "exp_b": 3},
+		{"stars": ["kaelen", "liora", "garrick", "brennan", "mireille", "orion", "talia", "elena", "dante", "seraphina", "cedric", "fenris", "nyx", "aeliana", "vesper"], "exp_f": 3, "exp_b": 3},
+	]
+	for cfg_v in prog_rosters:
+		var cfg: Dictionary = cfg_v as Dictionary
+		GameState.new_game()
+		GameState.recruited_stars.clear()
+		var r_stars: Array = cfg["stars"] as Array
+		for rsid_v in r_stars:
+			GameState.recruit_star(str(rsid_v), false)
+		var sres: Dictionary = GameState.auto_sort_optimal_party()
+		_assert(bool(sres.get("ok", false)), "auto_sort_optimal_party() succeeds for %d-Star roster" % r_stars.size(), sname)
+		var f_cnt: int = 0
+		var b_cnt: int = 0
+		var seen_s: Dictionary = {}
+		var dup_s: bool = false
+		for si in range(6):
+			var psid: String = GameState.party_formation[si]
+			if psid != "":
+				if seen_s.has(psid):
+					dup_s = true
+				seen_s[psid] = true
+				if si < 3:
+					f_cnt += 1
+				else:
+					b_cnt += 1
+		_assert(f_cnt == int(cfg["exp_f"]) and b_cnt == int(cfg["exp_b"]), "auto_sort(%d Stars) builds %d Front / %d Back (got %d/%d)" % [r_stars.size(), int(cfg["exp_f"]), int(cfg["exp_b"]), f_cnt, b_cnt], sname)
+		_assert(not dup_s, "auto_sort(%d Stars) produces zero duplicate party slots" % r_stars.size(), sname)
+		_assert(GameState.party_formation[0] == "kaelen", "auto_sort(%d Stars) anchors Kaelen in Front slot 0" % r_stars.size(), sname)
+
+	# Full 108-Star roster auto_sort_optimal_party(): must build valid 3-Front/3-Back squad activating >= 3 Synergy Auras
+	GameState.new_game()
+	for s_v in DataRegistry.stars_ordered:
+		var sd: Dictionary = s_v as Dictionary
+		GameState.recruit_star(str(sd.get("id", "")), false)
+	var opt_res: Dictionary = GameState.auto_sort_optimal_party()
+	_assert(bool(opt_res.get("ok", false)), "Full 108-Star auto_sort_optimal_party() returns ok == true", sname)
+	var opt_form: Array = opt_res.get("formation", []) as Array
+	var opt_auras: Array = opt_res.get("active_auras", []) as Array
+	var live_auras: Array = GameState.get_active_formation_auras()
+	_assert(opt_form.size() == 6 and opt_form == GameState.party_formation, "Full auto_sort returns formation matching GameState.party_formation", sname)
+	_assert(GameState.get_active_party_ids().size() == 6, "Full auto_sort builds full 6-Star battle party", sname)
+	_assert(GameState.party_formation[0] == "kaelen", "Full auto_sort places Kaelen in Front Row slot 0", sname)
+	for si in range(6):
+		var osid: String = GameState.party_formation[si]
+		var osdef: Dictionary = DataRegistry.stars.get(osid, {}) as Dictionary
+		var owr: String = str(osdef.get("weapon_range", "S")).to_upper()
+		_assert(osid != "" and GameState.recruited_stars.has(osid) and bool(osdef.get("playable_in_battle", true)), "Full auto_sort slot %d ('%s') is recruited & playable_in_battle" % [si, osid], sname)
+		if si < 3:
+			_assert(owr in ["S", "M"], "Full auto_sort Front slot %d ('%s') uses S/M range (got %s)" % [si, osid, owr], sname)
+		else:
+			_assert(owr in ["L", "M"], "Full auto_sort Back slot %d ('%s') uses L/M range (got %s)" % [si, osid, owr], sname)
+	_assert(opt_auras.size() >= 3, "Full 108-Star auto_sort_optimal_party() activates >= 3 Synergy Auras (got %d)" % opt_auras.size(), sname)
+	_assert(opt_auras.size() == live_auras.size(), "auto_sort returned active_auras count matches GameState.get_active_formation_auras()", sname)
+	var opt_aura_ids: Array[String] = []
+	for a_v in opt_auras:
+		var ad: Dictionary = a_v as Dictionary
+		var aid: String = str(ad.get("id", ""))
+		opt_aura_ids.append(aid)
+		_assert(aid != "" and str(ad.get("name", "")) != "" and str(ad.get("description", "")) != "", "Active Synergy Aura '%s' has valid id/name/description" % aid, sname)
+	_assert(opt_aura_ids.has("twin_seal_resonance") and opt_aura_ids.has("balanced_banner"), "Full auto_sort activates Twin-Seal Resonance & Balanced Banner auras", sname)
+
+	# Save presets 0..2 for PauseMenu UI verification
+	GameState.save_formation_preset(0)
+	GameState.save_formation_preset(1)
+
+	# 2G. PauseMenu Formation Presets Bar & Combat Reference Strip render cleanly with 0 orphan leaks
+	var orphans_before_pm: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var pm: PauseMenu = PauseMenu.new()
+	if tree_root != null:
+		tree_root.add_child(pm)
+	pm.open_menu()
+	_assert(pm.visible, "PauseMenu opens visibly onto Party & Formation tab", sname)
+
+	var pm_party_labels: Array[String] = []
+	var pm_party_btns: Array[String] = []
+	_collect_active_ui_texts(pm, pm_party_labels, pm_party_btns)
+	_assert(_labels_contain_substring(pm_party_labels, "SQUAD PRESETS & QUICK-SORT"), "PauseMenu Party tab renders Squad Presets & Quick-Sort header", sname)
+	_assert(_labels_contain_substring(pm_party_labels, "Preset I") and _labels_contain_substring(pm_party_labels, "Preset II") and _labels_contain_substring(pm_party_labels, "Preset III"), "PauseMenu Party tab renders Preset I, II, III cards", sname)
+	_assert(_labels_contain_substring(pm_party_labels, "6 / 6 Stars"), "PauseMenu Party tab displays '6 / 6 Stars' for saved presets", sname)
+	_assert(_labels_contain_substring(pm_party_labels, "Empty"), "PauseMenu Party tab displays 'Empty' for unsaved Preset III", sname)
+	_assert(_labels_contain_substring(pm_party_btns, "Auto-Build Balanced Squad"), "PauseMenu Party tab renders Auto-Build Balanced Squad button", sname)
+
+	# Switch to Unites & Runes tab -> verify Combat Reference Strip (Expanded & Collapsed)
+	pm._combat_ref_expanded = true
+	pm._switch_tab("compendium", false)
+	var pm_ref_exp_labels: Array[String] = []
+	var pm_ref_exp_btns: Array[String] = []
+	_collect_active_ui_texts(pm, pm_ref_exp_labels, pm_ref_exp_btns)
+	_assert(_labels_contain_substring(pm_ref_exp_labels, "COMBAT REFERENCE"), "PauseMenu Compendium tab renders Combat Reference Strip header", sname)
+	_assert(_labels_contain_substring(pm_ref_exp_labels, "1.45× DMG") and _labels_contain_substring(pm_ref_exp_labels, "0.60× DMG"), "Combat Reference Strip (expanded) shows Weakness 1.45× & Resistance 0.60×", sname)
+	_assert(_labels_contain_substring(pm_ref_exp_labels, "65% Mitigation"), "Combat Reference Strip (expanded) shows Defend vs Boss Telegraph 65% Mitigation", sname)
+	for pill_tag in ["CHARGE!", "ATK+", "DEF+", "SHLD", "REGEN", "PSN", "BRN", "STUN", "UNBAL"]:
+		_assert(_labels_contain_substring(pm_ref_exp_labels, pill_tag), "Combat Reference Strip (expanded) renders status pill '%s'" % pill_tag, sname)
+	_assert(_labels_contain_substring(pm_ref_exp_btns, "Hide Reference"), "Combat Reference Strip (expanded) shows 'Hide Reference' toggle", sname)
+
+	pm._combat_ref_expanded = false
+	pm._show_unite_and_runes()
+	var pm_ref_col_labels: Array[String] = []
+	var pm_ref_col_btns: Array[String] = []
+	_collect_active_ui_texts(pm, pm_ref_col_labels, pm_ref_col_btns)
+	_assert(_labels_contain_substring(pm_ref_col_labels, "COMBAT REFERENCE"), "Combat Reference Strip (collapsed) retains header", sname)
+	_assert(_labels_contain_substring(pm_ref_col_btns, "Show Reference"), "Combat Reference Strip (collapsed) switches toggle to 'Show Reference'", sname)
+	_assert(not _labels_contain_substring(pm_ref_col_labels, "1.45× DMG"), "Combat Reference Strip (collapsed) hides expanded affinity & pill grid", sname)
+
+	pm.close_menu()
+	_assert(not pm.visible, "PauseMenu closes cleanly via close_menu()", sname)
+	if tree_root != null and pm.get_parent() == tree_root:
+		tree_root.remove_child(pm)
+	pm.free()
+	var orphans_after_pm: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_pm == orphans_before_pm, "PauseMenu Formation Presets & Combat Reference Strip frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_pm, orphans_after_pm], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Minimap Toggle ([N]), Legend & Map Entry Location Ribbon (MapScene.tscn)
+	# --------------------------------------------------------------------------
+	var map_packed: PackedScene = load("res://src/world/MapScene.tscn") as PackedScene
+	_assert(map_packed != null, "MapScene.tscn loads cleanly for Minimap & Location Ribbon audit", sname)
+
+	if map_packed != null:
+		# 3A. Sunhaven Port primary audit: toggle_minimap(), [N] hotkey, legend text, show_location_ribbon(), 0 orphan leaks
+		GameState.new_game()
+		var orphans_before_sun: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"map_id": "sunhaven_port", "spawn_id": "default"}
+		var ms_sun: Node2D = map_packed.instantiate() as Node2D
+		_assert(ms_sun != null, "MapScene instantiates cleanly for sunhaven_port", sname)
+		if ms_sun != null:
+			if tree_root != null:
+				tree_root.add_child(ms_sun)
+
+			var mm_panel: Control = ms_sun.get("_minimap_panel") as Control
+			_assert(mm_panel != null, "MapScene builds _minimap_panel", sname)
+			_assert(bool(ms_sun.call("is_minimap_visible")), "MapScene starts with is_minimap_visible() == true", sname)
+			_assert(mm_panel != null and mm_panel.visible, "MapScene starts with _minimap_panel.visible == true", sname)
+
+			# Explicit toggle_minimap() cycle: true -> false -> true
+			var t1: bool = bool(ms_sun.call("toggle_minimap"))
+			_assert(not t1 and not bool(ms_sun.call("is_minimap_visible")), "First toggle_minimap() transitions true -> false", sname)
+			_assert(mm_panel != null and not mm_panel.visible, "First toggle_minimap() hides _minimap_panel", sname)
+
+			var t2: bool = bool(ms_sun.call("toggle_minimap"))
+			_assert(t2 and bool(ms_sun.call("is_minimap_visible")), "Second toggle_minimap() transitions false -> true", sname)
+			_assert(mm_panel != null and mm_panel.visible, "Second toggle_minimap() shows _minimap_panel", sname)
+
+			# Simulated [N] key press via _unhandled_input: true -> false -> true
+			var ev_n: InputEventKey = InputEventKey.new()
+			ev_n.keycode = KEY_N
+			ev_n.physical_keycode = KEY_N
+			ev_n.pressed = true
+			ev_n.echo = false
+			ms_sun.call("_unhandled_input", ev_n)
+			_assert(not bool(ms_sun.call("is_minimap_visible")), "[N] hotkey toggles minimap visible true -> false", sname)
+			ms_sun.call("_unhandled_input", ev_n)
+			_assert(bool(ms_sun.call("is_minimap_visible")), "[N] hotkey toggles minimap visible false -> true", sname)
+
+			# Minimap legend text check
+			var legend_txt: String = str(ms_sun.call("get_minimap_legend_text"))
+			_assert(legend_txt.strip_edges() != "", "get_minimap_legend_text() returns non-empty string", sname)
+			for marker_word in ["Portal", "Quest", "Star", "Crystal"]:
+				_assert(legend_txt.contains(marker_word), "Minimap legend text includes '%s' (got '%s')" % [marker_word, legend_txt], sname)
+
+			# Map Entry Location Ribbon checks
+			var rib_lbl: Label = ms_sun.get("_location_ribbon_lbl") as Label
+			var rib_panel: Control = ms_sun.get("_location_ribbon_panel") as Control
+			_assert(rib_lbl != null and rib_panel != null, "MapScene builds _location_ribbon_lbl & _location_ribbon_panel", sname)
+			_assert(rib_lbl != null and rib_lbl.text.contains("SUNHAVEN PORT"), "MapScene _ready() initializes location ribbon with 'SUNHAVEN PORT' (got '%s')" % (rib_lbl.text if rib_lbl != null else ""), sname)
+
+			var rib_sun: String = str(ms_sun.call("show_location_ribbon", "Sunhaven Port", "Coastal Free City"))
+			_assert(rib_sun == "✦ SUNHAVEN PORT · Coastal Free City", "show_location_ribbon('Sunhaven Port', 'Coastal Free City') returns formatted banner (got '%s')" % rib_sun, sname)
+			_assert(rib_lbl != null and rib_lbl.text == rib_sun, "show_location_ribbon() updates _location_ribbon_lbl.text identically", sname)
+			_assert(rib_panel != null and not rib_panel.visible, "Headless show_location_ribbon() keeps _location_ribbon_panel cleanly hidden without tween leak", sname)
+			_assert(ms_sun.get("_location_ribbon_tween") == null, "Headless show_location_ribbon() leaves _location_ribbon_tween == null", sname)
+
+			var rib_noreg: String = str(ms_sun.call("show_location_ribbon", "  Fortress Alabaster  ", ""))
+			_assert(rib_noreg == "✦ FORTRESS ALABASTER", "show_location_ribbon() omits separator when region is empty & trims whitespace (got '%s')" % rib_noreg, sname)
+			_assert(rib_lbl != null and rib_lbl.text == rib_noreg, "Region-less show_location_ribbon() updates _location_ribbon_lbl.text", sname)
+
+			var rib_trim: String = str(ms_sun.call("show_location_ribbon", "  Willow Shrine ", "  Greenhollow Borderlands  "))
+			_assert(rib_trim == "✦ WILLOW SHRINE · Greenhollow Borderlands", "show_location_ribbon() trims both map_name & region_name cleanly", sname)
+
+			if tree_root != null and ms_sun.get_parent() == tree_root:
+				tree_root.remove_child(ms_sun)
+			ms_sun.free()
+		var orphans_after_sun: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_sun == orphans_before_sun, "MapScene (sunhaven_port) Minimap/Ribbon audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_sun, orphans_after_sun], sname)
+
+		# 3B. Multi-map clean lifecycle sweep (greenhollow_village, willow_shrine, world_overworld)
+		var extra_maps: Array = [
+			{"id": "greenhollow_village", "expect": "GREENHOLLOW VILLAGE"},
+			{"id": "willow_shrine", "expect": "WILLOW SHRINE"},
+			{"id": "world_overworld", "expect": "SILVER-WEIR BASIN OVERWORLD"},
+		]
+		for em_v in extra_maps:
+			var em: Dictionary = em_v as Dictionary
+			var mid: String = str(em["id"])
+			var exp_upper: String = str(em["expect"])
+			var orphans_before_em: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			SceneRouter.pending_context = {"map_id": mid, "spawn_id": "default"}
+			var ms_em: Node2D = map_packed.instantiate() as Node2D
+			_assert(ms_em != null, "MapScene instantiates cleanly for %s" % mid, sname)
+			if ms_em != null:
+				if tree_root != null:
+					tree_root.add_child(ms_em)
+				var em_legend: String = str(ms_em.call("get_minimap_legend_text"))
+				_assert(em_legend.strip_edges() != "", "%s get_minimap_legend_text() is non-empty" % mid, sname)
+				var em_rib_lbl: Label = ms_em.get("_location_ribbon_lbl") as Label
+				_assert(em_rib_lbl != null and em_rib_lbl.text.contains(exp_upper), "%s entry location ribbon displays '%s' (got '%s')" % [mid, exp_upper, em_rib_lbl.text if em_rib_lbl != null else ""], sname)
+				_assert(not bool(ms_em.call("toggle_minimap")), "%s toggle_minimap() hides minimap" % mid, sname)
+				_assert(bool(ms_em.call("toggle_minimap")), "%s toggle_minimap() restores minimap" % mid, sname)
+				if tree_root != null and ms_em.get_parent() == tree_root:
+					tree_root.remove_child(ms_em)
+				ms_em.free()
+			var orphans_after_em: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			_assert(orphans_after_em == orphans_before_em, "MapScene (%s) frees with 0 orphan leaks (before=%d, after=%d)" % [mid, orphans_before_em, orphans_after_em], sname)
+
+	SceneRouter.pending_context = prev_pending_ctx
+	AudioManager.stop_bgm()
+	print("  -> Verified Unite Attack Codex & 1-Click Squad Loader (all 4 filters across 60 Unites + 13 diverse Unite loads + unrecruited/unknown guards + UI 0 leaks), 3 Formation Presets & Auto-Build Balanced Squad (0..2 save/load, SaveManager round-trip, legacy fallback, progressive auto-sort >=3 Auras, PauseMenu Combat Reference Strip 0 leaks), and Minimap Toggle [N] / Legend / Location Ribbon across 4 maps (0 orphan leaks).")

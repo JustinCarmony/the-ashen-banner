@@ -31,6 +31,7 @@ var theater_plays: Array = []           # 4 Fortress Alabaster Theater plays
 var crafting_recipes: Array = []        # 18 Fortress Alabaster Workshop alchemy, armory & rune recipes
 var caravan_missions: Array = []        # 12 Fortress Alabaster regional expedition & caravan dispatches
 var achievements: Array = []            # 24 Hall of Embers campaign achievements & medals
+var card_game: Dictionary = {}          # Banner & Crown 3x3 tabletop card game (24 cards + 6 rivals)
 var shops: Dictionary = {}              # shop_id -> dict
 var blacksmith_tiers: Array = []        # weapon sharpening levels 1..16
 var trade_routes: Array = []            # regional trade post routes
@@ -71,6 +72,7 @@ func load_all() -> void:
 	crafting_recipes.clear()
 	caravan_missions.clear()
 	achievements.clear()
+	card_game.clear()
 	shops.clear()
 	blacksmith_tiers.clear()
 	dialogues.clear()
@@ -143,6 +145,7 @@ func load_all() -> void:
 	var ach_v: Variant = _read_json("res://data/castle/achievements.json").get("achievements", [])
 	if typeof(ach_v) == TYPE_ARRAY:
 		achievements = ach_v as Array
+	card_game = _read_json("res://data/castle/card_game.json")
 	var shops_doc = _read_json("res://data/castle/shops.json")
 	for sh in shops_doc.get("shops", []):
 		shops[sh["id"]] = sh
