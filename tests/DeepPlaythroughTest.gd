@@ -13,7 +13,8 @@ extends RefCounted
 ## all 72 Earth Star Bonds (108/108 Bijective), 4 Forge Hammers, 5 Weapon Tempers, Orchard Harvest, 5 UI Themes,
 ## 4 Fortress Alabaster Theater Plays (128 lines), 108-Star Epilogue Roll Call, Campaign Chronicle & NG+ Clear Data Round-Trip,
 ## all 12 Collectible Old Books, all 4 Party Formation Synergy Auras, One-Click Optimize Gear & Unequip All, Battle QoL & Living World,
-## all 12 Elite Regional Monster Hunts (Bounty Board), 13-Pillar Mastery Tracker & Epilogue Chronicle Integration.
+## all 12 Elite Regional Monster Hunts (Bounty Board), 13-Pillar Mastery Tracker & Epilogue Chronicle Integration,
+## all 36 Heaven Star Bespoke Battle Barks + 108/108 Star Bark Resolution, all 8 War Council Briefings & Multi-Portrait Unite Cut-Ins.
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -93,6 +94,7 @@ func run_all() -> Dictionary:
 	test_21_fortress_theater_and_epilogue_roll_call()
 	test_22_old_books_auras_quick_equip_and_qol()
 	test_23_bounty_board_12_and_mastery_13()
+	test_24_battle_barks_war_briefings_and_unite_cutins()
 
 	return {
 		"passed": passed,
@@ -5029,3 +5031,326 @@ func test_23_bounty_board_12_and_mastery_13() -> void:
 
 	SceneRouter.pending_context = prev_pending_ctx
 	print("  -> Verified all 12 Elite Monster Hunts (%d total enemies, Ranks D-SS), 4 live CombatEngine bounty battles, strict single & bulk idempotent reward claiming, 13-Pillar PauseMenu Mastery (0%% -> 100.0%%), and Epilogue Chronicle ledger." % total_hunt_enemies)
+
+
+# ==============================================================================
+# 24. BATTLE BARKS (36 HEAVEN + 108/108), 8 WAR COUNCIL BRIEFINGS & UNITE CUT-INS
+# ==============================================================================
+func _collect_texture_rects(node: Node, out: Array[TextureRect]) -> void:
+	if node == null:
+		return
+	if node is TextureRect:
+		out.append(node as TextureRect)
+	for child in node.get_children():
+		_collect_texture_rects(child, out)
+
+
+func test_24_battle_barks_war_briefings_and_unite_cutins() -> void:
+	var sname: String = "24_BattleBarks_WarBriefings_UniteCutins"
+	print("\n[Suite 24] 36 Heaven Star Battle Barks (108/108), 8 War Council Briefings & Multi-Portrait Unite Cut-Ins...")
+
+	var main_loop: MainLoop = Engine.get_main_loop()
+	var tree: SceneTree = main_loop as SceneTree
+	var tree_root: Window = tree.root if tree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+
+	# --------------------------------------------------------------------------
+	# 1. All 36 Heaven Star Bespoke Barks, 10 Role Archetypes & 108/108 Resolution
+	# --------------------------------------------------------------------------
+	var barks_root: Dictionary = DataRegistry.battle_barks
+	_assert(not barks_root.is_empty(), "DataRegistry.battle_barks loaded non-empty Dictionary", sname)
+
+	var star_barks_v: Variant = barks_root.get("star_barks", {})
+	var role_barks_v: Variant = barks_root.get("role_barks", {})
+	_assert(typeof(star_barks_v) == TYPE_DICTIONARY, "battle_barks.star_barks is a Dictionary", sname)
+	_assert(typeof(role_barks_v) == TYPE_DICTIONARY, "battle_barks.role_barks is a Dictionary", sname)
+
+	var star_barks: Dictionary = star_barks_v as Dictionary if typeof(star_barks_v) == TYPE_DICTIONARY else {}
+	var role_barks: Dictionary = role_barks_v as Dictionary if typeof(role_barks_v) == TYPE_DICTIONARY else {}
+	_assert(star_barks.size() >= 36, "battle_barks.star_barks defines all 36 Heaven Stars (got %d)" % star_barks.size(), sname)
+	_assert(role_barks.size() == 10, "battle_barks.role_barks defines all 10 role archetypes (got %d)" % role_barks.size(), sname)
+
+	var expected_roles: Array[String] = [
+		"vanguard", "lancer", "striker", "archer", "mage",
+		"healer", "strategist", "artisan", "support", "specialist",
+	]
+	for role_id in expected_roles:
+		var r_entry_v: Variant = role_barks.get(role_id, {})
+		_assert(typeof(r_entry_v) == TYPE_DICTIONARY and not (r_entry_v as Dictionary).is_empty(), "role_barks contains archetype '%s'" % role_id, sname)
+		if typeof(r_entry_v) == TYPE_DICTIONARY:
+			var r_entry: Dictionary = r_entry_v as Dictionary
+			var r_quips_v: Variant = r_entry.get("victory_quips", [])
+			var r_quips: Array = r_quips_v as Array if typeof(r_quips_v) == TYPE_ARRAY else []
+			var r_q0: String = str(r_quips[0]).strip_edges() if r_quips.size() > 0 else ""
+			var r_q1: String = str(r_quips[1]).strip_edges() if r_quips.size() > 1 else ""
+			var r_boss: String = str(r_entry.get("boss_intro", "")).strip_edges()
+			var r_low: String = str(r_entry.get("low_hp", "")).strip_edges()
+			_assert(r_quips.size() == 2 and r_q0 != "" and r_q1 != "" and r_q0 != r_q1, "role_barks['%s'] has 2 distinct non-empty victory_quips" % role_id, sname)
+			_assert(not r_q0.contains("*") and not r_q1.contains("*"), "role_barks['%s'] victory_quips have zero raw '*'" % role_id, sname)
+			_assert(r_boss != "" and not r_boss.contains("*"), "role_barks['%s'] has clean non-empty boss_intro" % role_id, sname)
+			_assert(r_low != "" and not r_low.contains("*"), "role_barks['%s'] has clean non-empty low_hp" % role_id, sname)
+
+	_assert(DataRegistry.stars_ordered.size() == 108, "DataRegistry.stars_ordered has all 108 Stars for bark sweep", sname)
+
+	var heaven_ids: Dictionary = {}
+	for idx in range(mini(36, DataRegistry.stars_ordered.size())):
+		var h_star: Dictionary = DataRegistry.stars_ordered[idx] as Dictionary
+		var h_sid: String = str(h_star.get("id", ""))
+		var h_num: int = int(h_star.get("star_number", idx + 1))
+		heaven_ids[h_sid] = true
+
+		var sb_v: Variant = star_barks.get(h_sid, {})
+		_assert(typeof(sb_v) == TYPE_DICTIONARY and not (sb_v as Dictionary).is_empty(), "Heaven Star #%d ('%s') has explicit bespoke entry in star_barks" % [h_num, h_sid], sname)
+		if typeof(sb_v) == TYPE_DICTIONARY:
+			var sb: Dictionary = sb_v as Dictionary
+			var vq_v: Variant = sb.get("victory_quips", [])
+			var vq: Array = vq_v as Array if typeof(vq_v) == TYPE_ARRAY else []
+			var q0: String = str(vq[0]).strip_edges() if vq.size() > 0 else ""
+			var q1: String = str(vq[1]).strip_edges() if vq.size() > 1 else ""
+			var bi: String = str(sb.get("boss_intro", "")).strip_edges()
+			var lh: String = str(sb.get("low_hp", "")).strip_edges()
+			_assert(vq.size() == 2 and q0 != "" and q1 != "" and q0 != q1, "Heaven Star #%d ('%s') has 2 distinct non-empty victory_quips" % [h_num, h_sid], sname)
+			_assert(not q0.contains("*") and not q1.contains("*"), "Heaven Star #%d ('%s') victory_quips contain zero raw '*'" % [h_num, h_sid], sname)
+			_assert(bi != "" and not bi.contains("*"), "Heaven Star #%d ('%s') has non-empty clean boss_intro" % [h_num, h_sid], sname)
+			_assert(lh != "" and not lh.contains("*"), "Heaven Star #%d ('%s') has non-empty clean low_hp" % [h_num, h_sid], sname)
+
+	# Sweep ALL 108 Stars x 3 bark kinds = 324 live DataRegistry.get_star_bark() resolutions
+	var bark_kinds: Array[String] = ["victory_quip", "boss_intro", "low_hp"]
+	var total_bark_resolutions: int = 0
+	for s_v in DataRegistry.stars_ordered:
+		var star_d: Dictionary = s_v as Dictionary
+		var sid: String = str(star_d.get("id", ""))
+		for kind in bark_kinds:
+			var line: String = DataRegistry.get_star_bark(sid, kind)
+			total_bark_resolutions += 1
+			_assert(line.strip_edges() != "", "get_star_bark('%s', '%s') returns non-empty line" % [sid, kind], sname)
+			_assert(not line.contains("*"), "get_star_bark('%s', '%s') has zero raw Markdown '*'" % [sid, kind], sname)
+			if heaven_ids.has(sid):
+				var sb_d: Dictionary = star_barks[sid] as Dictionary
+				if kind == "victory_quip":
+					var vq_arr: Array = sb_d.get("victory_quips", []) as Array
+					_assert(vq_arr.has(line), "Heaven Star '%s' get_star_bark('victory_quip') resolves bespoke line" % sid, sname)
+				else:
+					_assert(line == str(sb_d.get(kind, "")), "Heaven Star '%s' get_star_bark('%s') resolves exact bespoke line" % [sid, kind], sname)
+
+	_assert(total_bark_resolutions == 324, "Verified exact 108 x 3 = 324 Star bark resolutions (got %d)" % total_bark_resolutions, sname)
+
+	# Unknown star fallback safety
+	for kind in bark_kinds:
+		var fb: String = DataRegistry.get_star_bark("nonexistent_star_xyz", kind)
+		_assert(fb.strip_edges() != "" and not fb.contains("*"), "get_star_bark('nonexistent_star_xyz', '%s') falls back safely" % kind, sname)
+
+	# --------------------------------------------------------------------------
+	# 2. All 8 Army War Council Briefings (ArmyBattleScene.tscn) + 0 Orphan Leaks
+	# --------------------------------------------------------------------------
+	var army_packed: PackedScene = load("res://src/battle/ArmyBattleScene.tscn") as PackedScene
+	_assert(army_packed != null, "ArmyBattleScene.tscn loads cleanly for War Council Briefing audit", sname)
+	var war_ids: Array[String] = ["war_01", "war_02", "war_03", "war_04", "war_05", "war_06", "war_07", "war_08"]
+	if army_packed != null:
+		GameState.new_game()
+		for s_v in DataRegistry.stars_ordered:
+			GameState.recruit_star(str((s_v as Dictionary).get("id", "")), false)
+
+		for wid in war_ids:
+			var orphans_before_war: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			SceneRouter.pending_context = {
+				"war_id": wid,
+				"return_map": "fortress_great_hall",
+			}
+			var a_inst: Control = army_packed.instantiate() as Control
+			_assert(a_inst != null, "ArmyBattleScene instantiates cleanly for %s" % wid, sname)
+			if a_inst == null:
+				continue
+			if tree_root != null:
+				tree_root.add_child(a_inst)
+
+			# In headless mode _ready() auto-dismisses the briefing; invoke show_briefing() to verify full War Council overlay
+			a_inst.call("show_briefing")
+			var ov: Control = a_inst.get("_briefing_overlay") as Control
+			var active_before: bool = bool(a_inst.get("_briefing_active"))
+			_assert(ov != null and ov.visible and active_before, "%s War Council Briefing overlay builds & shows cleanly" % wid, sname)
+
+			var a_eng: ArmyEngine = a_inst.get("engine") as ArmyEngine
+			var expected_title: String = a_eng.get_battle_title()
+			var expected_vc: String = str(a_inst.call("_format_victory_condition"))
+			var expected_dc: String = str(a_inst.call("_format_defeat_condition"))
+			var ally_cnt: int = int(a_inst.call("_count_battalions", "player"))
+			var enemy_cnt: int = int(a_inst.call("_count_battalions", "enemy"))
+
+			var b_texts: Array[String] = []
+			_collect_label_texts(ov, b_texts)
+			var b_rects: Array[TextureRect] = []
+			_collect_texture_rects(ov, b_rects)
+
+			_assert(_labels_contain_substring(b_texts, "WAR COUNCIL BRIEFING"), "%s briefing displays WAR COUNCIL BRIEFING ribbon" % wid, sname)
+			_assert(_labels_contain_substring(b_texts, expected_title), "%s briefing displays exact battle title '%s'" % [wid, expected_title], sname)
+			_assert(_labels_contain_substring(b_texts, "Elena Maris") and _labels_contain_substring(b_texts, "Chief Strategist"), "%s briefing displays Elena Maris Strategist attribution" % wid, sname)
+			_assert(not b_rects.is_empty() and b_rects[0].texture != null, "%s briefing renders Elena Maris portrait texture" % wid, sname)
+			_assert(expected_vc != "" and _labels_contain_substring(b_texts, expected_vc), "%s briefing displays exact Victory Condition" % wid, sname)
+			_assert(expected_dc != "" and _labels_contain_substring(b_texts, expected_dc), "%s briefing displays exact Defeat Condition" % wid, sname)
+			_assert(ally_cnt > 0 and _labels_contain_substring(b_texts, "ALLIED BATTALIONS:  %d" % ally_cnt), "%s briefing displays exact Allied Battalion count (%d)" % [wid, ally_cnt], sname)
+			_assert(enemy_cnt > 0 and _labels_contain_substring(b_texts, "ENEMY BATTALIONS:  %d" % enemy_cnt), "%s briefing displays exact Enemy Battalion count (%d)" % [wid, enemy_cnt], sname)
+
+			a_inst.call("dismiss_briefing")
+			_assert(not ov.visible and not bool(a_inst.get("_briefing_active")), "%s briefing dismisses cleanly via dismiss_briefing()" % wid, sname)
+
+			if tree_root != null and a_inst.get_parent() == tree_root:
+				tree_root.remove_child(a_inst)
+			a_inst.free()
+
+			var orphans_after_war: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			_assert(orphans_after_war == orphans_before_war, "%s ArmyBattleScene frees with 0 orphan leaks (before=%d, after=%d)" % [wid, orphans_before_war, orphans_after_war], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Multi-Portrait Unite Attack Cut-In Splashes & Bond Synergy Pill
+	#    (BattleScene.tscn & RaidBattleScene.tscn) + 0 Orphan Leaks
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	var cutin_stars: Array[String] = ["kaelen", "liora", "elena", "garrick", "talia", "mireille"]
+	for sid in cutin_stars:
+		GameState.recruit_star(sid, false)
+		GameState.award_xp(sid, 12000)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "liora")
+	GameState.set_formation_slot(2, "garrick")
+	GameState.set_formation_slot(3, "elena")
+	GameState.set_formation_slot(4, "talia")
+	GameState.set_formation_slot(5, "mireille")
+
+	var battle_packed: PackedScene = load("res://src/battle/BattleScene.tscn") as PackedScene
+	_assert(battle_packed != null, "BattleScene.tscn loads cleanly for Unite Cut-In audit", sname)
+	if battle_packed != null:
+		var orphans_before_battle: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {
+			"enemies": ["enemy_vaelor_footman", "enemy_vaelor_archer"],
+			"is_boss": true,
+			"return_map": "fortress_courtyard",
+		}
+		var b_inst: Control = battle_packed.instantiate() as Control
+		_assert(b_inst != null, "BattleScene.tscn instantiates cleanly for Unite Cut-In check", sname)
+		if b_inst != null:
+			if tree_root != null:
+				tree_root.add_child(b_inst)
+
+			# Verify boss intro bark logged on boss encounter start
+			var b_eng: CombatEngine = b_inst.get("engine") as CombatEngine
+			_assert(b_eng != null and not b_eng.battle_log.is_empty(), "Boss BattleScene logs opening leader boss_intro bark", sname)
+
+			var u_overlay: Control = b_inst.get("_unite_overlay") as Control
+			var u_portraits: HBoxContainer = b_inst.get("_unite_portraits_box") as HBoxContainer
+			var u_name_lbl: Label = b_inst.get("_unite_name_lbl") as Label
+			var u_callout_lbl: Label = b_inst.get("_unite_callout_lbl") as Label
+			var u_bond_pill: PanelContainer = b_inst.get("_unite_bond_pill") as PanelContainer
+			var u_bond_lbl: Label = b_inst.get("_unite_bond_lbl") as Label
+
+			_assert(u_overlay != null and not u_overlay.visible, "Unite Cut-In overlay starts hidden before Unite activation", sname)
+			_assert(u_portraits != null and u_name_lbl != null and u_callout_lbl != null and u_bond_pill != null and u_bond_lbl != null, "BattleScene exposes all Unite Cut-In UI nodes (portraits, title, dialogue, bond pill)", sname)
+
+			# Case A: Unbonded Star pair (kaelen + liora) -> 2 portraits, 96x96, Bond Synergy pill hidden
+			_assert(is_equal_approx(GameState.get_bond_bonus("kaelen"), 0.0) and is_equal_approx(GameState.get_bond_bonus("liora"), 0.0), "Kaelen & Liora start unbonded (0.0 bond bonus)", sname)
+			b_inst.call("_show_unite_cutin", "Twin Willow Storm", ["kaelen", "liora"], "Just like under the old willow!")
+			_assert(u_overlay.visible, "Unbonded Unite Cut-In overlay becomes visible", sname)
+			_assert(u_portraits.get_child_count() == 2, "Unbonded Unite Cut-In renders exactly 2 portrait cards (got %d)" % u_portraits.get_child_count(), sname)
+			_assert(u_name_lbl.text == "★ TWIN WILLOW STORM ★", "Unite Cut-In renders bold uppercase title '★ TWIN WILLOW STORM ★' (got '%s')" % u_name_lbl.text, sname)
+			_assert(u_callout_lbl.text == "\"Just like under the old willow!\"", "Unite Cut-In renders quoted spoken dialogue line (got '%s')" % u_callout_lbl.text, sname)
+			_assert(not u_bond_pill.visible, "Unbonded Unite Cut-In keeps Bond Synergy pill hidden", sname)
+
+			var pair_sids: Array[String] = ["kaelen", "liora"]
+			for pi in range(mini(2, u_portraits.get_child_count())):
+				var p_card: Node = u_portraits.get_child(pi)
+				var p_rects: Array[TextureRect] = []
+				_collect_texture_rects(p_card, p_rects)
+				_assert(p_rects.size() == 1, "Unite portrait card #%d (%s) contains TextureRect" % [pi, pair_sids[pi]], sname)
+				if not p_rects.is_empty():
+					var pt_rect: TextureRect = p_rects[0]
+					_assert(pt_rect.custom_minimum_size == Vector2(96.0, 96.0), "Unite portrait card #%d (%s) uses 96x96 card size" % [pi, pair_sids[pi]], sname)
+					_assert(pt_rect.texture != null and pt_rect.texture == DataRegistry.get_portrait_texture(pair_sids[pi]), "Unite portrait card #%d (%s) loads Nano Banana portrait texture" % [pi, pair_sids[pi]], sname)
+
+			# Case B: Single bonded Star (kaelen bonded) -> gleaming gold ★ BOND SYNERGY +15% pill visible
+			GameState.set_flag("flag_bond_kaelen_max", true)
+			_assert(is_equal_approx(GameState.get_bond_bonus("kaelen"), 0.15), "Kaelen bond bonus activates at 0.15", sname)
+			b_inst.call("_show_unite_cutin", "Twin Willow Storm", ["kaelen", "liora"], "Back to back—never letting go!")
+			_assert(u_overlay.visible, "Single-bonded Unite Cut-In overlay stays visible", sname)
+			_assert(u_portraits.get_child_count() == 2, "Repeated _show_unite_cutin() replaces old portrait cards cleanly (count == 2)", sname)
+			_assert(u_bond_pill.visible, "Single-bonded Unite Cut-In displays gleaming gold Bond Synergy pill", sname)
+			_assert(u_bond_lbl.text == "★ BOND SYNERGY +15%", "Single-bonded Bond Synergy pill reads '★ BOND SYNERGY +15%%' (got '%s')" % u_bond_lbl.text, sname)
+			_assert(u_callout_lbl.text == "\"Back to back—never letting go!\"", "Single-bonded Unite Cut-In updates quoted dialogue cleanly", sname)
+
+			# Case C: Dual bonded pair via unite_banner event Dictionary -> ★ BOND SYNERGY +30%
+			GameState.set_flag("flag_bond_liora_max", true)
+			b_inst.call("_show_unite_cutin", {
+				"type": "unite_banner",
+				"name": "Willow Oath",
+				"stars": ["kaelen", "liora"],
+				"callout": "Kaelen: 'Just like under the old willow!' — Liora: 'Back to back—never letting go!'",
+			})
+			_assert(u_portraits.get_child_count() == 2, "Event-dict Unite Cut-In renders 2 portrait cards", sname)
+			_assert(u_name_lbl.text == "★ WILLOW OATH ★", "Event-dict Unite Cut-In formats title '★ WILLOW OATH ★'", sname)
+			_assert(u_bond_pill.visible and u_bond_lbl.text == "★ BOND SYNERGY +30%", "Dual-bonded Unite Cut-In displays '★ BOND SYNERGY +30%%' (got '%s')" % u_bond_lbl.text, sname)
+
+			# Case D: 3-Star Unite Attack auto-resolved from DataRegistry.unite_attacks ('Banner of Dawn')
+			b_inst.call("_show_unite_cutin", "Banner of Dawn")
+			_assert(u_portraits.get_child_count() == 3, "3-Star Unite 'Banner of Dawn' resolves and renders 3 side-by-side portraits (got %d)" % u_portraits.get_child_count(), sname)
+			_assert(u_name_lbl.text == "★ BANNER OF DAWN ★", "3-Star Unite formats title '★ BANNER OF DAWN ★'", sname)
+			_assert(u_callout_lbl.text.begins_with("\"") and u_callout_lbl.text.contains("Ashen Banner"), "3-Star Unite auto-loads quoted dialogue from unite_attacks.json", sname)
+			_assert(u_bond_pill.visible and u_bond_lbl.text == "★ BOND SYNERGY +15%", "3-Star Unite with 1 bonded Star (Kaelen) displays '★ BOND SYNERGY +15%%'", sname)
+
+			b_inst.call("_hide_unite_cutin")
+			_assert(not u_overlay.visible, "_hide_unite_cutin() hides Unite Cut-In overlay cleanly", sname)
+
+			if tree_root != null and b_inst.get_parent() == tree_root:
+				tree_root.remove_child(b_inst)
+			b_inst.free()
+
+		var orphans_after_battle: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_battle == orphans_before_battle, "BattleScene with Unite Cut-In frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_battle, orphans_after_battle], sname)
+
+	# Matching Multi-Portrait Unite Cut-In verification on RaidBattleScene.tscn
+	var raid_packed: PackedScene = load("res://src/battle/RaidBattleScene.tscn") as PackedScene
+	_assert(raid_packed != null, "RaidBattleScene.tscn loads cleanly for Raid Unite Cut-In audit", sname)
+	if raid_packed != null:
+		GameState.flags.erase("flag_bond_kaelen_max")
+		GameState.flags.erase("flag_bond_liora_max")
+		GameState.flags.erase("flag_bond_kaelen_willow_max")
+		var orphans_before_raid: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {
+			"boss_ids": ["boss_malakor_vanguard"],
+			"return_map": "fortress_courtyard",
+		}
+		var r_inst: Control = raid_packed.instantiate() as Control
+		_assert(r_inst != null, "RaidBattleScene.tscn instantiates cleanly for Raid Unite Cut-In check", sname)
+		if r_inst != null:
+			if tree_root != null:
+				tree_root.add_child(r_inst)
+
+			var r_overlay: Control = r_inst.get("_unite_overlay") as Control
+			var r_portraits: HBoxContainer = r_inst.get("_unite_portraits_box") as HBoxContainer
+			var r_name_lbl: Label = r_inst.get("_unite_name_lbl") as Label
+			var r_callout_lbl: Label = r_inst.get("_unite_callout_lbl") as Label
+			var r_bond_pill: PanelContainer = r_inst.get("_unite_bond_pill") as PanelContainer
+			var r_bond_lbl: Label = r_inst.get("_unite_bond_lbl") as Label
+
+			r_inst.call("_show_unite_cutin", "Willow Oath", ["kaelen", "liora"], "Hold the line against Malakor!")
+			_assert(r_overlay != null and r_overlay.visible, "RaidBattleScene unbonded Unite Cut-In becomes visible", sname)
+			_assert(r_portraits != null and r_portraits.get_child_count() == 2, "RaidBattleScene renders 2 side-by-side portraits", sname)
+			_assert(r_name_lbl != null and r_name_lbl.text == "★ WILLOW OATH ★", "RaidBattleScene formats Unite title '★ WILLOW OATH ★'", sname)
+			_assert(r_callout_lbl != null and r_callout_lbl.text == "\"Hold the line against Malakor!\"", "RaidBattleScene renders quoted Unite dialogue", sname)
+			_assert(r_bond_pill != null and not r_bond_pill.visible, "RaidBattleScene unbonded Unite hides Bond Synergy pill", sname)
+
+			GameState.set_flag("flag_bond_kaelen_max", true)
+			r_inst.call("_show_unite_cutin", "Willow Oath", ["kaelen", "liora"], "Hold the line against Malakor!")
+			_assert(r_portraits.get_child_count() == 2, "RaidBattleScene replaces portraits cleanly without leaking (count == 2)", sname)
+			_assert(r_bond_pill.visible and r_bond_lbl != null and r_bond_lbl.text == "★ BOND SYNERGY +15%", "RaidBattleScene bonded Unite displays '★ BOND SYNERGY +15%%'", sname)
+
+			r_inst.call("_hide_unite_cutin")
+			_assert(not r_overlay.visible, "RaidBattleScene _hide_unite_cutin() hides overlay cleanly", sname)
+
+			if tree_root != null and r_inst.get_parent() == tree_root:
+				tree_root.remove_child(r_inst)
+			r_inst.free()
+
+		var orphans_after_raid: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_raid == orphans_before_raid, "RaidBattleScene with Unite Cut-In frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_raid, orphans_after_raid], sname)
+
+	SceneRouter.pending_context = prev_pending_ctx
+	print("  -> Verified all 36 Heaven Star bespoke barks, 10 role archetypes, 108/108 Star bark resolution (324 checks), all 8 Army War Council Briefings, and BattleScene + RaidBattleScene Multi-Portrait Unite Cut-Ins (0 orphan leaks).")

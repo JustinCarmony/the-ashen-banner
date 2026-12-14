@@ -43,10 +43,14 @@ var _boss_charge_tween: Tween = null
 var _arena_shake_tween: Tween = null
 
 var _unite_overlay: Control
+var _unite_flash: ColorRect
 var _unite_strip: PanelContainer
 var _unite_portraits_box: HBoxContainer
 var _unite_name_lbl: Label
 var _unite_callout_lbl: Label
+var _unite_bond_pill: PanelContainer
+var _unite_bond_lbl: Label
+var _unite_tween: Tween = null
 
 var _squad_cutin_overlay: Control
 var _squad_cutin_strip: PanelContainer
@@ -94,6 +98,12 @@ func _ready() -> void:
 		if dlg != "":
 			engine.battle_log.append(dlg)
 			_refresh_log()
+
+
+func _exit_tree() -> void:
+	if _unite_tween != null and _unite_tween.is_valid():
+		_unite_tween.kill()
+	_unite_tween = null
 
 
 func _on_boss_telegraph_started(boss_name: String, skill_name: String, warning_text: String) -> void:
@@ -448,6 +458,7 @@ func _build_squad_cutin_overlay() -> void:
 
 func _build_unite_overlay() -> void:
 	_unite_overlay = Control.new()
+	_unite_overlay.name = "UniteCutinOverlay"
 	_unite_overlay.set_anchors_preset(PRESET_FULL_RECT)
 	_unite_overlay.mouse_filter = MOUSE_FILTER_IGNORE
 	_unite_overlay.visible = false
@@ -455,46 +466,106 @@ func _build_unite_overlay() -> void:
 
 	var dim: ColorRect = ColorRect.new()
 	dim.set_anchors_preset(PRESET_FULL_RECT)
-	dim.color = Color(0.05, 0.01, 0.02, 0.48)
+	dim.color = Color(0.08, 0.01, 0.02, 0.56)
 	dim.mouse_filter = MOUSE_FILTER_IGNORE
 	_unite_overlay.add_child(dim)
 
+	_unite_flash = ColorRect.new()
+	_unite_flash.name = "UniteImpactFlash"
+	_unite_flash.set_anchors_preset(PRESET_FULL_RECT)
+	_unite_flash.color = Color(1.0, 0.92, 0.65, 0.0)
+	_unite_flash.mouse_filter = MOUSE_FILTER_IGNORE
+	_unite_overlay.add_child(_unite_flash)
+
 	_unite_strip = PanelContainer.new()
+	_unite_strip.name = "UniteCutinStrip"
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.32, 0.05, 0.09, 0.97)
-	sb.border_color = UITheme.BORDER_GOLD
-	sb.border_width_top = 4
-	sb.border_width_bottom = 4
+	sb.bg_color = Color(0.36, 0.04, 0.08, 0.97)
+	sb.border_color = Color(1.0, 0.84, 0.32, 1.0)
+	sb.border_width_top = 5
+	sb.border_width_bottom = 5
+	sb.border_width_left = 0
+	sb.border_width_right = 0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.62)
+	sb.shadow_size = 12
 	sb.content_margin_left = 36
 	sb.content_margin_right = 36
 	sb.content_margin_top = 14
 	sb.content_margin_bottom = 14
 	_unite_strip.add_theme_stylebox_override("panel", sb)
-	_unite_strip.size = Vector2(1280, 156)
-	_unite_strip.position = Vector2(-1280, 232)
+	_unite_strip.size = Vector2(1280.0, 188.0)
+	_unite_strip.position = Vector2(-1280.0, 216.0)
+	_unite_strip.mouse_filter = MOUSE_FILTER_IGNORE
 	_unite_overlay.add_child(_unite_strip)
+
+	var strip_vb: VBoxContainer = VBoxContainer.new()
+	strip_vb.add_theme_constant_override("separation", 6)
+	strip_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	strip_vb.mouse_filter = MOUSE_FILTER_IGNORE
+	_unite_strip.add_child(strip_vb)
+
+	var top_trim: ColorRect = ColorRect.new()
+	top_trim.custom_minimum_size = Vector2(0.0, 2.0)
+	top_trim.color = Color(1.0, 0.88, 0.44, 0.72)
+	top_trim.mouse_filter = MOUSE_FILTER_IGNORE
+	strip_vb.add_child(top_trim)
 
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 24)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	_unite_strip.add_child(hb)
+	hb.size_flags_vertical = SIZE_EXPAND_FILL
+	hb.mouse_filter = MOUSE_FILTER_IGNORE
+	strip_vb.add_child(hb)
 
 	_unite_portraits_box = HBoxContainer.new()
-	_unite_portraits_box.add_theme_constant_override("separation", 10)
+	_unite_portraits_box.name = "UnitePortraitsBox"
+	_unite_portraits_box.add_theme_constant_override("separation", 12)
+	_unite_portraits_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_unite_portraits_box.mouse_filter = MOUSE_FILTER_IGNORE
 	hb.add_child(_unite_portraits_box)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.size_flags_horizontal = SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 4)
+	vb.add_theme_constant_override("separation", 6)
+	vb.mouse_filter = MOUSE_FILTER_IGNORE
 	hb.add_child(vb)
 
-	vb.add_child(_make_outlined_label("★  RAID UNITE ASSAULT  ★", 15, Color(1.0, 0.88, 0.46, 1.0), 3))
-	_unite_name_lbl = _make_outlined_label("", 32, Color(1.0, 0.92, 0.56, 1.0), 5)
+	var hdr_hb: HBoxContainer = HBoxContainer.new()
+	hdr_hb.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hdr_hb.add_theme_constant_override("separation", 14)
+	hdr_hb.mouse_filter = MOUSE_FILTER_IGNORE
+	vb.add_child(hdr_hb)
+
+	var tag: Label = _make_outlined_label("✦  RAID UNITE ASSAULT  ✦", 14, Color(1.0, 0.88, 0.46, 1.0), 3)
+	tag.mouse_filter = MOUSE_FILTER_IGNORE
+	hdr_hb.add_child(tag)
+
+	_unite_bond_pill = PanelContainer.new()
+	_unite_bond_pill.name = "UniteBondSynergyPill"
+	_unite_bond_pill.add_theme_stylebox_override("panel", _make_compact_style(Color(0.80, 0.54, 0.08, 0.98), Color(1.0, 0.96, 0.66, 1.0), 10, 2, 12, 3))
+	_unite_bond_pill.mouse_filter = MOUSE_FILTER_IGNORE
+	_unite_bond_pill.visible = false
+	hdr_hb.add_child(_unite_bond_pill)
+
+	_unite_bond_lbl = _make_outlined_label("★ BOND SYNERGY +15%", 13, Color(1.0, 0.98, 0.84, 1.0), 3)
+	_unite_bond_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	_unite_bond_pill.add_child(_unite_bond_lbl)
+
+	_unite_name_lbl = _make_outlined_label("", 32, Color(1.0, 0.93, 0.54, 1.0), 5)
+	_unite_name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	vb.add_child(_unite_name_lbl)
+
 	_unite_callout_lbl = _make_outlined_label("", 17, UITheme.TEXT_CREAM, 3)
 	_unite_callout_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_unite_callout_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	vb.add_child(_unite_callout_lbl)
+
+	var bot_trim: ColorRect = ColorRect.new()
+	bot_trim.custom_minimum_size = Vector2(0.0, 2.0)
+	bot_trim.color = Color(1.0, 0.88, 0.44, 0.72)
+	bot_trim.mouse_filter = MOUSE_FILTER_IGNORE
+	strip_vb.add_child(bot_trim)
 
 
 func _build_phase_overlay() -> void:
@@ -775,8 +846,8 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 		match ev_type:
 			"unite_banner":
 				AudioManager.play_sfx("sfx_unite_activate")
-				if not _headless:
-					await _play_unite_cutin(str(ev.get("name", "Unite Attack")), txt)
+				_shake_arena(9.5, 0.26)
+				await _play_unite_cutin(ev)
 			"boss_phase":
 				var ph_num: int = int(ev.get("phase", 2))
 				_triggered_phases[maxi(1, ph_num - 1)] = true
@@ -941,45 +1012,203 @@ func _check_and_play_boss_phase_banners() -> void:
 				await _play_phase_banner("⚠  %s  ⚠" % ph_name.to_upper(), dlg)
 
 
-func _play_unite_cutin(unite_name: String, fallback_text: String) -> void:
-	for c in _unite_portraits_box.get_children():
-		c.queue_free()
-
-	var found_unite: Dictionary = {}
+func _find_unite_definition(unite_name: String) -> Dictionary:
+	var target_clean: String = unite_name.strip_edges()
+	if target_clean == "":
+		return {}
+	var target_lower: String = target_clean.to_lower()
 	for u_var in DataRegistry.unite_attacks:
-		var u: Dictionary = u_var
-		if str(u.get("name", "")) == unite_name:
-			found_unite = u
-			break
+		if typeof(u_var) != TYPE_DICTIONARY:
+			continue
+		var u: Dictionary = u_var as Dictionary
+		var u_name: String = str(u.get("name", "")).strip_edges()
+		var u_id: String = str(u.get("id", "")).strip_edges()
+		if u_name == target_clean or u_id == target_clean or u_name.to_lower() == target_lower or u_id.to_lower() == target_lower:
+			return u
+	return {}
 
-	var req_stars: Array = found_unite.get("required_stars", [])
-	for sid_var in req_stars:
-		var sid: String = str(sid_var)
+
+func _format_quoted_unite_dialogue(raw_text: String) -> String:
+	var cleaned: String = raw_text.strip_edges()
+	if cleaned == "":
+		cleaned = "Together beneath the Ashen Banner!"
+	if cleaned.begins_with("\"") and cleaned.ends_with("\"") and cleaned.length() >= 2:
+		return cleaned
+	return "\"%s\"" % cleaned
+
+
+func _clear_unite_portraits() -> void:
+	if _unite_portraits_box == null or not is_instance_valid(_unite_portraits_box):
+		return
+	var children: Array[Node] = _unite_portraits_box.get_children()
+	for c in children:
+		_unite_portraits_box.remove_child(c)
+		c.free()
+
+
+func _hide_unite_cutin() -> void:
+	if _unite_tween != null and _unite_tween.is_valid():
+		_unite_tween.kill()
+	_unite_tween = null
+	if _unite_flash != null and is_instance_valid(_unite_flash):
+		_unite_flash.color = Color(1.0, 0.92, 0.65, 0.0)
+	if _unite_overlay != null and is_instance_valid(_unite_overlay):
+		_unite_overlay.visible = false
+		_unite_overlay.modulate.a = 1.0
+
+
+func _show_unite_cutin(unite_name_or_ev: Variant, participants: Array = [], dialogue: String = "") -> void:
+	if _unite_overlay == null or not is_instance_valid(_unite_overlay):
+		return
+	if _unite_tween != null and _unite_tween.is_valid():
+		_unite_tween.kill()
+		_unite_tween = null
+
+	var unite_name: String = ""
+	var raw_parts: Array = []
+	var raw_dialogue: String = dialogue.strip_edges()
+	var explicit_bond_bonus: float = 0.0
+
+	if typeof(unite_name_or_ev) == TYPE_DICTIONARY:
+		var ev: Dictionary = unite_name_or_ev as Dictionary
+		unite_name = str(ev.get("unite_name", ev.get("name", "Unite Attack"))).strip_edges()
+		if not participants.is_empty():
+			raw_parts = participants
+		else:
+			var ev_parts_v: Variant = ev.get("participants", ev.get("stars", ev.get("required_stars", [])))
+			if typeof(ev_parts_v) == TYPE_ARRAY:
+				raw_parts = ev_parts_v as Array
+		if raw_dialogue == "":
+			raw_dialogue = str(ev.get("dialogue", ev.get("callout", ""))).strip_edges()
+		explicit_bond_bonus = float(ev.get("bond_bonus", 0.0))
+	else:
+		unite_name = str(unite_name_or_ev).strip_edges()
+		raw_parts = participants
+
+	if unite_name == "":
+		unite_name = "Unite Attack"
+
+	var found_unite: Dictionary = _find_unite_definition(unite_name)
+	if raw_parts.is_empty():
+		var req_v: Variant = found_unite.get("required_stars", [])
+		if typeof(req_v) == TYPE_ARRAY:
+			raw_parts = req_v as Array
+
+	var star_ids: Array[String] = []
+	for p_var in raw_parts:
+		var sid: String = ""
+		if typeof(p_var) == TYPE_DICTIONARY:
+			sid = str((p_var as Dictionary).get("id", "")).strip_edges()
+		else:
+			sid = str(p_var).strip_edges()
+		if sid != "" and not star_ids.has(sid):
+			star_ids.append(sid)
+
+	if raw_dialogue == "":
+		raw_dialogue = str(found_unite.get("dialogue", found_unite.get("callout", found_unite.get("flavor_dialogue", "")))).strip_edges()
+		if raw_dialogue == "" and typeof(unite_name_or_ev) == TYPE_DICTIONARY:
+			raw_dialogue = str((unite_name_or_ev as Dictionary).get("text", "")).strip_edges()
+
+	_clear_unite_portraits()
+
+	var total_bond_bonus: float = 0.0
+	var any_bonded: bool = false
+	for sid in star_ids:
+		var star_bond: float = GameState.get_bond_bonus(sid)
+		if star_bond > 0.0:
+			any_bonded = true
+			total_bond_bonus += star_bond
+
 		var frame: PanelContainer = PanelContainer.new()
-		frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.11, 1.0), UITheme.BORDER_GOLD, 6, 3, 3, 3))
+		frame.name = "UnitePortraitCard_" + sid
+		frame.mouse_filter = MOUSE_FILTER_IGNORE
+		var border_col: Color = Color(1.0, 0.94, 0.48, 1.0) if star_bond > 0.0 else UITheme.BORDER_GOLD
+		frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.05, 0.11, 0.98), border_col, 6, 3, 4, 4))
+
+		var card_vb: VBoxContainer = VBoxContainer.new()
+		card_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		card_vb.add_theme_constant_override("separation", 2)
+		card_vb.mouse_filter = MOUSE_FILTER_IGNORE
+		frame.add_child(card_vb)
+
 		var pt: TextureRect = TextureRect.new()
-		pt.custom_minimum_size = Vector2(96, 96)
+		pt.name = "Portrait"
+		pt.custom_minimum_size = Vector2(96.0, 96.0)
 		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		pt.texture = DataRegistry.get_portrait_texture(sid)
-		frame.add_child(pt)
+		pt.mouse_filter = MOUSE_FILTER_IGNORE
+		card_vb.add_child(pt)
+
+		var star_meta: Dictionary = DataRegistry.get_star(sid)
+		var star_disp: String = str(star_meta.get("name", sid.capitalize()))
+		var name_lbl: Label = _make_outlined_label(star_disp, 11, Color(1.0, 0.94, 0.62, 1.0) if star_bond > 0.0 else UITheme.TEXT_CREAM, 2)
+		name_lbl.name = "StarName"
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+		card_vb.add_child(name_lbl)
+
 		_unite_portraits_box.add_child(frame)
 
-	_unite_name_lbl.text = unite_name.to_upper()
-	_unite_callout_lbl.text = str(found_unite.get("dialogue", found_unite.get("callout", fallback_text)))
+	if not any_bonded and explicit_bond_bonus > 0.0:
+		any_bonded = true
+		total_bond_bonus = explicit_bond_bonus
 
+	if _unite_bond_pill != null and is_instance_valid(_unite_bond_pill):
+		_unite_bond_pill.visible = any_bonded
+		if any_bonded and _unite_bond_lbl != null and is_instance_valid(_unite_bond_lbl):
+			var bonus_pct: int = maxi(1, int(round(total_bond_bonus * 100.0)))
+			_unite_bond_lbl.text = "★ BOND SYNERGY +%d%%" % bonus_pct
+
+	_unite_name_lbl.text = "★ %s ★" % unite_name.to_upper()
+	_unite_callout_lbl.text = _format_quoted_unite_dialogue(raw_dialogue)
+
+	if _unite_flash != null and is_instance_valid(_unite_flash):
+		_unite_flash.color = Color(1.0, 0.92, 0.65, 0.0)
+	_unite_overlay.modulate.a = 1.0
 	_unite_overlay.visible = true
-	_unite_strip.position = Vector2(-1280.0, 232.0)
-	var tw_in: Tween = create_tween()
-	tw_in.tween_property(_unite_strip, "position:x", 0.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	await tw_in.finished
+	_unite_strip.position = Vector2(0.0, 216.0)
+
+
+func _play_unite_cutin(unite_name_or_ev: Variant, fallback_text: String = "") -> void:
+	if typeof(unite_name_or_ev) == TYPE_DICTIONARY:
+		_show_unite_cutin(unite_name_or_ev)
+	else:
+		_show_unite_cutin(str(unite_name_or_ev), [], fallback_text)
+
+	if _headless:
+		_hide_unite_cutin()
+		return
+
+	if _unite_tween != null and _unite_tween.is_valid():
+		_unite_tween.kill()
+	_unite_overlay.visible = true
+	_unite_overlay.modulate.a = 1.0
+	_unite_strip.position = Vector2(-1280.0, 216.0)
+	if _unite_flash != null and is_instance_valid(_unite_flash):
+		_unite_flash.color = Color(1.0, 0.92, 0.65, 0.52)
+
+	_unite_tween = create_tween()
+	_unite_tween.set_parallel(true)
+	_unite_tween.tween_property(_unite_strip, "position:x", 0.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if _unite_flash != null and is_instance_valid(_unite_flash):
+		_unite_tween.tween_property(_unite_flash, "color:a", 0.0, _t(0.28)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await _unite_tween.finished
+	if not is_inside_tree():
+		return
+
 	_shake_arena(9.0, 0.22)
 	await get_tree().create_timer(_t(0.95)).timeout
-	var tw_out: Tween = create_tween()
-	tw_out.tween_property(_unite_strip, "position:x", 1280.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	await tw_out.finished
-	_unite_overlay.visible = false
+	if not is_inside_tree():
+		return
+
+	_unite_tween = create_tween()
+	_unite_tween.set_parallel(true)
+	_unite_tween.tween_property(_unite_strip, "position:x", 1280.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_unite_tween.tween_property(_unite_overlay, "modulate:a", 0.0, _t(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await _unite_tween.finished
+	_hide_unite_cutin()
 
 
 func _play_phase_banner(title_text: String, body_text: String) -> void:

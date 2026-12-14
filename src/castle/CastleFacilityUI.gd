@@ -1,7 +1,7 @@
 class_name CastleFacilityUI
 extends CanvasLayer
 ## Interactive Overlays for Fortress Alabaster & Town Facilities:
-## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Fortress Bounty Board (12 Elite Monster Hunts), Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 12 Old Books, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
+## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Fortress Workshop & Synthesis (Alchemy / Armory / Rune Synthesis), Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Fortress Bounty Board (12 Elite Monster Hunts), Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 12 Old Books, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
 
 signal closed()
 signal campfire_scene_requested(scene_id: String)
@@ -165,6 +165,11 @@ var _theater_reactions: Array[Dictionary] = []
 var _theater_last_result: Dictionary = {}
 var _bounty_filter: String = "all" # all | available | unclaimed | cleared
 var _bounty_feedback: Array[String] = []
+var _crafting_filter: String = "all" # all | apothecary | armory | rune_synthesis
+var _crafting_feedback: String = ""
+var _crafting_feedback_color: Color = UITheme.HP_GREEN
+var _rune_master_feedback: String = ""
+var _rune_master_feedback_color: Color = UITheme.TEXT_GOLD
 
 
 func _ready() -> void:
@@ -273,7 +278,19 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"blacksmith":
 			_blacksmith_feedback = ""
 			_open_blacksmith()
-		"rune_master": _open_rune_master()
+		"crafting", "workshop", "alchemy":
+			_crafting_feedback = ""
+			var req_craft_cat: String = str(meta.get("category", ""))
+			if req_craft_cat in ["all", "apothecary", "armory", "rune_synthesis"]:
+				_crafting_filter = req_craft_cat
+			elif ftype == "alchemy":
+				_crafting_filter = "apothecary"
+			else:
+				_crafting_filter = "all"
+			_open_crafting()
+		"rune_master":
+			_rune_master_feedback = ""
+			_open_rune_master()
 		"detective": _open_detective()
 		"cooking": _open_cooking()
 		"dice": _open_dice()
@@ -355,6 +372,7 @@ func _open_inn() -> void:
 	_body.add_child(b_trade)
 
 	if GameState.current_map.begins_with("fortress_"):
+		_body.add_child(_build_crafting_quick_card("all"))
 		_body.add_child(_build_bounty_board_quick_card())
 		_body.add_child(_build_theater_quick_card())
 		_body.add_child(_build_orchard_harvest_card(func() -> void: _open_inn()))
@@ -532,6 +550,7 @@ func _open_blacksmith() -> void:
 			12, UITheme.TEXT_MUTED
 		))
 	_body.add_child(head_card)
+	_body.add_child(_build_crafting_quick_card("armory"))
 
 	if _blacksmith_feedback != "":
 		var fb_card: PanelContainer = PanelContainer.new()
@@ -766,35 +785,78 @@ func _open_blacksmith() -> void:
 
 func _open_rune_master() -> void:
 	_clear()
-	_title.text = "Seraphina's Rune Sanctuary"
+	_title.text = "Seraphina's Rune Sanctuary  •  %d Potch" % GameState.potch
 	_body.add_child(UITheme.make_label("Attach Elemental, True & Combat Runes to unlocked Head / Hand slots.", 15))
-	var available_runes: Array[String] = ["rune_fire", "rune_water", "rune_lightning", "rune_earth", "rune_wind", "rune_light", "rune_double_beat", "rune_fury", "rune_shield", "rune_gale", "rune_drain", "rune_resurrection"]
-	for bonus_rune in ["rune_thunder", "rune_rage", "rune_flowing", "rune_blue_gate", "rune_killer", "rune_exertion", "rune_cyclone"]:
-		if GameState.has_item(bonus_rune, 1) and not available_runes.has(bonus_rune):
+	_body.add_child(_build_crafting_quick_card("rune_synthesis"))
+	if _rune_master_feedback != "":
+		var rfb_card: PanelContainer = PanelContainer.new()
+		var rfb_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), _rune_master_feedback_color, 5, 2)
+		rfb_sb.content_margin_left = 10
+		rfb_sb.content_margin_right = 10
+		rfb_sb.content_margin_top = 5
+		rfb_sb.content_margin_bottom = 5
+		rfb_card.add_theme_stylebox_override("panel", rfb_sb)
+		rfb_card.add_child(UITheme.make_label(_rune_master_feedback, 13, _rune_master_feedback_color))
+		_body.add_child(rfb_card)
+
+	var available_runes: Array[String] = [
+		"rune_fire", "rune_water", "rune_lightning", "rune_earth", "rune_wind", "rune_light",
+		"rune_double_beat", "rune_fury", "rune_shield", "rune_gale", "rune_drain", "rune_resurrection",
+	]
+	for bonus_rune in ["rune_thunder", "rune_blink", "rune_rage", "rune_flowing", "rune_blue_gate", "rune_killer", "rune_exertion", "rune_cyclone"]:
+		if (GameState.has_item(bonus_rune, 1) or GameState.has_flag("flag_rune_owned_" + bonus_rune)) and not available_runes.has(bonus_rune):
 			available_runes.append(bonus_rune)
+	var all_rune_keys: Array = DataRegistry.runes.keys()
+	all_rune_keys.sort()
+	for rk_v in all_rune_keys:
+		var rk: String = str(rk_v)
+		if rk in ["rune_seal_ember", "rune_seal_crown"]:
+			continue
+		if (GameState.has_item(rk, 1) or GameState.has_flag("flag_rune_owned_" + rk)) and not available_runes.has(rk):
+			available_runes.append(rk)
+
 	for sid in GameState.get_active_party_ids():
-		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
-		var st: Dictionary = GameState.roster_state[sid]
-		_body.add_child(UITheme.make_label("%s — Runes: %s" % [sdef.get("name", sid), JSON.stringify(st.get("runes", {}))], 15, UITheme.TEXT_GOLD))
-		var grid := GridContainer.new()
+		GameState._ensure_roster_entry(sid)
+		var sdef_v: Variant = DataRegistry.stars.get(sid, {})
+		var sdef: Dictionary = sdef_v as Dictionary if typeof(sdef_v) == TYPE_DICTIONARY else {}
+		var st_v: Variant = GameState.roster_state.get(sid, {})
+		var st: Dictionary = st_v as Dictionary if typeof(st_v) == TYPE_DICTIONARY else {}
+		var sname: String = str(sdef.get("name", sid))
+		_body.add_child(UITheme.make_label("%s — Runes: %s" % [sname, JSON.stringify(st.get("runes", {}))], 15, UITheme.TEXT_GOLD))
+		var grid: GridContainer = GridContainer.new()
 		grid.columns = 4
 		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 6)
 		for rid in available_runes:
 			if not DataRegistry.runes.has(rid):
 				continue
-			var b := Button.new()
-			b.text = DataRegistry.runes[rid].get("name", rid)
-			UITheme.style_button(b)
-			b.pressed.connect(func():
-				var res := castle_engine.attach_rune(sid, "left_hand", rid)
-				if not res.get("ok", false):
-					res = castle_engine.attach_rune(sid, "head", rid)
-				if res.get("ok", false):
+			var rdef_v: Variant = DataRegistry.runes.get(rid, {})
+			var rdef: Dictionary = rdef_v as Dictionary if typeof(rdef_v) == TYPE_DICTIONARY else {}
+			var rname: String = str(rdef.get("name", rid))
+			var is_synth_owned: bool = GameState.has_flag("flag_rune_owned_" + rid) or GameState.has_item(rid, 1)
+			var b: Button = Button.new()
+			b.text = ("✦ " + rname) if is_synth_owned else rname
+			UITheme.style_button(b, Color(0.68, 0.50, 0.98, 1.0) if is_synth_owned else UITheme.BORDER_GOLD)
+			var cap_sid_r: String = sid
+			var cap_rid: String = rid
+			var cap_rname: String = rname
+			var cap_sname: String = sname
+			b.pressed.connect(func() -> void:
+				var res: Dictionary = castle_engine.attach_rune(cap_sid_r, "left_hand", cap_rid)
+				if not bool(res.get("ok", false)):
+					res = castle_engine.attach_rune(cap_sid_r, "head", cap_rid)
+				if not bool(res.get("ok", false)):
+					res = castle_engine.attach_rune(cap_sid_r, "right_hand", cap_rid)
+				if bool(res.get("ok", false)):
 					AudioManager.play_sfx("sfx_rune_cast")
+					_rune_master_feedback = "✦ Attached %s to %s (%s)." % [cap_rname, cap_sname, str(res.get("slot", "left_hand")).replace("_", " ").capitalize()]
+					_rune_master_feedback_color = UITheme.HP_GREEN
 					_open_rune_master()
 				else:
 					AudioManager.play_sfx("sfx_error")
+					_rune_master_feedback = str(res.get("reason", "Could not attach rune."))
+					_rune_master_feedback_color = UITheme.HP_DANGER
+					_open_rune_master()
 			)
 			grid.add_child(b)
 		_body.add_child(grid)
@@ -866,6 +928,7 @@ func _open_detective() -> void:
 		ponr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		head_vb.add_child(ponr_lbl)
 	_body.add_child(head_card)
+	_body.add_child(_build_crafting_quick_card("armory"))
 
 	# Status Filter Bar: Unrecruited Only | Recruited | All Stars
 	var status_bar: HBoxContainer = HBoxContainer.new()
@@ -3812,6 +3875,7 @@ func _open_arena() -> void:
 		trophy_row.add_child(champ_pill)
 	head_vb.add_child(trophy_row)
 	_body.add_child(head_card)
+	_body.add_child(_build_crafting_quick_card("armory"))
 	_body.add_child(_build_bounty_board_quick_card())
 
 	# 4-Tier Boss Rush Gauntlet Ladder Cards
@@ -6246,6 +6310,7 @@ func _open_bounty_board() -> void:
 	arena_btn.pressed.connect(_open_arena)
 	head_hb.add_child(arena_btn)
 	_body.add_child(head_card)
+	_body.add_child(_build_crafting_quick_card("armory"))
 
 	# Filter Tabs
 	var filter_row: HBoxContainer = HBoxContainer.new()
@@ -6502,3 +6567,650 @@ func _open_bounty_board() -> void:
 
 	if shown_count == 0:
 		_body.add_child(UITheme.make_label("No bounty contracts match this filter yet.", 14, UITheme.TEXT_MUTED))
+
+
+# ==============================================================================
+# FORTRESS WORKSHOP & SYNTHESIS (18 ALCHEMY, ARMORY & RUNE SYNTHESIS RECIPES)
+# ==============================================================================
+
+static func get_crafting_recipes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r_v in DataRegistry.crafting_recipes:
+		if typeof(r_v) == TYPE_DICTIONARY:
+			out.append(r_v as Dictionary)
+	return out
+
+
+static func find_crafting_recipe(recipe_id: String) -> Dictionary:
+	if recipe_id == "":
+		return {}
+	for r in get_crafting_recipes():
+		if str(r.get("id", "")) == recipe_id:
+			return r
+	return {}
+
+
+static func _aggregate_recipe_ingredients(recipe: Dictionary) -> Dictionary:
+	var totals: Dictionary = {}
+	var ings_v: Variant = recipe.get("ingredients", [])
+	if typeof(ings_v) != TYPE_ARRAY:
+		return totals
+	var ings: Array = ings_v as Array
+	for entry_v in ings:
+		if typeof(entry_v) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = entry_v as Dictionary
+		var iid: String = str(entry.get("item_id", ""))
+		var qty: int = int(entry.get("qty", 0))
+		if iid == "" or qty <= 0:
+			continue
+		totals[iid] = int(totals.get(iid, 0)) + qty
+	return totals
+
+
+static func is_recipe_crafted(recipe_id: String) -> bool:
+	if recipe_id == "":
+		return false
+	return GameState.has_flag("flag_crafted_" + recipe_id)
+
+
+static func count_crafted_recipes() -> int:
+	var cnt: int = 0
+	for r in get_crafting_recipes():
+		var rid: String = str(r.get("id", ""))
+		if rid != "" and GameState.has_flag("flag_crafted_" + rid):
+			cnt += 1
+	return cnt
+
+
+static func _resolve_crafting_output_name(output_type: String, output_id: String) -> String:
+	if output_type == "rune":
+		var rdef_v: Variant = DataRegistry.runes.get(output_id, {})
+		if typeof(rdef_v) == TYPE_DICTIONARY:
+			return str((rdef_v as Dictionary).get("name", output_id))
+		return output_id
+	var idef_v: Variant = DataRegistry.items.get(output_id, {})
+	if typeof(idef_v) == TYPE_DICTIONARY:
+		return str((idef_v as Dictionary).get("name", output_id))
+	return output_id
+
+
+static func can_craft_recipe(recipe: Dictionary) -> bool:
+	if recipe.is_empty():
+		return false
+	var min_tier: int = maxi(0, int(recipe.get("min_castle_tier", 1)))
+	if GameState.castle_tier < min_tier:
+		return false
+	var potch_cost: int = maxi(0, int(recipe.get("potch_cost", 0)))
+	if GameState.potch < potch_cost:
+		return false
+	var out_type: String = str(recipe.get("output_type", "item"))
+	var out_id: String = str(recipe.get("output_id", ""))
+	if out_id == "":
+		return false
+	if out_type == "rune":
+		if not DataRegistry.runes.has(out_id):
+			return false
+	elif out_type == "item":
+		if not DataRegistry.items.has(out_id):
+			return false
+	else:
+		return false
+
+	var req_ings: Dictionary = _aggregate_recipe_ingredients(recipe)
+	for iid_v in req_ings.keys():
+		var iid: String = str(iid_v)
+		var req_qty: int = int(req_ings[iid])
+		if not DataRegistry.items.has(iid):
+			return false
+		if not GameState.has_item(iid, req_qty):
+			return false
+	return true
+
+
+static func execute_craft_recipe(recipe_id: String) -> Dictionary:
+	var recipe: Dictionary = find_crafting_recipe(recipe_id)
+	if recipe.is_empty():
+		return {"ok": false, "reason": "Unknown crafting recipe: %s" % recipe_id}
+
+	var r_name: String = str(recipe.get("name", recipe_id))
+	var cat: String = str(recipe.get("category", "apothecary"))
+	var min_tier: int = maxi(0, int(recipe.get("min_castle_tier", 1)))
+	var potch_cost: int = maxi(0, int(recipe.get("potch_cost", 0)))
+	var out_type: String = str(recipe.get("output_type", "item"))
+	var out_id: String = str(recipe.get("output_id", ""))
+	var out_qty: int = maxi(1, int(recipe.get("output_qty", 1)))
+
+	# Validate every requirement BEFORE mutating any state (strictly atomic!)
+	if GameState.castle_tier < min_tier:
+		return {
+			"ok": false,
+			"reason": "Requires Fortress Alabaster Tier %d (Currently Tier %d)." % [min_tier, GameState.castle_tier],
+		}
+	if GameState.potch < potch_cost:
+		return {
+			"ok": false,
+			"reason": "Need %d Potch (Currently %d Potch)." % [potch_cost, GameState.potch],
+		}
+	if out_id == "" or (out_type == "rune" and not DataRegistry.runes.has(out_id)) or (out_type != "rune" and not DataRegistry.items.has(out_id)):
+		return {"ok": false, "reason": "Invalid recipe output: %s" % out_id}
+
+	var req_ings: Dictionary = _aggregate_recipe_ingredients(recipe)
+	var missing_parts: Array[String] = []
+	for iid_v in req_ings.keys():
+		var iid: String = str(iid_v)
+		var req_qty: int = int(req_ings[iid])
+		var have_qty: int = int(GameState.inventory.get(iid, 0))
+		if have_qty < req_qty:
+			var idef_v: Variant = DataRegistry.items.get(iid, {})
+			var iname: String = str((idef_v as Dictionary).get("name", iid)) if typeof(idef_v) == TYPE_DICTIONARY else iid
+			missing_parts.append("%s (%d/%d)" % [iname, have_qty, req_qty])
+	if not missing_parts.is_empty():
+		return {
+			"ok": false,
+			"reason": "Short ingredients: %s." % ", ".join(missing_parts),
+		}
+
+	# Commit atomically: deduct Potch + all ingredients, then grant output & flags
+	if potch_cost > 0:
+		GameState.add_potch(-potch_cost)
+	for iid_v in req_ings.keys():
+		var iid: String = str(iid_v)
+		var req_qty: int = int(req_ings[iid])
+		GameState.remove_item(iid, req_qty)
+
+	var out_name: String = _resolve_crafting_output_name(out_type, out_id)
+	var toast_msg: String = ""
+	if out_type == "rune":
+		GameState.add_item(out_id, out_qty)
+		GameState.set_flag("flag_rune_owned_" + out_id, true)
+		toast_msg = "✦ Synthesized %s! Now ready to attach at Seraphina's Rune Sanctuary." % out_name
+	else:
+		GameState.add_item(out_id, out_qty)
+		toast_msg = "⚒ Crafted %s ×%d! Added to Fortress Convoy." % [out_name, out_qty]
+
+	GameState.set_flag("flag_crafted_" + recipe_id, true)
+
+	match cat:
+		"armory":
+			AudioManager.play_sfx("sfx_anvil_hammer")
+		"rune_synthesis":
+			AudioManager.play_sfx("sfx_rune_cast")
+		"apothecary":
+			AudioManager.play_sfx("sfx_magic_heal")
+		_:
+			AudioManager.play_sfx("sfx_anvil_hammer")
+
+	return {
+		"ok": true,
+		"recipe_id": recipe_id,
+		"name": r_name,
+		"category": cat,
+		"output_type": out_type,
+		"output_id": out_id,
+		"output_name": out_name,
+		"output_qty": out_qty,
+		"potch_spent": potch_cost,
+		"message": toast_msg,
+	}
+
+
+func _crafting_category_label(cat: String) -> String:
+	match cat:
+		"apothecary": return "APOTHECARY"
+		"armory": return "ARMORY"
+		"rune_synthesis": return "RUNE SYNTHESIS"
+		_: return "WORKSHOP"
+
+
+func _crafting_category_color(cat: String) -> Color:
+	match cat:
+		"apothecary": return Color(0.36, 0.86, 0.56, 1.0)
+		"armory": return Color(0.96, 0.74, 0.34, 1.0)
+		"rune_synthesis": return Color(0.74, 0.54, 0.98, 1.0)
+		_: return UITheme.TEXT_GOLD
+
+
+func _crafting_category_bg(cat: String) -> Color:
+	match cat:
+		"apothecary": return Color(0.08, 0.20, 0.14, 0.98)
+		"armory": return Color(0.22, 0.14, 0.07, 0.98)
+		"rune_synthesis": return Color(0.16, 0.09, 0.25, 0.98)
+		_: return Color(0.14, 0.11, 0.18, 0.98)
+
+
+func _format_crafting_output_stats(recipe: Dictionary) -> String:
+	var out_type: String = str(recipe.get("output_type", "item"))
+	var out_id: String = str(recipe.get("output_id", ""))
+	var out_qty: int = maxi(1, int(recipe.get("output_qty", 1)))
+	if out_type == "rune":
+		var rdef_v: Variant = DataRegistry.runes.get(out_id, {})
+		if typeof(rdef_v) != TYPE_DICTIONARY:
+			return "Rune Crystal"
+		var rdef: Dictionary = rdef_v as Dictionary
+		var r_cat: String = str(rdef.get("category", "rune")).replace("_", " ").capitalize()
+		var r_elem: String = str(rdef.get("element", "arcane")).capitalize()
+		var spells_v: Variant = rdef.get("spells", [])
+		var spell_cnt: int = (spells_v as Array).size() if typeof(spells_v) == TYPE_ARRAY else 0
+		var r_desc: String = str(rdef.get("description", ""))
+		var spell_txt: String = ("%d Spells" % spell_cnt) if spell_cnt > 0 else "Passive / Weapon Effect"
+		return "✦ %s (%s • %s) — %s" % [str(rdef.get("name", out_id)), r_cat, r_elem + " • " + spell_txt, r_desc]
+
+	var idef_v: Variant = DataRegistry.items.get(out_id, {})
+	if typeof(idef_v) != TYPE_DICTIONARY:
+		return "Item ×%d" % out_qty
+	var idef: Dictionary = idef_v as Dictionary
+	var iname: String = str(idef.get("name", out_id))
+	var icat: String = str(idef.get("category", ""))
+	var retail: int = int(idef.get("buy_price", 0)) * out_qty
+	if icat == "armor":
+		var slot_lbl: String = str(idef.get("slot", "gear")).capitalize()
+		var stats_v: Variant = idef.get("stats", {})
+		var stat_parts: Array[String] = []
+		if typeof(stats_v) == TYPE_DICTIONARY:
+			var stats: Dictionary = stats_v as Dictionary
+			for k_pair in [
+				["def", "DEF"], ["mdef", "MDEF"], ["atk", "ATK"], ["str", "STR"],
+				["mag", "MAG"], ["spd", "SPD"], ["luck", "LCK"], ["hp", "HP"],
+			]:
+				var skey: String = str(k_pair[0])
+				var slbl: String = str(k_pair[1])
+				var sval: int = int(stats.get(skey, 0))
+				if sval != 0:
+					stat_parts.append("+%d %s" % [sval, slbl])
+			var resist_v: Variant = stats.get("resist", {})
+			if typeof(resist_v) == TYPE_DICTIONARY:
+				var resist_d: Dictionary = resist_v as Dictionary
+				for rk_v in resist_d.keys():
+					var pct: int = int(round(float(resist_d[rk_v]) * 100.0))
+					if pct > 0:
+						stat_parts.append("+%d%% %s Res" % [pct, str(rk_v).capitalize()])
+		var stats_txt: String = " • ".join(stat_parts) if not stat_parts.is_empty() else str(idef.get("description", ""))
+		return "🛡 %s (%s • Retail %dP) — %s" % [iname, slot_lbl, retail, stats_txt]
+
+	var desc_txt: String = str(idef.get("description", ""))
+	return "🧪 %s ×%d (Retail %dP) — %s" % [iname, out_qty, retail, desc_txt]
+
+
+func _build_crafting_quick_card(default_filter: String = "all") -> PanelContainer:
+	var recipes: Array[Dictionary] = get_crafting_recipes()
+	var total_cnt: int = recipes.size()
+	var crafted_cnt: int = count_crafted_recipes()
+	var ready_cnt: int = 0
+	for r in recipes:
+		if can_craft_recipe(r):
+			ready_cnt += 1
+
+	var accent_col: Color = _crafting_category_color(default_filter) if default_filter != "all" else Color(0.76, 0.58, 0.96, 1.0)
+	var bg_col: Color = Color(0.14, 0.10, 0.20, 0.96) if default_filter == "rune_synthesis" else (Color(0.18, 0.12, 0.08, 0.96) if default_filter == "armory" else Color(0.10, 0.15, 0.16, 0.96))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(bg_col, accent_col, 8, 2))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var portrait_id: String = "soraya_alchemy"
+	if default_filter == "armory":
+		portrait_id = "halvard_armor"
+	elif default_filter == "rune_synthesis":
+		portrait_id = "seraphina"
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.custom_minimum_size = Vector2(64, 64)
+	pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.07, 0.06, 0.11, 0.98), accent_col, 6, 2))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture(portrait_id)
+	pt_frame.add_child(pt)
+	hb.add_child(pt_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	var ready_tag: String = ("  •  ✦ %d Craftable Now!" % ready_cnt) if ready_cnt > 0 else ""
+	var title_txt: String = "⚒ Fortress Workshop & Rune Synthesis (%d/%d Crafted)%s" % [crafted_cnt, total_cnt, ready_tag]
+	info_vb.add_child(UITheme.make_label(title_txt, 15, UITheme.TEXT_GOLD))
+
+	var sub_txt: String = "Distill potent Apothecary elixirs with Soraya Al-Mansur & Mireille Halstead, forge masterwork Armory gear with Torin Ironbrow & Halvard Rivet, and synthesize rare Runes with Seraphina Dusk."
+	if default_filter == "armory":
+		sub_txt = "Forge high-tier Silver-Scale Mail, Brassgate Bulwark, Cinderpeak Forgeplate, Alabaster Greathelm, Warlord's Armband, and Ashen Sovereign Mail — plus Apothecary & Rune Synthesis!"
+	elif default_filter == "rune_synthesis":
+		sub_txt = "Synthesize attachable Drain, Blinking, Resurrection, Double-Beat, Thunder, and Fury Runes directly from regional trade crystals & scrolls — immediately attachable here!"
+	var sub_lbl: Label = UITheme.make_label(sub_txt, 12, UITheme.TEXT_CREAM)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.text = "✦ Rune Synthesis" if default_filter == "rune_synthesis" else ("⚒ Armory Workshop" if default_filter == "armory" else "⚒ Open Workshop")
+	open_b.custom_minimum_size = Vector2(174, 46)
+	UITheme.style_button(open_b, accent_col)
+	open_b.add_theme_font_size_override("font_size", 14)
+	var cap_filter: String = default_filter
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_crafting_feedback = ""
+		_crafting_filter = cap_filter
+		_open_crafting()
+	)
+	hb.add_child(open_b)
+	return card
+
+
+func _open_crafting() -> void:
+	_clear()
+	var recipes: Array[Dictionary] = get_crafting_recipes()
+	var total_cnt: int = recipes.size()
+	var crafted_cnt: int = count_crafted_recipes()
+	var apoth_cnt: int = 0
+	var armory_cnt: int = 0
+	var rune_cnt: int = 0
+	for r in recipes:
+		var rcat: String = str(r.get("category", ""))
+		if rcat == "apothecary":
+			apoth_cnt += 1
+		elif rcat == "armory":
+			armory_cnt += 1
+		elif rcat == "rune_synthesis":
+			rune_cnt += 1
+
+	_title.text = "⚒ Fortress Workshop & Synthesis (%d/%d)  •  Tier %d  •  %d Potch" % [crafted_cnt, total_cnt, GameState.castle_tier, GameState.potch]
+
+	# Master Artisan Trio Header Card (Soraya Al-Mansur, Torin Ironbrow, Seraphina Dusk)
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.11, 0.09, 0.16, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 12)
+	head_card.add_child(head_hb)
+
+	var trio_hb: HBoxContainer = HBoxContainer.new()
+	trio_hb.add_theme_constant_override("separation", 6)
+	for trio_entry in [
+		{"id": "soraya_alchemy", "col": Color(0.36, 0.86, 0.56, 1.0)},
+		{"id": "torin", "col": Color(0.96, 0.74, 0.34, 1.0)},
+		{"id": "seraphina", "col": Color(0.74, 0.54, 0.98, 1.0)},
+	]:
+		var tid: String = str(trio_entry["id"])
+		var tcol: Color = trio_entry["col"] as Color
+		var pf: PanelContainer = PanelContainer.new()
+		pf.custom_minimum_size = Vector2(58, 58)
+		pf.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.98), tcol, 5, 2))
+		var ptr: TextureRect = TextureRect.new()
+		ptr.custom_minimum_size = Vector2(50, 50)
+		ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ptr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ptr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		ptr.texture = DataRegistry.get_portrait_texture(tid)
+		pf.add_child(ptr)
+		trio_hb.add_child(pf)
+	head_hb.add_child(trio_hb)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 4)
+	head_hb.add_child(head_vb)
+
+	head_vb.add_child(UITheme.make_label(
+		"Fortress Alabaster Master Artisans  •  Fortress Tier %d  •  %d / %d Recipes Crafted" % [GameState.castle_tier, crafted_cnt, total_cnt],
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var intro_lbl: Label = UITheme.make_label(
+		"Combine gathered herbs, cooking ingredients, whetstones, scrolls, and trade goods with Potch to craft Apothecary tonics, Armory armor, and attachable Runes.",
+		12,
+		UITheme.TEXT_CREAM
+	)
+	intro_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(intro_lbl)
+
+	var nav_vb: VBoxContainer = VBoxContainer.new()
+	nav_vb.add_theme_constant_override("separation", 5)
+	var forge_btn: Button = Button.new()
+	forge_btn.text = "← Torin's Forge"
+	UITheme.style_button(forge_btn, Color(0.96, 0.74, 0.34, 1.0))
+	forge_btn.add_theme_font_size_override("font_size", 12)
+	forge_btn.pressed.connect(func() -> void:
+		_blacksmith_feedback = ""
+		_open_blacksmith()
+	)
+	nav_vb.add_child(forge_btn)
+	var rune_btn: Button = Button.new()
+	rune_btn.text = "→ Rune Sanctuary"
+	UITheme.style_button(rune_btn, Color(0.74, 0.54, 0.98, 1.0))
+	rune_btn.add_theme_font_size_override("font_size", 12)
+	rune_btn.pressed.connect(func() -> void:
+		_rune_master_feedback = ""
+		_open_rune_master()
+	)
+	nav_vb.add_child(rune_btn)
+	head_hb.add_child(nav_vb)
+	_body.add_child(head_card)
+
+	# Inline Toast Confirmation Banner
+	if _crafting_feedback != "":
+		var fb_card: PanelContainer = PanelContainer.new()
+		var fb_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.10, 0.14, 0.12, 0.98), _crafting_feedback_color, 6, 2)
+		fb_sb.content_margin_left = 12
+		fb_sb.content_margin_right = 12
+		fb_sb.content_margin_top = 6
+		fb_sb.content_margin_bottom = 6
+		fb_card.add_theme_stylebox_override("panel", fb_sb)
+		var fb_lbl: Label = UITheme.make_label(_crafting_feedback, 14, _crafting_feedback_color)
+		fb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fb_card.add_child(fb_lbl)
+		_body.add_child(fb_card)
+
+	# Filter Tabs: All (18) / Apothecary (6) / Armory (6) / Rune Synthesis (6)
+	var filter_row: HBoxContainer = HBoxContainer.new()
+	filter_row.add_theme_constant_override("separation", 6)
+	var filter_defs: Array[Dictionary] = [
+		{"id": "all", "label": "All (%d)" % total_cnt, "col": UITheme.BORDER_GOLD},
+		{"id": "apothecary", "label": "Apothecary (%d)" % apoth_cnt, "col": _crafting_category_color("apothecary")},
+		{"id": "armory", "label": "Armory (%d)" % armory_cnt, "col": _crafting_category_color("armory")},
+		{"id": "rune_synthesis", "label": "Rune Synthesis (%d)" % rune_cnt, "col": _crafting_category_color("rune_synthesis")},
+	]
+	for fd in filter_defs:
+		var fid: String = str(fd.get("id", "all"))
+		var fcol: Color = fd.get("col", UITheme.BORDER_GOLD) as Color
+		var is_sel: bool = (_crafting_filter == fid)
+		var fb: Button = Button.new()
+		fb.text = str(fd.get("label", fid))
+		UITheme.style_button(fb, fcol if is_sel else Color(0.38, 0.35, 0.46, 0.90))
+		fb.add_theme_font_size_override("font_size", 13)
+		if is_sel:
+			fb.add_theme_color_override("font_color", fcol)
+		var cap_fid: String = fid
+		fb.pressed.connect(func() -> void:
+			_crafting_filter = cap_fid
+			_open_crafting()
+		)
+		filter_row.add_child(fb)
+	_body.add_child(filter_row)
+
+	# Render Recipe Cards
+	var shown_cnt: int = 0
+	for recipe in recipes:
+		var rid: String = str(recipe.get("id", ""))
+		var rcat: String = str(recipe.get("category", "apothecary"))
+		if _crafting_filter != "all" and rcat != _crafting_filter:
+			continue
+		shown_cnt += 1
+
+		var rname: String = str(recipe.get("name", rid))
+		var artisan_id: String = str(recipe.get("artisan_star_id", "soraya_alchemy"))
+		var artisan_name: String = str(recipe.get("artisan_name", "Master Artisan"))
+		var min_tier: int = maxi(0, int(recipe.get("min_castle_tier", 1)))
+		var potch_cost: int = maxi(0, int(recipe.get("potch_cost", 0)))
+		var out_type: String = str(recipe.get("output_type", "item"))
+		var out_id: String = str(recipe.get("output_id", ""))
+		var out_qty: int = maxi(1, int(recipe.get("output_qty", 1)))
+		var desc_txt: String = str(recipe.get("description", ""))
+
+		var cat_col: Color = _crafting_category_color(rcat)
+		var cat_bg: Color = _crafting_category_bg(rcat)
+		var tier_ok: bool = GameState.castle_tier >= min_tier
+		var potch_ok: bool = GameState.potch >= potch_cost
+		var craftable: bool = can_craft_recipe(recipe)
+		var crafted_before: bool = is_recipe_crafted(rid)
+
+		var card: PanelContainer = PanelContainer.new()
+		var card_bg: Color = Color(0.11, 0.13, 0.15, 0.97) if craftable else Color(0.09, 0.08, 0.13, 0.93)
+		var card_border: Color = cat_col if craftable else Color(0.35, 0.33, 0.42, 0.85)
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(card_bg, card_border, 6, 2))
+		var card_hb: HBoxContainer = HBoxContainer.new()
+		card_hb.add_theme_constant_override("separation", 12)
+		card.add_child(card_hb)
+
+		# Left Column: Category Crest + Artisan Portrait
+		var left_vb: VBoxContainer = VBoxContainer.new()
+		left_vb.add_theme_constant_override("separation", 5)
+		left_vb.custom_minimum_size = Vector2(90, 0)
+		card_hb.add_child(left_vb)
+
+		var cat_pill: PanelContainer = PanelContainer.new()
+		var cat_sb: StyleBoxFlat = UITheme.make_panel_style(cat_bg, cat_col, 4, 1)
+		cat_sb.content_margin_left = 4
+		cat_sb.content_margin_right = 4
+		cat_sb.content_margin_top = 2
+		cat_sb.content_margin_bottom = 2
+		cat_pill.add_theme_stylebox_override("panel", cat_sb)
+		var cat_lbl: Label = UITheme.make_label(_crafting_category_label(rcat), 9, cat_col)
+		cat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cat_pill.add_child(cat_lbl)
+		left_vb.add_child(cat_pill)
+
+		var art_frame: PanelContainer = PanelContainer.new()
+		art_frame.custom_minimum_size = Vector2(68, 68)
+		art_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), cat_col, 5, 1))
+		var art_pt: TextureRect = TextureRect.new()
+		art_pt.custom_minimum_size = Vector2(60, 60)
+		art_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		art_pt.texture = DataRegistry.get_portrait_texture(artisan_id)
+		art_frame.add_child(art_pt)
+		left_vb.add_child(art_frame)
+
+		var art_lbl: Label = UITheme.make_label(artisan_name, 10, UITheme.TEXT_CREAM)
+		art_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		art_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		left_vb.add_child(art_lbl)
+
+		# Center Column: Output Stats, Description, Tier/Potch & Live Ingredients
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 4)
+		card_hb.add_child(info_vb)
+
+		var title_hb: HBoxContainer = HBoxContainer.new()
+		title_hb.add_theme_constant_override("separation", 8)
+		var crafted_badge: String = "  [✓ CRAFTED]" if crafted_before else ""
+		var name_lbl: Label = UITheme.make_label("%s%s" % [rname, crafted_badge], 15, UITheme.TEXT_GOLD if craftable else UITheme.TEXT_CREAM)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_hb.add_child(name_lbl)
+
+		var out_name: String = _resolve_crafting_output_name(out_type, out_id)
+		var yield_txt: String = ("✦ %s" % out_name) if out_type == "rune" else ("%s ×%d" % [out_name, out_qty])
+		title_hb.add_child(UITheme.make_label(yield_txt, 12, cat_col))
+		info_vb.add_child(title_hb)
+
+		var stats_lbl: Label = UITheme.make_label(_format_crafting_output_stats(recipe), 12, Color(0.86, 0.92, 0.98, 1.0))
+		stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(stats_lbl)
+
+		var desc_lbl: Label = UITheme.make_label(desc_txt, 12, UITheme.TEXT_MUTED)
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(desc_lbl)
+
+		# Requirements Meta Strip: Castle Tier + Potch Cost
+		var req_row: HBoxContainer = HBoxContainer.new()
+		req_row.add_theme_constant_override("separation", 12)
+		var tier_txt: String = ("✓ Castle Tier %d+" % min_tier) if tier_ok else ("🔒 Requires Castle Tier %d (Now Tier %d)" % [min_tier, GameState.castle_tier])
+		req_row.add_child(UITheme.make_label(tier_txt, 12, UITheme.HP_GREEN if tier_ok else UITheme.HP_DANGER))
+		var potch_txt: String = "Potch: %d / %d" % [GameState.potch, potch_cost]
+		req_row.add_child(UITheme.make_label(potch_txt, 12, UITheme.HP_GREEN if potch_ok else UITheme.HP_DANGER))
+		info_vb.add_child(req_row)
+
+		# Live Ingredient Chips (Emerald if owned >= required, Crimson if short)
+		var ing_flow: HFlowContainer = HFlowContainer.new()
+		ing_flow.add_theme_constant_override("h_separation", 6)
+		ing_flow.add_theme_constant_override("v_separation", 4)
+		var req_ings: Dictionary = _aggregate_recipe_ingredients(recipe)
+		for iid_v in req_ings.keys():
+			var iid: String = str(iid_v)
+			var req_qty: int = int(req_ings[iid])
+			var have_qty: int = int(GameState.inventory.get(iid, 0))
+			var have_enough: bool = have_qty >= req_qty
+			var idef_v: Variant = DataRegistry.items.get(iid, {})
+			var iname: String = str((idef_v as Dictionary).get("name", iid)) if typeof(idef_v) == TYPE_DICTIONARY else iid
+			var chip_col: Color = UITheme.HP_GREEN if have_enough else UITheme.HP_DANGER
+			var chip_bg: Color = Color(0.08, 0.18, 0.11, 0.94) if have_enough else Color(0.22, 0.08, 0.10, 0.94)
+			var chip: PanelContainer = PanelContainer.new()
+			var csb: StyleBoxFlat = UITheme.make_panel_style(chip_bg, chip_col, 4, 1)
+			csb.content_margin_left = 7
+			csb.content_margin_right = 7
+			csb.content_margin_top = 2
+			csb.content_margin_bottom = 2
+			chip.add_theme_stylebox_override("panel", csb)
+			chip.add_child(UITheme.make_label("%s %d / %d" % [iname, have_qty, req_qty], 11, chip_col))
+			ing_flow.add_child(chip)
+		info_vb.add_child(ing_flow)
+
+		# Right Column: 1-Click Craft / Synthesize Button
+		var act_vb: VBoxContainer = VBoxContainer.new()
+		act_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		act_vb.add_theme_constant_override("separation", 6)
+		act_vb.custom_minimum_size = Vector2(174, 0)
+		card_hb.add_child(act_vb)
+
+		var craft_b: Button = Button.new()
+		craft_b.custom_minimum_size = Vector2(170, 50)
+		if craftable:
+			craft_b.text = ("✦ Synthesize\n%d Potch" % potch_cost) if out_type == "rune" else ("⚒ Craft\n%d Potch" % potch_cost)
+			UITheme.style_button(craft_b, cat_col)
+			craft_b.add_theme_font_size_override("font_size", 13)
+			var cap_rid: String = rid
+			craft_b.pressed.connect(func() -> void:
+				var res: Dictionary = execute_craft_recipe(cap_rid)
+				if bool(res.get("ok", false)):
+					_crafting_feedback = str(res.get("message", "Crafted!"))
+					_crafting_feedback_color = UITheme.HP_GREEN
+				else:
+					AudioManager.play_sfx("sfx_error")
+					_crafting_feedback = str(res.get("reason", "Cannot craft recipe."))
+					_crafting_feedback_color = UITheme.HP_DANGER
+				_open_crafting()
+			)
+		else:
+			if not tier_ok:
+				craft_b.text = "🔒 Castle Tier %d" % min_tier
+			elif not potch_ok:
+				craft_b.text = "Need %d Potch" % potch_cost
+			else:
+				craft_b.text = "Short Reagents"
+			craft_b.disabled = true
+			UITheme.style_button(craft_b, Color(0.36, 0.34, 0.44, 0.85))
+			craft_b.add_theme_font_size_override("font_size", 12)
+		act_vb.add_child(craft_b)
+
+		if out_type == "rune" and (GameState.has_flag("flag_rune_owned_" + out_id) or GameState.has_item(out_id, 1)):
+			var attach_b: Button = Button.new()
+			attach_b.text = "→ Attach Rune"
+			attach_b.custom_minimum_size = Vector2(170, 30)
+			UITheme.style_button(attach_b, Color(0.74, 0.54, 0.98, 1.0))
+			attach_b.add_theme_font_size_override("font_size", 11)
+			attach_b.pressed.connect(func() -> void:
+				_rune_master_feedback = ""
+				_open_rune_master()
+			)
+			act_vb.add_child(attach_b)
+
+		_body.add_child(card)
+
+	if shown_cnt == 0:
+		_body.add_child(UITheme.make_label("No workshop recipes match this category.", 14, UITheme.TEXT_MUTED))

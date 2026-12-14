@@ -1,0 +1,474 @@
+{
+  "recipes": [
+    {
+      "id": "craft_apoth_medicine_bundle",
+      "name": "Concentrated Medicine Draught",
+      "category": "apothecary",
+      "artisan_star_id": "mireille",
+      "artisan_name": "Mireille Halstead",
+      "min_castle_tier": 1,
+      "potch_cost": 80,
+      "ingredients": [
+        {
+          "item_id": "item_herb",
+          "qty": 2
+        },
+        {
+          "item_id": "ing_honey",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "item_medicine",
+      "output_qty": 3,
+      "description": "Steeps fresh River Herbs in Mountain Honey to yield three Orenthian Medicine tonics (180 HP each)."
+    },
+    {
+      "id": "craft_apoth_mega_medicine",
+      "name": "Distilled Mega Medicine",
+      "category": "apothecary",
+      "artisan_star_id": "soraya_alchemy",
+      "artisan_name": "Soraya Al-Mansur",
+      "min_castle_tier": 1,
+      "potch_cost": 200,
+      "ingredients": [
+        {
+          "item_id": "item_medicine",
+          "qty": 2
+        },
+        {
+          "item_id": "ing_frostberry",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "item_mega_medicine",
+      "output_qty": 2,
+      "description": "Cold-distills standard Medicine with Frostwatch Berry oil into two potent 450 HP draughts."
+    },
+    {
+      "id": "craft_apoth_panacea",
+      "name": "Alabaster Panacea Vial",
+      "category": "apothecary",
+      "artisan_star_id": "mireille",
+      "artisan_name": "Mireille Halstead",
+      "min_castle_tier": 2,
+      "potch_cost": 240,
+      "ingredients": [
+        {
+          "item_id": "item_antidote",
+          "qty": 2
+        },
+        {
+          "item_id": "item_smelling_salts",
+          "qty": 1
+        },
+        {
+          "item_id": "ing_saffron",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "item_panacea",
+      "output_qty": 2,
+      "description": "Blends purifying salts with Sunhaven Saffron into two all-ailment Alabaster Panaceas."
+    },
+    {
+      "id": "craft_apoth_silver_elixir",
+      "name": "Silver-Weir Spring Elixir",
+      "category": "apothecary",
+      "artisan_star_id": "soraya_alchemy",
+      "artisan_name": "Soraya Al-Mansur",
+      "min_castle_tier": 2,
+      "potch_cost": 450,
+      "ingredients": [
+        {
+          "item_id": "item_mega_medicine",
+          "qty": 1
+        },
+        {
+          "item_id": "ing_trout",
+          "qty": 2
+        },
+        {
+          "item_id": "ing_truffle",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "item_silver_elixir",
+      "output_qty": 1,
+      "description": "Refines Silver-Weir river essence and Whispering Truffle extracts into a full-HP cleansing elixir."
+    },
+    {
+      "id": "craft_apoth_phoenix_plume",
+      "name": "Kindled Phoenix Plume",
+      "category": "apothecary",
+      "artisan_star_id": "mireille",
+      "artisan_name": "Mireille Halstead",
+      "min_castle_tier": 3,
+      "potch_cost": 600,
+      "ingredients": [
+        {
+          "item_id": "item_revival_herb",
+          "qty": 2
+        },
+        {
+          "item_id": "ing_firesalt",
+          "qty": 1
+        },
+        {
+          "item_id": "ing_saffron",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "item_phoenix_feather",
+      "output_qty": 1,
+      "description": "Anoints Revival Herbs with Cinderpeak Fire-Salt and saffron to restore a fallen ally at 100% HP."
+    },
+    {
+      "id": "craft_apoth_ashen_nectar",
+      "name": "Highland Ashen Nectar",
+      "category": "apothecary",
+      "artisan_star_id": "soraya_alchemy",
+      "artisan_name": "Soraya Al-Mansur",
+      "min_castle_tier": 3,
+      "potch_cost": 900,
+      "ingredients": [
+        {
+          "item_id": "item_feast_ration",
+          "qty": 1
+        },
+        {
+          "item_id": "ing_honey",
+          "qty": 2
+        },
+        {
+          "item_id": "trade_wine",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "item_ashen_nectar",
+      "output_qty": 2,
+      "description": "Ferments Highspire Vintage and Mountain Honey into two flasks of party-wide 420 HP Ashen Nectar."
+    },
+    {
+      "id": "craft_armory_scale_mail",
+      "name": "Silver-Scale Mail",
+      "category": "armory",
+      "artisan_star_id": "torin",
+      "artisan_name": "Torin Ironbrow",
+      "min_castle_tier": 1,
+      "potch_cost": 1200,
+      "ingredients": [
+        {
+          "item_id": "trade_ore",
+          "qty": 1
+        },
+        {
+          "item_id": "sharp_iron_stone",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "armor_scale_mail",
+      "output_qty": 1,
+      "description": "Hammers Cinderpeak Raw Ore over an Iron Whetstone into interlocking Silver-Scale Mail."
+    },
+    {
+      "id": "craft_armory_brassgate_bulwark",
+      "name": "Brassgate Bulwark",
+      "category": "armory",
+      "artisan_star_id": "halvard_armor",
+      "artisan_name": "Halvard Rivet",
+      "min_castle_tier": 2,
+      "potch_cost": 2600,
+      "ingredients": [
+        {
+          "item_id": "trade_steel",
+          "qty": 2
+        },
+        {
+          "item_id": "sharp_steel_stone",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "shield_brassgate",
+      "output_qty": 1,
+      "description": "Rivets twin Brassgate Steel plates into a siege-grade tower shield built to turn heavy barrages."
+    },
+    {
+      "id": "craft_armory_cinder_plate",
+      "name": "Cinderpeak Forgeplate",
+      "category": "armory",
+      "artisan_star_id": "torin",
+      "artisan_name": "Torin Ironbrow",
+      "min_castle_tier": 2,
+      "potch_cost": 3200,
+      "ingredients": [
+        {
+          "item_id": "trade_ore",
+          "qty": 2
+        },
+        {
+          "item_id": "ing_firesalt",
+          "qty": 2
+        },
+        {
+          "item_id": "sharp_steel_stone",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "armor_cinder_plate",
+      "output_qty": 1,
+      "description": "Quenches dwarven steel in volcanic Fire-Salt for flame-resistant heavy obsidian-steel plate."
+    },
+    {
+      "id": "craft_armory_alabaster_helm",
+      "name": "Alabaster Greathelm",
+      "category": "armory",
+      "artisan_star_id": "halvard_armor",
+      "artisan_name": "Halvard Rivet",
+      "min_castle_tier": 3,
+      "potch_cost": 4500,
+      "ingredients": [
+        {
+          "item_id": "trade_steel",
+          "qty": 2
+        },
+        {
+          "item_id": "trade_silk",
+          "qty": 1
+        },
+        {
+          "item_id": "sharp_ember_alloy",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "helm_alabaster_helm",
+      "output_qty": 1,
+      "description": "Shapes Ember Alloy and silk-lined steel into a white-crested masterwork helm for fortress vanguards."
+    },
+    {
+      "id": "craft_armory_warlord_band",
+      "name": "Warlord's Armband",
+      "category": "armory",
+      "artisan_star_id": "torin",
+      "artisan_name": "Torin Ironbrow",
+      "min_castle_tier": 3,
+      "potch_cost": 5200,
+      "ingredients": [
+        {
+          "item_id": "trade_furs",
+          "qty": 1
+        },
+        {
+          "item_id": "trade_amber",
+          "qty": 1
+        },
+        {
+          "item_id": "sharp_ember_alloy",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "acc_warlord_band",
+      "output_qty": 1,
+      "description": "Inlays Whispering Amber into forged Ember Alloy to bolster vanguard commanders' raw striking power."
+    },
+    {
+      "id": "craft_armory_ashen_sovereign",
+      "name": "Ashen Sovereign Mail",
+      "category": "armory",
+      "artisan_star_id": "halvard_armor",
+      "artisan_name": "Halvard Rivet",
+      "min_castle_tier": 4,
+      "potch_cost": 9000,
+      "ingredients": [
+        {
+          "item_id": "trade_steel",
+          "qty": 2
+        },
+        {
+          "item_id": "trade_pearls",
+          "qty": 2
+        },
+        {
+          "item_id": "sharp_ember_alloy",
+          "qty": 1
+        }
+      ],
+      "output_type": "item",
+      "output_id": "armor_ashen_sovereign",
+      "output_qty": 1,
+      "description": "Forges Fortress Alabaster's crowning heirloom mail from Brassgate Steel, Starlight Pearls, and Ember Alloy."
+    },
+    {
+      "id": "craft_rune_drain",
+      "name": "Drain Rune Crystal",
+      "category": "rune_synthesis",
+      "artisan_star_id": "seraphina",
+      "artisan_name": "Seraphina Dusk",
+      "min_castle_tier": 1,
+      "potch_cost": 2400,
+      "ingredients": [
+        {
+          "item_id": "trade_dye",
+          "qty": 1
+        },
+        {
+          "item_id": "trade_amber",
+          "qty": 1
+        },
+        {
+          "item_id": "item_rune_tonic",
+          "qty": 1
+        }
+      ],
+      "output_type": "rune",
+      "output_id": "rune_drain",
+      "output_qty": 1,
+      "description": "Binds Mirefen Peat-Dye and Whispering Amber into a crystal that siphons 25% of attack damage as HP."
+    },
+    {
+      "id": "craft_rune_blink",
+      "name": "Blinking Rune Crystal",
+      "category": "rune_synthesis",
+      "artisan_star_id": "seraphina",
+      "artisan_name": "Seraphina Dusk",
+      "min_castle_tier": 2,
+      "potch_cost": 2800,
+      "ingredients": [
+        {
+          "item_id": "item_gale_scroll",
+          "qty": 2
+        },
+        {
+          "item_id": "trade_silk",
+          "qty": 1
+        },
+        {
+          "item_id": "trade_amber",
+          "qty": 1
+        }
+      ],
+      "output_type": "rune",
+      "output_id": "rune_blink",
+      "output_qty": 1,
+      "description": "Condenses Tempest Scrolls through silk prism filaments to weave a spatial Blinking Rune (+15% Evasion, +10 SPD)."
+    },
+    {
+      "id": "craft_rune_resurrection",
+      "name": "Resurrection Rune Crystal",
+      "category": "rune_synthesis",
+      "artisan_star_id": "seraphina",
+      "artisan_name": "Seraphina Dusk",
+      "min_castle_tier": 2,
+      "potch_cost": 3800,
+      "ingredients": [
+        {
+          "item_id": "item_dawn_scroll",
+          "qty": 1
+        },
+        {
+          "item_id": "item_phoenix_feather",
+          "qty": 1
+        },
+        {
+          "item_id": "trade_wine",
+          "qty": 1
+        }
+      ],
+      "output_type": "rune",
+      "output_id": "rune_resurrection",
+      "output_qty": 1,
+      "description": "Sanctifies Dawnflare light and Phoenix Plume ash into an Abbey Resurrection Rune for mass revival and exorcism."
+    },
+    {
+      "id": "craft_rune_double_beat",
+      "name": "Double-Beat Rune Crystal",
+      "category": "rune_synthesis",
+      "artisan_star_id": "seraphina",
+      "artisan_name": "Seraphina Dusk",
+      "min_castle_tier": 3,
+      "potch_cost": 4800,
+      "ingredients": [
+        {
+          "item_id": "item_thunder_scroll",
+          "qty": 2
+        },
+        {
+          "item_id": "trade_steel",
+          "qty": 1
+        },
+        {
+          "item_id": "item_rune_tonic",
+          "qty": 1
+        }
+      ],
+      "output_type": "rune",
+      "output_id": "rune_double_beat",
+      "output_qty": 1,
+      "description": "Harmonizes twin lightning charges into a combat crystal granting two consecutive physical attacks each turn."
+    },
+    {
+      "id": "craft_rune_thunder",
+      "name": "Thunder Rune Crystal",
+      "category": "rune_synthesis",
+      "artisan_star_id": "seraphina",
+      "artisan_name": "Seraphina Dusk",
+      "min_castle_tier": 3,
+      "potch_cost": 6200,
+      "ingredients": [
+        {
+          "item_id": "item_thunder_scroll",
+          "qty": 3
+        },
+        {
+          "item_id": "trade_pearls",
+          "qty": 1
+        },
+        {
+          "item_id": "item_rune_tonic",
+          "qty": 1
+        }
+      ],
+      "output_type": "rune",
+      "output_id": "rune_thunder",
+      "output_qty": 1,
+      "description": "Channels storm currents into Starlight Pearls to awaken Vaelor's high-tier Thunder Rune (+25% Lightning Power)."
+    },
+    {
+      "id": "craft_rune_fury",
+      "name": "Fury Rune Crystal",
+      "category": "rune_synthesis",
+      "artisan_star_id": "seraphina",
+      "artisan_name": "Seraphina Dusk",
+      "min_castle_tier": 4,
+      "potch_cost": 6800,
+      "ingredients": [
+        {
+          "item_id": "item_flame_scroll",
+          "qty": 2
+        },
+        {
+          "item_id": "sharp_ember_alloy",
+          "qty": 1
+        },
+        {
+          "item_id": "trade_pearls",
+          "qty": 1
+        }
+      ],
+      "output_type": "rune",
+      "output_id": "rune_fury",
+      "output_qty": 1,
+      "description": "Crystallizes controlled battle-zeal within Ember Alloy for permanent Berserk (+50% ATK without loss of tactical control)."
+    }
+  ]
+}

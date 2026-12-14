@@ -38,19 +38,21 @@ Raise the Ashen Banner over the ruined river-island stronghold of **Fortress Ala
 
 - **108 Living Stars of Destiny**: 36 Heavenly and 72 Earthly Stars, each with a custom hand-painted bust portrait (113 portraits total including 5 major antagonists), bespoke 4-angle walking spritesheet, **108/108 bespoke Star recruitments** (0 boilerplate), **108/108 Heart-to-Heart Companion Bonds** (one bespoke 14-line personal bond scene for every single Star of Destiny), castle role, and individualized epilogue. **81 Stars are directly combat-playable** with bespoke `64×64` Retro Diffusion battle action sprites (82 total including Soren).
 - **Deep 6-Hero Tactical Combat + 3-Party / 18-Hero Night Raid**:
-  - Front/back row formation with `S`/`M`/`L` weapon ranges and 11-element procedural spell VFX.
+  - Front/back row formation with `S`/`M`/`L` weapon ranges, **4 Party Formation Synergy Auras** (*Iron Phalanx*, *Silver Volley*, *Twin-Seal Resonance*, *Balanced Banner*), **One-Click Optimize Gear**, and 11-element procedural spell VFX.
+  - **Modern Remaster Battle QoL**: `1×/2×` Battle Speed toggle (`[Tab]`), Repeat Last Turn (`[R]`), Target Enemy Tactical Intel Strip, smooth trailing damage HP bars, and **108-Star Battle Barks & Victory Quips**.
   - **60 Unite Attacks** pairing companions by lore and affinity.
   - **45 Runes**, **79 Spells**, and **54 Passives** across elemental, martial, support, and True Seal tiers.
   - Climactic Act III **3-Party / 18-Hero Night Raid** where three 6-hero squads rotate against Prince Malakor's Iron Vanguard.
 - **7 Scripted 1v1 Psychological Duels**: Cinematic letterboxed duels driven by an *Attack / Defend / Wild Attack* stance triangle and character-specific dialogue tells.
-- **8 Tactical Grid Army War Battles**: Turn-based battalion warfare featuring Infantry, Cavalry, Archer, Mage, Navy, and Support divisions, terrain defense bonuses, **+25% Flanking bonuses**, capture objectives, and War Runes.
+- **8 Tactical Grid Army War Battles**: Turn-based battalion warfare featuring **Pre-Battle War Council Briefings**, Infantry, Cavalry, Archer, Mage, Navy, and Support divisions, terrain defense bonuses, **+25% Flanking bonuses**, capture objectives, and War Runes.
 - **Fortress Alabaster — 4-Tier Living Castle HQ**: Transform a crumbling river-island keep into a bustling capital with:
   - **Blacksmith Masterwork Forge Hammers** (**Bronze / Silver / Gold / Starlight**, Lv 1–16) & **5 Elemental Weapon Tempers**, Rune Atelier, Appraisal Desk, and Blink Mirror fast-travel.
+  - **Fortress Alabaster Theater** (**4 castable plays**, **128 Star-personality lines**), **Fortress Bounty Board** (**12 Elite Regional Hunts** ranked **D→SS**), and **Collectible Old Books Vol. I–XII** with multi-page Grand Library Book Reader.
   - **Suggestion Box** (**48 handcrafted letters** from citizens and Stars), **Silver-Weir Fishing Mini-Game** (**16 catchable species** across **4 docks**), **Orchard & Herb Garden Harvest**, and **4-Tier Arena Boss Rush Gauntlet** (Bronze / Silver / Gold / Sovereign).
-  - Tavern Crown-Dice, Bathhouse banter, Grand Library, Detective Nyx's Silhouette Caseboard, **6 Iron Skillet cooking rivals**, **108/108 Heart-to-Heart Companion Bonds**, and the **Stone Tablet of Embers**.
-- **Suikoden II Presentation & Completion Tracking**: **Dual-Speaker Dialogue Stage & `[L]` Conversation Backlog**, **5 Live-Switchable Suikoden II Window Themes**, and a **10-Pillar 100% Campaign Mastery Tracker**.
+  - Tavern Crown-Dice, Bathhouse banter, Detective Nyx's Silhouette Caseboard, **6 Iron Skillet cooking rivals**, **108/108 Heart-to-Heart Companion Bonds**, and the **Stone Tablet of Embers**.
+- **Suikoden II Presentation & Completion Tracking**: **2D Architectural Depth (`MapDepthOverlay`)** with layered shadows, sunlit roof eaves, and shoreline foam; **Dual-Speaker Dialogue Stage & `[L]` Conversation Backlog**; **5 Live-Switchable Suikoden II Window Themes**; **Double-Spread 108-Star Portrait Epilogue Roll Call**; **`[F1]` Controls & Adventurer's Guide**; and a **13-Pillar 100% Campaign Mastery Tracker**.
 - **34 Hand-Crafted World Maps**: 8 distinct regional zones across 10 bespoke `512×512` biome tilesets, **10 bespoke dungeon architectures** plus the Vault of Covenants, **11 dungeon rune-switch puzzles** (21 switches & 11 secret vaults), **14 monument lore plaques**, **24 multi-stage side quests**, and **12 World Codex scrolls**.
-- **95 Mastered Audio Assets**: **40 seamless orchestral BGM tracks** (shifting dynamically by region, wartime phase, and dramatic set-piece) plus **55 SFX**.
+- **95 Mastered Audio Assets**: **40/40 studio-mastered orchestral BGM tracks** (`max_loop_seam=0.0176`, shifting dynamically by region, wartime phase, and dramatic set-piece) plus **55 SFX**.
 - **Complete Narrative & Replayability**: **145,848+ authored words** across **333/333 wired dialogue scenes** (3,970 lines, 545 choices; 0 errors, 0 warnings, 0 orphans), **3 endings**, **New Game+** legacy carry-over, and **3 difficulty modes** (**Story**, **Classic**, **Tactician**).
 
 ---
@@ -107,6 +109,9 @@ Full plug-and-play support for **Keyboard**, **Mouse**, and **Gamepads** (DualSe
 | **Illustrated World Map** | `M` *(on field/overworld)* | Map HUD | — |
 | **Hearthside Campfire Talk** | `H` *(when available)* | Campfire Prompt | — |
 | **Dialogue Conversation Backlog** | `L` *(during dialogue)* | Backlog Button | — |
+| **Battle Speed (`1×` / `2×`)** | `Tab` *(in combat)* | Speed Toggle | — |
+| **Repeat Last Battle Turn** | `R` *(in combat)* | Repeat Button | — |
+| **Controls & Adventurer's Guide** | `F1` *(Title / Field)* | Guide Button | — |
 | **Switch Menu Tabs** | `Q` / `E` | Click Tab | `L1` / `R1` (`LB` / `RB`) |
 
 ---
@@ -125,14 +130,14 @@ Full plug-and-play support for **Keyboard**, **Mouse**, and **Gamepads** (DualSe
 
 ## Engineering, Verification Harness & Critic Loop
 
-*The Ashen Banner* was engineered with a deterministic, DAG-driven build pipeline, an automated multi-layer verification harness, and a recorded **22-cycle visual, narrative, audio, and QA critic loop**.
+*The Ashen Banner* was engineered with a deterministic, DAG-driven build pipeline, an automated multi-layer verification harness, and a recorded **27-cycle visual, narrative, audio, and QA critic loop**.
 
 ### Architecture & Tooling
 - **16-Node Build DAG** (`harness/graph.json`, `harness/graph_runner.py`): Tracks dependencies across world lore, 108-Star registries, combat/economy data, 34 map compilations, art/sprite/audio pipelines, Godot runtime engines, and final macOS export.
-- **Multi-Stage Visual & QA Critic Loop** (`harness/critic_cycles.json`, `harness/critic_loop.py`): **22 audited critic cycles** covering Nano Banana 3 portraits/backdrops/CGs, Retro Diffusion 64×64 battle heroes, bosses & enemies, 108 overworld sprites & 10 biome tilesets, 10 bespoke dungeon layouts, orchestral convolution mastering, narrative canon consistency (145,848+ words, 333/333 wired scenes, 0 errors/warnings/orphans), **21,600+ automated Godot runtime assertions**, and a **1,560-trial Multi-Difficulty Monte Carlo Balance Sweep**.
-- **Visual Preview & Contact-Sheet Renderer** (`tools/render_previews.py`): Generates deterministic screenshots of real tilemaps, 6-hero battles, 1v1 duels, `war_08` tactical grids, the 10-dungeon architecture sheet, 10 biome tilesets catalog, and full 108-Star/boss/enemy contact sheets.
+- **Multi-Stage Visual & QA Critic Loop** (`harness/critic_cycles.json`, `harness/critic_loop.py`): **27 audited critic cycles** covering Nano Banana 3 portraits/backdrops/CGs, Retro Diffusion 64×64 battle heroes, bosses, enemies, 108 overworld sprites & 10 biome tilesets (including seamless architectural wall/roof tile polish), 2D `MapDepthOverlay` shadows & shorelines, 10 bespoke dungeon layouts, **40/40 studio-mastered orchestral BGM tracks** (`max_loop_seam=0.0176`), narrative canon consistency (145,848+ words, 333/333 wired scenes, 0 errors/warnings/orphans), **32,700+ automated Godot runtime assertions**, **0-leak scene memory auditing across all 13 scenes**, and a **1,560-trial Multi-Difficulty Monte Carlo Balance Sweep**.
+- **Visual Preview & Contact-Sheet Renderer** (`tools/render_previews.py`): Generates deterministic screenshots of real tilemaps (with `MapDepthOverlay`), 6-hero battles, 1v1 duels, `war_08` tactical grids, the 10-dungeon architecture sheet, 10 biome tilesets catalog, and full 108-Star/boss/enemy contact sheets.
 
-### Verification Suite (13 Automated CI Gates & 21,600+ Godot Assertions)
+### Verification Suite (14 Automated CI Gates & 32,700+ Godot Assertions)
 
 | Gate | Command / Target | What It Verifies |
 | :--- | :--- | :--- |
@@ -142,15 +147,16 @@ Full plug-and-play support for **Keyboard**, **Mouse**, and **Gamepads** (DualSe
 | **L1c** | `harness/verify_reachability.py` | 24 side quests, 60 Unite Attacks, 108-Star reachability & BFS map walkability |
 | **L1d** | `harness/verify_dialogue_wiring.py --strict` | **333/333 wired dialogue scenes** (including 108/108 Heart-to-Heart Companion Bonds & 108/108 bespoke recruitments; 0 orphans) |
 | **L2** | `tests/TestRunner.tscn -- --suite all` | Core Godot unit tests & headless campaign playthroughs |
-| **L2b** | `tests/DeepRunner.tscn` | Deep automated Godot runtime stress assertions across Combat, Duels, Army, Castle HQ, Fishing, Forge Hammers/Tempers, Suggestion Box, Side Quests, Cooking, Runes & Saves |
-| **L2c** | `tests/CampaignRunner.tscn` | **3-Ending Full Campaign Playthrough Simulator** (`L2c_full_campaign_3_endings`) — drives all 20 chapters & all 3 endings end-to-end (**21,600+ total Godot assertions** across L2/L2b/L2c) |
+| **L2b** | `tests/DeepRunner.tscn` | Deep automated Godot runtime stress assertions across Combat, Formation Auras, Battle QoL/Barks, Duels, Army Briefings, Castle HQ (Theater, Bounty Board, Old Books, Fishing, Forge Hammers/Tempers, Suggestion Box, Cooking), Runes & Saves |
+| **L2c** | `tests/CampaignRunner.tscn` | **3-Ending Full Campaign Playthrough Simulator** (`L2c_full_campaign_3_endings`) — drives all 20 chapters & all 3 endings end-to-end (**32,700+ total Godot assertions** across L2/L2b/L2c) |
+| **L2d** | `tests/MemoryAuditRunner.tscn` | **Scene Memory Leak Audit** (`L2d_scene_memory_audit`) — verifies **0 leaked orphan nodes / 0 leaked RIDs** across all 13 scenes |
 | **L3** | `harness/balance_sim.py --verify` | Boss curves, rubber-band XP, economy & War AI across Story / Classic / Tactician (**1,560-trial Monte Carlo sweep**) |
-| **L4** | `art_pipeline`, `sprite_pipeline`, `audio_pipeline`, `map_compiler` | 100% asset integrity across portraits, CGs, backdrops, 108 overworld sprites, 82 battle hero sprites, 10 biome tilesets, 95 mastered audio files & 34 maps |
+| **L4** | `art_pipeline`, `sprite_pipeline`, `audio_pipeline`, `map_compiler` | 100% asset integrity across portraits, CGs, backdrops, 108 overworld sprites, 82 battle hero sprites, 10 biome tilesets, 95 mastered audio files (`40/40 BGM`, `max_loop_seam=0.0176`) & 34 maps |
 
 ### Common Developer Commands
 
 ```bash
-# Run the full 13-gate verification suite (L0 -> L4 + 21,600+ Godot assertions)
+# Run the full 14-gate verification suite (L0 -> L4 + 32,700+ Godot assertions & 0-leak memory audit)
 python3 harness/verify.py --full
 
 # Run the full 1,560-trial multi-difficulty Monte Carlo combat & war balance sweep
@@ -176,11 +182,11 @@ the-ashen-banner/
 ├── src/
 │   ├── autoload/              # EventBus, DataRegistry, GameState, AudioManager, SaveManager, SceneRouter
 │   ├── core/                  # CombatEngine, DuelEngine, ArmyEngine, CastleEngine, SideQuestEngine, GamepadBinder
-│   ├── battle/                # BattleScene, RaidBattleScene, DuelScene, ArmyBattleScene
-│   ├── world/                 # MapScene (exploration, rune puzzles, plaques, overworld, war atmosphere)
-│   ├── castle/                # CastleFacilityUI (Smithy Hammers/Tempers, Fishing, Orchard, Suggestion Box, Arena Rush, Runes, Cooking, Dice, Nyx Caseboard, Library, Bathhouse)
-│   └── ui/                    # TitleScene, PauseMenu (10-Pillar Mastery), DialogueBox (Dual-Speaker & Backlog), EpilogueScene, UITheme (5 Window Themes)
-├── tests/                     # TestRunner, DeepRunner & CampaignRunner (21,600+ headless Godot assertions)
+│   ├── battle/                # BattleScene (2x/Repeat/Intel/Barks), RaidBattleScene, DuelScene, ArmyBattleScene (War Briefings)
+│   ├── world/                 # MapScene (MapDepthOverlay, wildlife, rune puzzles, plaques, overworld, [F1] Guide)
+│   ├── castle/                # CastleFacilityUI (Theater, Bounty Board, Old Books, Smithy, Fishing, Orchard, Suggestion Box, Arena Rush, Runes, Cooking, Dice, Nyx Caseboard, Library, Bathhouse)
+│   └── ui/                    # TitleScene, PauseMenu (13-Pillar Mastery & Optimize Gear), DialogueBox (Dual-Speaker & Backlog), EpilogueScene (108-Star Roll Call), UITheme (5 Window Themes)
+├── tests/                     # TestRunner, DeepRunner, CampaignRunner & MemoryAuditRunner (32,700+ assertions, 0-leak audit)
 ├── tools/                     # Art/sprite/audio pipelines, map_compiler, render_previews.py
 └── harness/                   # verify.py, balance_sim.py, graph_runner.py, critic_cycles.json & screenshots/
 ```
