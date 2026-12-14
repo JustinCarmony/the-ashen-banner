@@ -43,6 +43,7 @@ var _nav_buttons: Dictionary = {}
 var _tab_order: Array[String] = []
 var _tab_callbacks: Dictionary = {}
 var _active_tab: String = "party"
+var _suppress_clear_refocus: bool = false
 var _cached_bond_ids: Array[String] = []
 var _bond_ids_loaded: bool = false
 
@@ -184,10 +185,48 @@ func _build_ui() -> void:
 	_content.add_theme_constant_override("separation", 8)
 	_scroll.add_child(_content)
 
+	_wire_nav_focus_chain()
 
-func _input(event: InputEvent) -> void:
-	if not visible:
+
+func _wire_nav_focus_chain() -> void:
+	var nav_list: Array[Button] = []
+	for tab_key in _tab_order:
+		var btn_v: Variant = _nav_buttons.get(tab_key, null)
+		if btn_v is Button:
+			var b: Button = btn_v as Button
+			if is_instance_valid(b):
+				nav_list.append(b)
+	var count: int = nav_list.size()
+	if count == 0:
 		return
+	for i in range(count):
+		var cur: Button = nav_list[i]
+		if i > 0:
+			cur.focus_neighbor_top = cur.get_path_to(nav_list[i - 1])
+		elif _close_btn != null and is_instance_valid(_close_btn):
+			cur.focus_neighbor_top = cur.get_path_to(_close_btn)
+		if i < count - 1:
+			cur.focus_neighbor_bottom = cur.get_path_to(nav_list[i + 1])
+		elif _title_btn != null and is_instance_valid(_title_btn):
+			cur.focus_neighbor_bottom = cur.get_path_to(_title_btn)
+	var first_nav: Button = nav_list[0]
+	var last_nav: Button = nav_list[count - 1]
+	if _title_btn != null and is_instance_valid(_title_btn):
+		_title_btn.focus_neighbor_top = _title_btn.get_path_to(last_nav)
+		_title_btn.focus_neighbor_bottom = _title_btn.get_path_to(first_nav)
+		if _close_btn != null and is_instance_valid(_close_btn):
+			_title_btn.focus_neighbor_right = _title_btn.get_path_to(_close_btn)
+			_title_btn.focus_neighbor_left = _title_btn.get_path_to(_close_btn)
+	if _close_btn != null and is_instance_valid(_close_btn):
+		_close_btn.focus_neighbor_top = _close_btn.get_path_to(last_nav)
+		_close_btn.focus_neighbor_bottom = _close_btn.get_path_to(first_nav)
+		if _title_btn != null and is_instance_valid(_title_btn):
+			_close_btn.focus_neighbor_left = _close_btn.get_path_to(_title_btn)
+
+
+func _handle_menu_input(event: InputEvent) -> bool:
+	if not visible or not is_inside_tree():
+		return false
 	var is_prev: bool = false
 	var is_next: bool = false
 	if event.is_action_pressed("ui_page_up"):
@@ -212,14 +251,42 @@ func _input(event: InputEvent) -> void:
 	if is_prev:
 		_cycle_tab(-1)
 		get_viewport().set_input_as_handled()
-		return
+		return true
 	if is_next:
 		_cycle_tab(1)
 		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		return true
+	var is_cancel: bool = event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel")
+	if not is_cancel and event is InputEventKey:
+		var ke_esc: InputEventKey = event as InputEventKey
+		if ke_esc.pressed and not ke_esc.echo and (ke_esc.keycode == KEY_ESCAPE or ke_esc.physical_keycode == KEY_ESCAPE):
+			is_cancel = true
+	if is_cancel:
 		close_menu()
 		get_viewport().set_input_as_handled()
+		return true
+	if (
+		event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+	):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			var cur: Control = vp.gui_get_focus_owner()
+			if cur == null or not is_instance_valid(cur) or not cur.is_visible_in_tree():
+				_apply_focus_active_nav()
+				vp.set_input_as_handled()
+				return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	_handle_menu_input(event)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	_handle_menu_input(event)
 
 
 func _switch_tab(tab_key: String, focus_nav: bool = false) -> void:
@@ -232,7 +299,9 @@ func _switch_tab(tab_key: String, focus_nav: bool = false) -> void:
 		_scroll.scroll_vertical = 0
 	if _tab_callbacks.has(tab_key):
 		var cb: Callable = _tab_callbacks[tab_key] as Callable
+		_suppress_clear_refocus = true
 		cb.call()
+		_suppress_clear_refocus = false
 	if focus_nav:
 		_focus_active_nav()
 	else:
@@ -253,11 +322,20 @@ func _cycle_tab(delta: int) -> void:
 func _focus_active_nav() -> void:
 	if not visible or not is_inside_tree():
 		return
+	call_deferred("_apply_focus_active_nav")
+
+
+func _apply_focus_active_nav() -> void:
+	if not visible or not is_inside_tree() or is_queued_for_deletion():
+		return
 	var btn_v: Variant = _nav_buttons.get(_active_tab, null)
 	if btn_v is Button:
 		var btn: Button = btn_v as Button
-		if btn.visible and not btn.disabled and btn.is_inside_tree():
-			btn.call_deferred("grab_focus")
+		if is_instance_valid(btn) and not btn.is_queued_for_deletion() and btn.visible and not btn.disabled and btn.is_inside_tree():
+			btn.grab_focus()
+			return
+	if _close_btn != null and is_instance_valid(_close_btn) and _close_btn.is_inside_tree() and _close_btn.visible:
+		_close_btn.grab_focus()
 
 
 func _find_first_focusable_control(node: Node) -> Control:
@@ -367,7 +445,8 @@ func _refresh_nav_summary() -> void:
 func _clear() -> void:
 	for c in _content.get_children():
 		c.queue_free()
-	call_deferred("_ensure_focus_valid")
+	if not _suppress_clear_refocus and visible:
+		call_deferred("_ensure_focus_valid")
 
 
 func _format_playtime(seconds: float) -> String:

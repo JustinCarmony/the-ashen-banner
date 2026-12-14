@@ -221,12 +221,26 @@ const MUSIC_LINER_NOTES: Dictionary = {
 	"bgm_superboss_dragon": "Blistering 164-BPM string runs, sky-splitting brass, and thunderous choir challenge the mythic Ashen Dragon.",
 }
 
+const LIBRARY_TAB_ORDER: Array[String] = [
+	"cg",
+	"bestiary",
+	"codex",
+	"books",
+	"bonds",
+	"music",
+	"medals",
+]
+
 var castle_engine: CastleEngine = CastleEngine.new()
 var _frame: PanelContainer
 var _title_emblem: TextureRect = null
 var _title: Label
+var _scroll: ScrollContainer = null
 var _body: VBoxContainer
 var _close_btn: Button
+var _in_library: bool = false
+var _library_tab_buttons: Dictionary = {}
+var _suppress_clear_refocus: bool = false
 var _dice_rival_id: String = "pip"
 var _dice_win_streak: int = 0
 var _dice_last_round: Dictionary = {}
@@ -486,27 +500,124 @@ func _build_ui() -> void:
 	_close_btn.pressed.connect(_close)
 	top.add_child(_close_btn)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 8)
-	scroll.add_child(_body)
+	_scroll.add_child(_body)
+
+
+func _handle_facility_input(event: InputEvent) -> bool:
+	if not visible or not is_inside_tree():
+		return false
+	if _card_game_ui != null and is_instance_valid(_card_game_ui) and _card_game_ui.visible:
+		return false
+	if _in_library:
+		var is_prev_tab: bool = false
+		var is_next_tab: bool = false
+		if event.is_action_pressed("ui_page_up"):
+			is_prev_tab = true
+		elif event.is_action_pressed("ui_page_down"):
+			is_next_tab = true
+		elif event is InputEventKey:
+			var ke_tab: InputEventKey = event as InputEventKey
+			if ke_tab.pressed and not ke_tab.echo:
+				if ke_tab.keycode == KEY_Q or ke_tab.physical_keycode == KEY_Q:
+					is_prev_tab = true
+				elif ke_tab.keycode == KEY_E or ke_tab.physical_keycode == KEY_E:
+					is_next_tab = true
+		elif event is InputEventJoypadButton:
+			var jb_tab: InputEventJoypadButton = event as InputEventJoypadButton
+			if jb_tab.pressed:
+				if jb_tab.button_index == JOY_BUTTON_LEFT_SHOULDER:
+					is_prev_tab = true
+				elif jb_tab.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+					is_next_tab = true
+		if is_prev_tab:
+			_cycle_library_tab(-1)
+			get_viewport().set_input_as_handled()
+			return true
+		if is_next_tab:
+			_cycle_library_tab(1)
+			get_viewport().set_input_as_handled()
+			return true
+	var is_cancel: bool = event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel")
+	if not is_cancel and event is InputEventKey:
+		var ke_esc: InputEventKey = event as InputEventKey
+		if ke_esc.pressed and not ke_esc.echo and (ke_esc.keycode == KEY_ESCAPE or ke_esc.physical_keycode == KEY_ESCAPE):
+			is_cancel = true
+	if is_cancel:
+		_close()
+		get_viewport().set_input_as_handled()
+		return true
+	if (
+		event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+	):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			var cur: Control = vp.gui_get_focus_owner()
+			if cur == null or not is_instance_valid(cur) or not cur.is_visible_in_tree():
+				_apply_focus_first_control()
+				vp.set_input_as_handled()
+				return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	_handle_facility_input(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	_handle_facility_input(event)
+
+
+func _cycle_library_tab(delta: int) -> void:
+	if not visible or not _in_library or LIBRARY_TAB_ORDER.is_empty():
+		return
+	var cur_tab: String = "medals" if _library_tab == "achievements" else _library_tab
+	var idx: int = LIBRARY_TAB_ORDER.find(cur_tab)
+	if idx < 0:
+		idx = 0
+	var next_idx: int = (idx + delta + LIBRARY_TAB_ORDER.size()) % LIBRARY_TAB_ORDER.size()
+	var next_tab: String = LIBRARY_TAB_ORDER[next_idx]
+	AudioManager.play_sfx("sfx_page_turn")
+	if next_tab == "books":
+		_selected_book_id = ""
+		_book_page_idx = 0
+	if _scroll != null and is_instance_valid(_scroll):
+		_scroll.scroll_vertical = 0
+	_suppress_clear_refocus = true
+	_open_gallery(next_tab)
+	_suppress_clear_refocus = false
+	call_deferred("_apply_focus_active_library_tab")
+
+
+func _apply_focus_active_library_tab() -> void:
+	if not visible or not is_inside_tree() or is_queued_for_deletion() or not _in_library:
+		return
 	if _card_game_ui != null and is_instance_valid(_card_game_ui) and _card_game_ui.visible:
 		return
-	if visible and event.is_action_pressed("cancel"):
-		_close()
-		get_viewport().set_input_as_handled()
+	var cur_tab: String = "medals" if _library_tab == "achievements" else _library_tab
+	var btn_v: Variant = _library_tab_buttons.get(cur_tab, null)
+	if btn_v is Button:
+		var btn: Button = btn_v as Button
+		if is_instance_valid(btn) and not btn.is_queued_for_deletion() and btn.is_inside_tree() and btn.visible and not btn.disabled:
+			btn.grab_focus()
+			return
+	_apply_focus_first_control()
 
 
 func _close() -> void:
 	_cook_reveal_token += 1
 	_music_auto_cycle = false
 	_music_auto_timer = 0.0
+	_in_library = false
+	_library_tab_buttons.clear()
 	if _card_game_ui != null and is_instance_valid(_card_game_ui):
 		_card_game_ui.visible = false
 	AudioManager.play_sfx("sfx_cancel")
@@ -517,19 +628,54 @@ func _close() -> void:
 func _clear() -> void:
 	_cook_reveal_token += 1
 	_cook_result_box = null
+	_in_library = false
+	_library_tab_buttons.clear()
 	_set_header_emblem("")
 	for c in _body.get_children():
 		c.queue_free()
+	if not _suppress_clear_refocus and visible and is_inside_tree():
+		call_deferred("_ensure_focus_valid")
+
+
+func _ensure_focus_valid() -> void:
+	if not visible or not is_inside_tree() or is_queued_for_deletion():
+		return
+	if _card_game_ui != null and is_instance_valid(_card_game_ui) and _card_game_ui.visible:
+		return
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var cur: Control = vp.gui_get_focus_owner()
+	if cur != null and is_instance_valid(cur) and not cur.is_queued_for_deletion() and cur.is_visible_in_tree():
+		return
+	_apply_focus_first_control()
+
+
+func _apply_focus_first_control() -> void:
+	if not visible or not is_inside_tree() or is_queued_for_deletion():
+		return
+	if _card_game_ui != null and is_instance_valid(_card_game_ui) and _card_game_ui.visible:
+		return
+	if _in_library:
+		var cur_tab: String = "medals" if _library_tab == "achievements" else _library_tab
+		var tab_btn_v: Variant = _library_tab_buttons.get(cur_tab, null)
+		if tab_btn_v is Button:
+			var tab_btn: Button = tab_btn_v as Button
+			if is_instance_valid(tab_btn) and not tab_btn.is_queued_for_deletion() and tab_btn.is_inside_tree() and tab_btn.visible and not tab_btn.disabled:
+				tab_btn.grab_focus()
+				return
+	var first_btn: Button = _find_first_enabled_button(_body)
+	if first_btn != null and is_instance_valid(first_btn) and not first_btn.is_queued_for_deletion() and first_btn.is_inside_tree():
+		first_btn.grab_focus()
+		return
+	if _close_btn != null and is_instance_valid(_close_btn) and not _close_btn.is_queued_for_deletion() and _close_btn.is_inside_tree() and _close_btn.visible and not _close_btn.disabled:
+		_close_btn.grab_focus()
 
 
 func _focus_first_control() -> void:
 	if not visible or not is_inside_tree():
 		return
-	var first_btn: Button = _find_first_enabled_button(_body)
-	if first_btn != null:
-		first_btn.call_deferred("grab_focus")
-	elif _close_btn != null and _close_btn.is_inside_tree():
-		_close_btn.call_deferred("grab_focus")
+	call_deferred("_apply_focus_first_control")
 
 
 func _find_first_enabled_button(node: Node) -> Button:
@@ -540,7 +686,7 @@ func _find_first_enabled_button(node: Node) -> Button:
 			continue
 		if child is Button:
 			var b: Button = child as Button
-			if b.visible and not b.disabled:
+			if b.visible and not b.disabled and b.focus_mode != Control.FOCUS_NONE:
 				return b
 		var nested: Button = _find_first_enabled_button(child)
 		if nested != null:
@@ -554,8 +700,11 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		UITheme.style_panel(_frame)
 	if _close_btn != null:
 		UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
+	if _scroll != null and is_instance_valid(_scroll):
+		_scroll.scroll_vertical = 0
 	_harvest_feedback = ""
 	visible = true
+	_suppress_clear_refocus = true
 	_clear()
 	match ftype:
 		"inn": _open_inn()
@@ -626,6 +775,7 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"card_game", "banner_and_crown":
 			_open_card_game("", str(meta.get("rival_id", "")))
 		_: _open_inn()
+	_suppress_clear_refocus = false
 	_focus_first_control()
 
 
@@ -2742,8 +2892,11 @@ func _open_gallery(tab: String = "") -> void:
 			_music_auto_cycle = false
 			_music_auto_timer = 0.0
 		_library_tab = norm_tab
+	if _library_tab == "achievements":
+		_library_tab = "medals"
 	_clear()
-	if _library_tab == "medals" or _library_tab == "achievements":
+	_in_library = true
+	if _library_tab == "medals":
 		_set_header_emblem("medals")
 	else:
 		_set_header_emblem("fishing")
@@ -2794,9 +2947,13 @@ func _open_gallery(tab: String = "") -> void:
 			if pick_tid == "books":
 				_selected_book_id = ""
 				_book_page_idx = 0
+			_suppress_clear_refocus = true
 			_open_gallery(pick_tid)
+			_suppress_clear_refocus = false
+			call_deferred("_apply_focus_active_library_tab")
 		)
 		tab_bar.add_child(btn)
+		_library_tab_buttons[tid] = btn
 	_body.add_child(tab_bar)
 
 	var lib_unlocked_letters: Array[Dictionary] = get_unlocked_letters()

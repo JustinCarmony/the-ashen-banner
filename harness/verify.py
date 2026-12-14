@@ -11,9 +11,10 @@ ROOT = Path(__file__).resolve().parent.parent
 LOG_PATH = ROOT / "harness" / "run_log.jsonl"
 
 
-def run_step(name: str, cmd: str) -> tuple[bool, str]:
+def run_step(name: str, cmd: str | list[str]) -> tuple[bool, str]:
     t0 = time.time()
-    p = subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True)
+    use_shell = isinstance(cmd, str)
+    p = subprocess.run(cmd, shell=use_shell, cwd=ROOT, capture_output=True, text=True)
     dt = round(time.time() - t0, 2)
     ok = p.returncode == 0
     out = (p.stdout + "\n" + p.stderr).strip()
@@ -50,6 +51,12 @@ def main() -> int:
         steps.append(("L2d_scene_memory_audit", "godot --headless --path . res://tests/MemoryAuditRunner.tscn"))
     if (ROOT / "tests" / "UILayoutAuditRunner.tscn").exists():
         steps.append(("L2e_ui_layout_audit", "godot --headless --path . res://tests/UILayoutAuditRunner.tscn"))
+    audio_mix_script = ROOT / "harness" / "audit_audio_mix.py"
+    audio_mix_step: tuple[str, list[str]] | None = (
+        ("L4b_audio_mix_balance", [sys.executable, str(audio_mix_script)])
+        if audio_mix_script.exists()
+        else None
+    )
     if args.full or args.release:
         if (ROOT / "tools" / "art_pipeline.py").exists():
             steps.append(("L4_art_assets", "python3 tools/art_pipeline.py --verify"))
@@ -57,10 +64,14 @@ def main() -> int:
             steps.append(("L4_sprite_tileset_assets", "python3 tools/sprite_pipeline.py --verify"))
         if (ROOT / "tools" / "audio_pipeline.py").exists():
             steps.append(("L4_audio_assets", "python3 tools/audio_pipeline.py --verify"))
+        if audio_mix_step is not None:
+            steps.append(audio_mix_step)
         if (ROOT / "tools" / "map_compiler.py").exists():
             steps.append(("L4_world_maps", "python3 tools/map_compiler.py --verify"))
         if (ROOT / "harness" / "balance_sim.py").exists():
             steps.append(("L3_balance_sim", "python3 harness/balance_sim.py --verify"))
+    elif audio_mix_step is not None:
+        steps.append(audio_mix_step)
     if args.release:
         steps.append(("L5_clock_24h", "python3 harness/clock.py --require-complete"))
         steps.append(("L5_macos_bundle", "test -s export_builds/TheAshenBanner-macOS.zip"))

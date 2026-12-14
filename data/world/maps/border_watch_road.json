@@ -1221,7 +1221,7 @@
       -1,
       -1,
       -1,
-      -1,
+      29,
       -1,
       -1,
       31,
@@ -1770,7 +1770,14 @@
       "potch": 217
     }
   ],
-  "facilities": [],
+  "facilities": [
+    {
+      "facility_type": "save_crystal",
+      "label": "Glowing Save & Restore Crystal",
+      "x": 31,
+      "y": 9
+    }
+  ],
   "npcs": [
     {
       "name": "Wounded Border Scout",

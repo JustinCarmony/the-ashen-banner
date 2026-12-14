@@ -1838,8 +1838,8 @@
   "npcs": [
     {
       "name": "Orchard Farmer",
-      "x": 17,
-      "y": 12,
+      "x": 15,
+      "y": 11,
       "role": "townsfolk",
       "chatter": "Best russet apple harvest in ten years, and half the boys who ought to be climbing ladders are gone.",
       "dialogue_id": "npc_greenhollow_village_01"

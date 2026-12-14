@@ -18,33 +18,33 @@
         "tutorial_hints": true,
         "must_win": true
       },
-      "opening_dialogue": "Captain Vane: 'Just a boy with wooden sticks blocking my bridge? Step aside or join your brigade in the river!'",
-      "victory_dialogue": "Captain Vane: 'Gah\u2014! Damn border rat... jump, then! The gorge will finish what my blade missed!'",
-      "defeat_dialogue": "Captain Vane: 'Too slow, boy! Silence every witness!'",
+      "opening_dialogue": "Captain Vane: 'A border boy with ashwood sticks blocking my bridge? Step aside, or join the rest of your brigade in the river!'",
+      "victory_dialogue": "Captain Vane: 'Gah—! Damn border rat... jump, then! The canyon rapids will finish what my blade left breathing!'",
+      "defeat_dialogue": "Captain Vane: 'Too slow, recruit! Torch the bridge and silence every witness!'",
       "tells": {
         "attack": [
-          "Stay still while I carve you off this bridge!",
-          "A clean stroke across the throat\u2014nice and quick!",
-          "Let's see those tonfas block Vaelorian steel!",
-          "Watch your ribs, recruit\u2014I'm coming straight in!",
-          "No tricks, boy\u2014just steel meeting flesh!",
-          "I've cut down ten of your squad already; you're eleven!"
+          "Hold still while I carve you off these planks!",
+          "One clean stroke across the throat—quick and quiet!",
+          "Let's see ashwood tonfas stop Vaelorian steel!",
+          "Guard your ribs, recruit—I'm lunging straight in!",
+          "No tricks, boy—just iron coming straight for your chest!",
+          "Ten of your squad fell to this blade—here comes number eleven!"
         ],
         "defend": [
-          "Hmph... feisty little runt. Let's see what you've got!",
-          "Come on then\u2014swing first, kid!",
-          "Shield up... try cracking imperial iron!",
-          "You're shaking! Go ahead, throw your best punch!",
-          "I'll let you tire yourself out before I drop you.",
-          "Steady my stance... wait for the boy's opening."
+          "Hmph... feisty little runt. Go on—show me what you've got!",
+          "Come on then—swing first, kid!",
+          "Shield raised... try cracking imperial iron!",
+          "Your hands are shaking! Go ahead, throw your best strike!",
+          "I'll hold my footing and let you tire yourself out first.",
+          "Steady stance... I'll wait for the boy to overreach."
         ],
         "wild": [
-          "ENOUGH! I'll cleave you and this bridge in half!",
-          "BURN WITH THE RED LANTERNS, YOU LITTLE WORM!",
-          "I'M DONE TOYING WITH YOU\u2014DIE IN THE GORGE!",
-          "RAAAH! TAKE THE FULL WEIGHT OF MALAKOR'S WRATH!",
-          "CRUSH HIM! NO MERCY, NO WITNESSES!",
-          "EVERYTHING I HAVE\u2014RIGHT THROUGH YOUR SKULL!"
+          "ENOUGH! I'M CLEAVING YOU AND THIS BRIDGE IN HALF!",
+          "BURN WITH THE RED LANTERNS—HERE COMES EVERYTHING I HAVE!",
+          "I'M DONE TOYING WITH YOU—I'LL SMASH YOU INTO THE GORGE!",
+          "RAAAH! FEEL THE FULL WEIGHT OF MALAKOR'S WRATH!",
+          "NO GUARD, NO MERCY—I'LL CRUSH YOU WHERE YOU STAND!",
+          "EVERY OUNCE OF STEEL—STRAIGHT THROUGH YOUR SKULL!"
         ]
       }
     },
@@ -66,33 +66,33 @@
         "friendly_honor_duel": true,
         "recruits_star_on_win": "brennan"
       },
-      "opening_dialogue": "Brennan Holt: 'You want my river fleet, kid? Show my crew your spine doesn't bend under a storm!'",
-      "victory_dialogue": "Brennan Holt: 'Ha! By the river-tides, you've got iron in those wrists! Raise the mainsail\u2014the fleet is yours!'",
-      "defeat_dialogue": "Brennan Holt: 'Still a little green for my deck, lad\u2014get up and try me again when you're ready!'",
+      "opening_dialogue": "Brennan Oakhart: 'You want my river cutters, lad? Step onto the wet timber and show my crew your spine won't snap in a gale!'",
+      "victory_dialogue": "Brennan Oakhart: 'Ha! By the Silver-Weir tides, you've got iron in those wrists! Haul the mainsail, lads—the fleet sails under his banner!'",
+      "defeat_dialogue": "Brennan Oakhart: 'Still a touch green for my deck, kid—catch your breath and square off with me again!'",
       "tells": {
         "attack": [
-          "Square your boots, lad\u2014here comes a proper boarding swing!",
-          "Let's test those tonfas against a corsair's cutlass!",
-          "I'll strike clean and fair\u2014guard your port side!",
-          "Mind the deck boards, kid\u2014coming straight down the middle!",
-          "Here's a taste of Silver-Weir steel!",
-          "Steady wind, sharp blade\u2014brace yourself!"
+          "Plant your boots, lad—here comes a proper boarding swing!",
+          "Let's test those ashwood tonfas against a salt-pitted cutlass!",
+          "I'll strike clean and fair—watch your port flank!",
+          "Mind the wet planks, kid—coming straight down the center!",
+          "Take a brisk taste of Silver-Weir steel!",
+          "Fair wind, sharp cutlass—brace for my slash!"
         ],
         "defend": [
-          "Show me what you learned in the brigade, boy\u2014your move!",
-          "I'll weather your squall first; swing away!",
-          "Anchors dropped! Try breaking through my guard!",
-          "Let's see if you've got a captain's reach\u2014come at me!",
-          "Heh, reading my eyes? Go on, take the initiative!",
-          "Steady on the helm... I'll wait for your strike."
+          "Show me what they drilled into your brigade—your move, lad!",
+          "I'll weather your squall first; go on, swing away!",
+          "Anchors dropped! Let's see you crack my guard!",
+          "Show me if you've got a captain's reach—come at me!",
+          "Heh, reading my shoulders? Go on, take the first swing!",
+          "Steady at the helm... I'll wait right here for your strike."
         ],
         "wild": [
-          "BROADSIDE COMING THROUGH! WATCH YOUR HEAD, KID!",
-          "TIME TO SINK OR SWIM\u2014FULL GALE FORCE!",
-          "HAHAHA! THIS ONE'S GONNA SHAKE THE HARBOR WALLS!",
-          "NO HOLDING BACK\u2014LET THE RIVER ROAR!",
-          "STAND FAST OR GET SWEPT OVERBOARD!",
-          "ALL HANDS CLEAR THE DECK\u2014HERE COMES THE THUNDER!"
+          "BROADSIDE COMING THROUGH! FULL WEIGHT BEHIND THIS SWING!",
+          "SINK OR SWIM, KID—I'M COMING AT FULL GALE FORCE!",
+          "HAHAHA! THROWING EVERYTHING INTO THIS ONE—WATCH THE PILINGS SHAKE!",
+          "NO HOLDING BACK—I'M CHARGING LIKE A FLOOD-TIDE!",
+          "COMING FULL SPEED—STAND FAST OR GET SWEPT OVERBOARD!",
+          "ALL HANDS CLEAR THE DECK—HERE COMES THE THUNDER!"
         ]
       }
     },
@@ -113,33 +113,33 @@
       "special_flags": {
         "must_win": true
       },
-      "opening_dialogue": "Lord Varek: 'So this is the whelp flying a rag over Fortress Alabaster. Let the Abbey bells toll for your blood!'",
-      "victory_dialogue": "Lord Varek: 'Impossible... beaten by a river peasant... Prince Malakor will turn your island to cinders...'",
-      "defeat_dialogue": "Lord Varek: 'Weak! Your precious Abbey burns next!'",
+      "opening_dialogue": "Lord Varek: 'So this is the whelp flying a burnt rag over Fortress Alabaster. Come closer—let Highspire's bronze bells toll for your blood!'",
+      "victory_dialogue": "Lord Varek: 'Impossible... cut down by a river peasant... Prince Malakor will grind your white island to ash...'",
+      "defeat_dialogue": "Lord Varek: 'Pathetic! Now watch your sanctuary burn beneath the belfry!'",
       "tells": {
         "attack": [
-          "My crimson blade thirsts\u2014keep your eyes open!",
-          "One measured thrust to pierce your righteous heart!",
-          "Step into the candlelight so I can cut you cleanly!",
-          "Your stance is wide open\u2014allow me to educate you!",
-          "Steel honed on a hundred battlefields\u2014receive it!",
-          "A precise strike, straight through your guard!"
+          "My crimson blade strikes first—keep your eyes open!",
+          "One measured thrust to pierce your righteous chest!",
+          "Step into the candlelight while I cut you cleanly!",
+          "Your left guard is drifting—here comes my lesson!",
+          "Steel honed on a hundred gallows—meet its edge!",
+          "A surgical cut, aimed straight through your guard!"
         ],
         "defend": [
-          "Strike if you dare, rebel\u2014let me judge your worth.",
-          "My armor drinks blows like rain\u2014show me your fury!",
-          "I shall parry your pathetic tonfas with one hand.",
-          "Go on\u2014waste your breath against my crimson shield.",
-          "Patience... let the boy overextend himself.",
-          "Come, Commander of Ashes\u2014strike first!"
+          "Strike if you dare, rebel—let me weigh your worth.",
+          "My black plate drinks blows like rain—go on, swing!",
+          "I shall parry those wooden sticks with a single wrist.",
+          "Waste your breath against my guard—come forward!",
+          "Patience... I will wait while the boy overextends.",
+          "Come then, Commander of Ashes—strike first!"
         ],
         "wild": [
-          "DROWNING IN CRIMSON\u2014I'LL SHATTER EVERY BONE YOU HAVE!",
-          "PRINCE MALAKOR DEMANDS YOUR HEAD! PERISH!",
-          "TEAR DOWN THE ABBEY! BURY HIM IN BLOOD AND STONE!",
-          "NO GUARD CAN STOP THE BLOOD KNIGHT'S RECKONING!",
-          "FEEL THE ROT OF THE CATACOMBS\u2014DIE SCREAMING!",
-          "UNLEASH THE SLAUGHTER\u2014EVERY OUNCE OF FURY!"
+          "NO GUARD, ONLY BLOOD—I'LL SHATTER EVERY BONE YOU HAVE!",
+          "FOR PRINCE MALAKOR—I THROW EVERYTHING INTO THIS SLAUGHTER!",
+          "I'LL TEAR DOWN THIS ABBEY AND BURY YOU IN BLOOD AND STONE!",
+          "NOTHING STOPS MY CHARGE—FEEL THE BLOOD KNIGHT'S RECKONING!",
+          "NO HOLDING BACK—I'LL DROWN YOU IN CATACOMB FURY!",
+          "EVERY OUNCE OF WRATH—CLEAVING STRAIGHT THROUGH YOU!"
         ]
       }
     },
@@ -161,33 +161,33 @@
         "scripted_truce_break_at_hp_pct": 0.4,
         "can_survive_or_win": true
       },
-      "opening_dialogue": "Soren: 'Draw your tonfas, Kaelen. Show me whether the Seal of Ember has grown strong enough to survive what's coming.'",
-      "victory_dialogue": "Soren: '...You didn't hesitate. Good. Hold onto that strength\u2014Malakor's vanguard is already crossing the ridge.'",
-      "defeat_dialogue": "Soren: 'You're still holding back because it's me, Kaelen... Wake up before this war devours us both.'",
+      "opening_dialogue": "Soren: 'Raise your tonfas, Kaelen. Show me whether the Hearth-Ember has grown strong enough to survive the storm already crossing the ridge.'",
+      "victory_dialogue": "Soren: '...You didn't flinch. Good. Hold onto that edge, Kaelen—Malakor's vanguard won't grant you a second breath.'",
+      "defeat_dialogue": "Soren: 'You're still pulling your strikes because it's me, Kaelen... Wake up before this war buries us both.'",
       "tells": {
         "attack": [
-          "Your left shoulder still drops when you pivot, Kaelen\u2014watch!",
-          "Just like our drills in Greenhollow\u2014here I come!",
-          "Don't blink\u2014I'm aiming straight for your center guard.",
-          "Meet my blade, brother\u2014show me your resolve!",
-          "A disciplined strike\u2014Vaelorian form, clean and fast.",
-          "Raise your tonfas; I won't slow down for memory's sake."
+          "Your left shoulder still dips when you pivot, Kaelen—watch!",
+          "Just like our willow-grove drills—here I come!",
+          "Don't blink—I'm driving straight at your center guard.",
+          "Meet my steel, brother—I'm stepping into range!",
+          "A disciplined thrust—Vaelorian form, clean and swift.",
+          "Raise your tonfas; I'm striking, and I won't slow for old times."
         ],
         "defend": [
-          "Show me what Elena and Garrick have taught you\u2014attack me.",
-          "I know your rhythm by heart. Come\u2014try to break it.",
-          "I'll hold the bridge stone and read your next move.",
-          "Don't stare at my coat, Kaelen\u2014strike!",
-          "I'm braced. Let me feel the weight of the Ashen Banner.",
-          "Steady... let's see if you've outgrown our old sparring tricks."
+          "Show me what Elena and Garrick forged in you—strike first.",
+          "I still know your rhythm by heart. Come—try to break my guard.",
+          "I'll hold these bridge stones and wait for your move.",
+          "Stop staring at the imperial coat, Kaelen—swing!",
+          "I'm braced. Let me feel the weight of your Ashen Banner.",
+          "Steady... show me if you've outgrown our old sparring tricks."
         ],
         "wild": [
-          "THE CROWN DEMANDS EVERYTHING\u2014PUSH PAST YOUR LIMITS, KAELEN!",
-          "IF YOU CAN'T STOP THIS BLOW, YOU CAN'T STOP MALAKOR!",
-          "SEAL OF THE CROWN\u2014WITNESS THE PRICE OF IMPERIAL ORDER!",
-          "STOP TREATING THIS LIKE A GAME\u2014CONFRONT ME WITH EVERYTHING!",
-          "THIS IS WHAT AN EMPIRE'S WEIGHT FEELS LIKE!",
-          "BREAK MY BLADE OR FALL HERE ON EMERALD BRIDGE!"
+          "THE CROWN DEMANDS EVERYTHING—I'M POURING ALL MY MIGHT INTO THIS BLOW!",
+          "NO HOLDING BACK—IF YOU CAN'T STOP THIS CHARGE, YOU CAN'T STOP MALAKOR!",
+          "SEAL OF THE CROWN—WITNESS THE FULL, UNGUARDED WEIGHT OF EMPIRE!",
+          "I'M COMING WITH EVERYTHING I HAVE—STOP THIS STRIKE OR FALL!",
+          "NO CAUTION LEFT—THIS IS WHAT AN EMPEROR'S BURDEN FEELS LIKE!",
+          "I'LL SHATTER YOUR GUARD RIGHT HERE ON EMERALD BRIDGE!"
         ]
       }
     },
@@ -209,33 +209,33 @@
         "must_win": true,
         "follows_raid_boss": "boss_malakor_vanguard"
       },
-      "opening_dialogue": "Prince Malakor: 'Eighteen traitors couldn't keep me down! Now it's just you and me where your precious brigade died\u2014DIE!'",
-      "victory_dialogue": "Prince Malakor: 'Hrk\u2014! Beaten... by a nameless dog from the gorge... Soren... you scheming snake... ha... haha...'",
-      "defeat_dialogue": "Prince Malakor: 'HAHAHA! The gorge waited all this time just to swallow you whole!'",
+      "opening_dialogue": "Prince Malakor: 'Eighteen traitors couldn't put me in the dirt! Now it's just you and me where your precious youth brigade burned—DIE!'",
+      "victory_dialogue": "Prince Malakor: 'Hrk—! Gutted... by a nameless dog from the gorge... Soren... you smiling viper... ha... haha...'",
+      "defeat_dialogue": "Prince Malakor: 'HAHAHA! The river gorge waited all this war just to swallow you whole!'",
       "tells": {
         "attack": [
           "My greatsword will split your skull right down the seam!",
-          "Take steel to the gut, little commander!",
-          "I'll carve the Ashen Banner straight into your chest!",
-          "Watch the sparks fly\u2014here comes a royal execution!",
-          "No more eighteen-on-one\u2014just my blade through your ribs!",
-          "Stand and bleed, you insolent border rat!"
+          "Take Vaelorian iron straight to the ribs, little commander!",
+          "I'll carve your precious Ashen Banner across your chest!",
+          "Watch the sparks fly—here comes a royal execution!",
+          "No more eighteen-on-one—just my blade lunging through you!",
+          "Hold still and take my edge, you insolent border rat!"
         ],
         "defend": [
-          "Hah! Hit my black plate as hard as you want\u2014it tickles!",
-          "Come on, hero of the peasants\u2014show me your best shot!",
-          "Even wounded, my iron won't crack for the likes of you!",
-          "Swing, little boy! Break your sticks against Vaelorian steel!",
-          "I'll soak your blow and grin while I tear you apart next!",
-          "Let's see how much fire is left in that little Ember!"
+          "Hah! Pound my black plate all you like—it barely tickles!",
+          "Come on, hero of the turnip-farmers—give me your best swing!",
+          "Even bleeding, my armor won't yield to sticks—strike me!",
+          "Go on, boy! Splinter your wood against royal steel!",
+          "I'll soak your blow behind my guard and laugh in your face!",
+          "Come ahead and strike—show me how much fire's left in that Ember!"
         ],
         "wild": [
-          "BURN! BURN LIKE THE YOUTH BRIGADE! DIE IN HELLFIRE!",
-          "I AM PRINCE MALAKOR\u2014I WILL SLAUGHTER EVERY LAST ONE OF YOU!",
-          "RAAAAAGH! I'LL REDUCE THIS WHOLE VALLEY TO BLOOD AND ASH!",
-          "NO CROWN! NO MERCY! ONLY CARNAGE!",
-          "SCREAM FOR YOUR FRIENDS\u2014NONE OF THEM CAN SAVE YOU NOW!",
-          "MY BLADE WILL DRINK THIS ENTIRE RIVER DRY!"
+          "BURN LIKE THE YOUTH BRIGADE—I'M COMING THROUGH WITH HELLFIRE!",
+          "I AM PRINCE MALAKOR—I'LL CLEAVE THROUGH EVERY GUARD YOU RAISE!",
+          "RAAAAAGH! THROWING EVERYTHING INTO THIS SWING—TURN TO ASH!",
+          "NO CROWN! NO GUARD! ONLY ALL-OUT CARNAGE!",
+          "I'LL SMASH YOU FLAT—NONE OF YOUR FRIENDS CAN SAVE YOU NOW!",
+          "EVERY OUNCE OF FURY—MY BLADE WILL DRINK THIS VALLEY DRY!"
         ]
       }
     },
@@ -257,33 +257,33 @@
         "honor_mercy_choice": true,
         "must_win": true
       },
-      "opening_dialogue": "General Cassian Falk: 'You ended Malakor's madness\u2014for that, Vaelor owes you quiet gratitude. Yet my oath to the northern border stands. En garde, young commander.'",
-      "victory_dialogue": "General Cassian Falk: 'Magnificent... you stayed your final blow when you had me beat. Perhaps Soren's gamble isn't the only road to peace after all.'",
-      "defeat_dialogue": "General Cassian Falk: 'You fight with heart, lad, but northern steel does not yield easily. Rise and live to fight wiser.'",
+      "opening_dialogue": "General Cassian Falk: 'You ended Malakor's slaughter—for that, Vaelor owes you silent gratitude. Yet my oath to the northern border stands. Raise your guard, young commander.'",
+      "victory_dialogue": "General Cassian Falk: 'Remarkable... you checked your final stroke when the field was yours. Perhaps Soren's bloody gamble is not the only road to peace after all.'",
+      "defeat_dialogue": "General Cassian Falk: 'You fight with rare heart, lad, yet northern iron does not bend lightly. Rise, and live to fight wiser.'",
       "tells": {
         "attack": [
-          "Forty years of pike-work behind this thrust\u2014guard yourself!",
-          "A clean northern lunge, Commander\u2014meet it squarely!",
-          "Keep your footing on the snow; here comes my halberd!",
-          "I strike without hatred\u2014only duty!",
+          "Forty winters of halberd drill behind this thrust—guard yourself!",
+          "A clean northern lunge, Commander—meet it squarely!",
+          "Keep your boots on the frost; here comes my halberd!",
+          "I strike without hatred—only sworn duty!",
           "Disciplined steel, aimed straight at your guard!",
-          "Watch the shaft as well as the point\u2014advancing!"
+          "Watch the shaft as well as the crescent blade—advancing!"
         ],
         "defend": [
-          "Show an old general the strength of the Ashen Banner.",
-          "My stance is rooted like Brassgate rock\u2014strike when ready.",
+          "Show an old general the strength of your Ashen Banner—strike.",
+          "My stance is rooted like Brassgate stone—attack when ready.",
           "A wise officer tests the enemy's edge before pressing. Come!",
           "I will hold this ridge and receive your charge.",
-          "Steady breath, level spear... your move, Kaelen.",
-          "Let us see if youth can crack seasoned steel."
+          "Steady breath, level halberd... your move, Kaelen.",
+          "Step forward—let us see if youth can crack seasoned iron."
         ],
         "wild": [
-          "FOR THE FALLEN SONS OF VAELOR\u2014I GIVE EVERYTHING TO THIS CHARGE!",
-          "NO HALF-MEASURES BETWEEN COMMANDERS\u2014WITNESS THE IRON GENERAL!",
-          "THE NORTHERN STORM BREAKS HERE\u2014STAND FAST, KAELEN!",
-          "EVERY SCAR OF MY SERVICE DRIVES THIS BLOW HOME!",
-          "HONOR DEMANDS MY FULLEST MIGHT\u2014BRACE YOURSELF!",
-          "BREAK THROUGH MY SPEAR OR YIELD THE HIGHLANDS!"
+          "FOR THE FALLEN SONS OF VAELOR—I POUR EVERYTHING INTO THIS CHARGE!",
+          "NO HALF-MEASURES BETWEEN COMMANDERS—WITNESS THE IRON GENERAL'S FULL MIGHT!",
+          "THE NORTHERN STORM BREAKS HERE—I'M COMING UNSTOPPABLE, KAELEN!",
+          "EVERY SCAR OF MY SERVICE DRIVES THIS ALL-OUT BLOW HOME!",
+          "HONOR DEMANDS MY FULLEST FURY—NOTHING HELD BACK!",
+          "I CHARGE WITH ALL OF VAELOR BEHIND ME—STOP THIS BLOW OR YIELD THE RIDGE!"
         ]
       }
     },
@@ -308,34 +308,34 @@
         "requires_108_stars_for_true_ending": true,
         "shatter_curse_flag": "flag_duel_07_curse_shattered"
       },
-      "opening_dialogue": "Soren: 'We promised to meet under this willow if we survived the war, didn't we? Finish it, Kaelen. The Covenant demands one of us fall so the blood-curse can end.'",
-      "mercy_dialogue": "Soren: 'Why won't you strike me?! Three times you lowered your weapons\u2014! Wait... what is that golden light? One hundred and eight stars... Kaelen... the Crown's curse\u2014it's shattering! ...Thank you, my friend.'",
-      "victory_dialogue": "Soren: 'Heh... you really did grow stronger than me, Kaelen. Tell Liora... I finally kept my promise to come home...'",
-      "defeat_dialogue": "Soren: 'No... Kaelen, don't close your eyes... Why did it have to end like this...'",
+      "opening_dialogue": "Soren: 'We swore beneath these boughs that if we ever got lost, we'd come back to the willow. Draw your tonfas, Kaelen... the Covenant won't sleep until one of us falls.'",
+      "mercy_dialogue": "Soren: 'Why won't you swing?! Three times you lowered your weapons under my blade—! Wait... that golden fire... one hundred and eight stars... Kaelen, the Crown's curse is shattering! ...You stubborn fool. Thank you, my brother.'",
+      "victory_dialogue": "Soren: 'Heh... you really did grow stronger than me, Kaelen. The willow leaves look bright today... tell Liora... I finally kept my promise to come home...'",
+      "defeat_dialogue": "Soren: 'No—Kaelen, don't shut your eyes! Stay with me... why did the Seal have to take you instead of me...'",
       "tells": {
         "attack": [
-          "Raise your tonfas, Kaelen\u2014don't make me cut you down undefended!",
+          "Raise your tonfas, Kaelen—don't force me to cut you down undefended!",
           "Here I come... just like when we were boys by the Silver-Weir!",
-          "I'll finish this cleanly so neither of us suffers longer.",
-          "Look at me, Kaelen\u2014strike back when our blades cross!",
-          "The Seal of the Crown compels this thrust\u2014defend yourself!",
-          "One step forward... let's settle the path we chose!"
+          "I'm stepping in cleanly so neither of us suffers another breath.",
+          "Look at me, Kaelen—I'm swinging, meet my blade as it falls!",
+          "The Seal of the Crown drives this thrust—guard yourself!",
+          "One step forward... I'm striking to settle the road we chose!"
         ],
         "defend": [
-          "Why are you staring at me like that...? Come on, hit me!",
-          "I'm waiting, Kaelen... end the tyrant everyone says I became.",
-          "Don't offer me pity beneath our willow tree\u2014attack!",
-          "My blade is raised. Take my life and bring peace to Orenthia.",
+          "Why are you looking at me like that...? Come on, hit me!",
+          "I'm standing right here, Kaelen... end the tyrant everyone says I became.",
+          "Don't offer me pity beneath our willow tree—attack!",
+          "My guard is set, my heart is bare. Swing and bring peace to Orenthia.",
           "I won't move until you strike... please, finish what we started.",
-          "You brought a hundred companions here\u2014why won't you swing?!"
+          "You rallied a hundred comrades across this war—why won't you swing?!"
         ],
         "wild": [
-          "THE COVENANT WON'T LET US BOTH WALK AWAY\u2014FIGHT ME, KAELEN!",
-          "I CARRIED EVERY SIN SO YOU WOULDN'T HAVE TO\u2014STRIKE ME DOWN!",
-          "STOP DEFENDING AND END THIS CURSED CROWN FOREVER!",
-          "IF I DON'T BREAK YOU, THE SEAL WILL DEVOUR US BOTH\u2014FORGIVE ME!",
-          "EVERYTHING I SACRIFICED\u2014ALL THE BLOOD\u2014ANSWER IT WITH STEEL!",
-          "WITNESS THE LAST LIGHT OF THE CROWN\u2014GOODBYE, MY BROTHER!"
+          "THE COVENANT IS TEARING ME APART—I'M CHARGING WITH EVERYTHING I HAVE!",
+          "FORGIVE ME, KAELEN—I'M POURING EVERY LAST OUNCE OF THE CROWN INTO THIS BLOW!",
+          "I WON'T HOLD BACK A SINGLE STEP—STOP THIS ASSAULT OR FALL HERE!",
+          "IF I DON'T BREAK THROUGH YOUR GUARD, THE SEAL WILL DEVOUR US BOTH!",
+          "ALL MY SINS, ALL MY BLOOD—I HURL EVERY PIECE OF IT INTO THIS STRIKE!",
+          "WITNESS THE LAST, UNGUARDED LIGHT OF THE CROWN—GOODBYE, MY BROTHER!"
         ]
       }
     }

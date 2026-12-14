@@ -3,373 +3,373 @@
   "star_barks": {
     "kaelen": {
       "victory_quips": [
-        "Another road cleared. Hold fast, everyone—the river towns are counting on us.",
-        "The Hearth-Ember burns steady. Let us keep moving before dusk."
+        "Another road opened. Hold together, everyone—the river towns are counting on us.",
+        "My ashwood tonfas held true, and the Hearth-Ember glows warm. Onward before dusk."
       ],
-      "boss_intro": "Raise the Ashen Banner! We do not yield a single step here!",
-      "low_hp": "Still standing... Greenhollow taught me never to drop my guard!"
+      "boss_intro": "Raise the Ashen Banner! We don't yield a single step here!",
+      "low_hp": "I won't drop my tonfas... Greenhollow taught me to keep my feet!"
     },
     "elena": {
       "victory_quips": [
-        "Casualties minimal, formation intact. Mark that ledger closed.",
-        "A clean engagement. Now let us press the advantage before they regroup."
+        "Casualties minimal, formation intact. Close that ledger and press the road.",
+        "A tidy engagement. Let us claim the high ground before they regroup."
       ],
-      "boss_intro": "Watch their flanks and read their tempo—victory belongs to the calmest mind.",
-      "low_hp": "Tch... miscalculated the range. Steady the line—I can still command!"
+      "boss_intro": "Read their flanks and starve their tempo—victory belongs to the calmest mind.",
+      "low_hp": "Tch... misjudged their reach. Hold the line—I can command from here!"
     },
     "liora": {
       "victory_quips": [
-        "Ha! That is what happens when you pick a fight with Greenhollow!",
-        "Anyone scraped up? Come on, let us patch those cuts before supper."
+        "Ha! That's what you get for picking a fight with Greenhollow!",
+        "Anyone nicked up? Come here—let's wrap those scrapes before supper."
       ],
-      "boss_intro": "Stay close, Kaelen! Whatever they throw at us, my halberd meets it first!",
-      "low_hp": "Ugh—not a chance! You will not knock me down while my brother is watching!"
+      "boss_intro": "Stay close, Kaelen! Whatever charges us meets my halberd first!",
+      "low_hp": "Ugh—not a chance! You're not putting me down while my brother's watching!"
     },
     "garrick": {
       "victory_quips": [
-        "Not bad for a pack of river-rats! Drinks are on the next garrison we liberate.",
-        "Barely broke a sweat—though my knees might disagree come morning."
+        "Not bad for a pack of river-rats! Ale's on the next garrison we liberate.",
+        "Barely raised a sweat—though my old knees might file a protest by morning."
       ],
-      "boss_intro": "Heh, finally a foe worth swinging the Ashen Cleaver at! Come on then!",
-      "low_hp": "Hah! That stings like cold iron... good! Now I am awake!"
+      "boss_intro": "Heh, finally a brute worth swinging the Ashen Cleaver at! Come on then!",
+      "low_hp": "Hah! Bites like winter iron... good! Now you've got me awake!"
     },
     "talia": {
       "victory_quips": [
-        "Quiet woods again. Every arrow found its mark.",
-        "Tracks are clear ahead. We can march without ambush for a league."
+        "Quiet pines again. Every cedar shaft found its mark.",
+        "Trail's clear ahead. We've a full league without ambush."
       ],
-      "boss_intro": "Wind is steady from the north. Keep them pinned and I will thread the gap.",
-      "low_hp": "Shallow breath... steady fingers. One clean shot is all I need."
+      "boss_intro": "North wind's true. Pin their vanguard and I'll thread the gap.",
+      "low_hp": "Slow breath... calm fingers. One true arrow is all I need."
     },
     "brennan": {
       "victory_quips": [
-        "Phew! Nobody broke a bone, right? Good—let us catch our breath.",
-        "My warmaul held together fine. Still need to smooth a nick on the haft later."
+        "Phew! Nobody cracked a rib, right? Good—catch your breath, folks.",
+        "My oak warmaul held tight. Just need to plane one splinter off the haft later."
       ],
-      "boss_intro": "Get behind me, everyone! Nothing gets past the Millbridge shield!",
-      "low_hp": "Hngh... heavy hit! Do not worry, my boots are still planted firm!"
+      "boss_intro": "Step behind me, everyone! Nothing breaks through Millbridge oak!",
+      "low_hp": "Hngh... heavy blow! Don't worry—my boots aren't budging an inch!"
     },
     "mireille": {
       "victory_quips": [
-        "Thank the Silver-Willow—everyone is still breathing. Hold still while I check your bandages.",
-        "No more bloodshed than needed. Let us tend the wounded and press on."
+        "Thank the Silver-Willow—everyone breathes. Hold still while I check your wraps.",
+        "No more blood spilled than necessity asked. Let us tend the hurt and go."
       ],
-      "boss_intro": "I pray we can end this swiftly, without losing another soul to the war.",
-      "low_hp": "I cannot fall here... too many people still need my hands!"
+      "boss_intro": "My willow censer is lit. Let us end this swiftly before another soul falls.",
+      "low_hp": "I cannot fold here... too many wounded hearts depend on these hands!"
     },
     "torin": {
       "victory_quips": [
-        "Hah! Good steel tells the truth every time. Bring me your blades if any chipped.",
-        "Hammered them flat as river tin! Not bad work, lads and lasses."
+        "Hah! Honest iron never lies. Bring me your blades if any edge chipped.",
+        "Flattened 'em like river tin! Fine hammering, lads and lasses."
       ],
-      "boss_intro": "Let us see if their armor holds up to Cinderpeak iron!",
-      "low_hp": "Gah! A dent in my ribs, not my spirit—strike the anvil harder!"
+      "boss_intro": "Let's test if that fancy armor survives a Cinderpeak Sledge!",
+      "low_hp": "Gah! A dent in my ribs, not my temper—strike the anvil harder!"
     },
     "seraphina": {
       "victory_quips": [
-        "The runes fall silent once more. Note the resonance—we are growing stronger.",
-        "A tidy resolution. The Codex remembers every ward we cast today."
+        "The runes return to hush. Mark that resonance—our circle grows sharper.",
+        "A neat conclusion. The Codex records every ward we wove today."
       ],
-      "boss_intro": "A fierce sigil stands before us. Brace your wards—the Seals are watching.",
-      "low_hp": "My concentration wavers... no. Hold the ward, Seraphina!"
+      "boss_intro": "A fierce sigil looms ahead. Anchor your wards—the Seals are watching.",
+      "low_hp": "My incantation trembles... no. Hold the script fast, Seraphina!"
     },
     "vesper": {
       "victory_quips": [
-        "Smooth sailing from stem to stern! I will add this skirmish to Kaelen's ferry tab.",
-        "Ha! Tell the Silver-Weir blockade they will need a bigger boat."
+        "Fair winds from bow to stern! I'll jot this skirmish onto Kaelen's ferry tab.",
+        "Ha! Tell the Silver-Weir blockade my Tidebreaker Cutlass sends regards."
       ],
-      "boss_intro": "All hands to quarters! Let us cut straight across their bow!",
-      "low_hp": "Taking on water here... good thing I never abandon ship!"
+      "boss_intro": "All hands to quarters! Let's slice straight across their bow!",
+      "low_hp": "Taking on river-water here... lucky I never abandon ship!"
     },
     "cedric": {
       "victory_quips": [
-        "Engagement concluded in good order. Check your straps and keep formation.",
-        "Well fought, comrades. Even my boots stayed reasonably clean."
+        "Skirmish concluded in proper order. Check your buckles and dress ranks.",
+        "Well fought, comrades. Even my boot polish survived the mud."
       ],
-      "boss_intro": "Present pikes! Stand by the honor of the East Pike and do not break!",
-      "low_hp": "Line holds... discipline does not fail just because the blood flows!"
+      "boss_intro": "Level your spears! Stand by the honor of the East Pike and hold fast!",
+      "low_hp": "The partisan holds... discipline does not fray just because blood runs!"
     },
     "nyx": {
       "victory_quips": [
-        "Case closed. Shame they dropped more bruises than useful ledgers.",
-        "Predictable footwork, sloppy guard. I will jot that down in my notebook."
+        "Case shut. Pity they dropped more bruises than incriminating ledgers.",
+        "Sloppy footwork, obvious feints. Already inked into my notebook."
       ],
-      "boss_intro": "Big reputation, obvious tells. Give me two rounds and I will pick them apart.",
-      "low_hp": "Ouch—sharp strike. Note to self: dodge left next time."
+      "boss_intro": "Grand title, glaring tells. Give me two clashes and I'll pick them apart.",
+      "low_hp": "Ow—sharp cut. Note to self: slip left before drawing the stiletto pens."
     },
     "rowan": {
       "victory_quips": [
-        "Order up and served piping hot! Who is hungry for stew back at Fortress Alabaster?",
-        "Nothing builds an appetite like a good brawl. Cleaver is still gleaming!"
+        "Order up and piping hot! Who's hungry for hearth-stew at Fortress Alabaster?",
+        "Nothing sharpens an appetite like a brawl—and my cleaver's gleaming!"
       ],
-      "boss_intro": "If they cannot stand the heat, they had better stay out of my kitchen!",
-      "low_hp": "Whoa—nearly burned the roast! Do not count this chef out yet!"
+      "boss_intro": "If they can't stand the hearth-fire, they'd best stay out of my scullery!",
+      "low_hp": "Whoa—nearly scorched the roast! Don't count this chef out yet!"
     },
     "dante": {
       "victory_quips": [
-        "Ten-to-one odds and the house still pays out! Pleasure doing business.",
-        "Not a wrinkle on the silk vest. Shall we roll the dice on the next road?"
+        "Ten-to-one odds and the house pays out! Pleasure doing business.",
+        "Not a crease on the silk waistcoat. Care to wager on the next road?"
       ],
-      "boss_intro": "High stakes and a stacked table? Now that is my favorite kind of game.",
-      "low_hp": "Heh... down to my last chip. Lucky for us, I bluff best under pressure."
+      "boss_intro": "High stakes and a stacked bowl? Now that's worth drawing ivory blades for.",
+      "low_hp": "Heh... down to my last coin. Lucky for us, I bluff best at the edge."
     },
     "isolde": {
       "victory_quips": [
-        "Clean steel and honest courage. The Frostwatch clans would raise a horn to that.",
-        "They stood their ground, yet we stood firmer. Well struck, Ashen Banner."
+        "True steel and honest nerve. The Frostwatch clans would lift a horn to that.",
+        "They stood proud, yet we stood firmer. Well struck, Ashen Banner."
       ],
-      "boss_intro": "Show me your strength in fair battle! Rimefang hungers for a true test!",
-      "low_hp": "A worthy blow! Yet Highland frost does not thaw so easily!"
+      "boss_intro": "Show me your mettle in fair combat! Rimefang hungers for a worthy test!",
+      "low_hp": "A fierce blow! Yet Highland ice does not crack so easily!"
     },
     "orion": {
       "victory_quips": [
-        "Splendid! And I did not even sneeze us into the wrong province this time!",
-        "Wait—is that east or west? Regardless, splendid work, everyone!"
+        "Marvelous! And I didn't even sneeze us into the wrong province this time!",
+        "Wait—was Sunhaven east or west? Regardless, splendid work, everyone!"
       ],
-      "boss_intro": "Oh my, what a formidable aura! Let me adjust my Star-Mirror before they charge!",
-      "low_hp": "Ah—achoo! No, hold the fold, Orion—stay right in this battle!"
+      "boss_intro": "Oh my, what a fearsome aura! Let me angle my Star-Mirror before they lunge!",
+      "low_hp": "Ah—achoo! No, hold the fold, Orion—don't blink out of this fight!"
     },
     "fenris": {
       "victory_quips": [
-        "The scent of danger fades. The pack moves on together.",
-        "Swift claws, clean hunt. Wolf Ridge would be proud."
+        "The scent of iron fades. The pack moves onward together.",
+        "Swift claws, sure hunt. Wolf Ridge would howl for that."
       ],
-      "boss_intro": "Bared fangs ahead. Watch my flank and we will bring this beast down.",
-      "low_hp": "Grr... a wounded wolf fights twice as fiercely!"
+      "boss_intro": "Bared fangs ahead. Guard my flank and we bring this quarry down.",
+      "low_hp": "Grr... a cornered silverfang strikes twice as deep!"
     },
     "aeliana": {
       "victory_quips": [
-        "Form held to the final thrust. House Voss remembers how real soldiers fight.",
-        "Adequate precision—though we will drill our footwork again at Fortress Alabaster."
+        "Posture held to the final thrust. House Voss remembers how soldiers fight.",
+        "Passable form—though we drill our glaive footwork again at Fortress Alabaster."
       ],
-      "boss_intro": "Lower your glaives and lock your gaze! No tyranny breaks the Crimson Dragoon!",
-      "low_hp": "I will not kneel... not before Vaelor, and not before Corvus's dogs!"
+      "boss_intro": "Lower your glaives and fix your gaze! No tyrant breaks the Crimson Dragoon!",
+      "low_hp": "I will not kneel—not to Vaelor, and never to Corvus's hounds!"
     },
     "roderick": {
       "victory_quips": [
-        "A hard victory, won with clean hands. That is an oath worth keeping.",
-        "Stand tall, soldiers. Every battle like this brings the river closer to peace."
+        "A stern victory, won with honest hands. That is a vow worth bearing.",
+        "Stand straight, soldiers. Every mile won brings the river closer to peace."
       ],
-      "boss_intro": "Steel yourselves! Whatever banner they fly, our conscience is stronger!",
-      "low_hp": "My shield arm trembles... yet my oath holds. Strike on!"
+      "boss_intro": "Steel yourselves! Whatever crest they wear, our conscience cuts truer!",
+      "low_hp": "My claymore hand trembles... yet my oath stands firm. Strike on!"
     },
     "calista_solano": {
       "victory_quips": [
-        "Ha! Barely worth drawing my sabre! Check their pockets for imperial coin.",
+        "Ha! Hardly worth drawing my sabre! Check their satchels for Vaelorian coin.",
         "Another crew sent packing! Nobody rules the shoals like the Corsair Queen."
       ],
-      "boss_intro": "Look at that prize! Keep your footing—we are boarding them head-on!",
-      "low_hp": "Tch! Lucky slash! You will pay double for cutting my coat!"
+      "boss_intro": "Now there's a prize! Keep your sea-legs—we're boarding them head-on!",
+      "low_hp": "Tch! Lucky scrape! You'll pay double for tearing my admiral's coat!"
     },
     "magdalena": {
       "victory_quips": [
-        "Peace returns to this ground. Let us offer a quiet prayer for the fallen.",
-        "The lantern still shines. Come, let me mend your weary spirits."
+        "Quiet returns to this road. Let us breathe a gentle prayer for the fallen.",
+        "The abbey lantern burns on. Come, let me soothe your weary limbs."
       ],
-      "boss_intro": "Do not let fear cloud your hearts. Highspire's light stands with you.",
-      "low_hp": "Lord of Dawn, lend me strength to shelter these children a little longer..."
+      "boss_intro": "Let no dread dim your hearts. Highspire's dawn-light walks beside you.",
+      "low_hp": "Light of Dawn, lend me breath to shelter these children a while longer..."
     },
     "marcus_valerius": {
       "victory_quips": [
-        "Decisive and lawful! The Old Republic itself could not have argued a sharper verdict.",
-        "My joints may protest, yet my spirits soar. Onward, citizens of the Banner!"
+        "Decisive and lawful! The Old Republic never rendered a sharper verdict.",
+        "My old knees grumble, yet my heart soars. Forward, citizens of the Banner!"
       ],
-      "boss_intro": "Stand firm! Today we answer tyranny with both reason and resolve!",
-      "low_hp": "Agh—these old bones! Do not mind me, press the motion forward!"
+      "boss_intro": "Hold your ground! Today we answer tyranny with both reason and resolve!",
+      "low_hp": "Agh—these aged bones! Pay me no mind—carry the motion forward!"
     },
     "tomas_reed": {
       "victory_quips": [
-        "Woohoo! Did you see that shot? Think Rowan has extra biscuits back at camp?",
-        "Fastest bow in the Red Lantern squad—still undefeated!"
+        "Ha! Did you catch that shot? Bet Rowan saved warm biscuits back at camp!",
+        "Swiftest bow in the Red Lantern squad—and my quiver's barely touched!"
       ],
-      "boss_intro": "Whoa, big one! Stay sharp, Kaelen—I have your back from the reedbeds!",
-      "low_hp": "Ow, ow, ow! Still got arrows left—not dropping out yet!"
+      "boss_intro": "Whoa, look at the size of 'em! I've got your back from the reeds, Kaelen!",
+      "low_hp": "Ow, ow, ow! Got plenty of arrows left—I'm not sitting this out!"
     },
     "ulfgar": {
       "victory_quips": [
-        "Bwahaha! Like knocking snow off the pine boughs! Who wants the next round?",
-        "Fine fight! Even the Frostwatch bears would tip their heads to you!"
+        "Bwahaha! Like shaking fresh snow off pine boughs! Who wants another bout?",
+        "Grand brawl! Even the Frostwatch bears would tip their snouts to us!"
       ],
-      "boss_intro": "Ho! Finally someone big enough to test the Bear of Frostwatch! Come get it!",
-      "low_hp": "Hah! A scratch on old ironhide! Now you have made the bear angry!"
+      "boss_intro": "Ho! Finally someone stout enough to test Glacier-Breaker! Come get it!",
+      "low_hp": "Hah! Mere scratch on old ironhide! Now you've woken the bear!"
     },
     "lucian": {
       "victory_quips": [
-        "Honor is not dead on this continent. Let us ride on with clear eyes.",
-        "A clean lance, a just cause. Sir Roderick would approve of that charge."
+        "Chivalry breathes yet on this shore. Let us ride onward with clear eyes.",
+        "A true lance, a worthy cause. Sir Roderick would salute that charge."
       ],
-      "boss_intro": "For those we failed at Iron Pass—I lower my lance and charge!",
-      "low_hp": "Breath is thin... yet a true knight does not yield the field!"
+      "boss_intro": "For the fallen we failed at Iron Pass—I couch my lance and charge!",
+      "low_hp": "My breath grows thin... yet a true knight never yields the field!"
     },
     "kestrel_inez": {
       "victory_quips": [
-        "Good girl! Not a single jammed cog all fight. Wait till I oil your springs.",
-        "Imperial siege gear versus Brassgate clockwork? Please—no contest!"
+        "Good girl! Not one jammed cog all fight. Wait till I oil your springs.",
+        "Imperial siege gear against Brassgate clockwork? Please—no contest!"
       ],
-      "boss_intro": "Goggles down, tension set! Let us test this brute's armor tolerance!",
-      "low_hp": "Sparks and brass—that rattled my teeth! Hold together, sweetheart!"
+      "boss_intro": "Goggles down, spring tension locked! Let's test this brute's armor!",
+      "low_hp": "Sparks and brass—that rattled my teeth! Hang together, sweetheart!"
     },
     "durin": {
       "victory_quips": [
-        "Cracked them right down the fault line! Solid shift, everyone.",
-        "Nothing tougher than Cinderpeak basalt—and they were not even close."
+        "Split 'em right down the seam! Honest shift's work, everyone.",
+        "Nothing tougher than Cinderpeak basalt—and they weren't half as solid."
       ],
-      "boss_intro": "Brace the timbers! This quarry is ours, and I am swinging first!",
-      "low_hp": "Gah! Cave-in could not bury me—neither will you!"
+      "boss_intro": "Brace the pit-timbers! My pickhammer takes the first swing!",
+      "low_hp": "Gah! A tunnel collapse couldn't bury me—neither will you!"
     },
     "vex_sparrow": {
       "victory_quips": [
-        "Smooth as a midnight chimney hop! Tell Nyx I did not even lift their watches.",
-        "Easy work! If Corvus paid his guards better, maybe they would dodge faster."
+        "Slick as a midnight chimney hop! Tell Nyx I didn't even lift their purses.",
+        "Easy pickings! If Corvus paid better wages, his guards might dodge faster."
       ],
-      "boss_intro": "Ooh, heavy pockets and a heavy temper. Watch how fast I slip their guard!",
-      "low_hp": "Whoa—too close! Time to dance lighter on the slate!"
+      "boss_intro": "Ooh, heavy armor and a heavy temper. Watch my dirks slip right inside!",
+      "low_hp": "Whoa—too close! Time to dance lighter across the slate!"
     },
     "helena_voss": {
       "victory_quips": [
-        "Touch! And not a single ribbon out of place. Did you see that lunge, Aeliana?",
-        "What a lovely bout! Almost as lively as the Orenthia arcade."
+        "A crisp point—and not one ribbon out of place! Watch that lunge, Aeliana?",
+        "What a spirited bout! Nearly as lively as the Orenthia arcade."
       ],
-      "boss_intro": "En garde! Let us see if brute force can match a Voss-Rose estoc!",
-      "low_hp": "Huff... sharp counter! Still, the match is not over until the salute!"
+      "boss_intro": "Salute and step in! Let's see brute force answer a Voss-Rose estoc!",
+      "low_hp": "Huff... wicked riposte! Yet the match isn't won until the final bow!"
     },
     "lyra_snowmane": {
       "victory_quips": [
-        "Cold air, clean arrows. No foe escapes the Silverfang's eye.",
-        "Well hunted. Fenris was right to place our trust in this banner."
+        "Crisp air, true antler-shafts. No quarry slips the Silverfang's gaze.",
+        "Well hunted. Fenris chose wisely to pledge our bows to this banner."
       ],
-      "boss_intro": "Nock your shafts and watch their stride. One opening is all I need.",
-      "low_hp": "Blood on the snow... I have survived worse winters on Wolf Ridge."
+      "boss_intro": "Nock your arrows and read their stride. One opening ends this.",
+      "low_hp": "Crimson on the frost... I've outlasted harsher winters on Wolf Ridge."
     },
     "alaric_bell": {
       "victory_quips": [
-        "The bronze bell tolls for peace once more. Rest easy, brothers and sisters.",
-        "May our hammers mend more than they ever break."
+        "The bronze bell tolls for quiet once more. Rest easy, brothers and sisters.",
+        "May these belfry hammers mend far more than they ever break."
       ],
-      "boss_intro": "Hear the toll of Highspire! Plunderers and tyrants pass no further!",
-      "low_hp": "Though the bronze cracks, the bell still rings true!"
+      "boss_intro": "Hear the toll of Highspire! Plunderers and tyrants go no further!",
+      "low_hp": "Though the bronze fractures, the bell rings true to the last!"
     },
     "dietrich": {
       "victory_quips": [
-        "Perimeter secure. Account for your rations and check your halberd edges.",
-        "Quiet work gets the job done. General Falk taught us better than boasting."
+        "Perimeter secured. Tally your rations and wipe your halberd blades.",
+        "Quiet craft wins campaigns. General Falk taught us better than boasting."
       ],
-      "boss_intro": "Steady ranks. Guard the future—hold the northern halberd line.",
-      "low_hp": "Still upright. A quartermaster does not drop his post."
+      "boss_intro": "Lock ranks. Guard the future—hold the northern halberd line.",
+      "low_hp": "Upright and braced. A quartermaster never deserts his post."
     },
     "linnea_ash": {
       "victory_quips": [
-        "Silence settles over the reeds. It is finished.",
-        "No wasted motion. I would rather tend the jasmine, yet this was necessary."
+        "Hush returns to the marsh reeds. Our work here is done.",
+        "No wasted strokes. I'd rather prune the night-jasmine, yet this was owed."
       ],
-      "boss_intro": "I see their shadow before they strike. Leave the openings to me.",
-      "low_hp": "A shallow cut... I have walked through darker nights than this."
+      "boss_intro": "I read their shadow before they move. Leave the blind spots to me.",
+      "low_hp": "A shallow graze... I have crossed darker nights than this."
     },
     "kenji_takahashi": {
       "victory_quips": [
-        "Still water reflects the blade. A worthy exchange.",
-        "Sheathe your steel with gratitude. Every battle sharpens the spirit."
+        "Unbroken water mirrors the katana. A worthy exchange.",
+        "Sheathe your blade in gratitude. Every duel refines the heart."
       ],
-      "boss_intro": "Draw with a clear heart. Let our blades speak the truth between us.",
-      "low_hp": "Focus narrows to a single breath... the edge remains unbroken."
+      "boss_intro": "Draw with an unclouded mind. Let our edges speak the truth between us.",
+      "low_hp": "Mind narrows to a single breath... the edge remains unbent."
     },
     "meilin_zhou": {
       "victory_quips": [
-        "Hmph! Acceptable—though Kaelen, your left elbow still drifted half an inch!",
-        "Discipline wins before the first punch lands. Remember that tomorrow."
+        "Hmph! Passable—though Kaelen, your left elbow drifted half a thumb!",
+        "Stance wins before the first tonfa connects. Drill that at dawn."
       ],
-      "boss_intro": "Root your stance and breathe! Let me show these fools real iron-palm form!",
-      "low_hp": "Hah! You think a bruise slows an old master? Watch your chin!"
+      "boss_intro": "Root your heels and breathe! Let me teach these fools real iron-palm form!",
+      "low_hp": "Hah! Think one bruise slows an old matriarch? Guard your chin!"
     },
     "freya_storm": {
       "victory_quips": [
-        "The winds subside, and the 108 Stars shine brighter for this trial.",
-        "Fate bends toward mercy today. Walk gently upon the snows ahead."
+        "The squall softens, and the 108 Stars glow brighter for this trial.",
+        "Fate leans toward mercy today. Walk gently over the snows ahead."
       ],
-      "boss_intro": "I feel the storm gathering in their aura. Stand united, Children of the Seals!",
-      "low_hp": "The gale bites deep... yet the aurora never yields to the dark."
+      "boss_intro": "A dark tempest coils in their aura. Stand united, Children of the Seals!",
+      "low_hp": "The gale cuts deep... yet the aurora never surrenders to winter."
     }
   },
   "role_barks": {
     "vanguard": {
       "victory_quips": [
-        "The front line held without flinching. That is how we win this war.",
-        "Armor dented, banner unbroken. Ready for the next march!"
+        "The front rank held without flinching. That is how we win this war.",
+        "Plate dented, banner unbowed. Ready for the road ahead!"
       ],
-      "boss_intro": "Form up behind the vanguard! Whatever charges us breaks right here!",
-      "low_hp": "My knees still hold—I will not give them an inch of ground!"
+      "boss_intro": "Rally behind the vanguard! Whatever charges us breaks right here!",
+      "low_hp": "My boots grip the earth—I won't surrender a handbreadth of ground!"
     },
     "lancer": {
       "victory_quips": [
-        "Reach and discipline carry the day. Keep your spears leveled.",
-        "Not a foe got past our points. Clean work across the line."
+        "Reach and composure carry the day. Keep your shafts leveled.",
+        "Not a foe slipped past our spearpoints. Sharp work down the line."
       ],
-      "boss_intro": "Set your shafts and measure the distance! Strike before they close!",
-      "low_hp": "Short breath, long reach—I still have a thrust left in me!"
+      "boss_intro": "Plant your hafts and measure the stride! Strike before they close!",
+      "low_hp": "Short breath, long reach—I've got another thrust left in me!"
     },
     "striker": {
       "victory_quips": [
-        "Too fast for them to blink! That is how you finish a skirmish.",
-        "Clean strikes, quick feet. Let us keep the momentum rolling!"
+        "Too quick for them to blink! That's how you wrap a skirmish.",
+        "Swift steel, nimble boots. Keep this rhythm rolling!"
       ],
-      "boss_intro": "Keep their eyes busy—I will slip inside their guard and end this!",
-      "low_hp": "Tch... clipped my side. Still faster than they are!"
+      "boss_intro": "Keep their gaze occupied—I'll slip inside their guard and finish this!",
+      "low_hp": "Tch... grazed my flank. Good thing I'm faster than they are!"
     },
     "archer": {
       "victory_quips": [
-        "Bowstring unstrung and quiver accounted for. Clear skies ahead.",
-        "Every volley counted. Nothing beats a steady draw."
+        "Bowstring eased and quiver tallied. Open roads ahead.",
+        "Every volley struck true. Nothing answers a calm draw."
       ],
-      "boss_intro": "Range is marked and wind is read. Keep them in my sights!",
-      "low_hp": "Hands steady... I can still loose from the back line!"
+      "boss_intro": "Range measured and crosswind read. Keep them framed in my sights!",
+      "low_hp": "Wrists firm... I can loose true from the rear rank!"
     },
     "mage": {
       "victory_quips": [
-        "The rune-script settles into stillness. Arcane discipline prevails.",
-        "Elemental currents calm once more. Well channeled, everyone."
+        "The rune-script settles into silence. Arcane focus prevails.",
+        "Elemental currents calm once more. Well channeled, comrades."
       ],
-      "boss_intro": "Focus your runes—a heavy resonance approaches. Let us answer with fire and light!",
-      "low_hp": "My focus flickers... no, keep the incantation steady!"
+      "boss_intro": "Focus your runes—a heavy resonance draws near. Answer with flame and light!",
+      "low_hp": "My sigil flickers... no, hold the incantation unbroken!"
     },
     "healer": {
       "victory_quips": [
-        "Everyone made it through. Sit for a moment while I tend the bruises.",
-        "Mercy and resolve won today. May the road ahead ask less of our bandages."
+        "Everyone pulled through. Rest a moment while I dress the cuts.",
+        "Mercy and grit won today. May the next mile ask less of our salves."
       ],
-      "boss_intro": "Fight with courage—I will keep our party standing through the storm!",
-      "low_hp": "Do not worry about me... keep the line whole while I catch my breath!"
+      "boss_intro": "Fight with courage—I'll keep our comrades standing through the storm!",
+      "low_hp": "Never mind my scrapes... hold the front while I draw breath!"
     },
     "strategist": {
       "victory_quips": [
-        "Executed according to plan. Every maneuver paid dividends.",
-        "Log the outcome and prepare the next march. Discipline wins campaigns."
+        "Carried out to the letter. Every maneuver earned its keep.",
+        "Record the tally and ready the next march. Foresight wins wars."
       ],
-      "boss_intro": "Observe their openings before committing—every giant has a flaw in its footing.",
-      "low_hp": "A sharper counter than projected... adjust the formation and hold!"
+      "boss_intro": "Study their rhythm before committing—every giant hides a flaw in its stance.",
+      "low_hp": "A fiercer riposte than reckoned... tighten the flank and endure!"
     },
     "artisan": {
       "victory_quips": [
-        "Good craft holds under pressure! Let us inspect our gear before moving on.",
-        "Solid work from start to finish—nothing bent, nothing broken."
+        "Honest craft holds under fire! Check your edges before we move on.",
+        "Sound work from first swing to last—nothing warped, nothing split."
       ],
-      "boss_intro": "Built tough and tested in the forge—let us see what they are made of!",
-      "low_hp": "Took a heavy knock... still plenty of temper left in this frame!"
+      "boss_intro": "Forged tough and proven by flame—let's see what they're tempered from!",
+      "low_hp": "Took a rattling blow... plenty of temper left in this frame!"
     },
     "support": {
       "victory_quips": [
-        "Teamwork carried the day! Nobody fights alone under the Ashen Banner.",
-        "Spirits are high and supplies are intact. Let us keep marching!"
+        "Comradeship carried the field! Nobody stands alone under the Ashen Banner.",
+        "Morale's high and satchels are full. Let's keep moving!"
       ],
-      "boss_intro": "Stay together and cover each other—our unity is stronger than their might!",
-      "low_hp": "Hanging on! Do not fold now—we are in this together!"
+      "boss_intro": "Cover each other's flanks—our bond outweighs all their iron!",
+      "low_hp": "Holding on! Don't waver now—we pull through this together!"
     },
     "specialist": {
       "victory_quips": [
-        "Every trick in the satchel paid off. Leave the tricky work to me.",
-        "Clean sweep, zero loose ends. Ready for the next surprise."
+        "Every gadget in the satchel paid off. Leave the thorny jobs to me.",
+        "Neat sweep, no loose threads. Ready for the next surprise."
       ],
-      "boss_intro": "Every fortress has a hidden hinge. Watch closely—I will find theirs!",
-      "low_hp": "Tight spot... good thing I always keep one last ace up my sleeve!"
+      "boss_intro": "Every stronghold hides a weak hinge. Watch closely—I'll spring theirs!",
+      "low_hp": "Tight corner... good thing I keep one last trick tucked in my coat!"
     }
   }
 }

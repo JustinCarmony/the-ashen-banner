@@ -37,73 +37,73 @@
         {
           "role_id": "ferryman_chorus",
           "variants": {
-            "heroic": "[i]{ACTOR} plants a gleaming oar against the pier like a battle standard, eyes fixed on the silver mist.[/i] Hear me, citizens of the basin! Tonight the Silver-Weir runs high with fate, and two noble hearts dare defy the midnight curfew!",
-            "deadpan": "[i]{ACTOR} checks a soggy pocket ledger and sighs at the painted river backdrop.[/i] For the record, the bridge closes at ten, the fog reduces visibility to four paces, and nobody has paid the ferry toll yet. Proceed with your tragedy.",
-            "boisterous": "[i]{ACTOR} slaps the wooden skiff so hard a stagehand's bucket falls over.[/i] HAH! Grab your cider and lean in, folks! Two lovestruck fools are about to wreck my best rowboat over a family feud!",
-            "gentle": "[i]{ACTOR} raises a warm paper lantern over the rippling painted waves, smiling wistfully.[/i] Softly, river, carry their whispered names tonight. Even an old boatman remembers how bright a forbidden lantern glows in the dark."
+            "heroic": "[i]{ACTOR} plants a gleaming ashwood oar against the pier like a battle standard, eyes fixed on the silver mist.[/i] Hear me, citizens of the basin! Tonight the Silver-Weir runs high with fate, and two noble hearts dare defy the midnight curfew!",
+            "deadpan": "[i]{ACTOR} checks a soggy pocket ledger and sighs at the painted canvas river.[/i] For the record, the bridge shuts at the tenth bell, the fog cuts visibility to four paces, and neither lover has paid the crossing toll. Proceed with your tragedy.",
+            "boisterous": "[i]{ACTOR} slaps the wooden skiff so hard a stagehand's bucket tumbles into the orchestra pit.[/i] HAH! Grab your cider and lean in, folks! Two lovestruck fools are about to wreck my finest rowboat over a family feud!",
+            "gentle": "[i]{ACTOR} lifts a warm paper lantern above the painted waves, smiling wistfully into the glow.[/i] Softly, river, carry their whispered names tonight. Even an old boatman remembers how bright a forbidden lantern burns in the dark."
           }
         },
         {
           "role_id": "lover_a",
           "variants": {
-            "heroic": "[i]{ACTOR} sweeps a crimson cloak aside on the balcony, gaze blazing across the water.[/i] Let the Senate build ten iron walls along the Silver-Weir! Neither pike nor decree shall sever the oath I swore beneath the willows!",
-            "deadpan": "[i]{ACTOR} leans calmly against the cardboard parapet and inspects the bridge pilings.[/i] Valen, if you are swimming the south current in full dress boots, you will catch pneumonia before Act Two. State your intentions concisely.",
-            "boisterous": "[i]{ACTOR} vaults straight onto the balcony railing, nearly tipping the entire wooden set.[/i] OI! VALEN! Are you gonna stand in the reeds all night like a bashful heron, or are we eloping before the guards finish supper?!",
-            "gentle": "[i]{ACTOR} presses a pressed willow leaf to their heart, trembling softly in the lamplight.[/i] Valen... if the river mist must hide us from the world, then let the mist be our cathedral. Speak softly, lest the bridge sentries hear."
+            "heroic": "[i]{ACTOR} sweeps a crimson cloak wide upon the balcony, gaze blazing across the dark water.[/i] Let the Senate raise ten iron walls along the Silver-Weir! Neither halberd nor decree shall sever the oath I swore beneath the willows!",
+            "deadpan": "[i]{ACTOR} leans calmly against the painted pine parapet and inspects the bridge pilings.[/i] Valen, if you are swimming the south current in full dress boots, you will catch river-ague before the second act. State your intentions concisely.",
+            "boisterous": "[i]{ACTOR} vaults straight onto the balcony railing, nearly tipping the entire timber balcony into the front row.[/i] OI! VALEN! Are you gonna stand in the reeds all night like a bashful heron, or are we eloping before the guards finish supper?!",
+            "gentle": "[i]{ACTOR} presses a dried willow leaf to their heart, trembling softly in the golden footlights.[/i] Valen... if the river mist must hide us from the world, then let the mist be our sanctuary. Speak softly, lest the bridge sentries hear."
           }
         },
         {
           "role_id": "lover_b",
           "variants": {
-            "heroic": "[i]{ACTOR} drops to one knee upon the landing planks, raising an upturned palm toward the moon.[/i] Aurelia! I crossed three patrol skiffs and a freezing current just to stand in your light. My sword belongs to the South, but my soul belongs to you!",
-            "deadpan": "[i]{ACTOR} wrings river water out of a sleeve with clinical precision.[/i] I calculated the tide drift at seven knots and bribed the sentry with two copper pieces. Statistically, our chances of surviving this balcony scene are slim. Still, I am here.",
-            "boisterous": "[i]{ACTOR} kicks the painted dock-post with a triumphant grin and flexes beneath a velvet cape.[/i] Ha-HA! Three toll guards tried to net me like a river carp, Aurelia! Tell your father to send six next time, or I'll carry you off over one shoulder!",
-            "gentle": "[i]{ACTOR} looks up with shining, earnest eyes and offers a slightly damp wildflower.[/i] I brought you a silver-reed blossom from the far bank, Aurelia. It got a little crushed in the current... but I could not bear to arrive empty-handed."
+            "heroic": "[i]{ACTOR} drops to one knee upon the landing planks, raising an upturned palm toward the painted moon.[/i] Aurelia! I slipped three patrol skiffs and braved the freezing weir just to stand in your light. My blade serves the South, yet my soul belongs to you!",
+            "deadpan": "[i]{ACTOR} wrings river water from a cuff with crisp, unbothered precision.[/i] I reckoned the tide drift at seven knots and bribed the pier watchman with two copper bits. By every sane calculation, our odds of surviving this balcony are dismal. Still, I am here.",
+            "boisterous": "[i]{ACTOR} kicks the painted dock-post with a triumphant grin and flexes beneath a velvet cape.[/i] Ha-HA! Three toll guards tried to net me like a river carp, Aurelia! Tell your father to send six next time—or I'll haul you off over one shoulder!",
+            "gentle": "[i]{ACTOR} looks up with shining, earnest eyes and offers a slightly damp white blossom.[/i] I brought you a silver-reed bloom from the far bank, Aurelia. The current bruised its petals... yet I could not bear to reach your balcony empty-handed."
           }
         },
         {
           "role_id": "stern_senator",
           "variants": {
-            "heroic": "[i]{ACTOR} marches onto the bridge in sweeping senatorial robes, cane thundering on the boards.[/i] Halt this reckless folly! The treaties of the Silver-Weir were bought in blood, and I will not watch two houses burn for a midnight whim!",
-            "deadpan": "[i]{ACTOR} adjusts spectacles, holding up a three-foot stack of stamped toll ordinances.[/i] Section Four, Clause Nine: unauthorized nocturnal romance on municipal stonework carries a fine of four hundred Potch. Disperse immediately.",
-            "boisterous": "[i]{ACTOR} kicks open the painted toll-gate with a booming bellow that rattles the footlights.[/i] WHAT IN THE SEVEN MARSHES IS THIS?! On MY bridge?! Not while I've got two good boots and a freshly polished gavel!",
-            "gentle": "[i]{ACTOR} lowers the senatorial staff with a heavy, sorrowful sigh.[/i] Children, please... I only enforce the river border because I remember the wars before the bridge was built. Do not make me summon the watch."
+            "heroic": "[i]{ACTOR} marches onto the bridge in sweeping senatorial robes, ivory cane thundering on the boards.[/i] Halt this reckless folly! The treaties of the Silver-Weir were bought in blood, and I will not watch two proud houses burn for a midnight whim!",
+            "deadpan": "[i]{ACTOR} adjusts spectacles and hoists a three-foot stack of wax-sealed toll ordinances.[/i] Chapter Four, Clause Nine: unauthorized nocturnal courtship upon municipal stonework carries a fine of four hundred Potch. Disperse immediately.",
+            "boisterous": "[i]{ACTOR} boots open the painted toll-gate with a booming bellow that rattles every lantern in the hall.[/i] WHAT IN THE SEVEN MARSHES IS THIS?! On MY bridge?! Not while I've got two stout boots and a freshly polished gavel!",
+            "gentle": "[i]{ACTOR} lowers the senatorial staff with a heavy, sorrowful sigh.[/i] Children, please... I only keep the river gate bolted because I remember the fires before this bridge was raised. Do not force me to summon the watch."
           }
         },
         {
           "role_id": "lover_a",
           "variants": {
-            "heroic": "[i]{ACTOR} steps boldly between the Senator and the pier, chin lifted with unyielding pride.[/i] Then summon every halberd in Orenthia, Father! You may lock my chamber door, yet you can never command the tide or chain my heart!",
-            "deadpan": "[i]{ACTOR} folds both arms and delivers a devastatingly calm rebuttal.[/i] Your tariff argument is outdated, Father. Uniting the north and south fisheries would raise regional revenue by eighteen percent. Also, I am leaving.",
-            "boisterous": "[i]{ACTOR} grabs a prop candelabra like a battle-mace and points it squarely at the Senator's nose.[/i] Try locking me in the tower again and I'll rappel down the ivy using your ceremonial curtains, old man! Tell 'em, Valen!",
-            "gentle": "[i]{ACTOR} reaches out with a trembling hand, tears catching the golden stage glow.[/i] Forgive me, Father... I never wished to break your heart to follow my own. Yet staying apart from Valen feels like winter that never ends."
+            "heroic": "[i]{ACTOR} steps boldly between the Senator and the pier, chin lifted with unyielding fire.[/i] Then summon every halberd in Orenthia, Father! You may bar my chamber door, yet you can never command the river or chain my heart!",
+            "deadpan": "[i]{ACTOR} folds both arms and delivers a devastatingly calm rebuttal.[/i] Your tariff reasoning is obsolete, Father. Uniting the north and south fisheries would raise regional toll-yields by nearly a fifth. Also, I am leaving.",
+            "boisterous": "[i]{ACTOR} hefts a brass prop candelabra like a smith's warhammer and aims it squarely at the Senator's nose.[/i] Try locking me in the tower again and I'll climb down the ivy on your ceremonial curtains, old man! Tell 'em, Valen!",
+            "gentle": "[i]{ACTOR} reaches out with a trembling hand, tears catching the warm candlelight.[/i] Forgive me, Father... I never wished to break your heart to follow my own. Yet living apart from Valen feels like a winter that never thaws."
           }
         },
         {
           "role_id": "ferryman_chorus",
           "variants": {
-            "heroic": "[i]{ACTOR} unties the mooring rope with a dramatic flourish, bracing the skiff against the rush.[/i] Into the boat, young lovers! The old river remembers oaths older than any Senate seal—and tonight, Mallow rows for love!",
-            "deadpan": "[i]{ACTOR} taps the hull with an oar and glances at the audience.[/i] Capacity is three adults or two lovers plus excessive dramatic luggage. If the Senator boards as well, we sink in six feet of painted canvas.",
-            "boisterous": "[i]{ACTOR} hoists the lantern high and cackles like a tavern regular watching a bar bet pay off.[/i] ALL ABOARD THE ELOPEMENT EXPRESS! Double fare after midnight, Senator, and no refunds if you trip over your own toga!",
-            "gentle": "[i]{ACTOR} steadies the swaying gunwale with practiced kindness, beckoning them aboard.[/i] Step lightly onto the cedar planks, you two. Keep your cloaks tight against the mist, and I will row you past the toll-lanterns."
+            "heroic": "[i]{ACTOR} casts off the mooring rope with a sweeping flourish, bracing the skiff against the tide.[/i] Into the boat, young lovers! The old river remembers oaths older than any Senate seal—and tonight, Mallow rows for love!",
+            "deadpan": "[i]{ACTOR} taps the wooden gunwale with an oar and glances wryly at the front row.[/i] Capacity is three adults, or two tragic lovers plus excessive velvet luggage. If the Senator climbs aboard as well, we founder in six feet of painted canvas.",
+            "boisterous": "[i]{ACTOR} hoists the lantern high and cackles like a tavern regular watching a bold wager pay off.[/i] ALL ABOARD THE MIDNIGHT RUNAWAY SKIFF! Double fare past curfew, Senator—and no refunds if you trip over your own senatorial sash!",
+            "gentle": "[i]{ACTOR} steadies the swaying cedar planks with practiced kindness, beckoning them aboard.[/i] Step lightly onto the benches, you two. Pull your cloaks tight against the mist, and I will row you quietly past the toll-lanterns."
           }
         },
         {
           "role_id": "stern_senator",
           "variants": {
             "heroic": "[i]{ACTOR} raises a fist toward the departing skiff, voice cracking between iron duty and grief.[/i] Wait! The fog swallows the weir! Turn back before the silver rapids claim you both—turn back, my daughter!",
-            "deadpan": "[i]{ACTOR} watches the cardboard skiff wobble stage-left and scribbles a meticulous note.[/i] Note to council: reinforce bridge railings, audit Ferryman Mallow's license, and buy warmer cloaks. They have escaped at four knots.",
-            "boisterous": "[i]{ACTOR} hurls a feathered hat onto the floorboards and shakes both fists at the rafters.[/i] CONFOUND THAT RIVER RAT! Somebody get me a bigger boat—no, get me a catapult! Nobody out-rows a Corvus on Tuesday!",
-            "gentle": "[i]{ACTOR} lets the toll-decree slip from tired fingers as the lantern fades into mist.[/i] Go safely, Aurelia... may the far bank be gentler to you both than our stubborn pride ever was."
+            "deadpan": "[i]{ACTOR} watches the painted skiff wobble stage-left and scratches a tidy note into a ledger.[/i] Note to council: reinforce bridge railings, revoke Ferryman Mallow's harbor license, and purchase warmer cloaks. They have escaped at four knots.",
+            "boisterous": "[i]{ACTOR} hurls a plumed hat onto the floorboards and shakes both fists toward the rafters.[/i] CONFOUND THAT RIVER RAT! Somebody fetch me a faster cutter—no, fetch me a catapult! Nobody out-rows a Corvus on his own bridge!",
+            "gentle": "[i]{ACTOR} lets the rolled toll-decree slip from tired fingers as the lantern fades into mist.[/i] Go safely, Aurelia... may the far bank prove gentler to you both than our stubborn pride ever was."
           }
         },
         {
           "role_id": "lover_b",
           "variants": {
-            "heroic": "[i]{ACTOR} stands tall at the prow as the golden spotlight crowns both silhouettes.[/i] Look ahead, Aurelia—dawn breaks beyond the Silver-Weir! Whatever storms await the morning, we face them together beneath one sky!",
-            "deadpan": "[i]{ACTOR} glances at the rising cardboard sun and gives a single approving nod.[/i] Fog clearing, patrol left behind, minimal frostbite. Against all sensible projections, this tragedy has concluded on schedule.",
-            "boisterous": "[i]{ACTOR} raises an oar overhead like a conquered banner and grins straight at the Fortress crowd.[/i] HAHAHA! Hear that, Orenthia?! Love wins, the toll stays unpaid, and drinks are on the Senator! CURTAIN!",
-            "gentle": "[i]{ACTOR} gently wraps a dry cloak around Aurelia's shoulders as Orpheus's cello swells.[/i] The lanterns of the bridge are behind us now... only the quiet river, the first light of morning, and the promise we kept."
+            "heroic": "[i]{ACTOR} stands tall at the prow as the golden spotlight crowns both silhouettes.[/i] Look ahead, Aurelia—dawn breaks beyond the Silver-Weir! Whatever tempests wait in the morning, we face them together beneath one sky!",
+            "deadpan": "[i]{ACTOR} glances at the rising painted wooden sun and offers one crisp, approving nod.[/i] Fog lifting, patrol outpaced, minimal frostbite. Against every prudent reckoning, this tragedy has concluded right on schedule.",
+            "boisterous": "[i]{ACTOR} raises an oar overhead like a conquered standard and grins straight at the Fortress benches.[/i] HAHAHA! Hear that, Orenthia?! Love wins, the toll stays unpaid, and cider's on the Senator! DROP THE CURTAIN!",
+            "gentle": "[i]{ACTOR} gently drapes a dry wool cloak around Aurelia's shoulders as Orpheus's cello swells.[/i] The bridge lanterns have faded behind us now... only the quiet water, the first pale gold of morning, and the vow we kept."
           }
         }
       ]
@@ -141,73 +141,73 @@
         {
           "role_id": "panicked_scout",
           "variants": {
-            "heroic": "[i]{ACTOR} slides down the watchtower ladder in a crisp salute, spyglass gleaming.[/i] Commander! Imperial banners crest the north ridge—ten thousand lances strong! The watchtower stands ready to sound the horn!",
-            "deadpan": "[i]{ACTOR} strolls in from stage-right holding an upside-down spyglass.[/i] Good news: the soup is simmering. Bad news: approximately ten thousand angry dragoons would also like a bowl, and they brought siege towers.",
-            "boisterous": "[i]{ACTOR} bursts through the painted palisade door, waving both arms like a windmill on fire.[/i] EVERYBODY PANIC—NO, WAIT, DON'T PANIC! There's a whole empire on the hill and all we've got is three pikes and a mule that bites!",
-            "gentle": "[i]{ACTOR} hurries up out of breath, clutching a dented tin trumpet apologetically.[/i] Excuse me, Commander... I hate to interrupt breakfast, truly I do, but there are an awful lot of shiny armored men marching up the turnip road."
+            "heroic": "[i]{ACTOR} slides down the watchtower ladder into a razor-crisp salute, brass spyglass gleaming.[/i] Commander! Imperial standards crest the north ridge—ten thousand lances strong! The watchtower stands ready to sound the horn!",
+            "deadpan": "[i]{ACTOR} strolls in from stage-right peering calmly through an upside-down spyglass.[/i] Good news: the soup is simmering. Bad news: roughly ten thousand heavily armed dragoons also want a bowl, and they brought siege towers.",
+            "boisterous": "[i]{ACTOR} bursts through the painted palisade gate, flailing both arms like a windmill caught in a gale.[/i] EVERYBODY PANIC—NO, WAIT, DON'T PANIC! There's a whole empire on the hill and all we've got is three bent pikes and a mule that bites!",
+            "gentle": "[i]{ACTOR} hurries up out of breath, clutching a dented tin horn with an apologetic bow.[/i] Forgive me, Commander... I truly hate to interrupt breakfast, yet there are an awful lot of shiny armored riders marching down the turnip lane."
           }
         },
         {
           "role_id": "iron_general",
           "variants": {
-            "heroic": "[i]{ACTOR} slams a gauntleted fist onto the war table, mustache bristling with steel resolve.[/i] Ten thousand?! Then every soldier on this wall gets a fair share of glory! Stand fast—Muddy-Ford does not yield an inch of dirt!",
-            "deadpan": "[i]{ACTOR} stares at the wooden map markers without blinking once.[/i] Ten thousand dragoons cannot cross a twelve-foot mud ford abreast. They will bottleneck by noon. Pass the pepper.",
-            "boisterous": "[i]{ACTOR} hoists an enormous iron soup cauldron overhead and roars until the curtains flutter.[/i] TEN THOUSAND?! HA! That's barely a warm-up! Tell those gilded peacocks I'll flatten their siege ram with my lunch pot!",
-            "gentle": "[i]{ACTOR} pats Corporal Pip reassuringly on the shoulder and adjusts a crooked helmet.[/i] Now, now, take a deep breath, lad. Big armies look dreadful from far away, but their boots stick in our creek mud just like anybody else's."
+            "heroic": "[i]{ACTOR} slams a gauntleted fist onto the war table, gaze forged of pure northern iron.[/i] Ten thousand?! Then every soldier on this rampart gets a generous share of glory! Stand fast—Muddy-Ford does not yield a single clod of earth!",
+            "deadpan": "[i]{ACTOR} studies the carved wooden map blocks without blinking once.[/i] Ten thousand dragoons cannot cross a twelve-foot mud ford abreast. They will tangle themselves in the creek by noon. Pass the cracked pepper.",
+            "boisterous": "[i]{ACTOR} hoists an enormous iron soup cauldron overhead and roars until the velvet curtains flutter.[/i] TEN THOUSAND?! HA! Barely a morning warm-up! Tell those gilded peacocks I'll flatten their battering ram with my lunch pot!",
+            "gentle": "[i]{ACTOR} pats Corporal Pip reassuringly on the shoulder and straightens a crooked tin helmet.[/i] There now, catch your breath, lad. Grand armies look dreadful from the ridge, yet their fancy boots stick in creek mud just like anybody else's."
           }
         },
         {
           "role_id": "clever_strategist",
           "variants": {
-            "heroic": "[i]{ACTOR} unfurls a grand parchment chart with a sweeping gesture, eyes alight with brilliance.[/i] Marshal, do not meet iron with iron! Observe the canyon winds—one well-timed smokescreen and we turn their mighty vanguard blind!",
-            "deadpan": "[i]{ACTOR} taps the cauldron with a quill pen and gives an utterly flat stare.[/i] Our ammunition consists of damp straw, turnip peelings, and this kettle. Fortunately, imperial generals are terrified of what they cannot see. Light the wet hay.",
-            "boisterous": "[i]{ACTOR} leaps atop the strategy table, scattering wooden pegs across the front row.[/i] OH, I've got a beauty of a trick! We bang every pot in camp, toss pepper into the downwind smoke, and make 'em think a fire-dragon lives in the pantry!",
-            "gentle": "[i]{ACTOR} traces a careful line across the map with a soft, thoughtful hum.[/i] If we send thick cedar smoke across the ford and ring the dinner bell from three hills at once... perhaps they will retreat before anyone is hurt."
+            "heroic": "[i]{ACTOR} snaps open a grand parchment map with a sweeping flourish, eyes bright with sudden genius.[/i] Marshal, do not answer iron with iron! Read the canyon draft—one well-timed smokescreen and we turn their mighty vanguard blind!",
+            "deadpan": "[i]{ACTOR} taps the cauldron rim with a goose-quill and delivers an utterly flat verdict.[/i] Our arsenal consists of damp straw, turnip peelings, and this kettle. Fortunately, imperial generals panic at whatever they cannot count. Light the wet hay.",
+            "boisterous": "[i]{ACTOR} vaults straight onto the strategy table, scattering wooden pegs into the front bench.[/i] OH, I've got a wicked trick! We bang every pot in camp, heave black pepper into the downwind smoke, and make 'em swear a fire-dragon nests in our pantry!",
+            "gentle": "[i]{ACTOR} traces a careful finger across the creek bend with a soft, thoughtful hum.[/i] If we drift thick cedar smoke across the ford and ring the supper bell from three hills at once... perhaps they will turn back before anyone bleeds."
           }
         },
         {
           "role_id": "young_commander",
           "variants": {
-            "heroic": "[i]{ACTOR} draws a shining banner pole and lifts it above the rampart to a swell of drums.[/i] You heard the plan, Lantern Watch! Not for kings, not for gold—we hold this mud fort for every village behind our backs! Light the beacons!",
-            "deadpan": "[i]{ACTOR} inspects a slightly bent prop pike and shrugs with quiet competence.[/i] Alright, Garrison. Half of you fan the turnip smoke, the other half bang spoons against buckets at sixty beats per minute. Try to look menacing.",
-            "boisterous": "[i]{ACTOR} climbs the cardboard battlement and bellows down toward the imagined enemy.[/i] HEY! IMPERIAL TIN-CANS! Come on down if you dare—we've got hot stew, three angry goats, and the finest rabble in the basin waiting for you!",
-            "gentle": "[i]{ACTOR} turns to the garrison with a warm, steady smile that calms the trembling recruits.[/i] Stay close to your friends beside you on the wall. Even a small lantern keeps the dark at bay when we hold it together."
+            "heroic": "[i]{ACTOR} lifts a gleaming banner staff high above the parapet to a thunderous roll of drums.[/i] You heard the stratagem, Lantern Watch! Not for crowns, not for coin—we hold this mud fort for every hearth behind our backs! Light the beacons!",
+            "deadpan": "[i]{ACTOR} tests the wobble of a slightly bent prop pike and shrugs with quiet competence.[/i] Very well, Garrison. Half of you fan the turnip smoke; the rest bang ladles against buckets in steady marching cadence. Endeavor to look ferocious.",
+            "boisterous": "[i]{ACTOR} scrambles atop the painted timber battlement and bellows down at the imagined legion.[/i] HEY! IMPERIAL TIN-CANS! March on down if you've got the nerve—we've got scalding stew, three mean goats, and the finest rabble in Orenthia waiting!",
+            "gentle": "[i]{ACTOR} turns to the garrison with a warm, steady smile that quiets every trembling recruit.[/i] Stay shoulder to shoulder beside your friends on the wall. Even one small lantern holds back the dark when we lift it together."
           }
         },
         {
           "role_id": "panicked_scout",
           "variants": {
-            "heroic": "[i]{ACTOR} lifts the brass horn to their lips and sounds a fearless note that rings across the hall.[/i] The smoke rolls over the ford! Their cavalry halts in confusion—our ruse strikes true, Commander!",
-            "deadpan": "[i]{ACTOR} peeks over the parapet through binoculars and narrates like a weather report.[/i] Update: the enemy vanguard has inhaled Corporal Bramble's garlic smoke. Two colonels are sneezing. Morale on their ridge is plummeting.",
-            "boisterous": "[i]{ACTOR} bangs two tin pie-plates together like thunder-cymbals, dancing along the rampart.[/i] CLANG-A-LANG! Look at 'em run! Their general just fell off his prize white charger into a puddle! BEST SIEGE EVER!",
-            "gentle": "[i]{ACTOR} peeks timidly over the wooden fence and blinks in delighted amazement.[/i] Oh my goodness... it actually worked! They think our little soup kitchen is an entire fortress of fire-mages!"
+            "heroic": "[i]{ACTOR} raises the brass horn to their lips and blows a fearless note that rings off the rafters.[/i] The smoke blankets the ford! Their cavalry halts in disarray—our ruse strikes true, Commander!",
+            "deadpan": "[i]{ACTOR} peeks over the rampart through a brass spyglass and narrates like a bored harbor watchman.[/i] Report: the enemy vanguard has inhaled Corporal Bramble's garlic smoke. Two colonels are weeping openly. Morale on their ridge is collapsing.",
+            "boisterous": "[i]{ACTOR} clashes two tin pie-plates together like thunder-cymbals, jigging down the parapet.[/i] CLANG-A-LANG! Look at 'em scatter! Their general just slid off his prize white charger straight into a mud wallow! FINEST SIEGE IN HISTORY!",
+            "gentle": "[i]{ACTOR} peers timidly above the timber rail and blinks in delighted wonder.[/i] Oh, bless the stars... it truly worked! They think our little soup kitchen is an entire citadel of fire-runes!"
           }
         },
         {
           "role_id": "iron_general",
           "variants": {
-            "heroic": "[i]{ACTOR} leaps onto the gatehouse beam, cloak billowing in heroic fury.[/i] Now is the hour! Open the sally gate—drive the bewildered vanguard back across the ridge before they catch their breath!",
-            "deadpan": "[i]{ACTOR} ladles a cup of broth and takes one measured sip amid the chaos.[/i] Their center is breaking. Send out twelve volunteers with loud voices and spare frying pans. That should finish the campaign before supper.",
-            "boisterous": "[i]{ACTOR} charges straight toward the stage apron swinging the iron kettle like a morningstar.[/i] CHARGE, YOU GLORIOUS MANIACS! Whoever captures the imperial trumpeter's feathered hat gets double dumplings tonight!",
-            "gentle": "[i]{ACTOR} waves a huge white kitchen apron from the wall like a festive signal flag.[/i] Careful on the slippery stones, everyone! Just shoo them back up the ridge—no need to bruise their horses if they're already leaving!"
+            "heroic": "[i]{ACTOR} leaps atop the gatehouse beam, cloak snapping like a storm-banner.[/i] Now is the hour! Unbar the sally gate—drive their blind vanguard back over the ridge before they find their wits!",
+            "deadpan": "[i]{ACTOR} ladles a wooden cup of broth and takes one measured sip amid the clamor.[/i] Their center is folding. Dispatch twelve volunteers with loud lungs and spare skillets. That should conclude the campaign well before supper.",
+            "boisterous": "[i]{ACTOR} charges toward the stage apron swinging the giant iron kettle like a flail.[/i] CHARGE, YOU GLORIOUS MANIACS! Whoever snags the imperial trumpeter's plumed helm wins double dumplings tonight!",
+            "gentle": "[i]{ACTOR} waves a huge white kitchen apron from the wall like a cheerful signal flag.[/i] Watch your footing on the wet cobbles, everyone! Just shoo them politely up the ridge—no need to startle their horses if they're already retreating!"
           }
         },
         {
           "role_id": "clever_strategist",
           "variants": {
-            "heroic": "[i]{ACTOR} snaps the war chart shut with crystalline triumph as the trumpets soar.[/i] Behold the victory of wit over numbers! Ten thousand iron lances broken by a single kettle, a gust of wind, and hearts that refused to bow!",
-            "deadpan": "[i]{ACTOR} marks a neat checkmark on the clipboard and caps the inkwell.[/i] Casualties on our side: zero. Casualties to the enemy's dignity: catastrophic. I recommend invoicing the Senate for the wasted turnips.",
-            "boisterous": "[i]{ACTOR} throws a handful of confetti-parchment into the air and laughs uproariously.[/i] HAHAHA! Put THAT in the War College textbooks! 'Chapter Twelve: How One Stew-Pot Whipped an Imperial Legion!'",
-            "gentle": "[i]{ACTOR} exhales softly, folding the map with genuine relief.[/i] The drums are fading beyond the hills... every single soul on this wall is still standing. That is the only victory worth writing down."
+            "heroic": "[i]{ACTOR} snaps the war map shut in radiant triumph as the brass trumpets soar.[/i] Behold the triumph of wit over numbers! Ten thousand iron lances broken by one kettle, a shifting wind, and hearts that refused to bow!",
+            "deadpan": "[i]{ACTOR} etches one crisp tally onto a wax slate and caps the inkhorn.[/i] Losses on our side: none. Losses to the enemy's pride: irreparable. I advise sending the Senate a formal writ for the ruined turnips.",
+            "boisterous": "[i]{ACTOR} flings a fistful of torn parchment skyward and roars with laughter.[/i] HAHAHA! Etch THAT into the War College chronicles! 'Chapter Twelve: How One Stew-Pot Routed an Imperial Legion!'",
+            "gentle": "[i]{ACTOR} exhales softly, folding the map with genuine relief.[/i] The war-drums are fading past the pines... every single soul on this wall still breathes. That is the only victory worth recording."
           }
         },
         {
           "role_id": "young_commander",
           "variants": {
-            "heroic": "[i]{ACTOR} plants the Red Lantern standard in the center of the stage as the cast salutes in unison.[/i] Remember this day, comrades! Wherever the common folk stand shoulder to shoulder, even a humble tin kettle becomes an unconquerable citadel!",
-            "deadpan": "[i]{ACTOR} sets the banner neatly in its stand and faces the cheering Fortress audience.[/i] The siege is lifted, the fort remains intact, and the soup is somehow still warm. Dismissed to the mess hall.",
-            "boisterous": "[i]{ACTOR} hoists the kettle like a championship trophy as the whole cast cheers.[/i] RAISE YOUR SPOONS FOR MUDDY-FORD! Ten thousand dragoons came knocking—and all they got was a face full of pepper and a song to remember us by!",
-            "gentle": "[i]{ACTOR} bows warmly beside the steaming kettle, eyes crinkling in grateful pride.[/i] Thank you, everyone... we held the bridge without losing a single friend. Come—let us share the kettle while the lanterns still shine."
+            "heroic": "[i]{ACTOR} plants the Lantern standard dead center of the stage as the cast snaps into unison salute.[/i] Remember this day, comrades! Wherever honest folk stand elbow to elbow, even a battered tin kettle becomes an unconquerable citadel!",
+            "deadpan": "[i]{ACTOR} sets the banner neatly in its socket and addresses the cheering Fortress gallery.[/i] The siege is lifted, the palisade still stands, and the broth is somehow still hot. Dismissed to the mess hall.",
+            "boisterous": "[i]{ACTOR} hoists the soup kettle like a tournament chalice as the entire cast erupts in cheers.[/i] RAISE YOUR SPOONS FOR MUDDY-FORD! Ten thousand dragoons came knocking—and all they took home was pepper in their eyes and a ballad about us!",
+            "gentle": "[i]{ACTOR} bows warmly beside the steaming kettle, eyes crinkling with quiet pride.[/i] Thank you, every one of you... we kept the ford without losing a single friend. Come—let us share the stew while the lanterns still burn."
           }
         }
       ]
@@ -245,73 +245,73 @@
         {
           "role_id": "master_chef",
           "variants": {
-            "heroic": "[i]{ACTOR} throws open the pantry doors with a thunderous flourish, ladle raised like a broadsword.[/i] Treason in the spice rack! The Golden Saffron of Sunhaven has vanished—and I swear upon my copper skillet, the culprit shall face justice before dessert!",
-            "deadpan": "[i]{ACTOR} peers into an empty glass jar, then stares blankly at the audience.[/i] Five thousand Potch of imported Golden Saffron is gone. In its place is a polite calling card and one suspiciously glossy bay leaf. Wonderful.",
-            "boisterous": "[i]{ACTOR} slaps a giant white chef's hat crooked and stomps a flour cloud three feet high.[/i] MY SAFFRON! WHO NICKED MY GOLDEN SAFFRON?! Lock the cellar! Bar the chimney! Nobody leaves this kitchen until I smell curry on a culprit!",
-            "gentle": "[i]{ACTOR} gasps softly, cradling the empty spice tin like a lost kitten.[/i] Oh dear... oh goodness, the Golden Saffron is missing! The Spice Gala guests arrive in twenty minutes—whatever will we put in the risotto?"
+            "heroic": "[i]{ACTOR} throws wide the pantry doors with a thunderous flourish, copper ladle brandished like a broadsword.[/i] Treason in the spice rack! The Golden Saffron of Sunhaven has vanished—and I swear upon my seasoned skillet, the thief shall face justice before dessert!",
+            "deadpan": "[i]{ACTOR} peers into an empty glass jar, then levels a flat, exhausted stare at the gallery.[/i] Five thousand Potch of imported Golden Saffron is gone. In its place sits a polite calling card and one suspiciously glossy bay leaf. Splendid.",
+            "boisterous": "[i]{ACTOR} slaps a towering white chef's hat crooked and stomps a flour cloud three feet high.[/i] MY SAFFRON! WHO NICKED MY GOLDEN SAFFRON?! Bolt the cellar! Plug the chimney! Nobody leaves this scullery until I smell spice on a culprit!",
+            "gentle": "[i]{ACTOR} gasps softly, cradling the empty spice tin like a lost kitten.[/i] Oh dear... oh goodness, the Golden Saffron is missing! The Spice Gala guests arrive at the next bell—whatever shall we stir into the risotto?"
           }
         },
         {
           "role_id": "kitchen_apprentice",
           "variants": {
-            "heroic": "[i]{ACTOR} leaps out from behind a turnip barrel wielding a broomstick at full guard.[/i] Fear not, Master Chef! Though I be a humble scullery hand, I saw a shadowy cape vault the butter churn—and I shall track them to the ends of Sunhaven!",
-            "deadpan": "[i]{ACTOR} emerges covered head-to-toe in pastry flour and blinks twice.[/i] Before anyone accuses me, I fell into the dough trough at seven-fifteen. A masked person stepped over my head, complimented my sourdough, and stole the jar.",
-            "boisterous": "[i]{ACTOR} pops out of the turnip barrel wearing a colander as a helmet and pointing wildly.[/i] IT WAS A GHOST! A HUGE VELVET GHOST WITH A MUSTACHE AND A SHINY WHISK! They tripped over my mop bucket and went that-a-way—no, THAT-a-way!",
-            "gentle": "[i]{ACTOR} peeks shyly from behind a sack of onions, dusting flour off their apron.[/i] P-please don't shout, Chef... I tried to guard the spice shelf, truly I did, only the intruder offered me a warm cinnamon roll and I got distracted..."
+            "heroic": "[i]{ACTOR} springs from behind a turnip barrel, brandishing a broomstick in flawless spear-guard.[/i] Fear not, Grand Chef! Humble scullery hand though I be, I saw a shadowed cloak vault the butter churn—and I shall track them across every alley in Sunhaven!",
+            "deadpan": "[i]{ACTOR} rises covered head-to-boot in pastry flour and blinks twice.[/i] Before anyone accuses me, I fell into the dough trough just past the seventh bell. A masked figure stepped neatly over my ears, praised my sourdough, and lifted the jar.",
+            "boisterous": "[i]{ACTOR} pops out of the turnip barrel wearing a brass colander for a helm and jabbing both fingers wildly.[/i] IT WAS A GHOST! A HUGE VELVET GHOST WITH A CURLY MUSTACHE AND A SILVER WHISK! They tripped on my mop pail and bolted that-a-way—no, THAT-a-way!",
+            "gentle": "[i]{ACTOR} peeks shyly from behind a sack of onions, brushing flour off a crumpled apron.[/i] P-please don't shout, Chef... I tried to guard the spice shelf, truly I did, only the intruder offered me a warm honey-bun and my resolve melted..."
           }
         },
         {
           "role_id": "pompous_judge",
           "variants": {
-            "heroic": "[i]{ACTOR} strides center-stage in a towering powdered wig, gavel gleaming beneath the lantern.[/i] Stand aside, kitchen staff! Magistrate Pompous takes command of this inquiry—truth shall be weighed upon the unyielding scales of the Spice Guild!",
-            "deadpan": "[i]{ACTOR} adjusts a monocle that immediately falls onto a tray of tarts.[/i] Clearly this is an inside job. Everyone in this room smells of garlic, which I consider probable cause. Confess now to save us all forty minutes.",
-            "boisterous": "[i]{ACTOR} slams the gavel so vigorously that a prop custard pie bounces clean off the podium.[/i] ORDER IN THE PANTRY! I smell a conspiracy—and also burnt shallots! Arrest the apprentice, arrest the barrel, and bring me a tasting spoon!",
-            "gentle": "[i]{ACTOR} clears their throat politely and gently straightens the crooked wig.[/i] Now let us not jump to hasty accusations, friends. Perhaps the Golden Saffron simply rolled behind the marmalade jars? Have we checked under the tea cozy?"
+            "heroic": "[i]{ACTOR} strides center-stage beneath a towering powdered wig, gavel gleaming under the footlights.[/i] Stand aside, kitchen rabble! Magistrate Pompous assumes command of this inquiry—truth shall be weighed upon the unyielding scales of the Spice Guild!",
+            "deadpan": "[i]{ACTOR} fits a brass monocle that promptly drops straight into a tray of plum tarts.[/i] Plainly an inside job. Every soul in this kitchen reeks of roasted garlic, which I regard as ironclad guilt. Confess now and spare us half a watch of tedious questioning.",
+            "boisterous": "[i]{ACTOR} slams the gavel so hard a prop custard pie vaults clean off the lectern.[/i] ORDER IN THE PANTRY! I smell a conspiracy—and also scorched shallots! Arrest the apprentice, arrest the turnip barrel, and fetch me a tasting spoon!",
+            "gentle": "[i]{ACTOR} clears their throat politely and gently straightens the lopsided wig.[/i] Now let us not leap to harsh accusations, friends. Might the Golden Saffron simply have rolled behind the marmalade crocks? Has anyone checked under the tea cozy?"
           }
         },
         {
           "role_id": "saffron_thief",
           "variants": {
-            "heroic": "[i]{ACTOR} swings down from the pantry rafters on a clothesline, velvet cape snapping dramatically.[/i] Behold the Velvet Whisk! I stole no spice for greed—I rescued the Golden Saffron from Magistrate Pompous's corrupt tax vault so the harbor folk may feast tonight!",
-            "deadpan": "[i]{ACTOR} casually steps out from behind the pantry curtain eating a stolen macaron.[/i] I have been standing behind that ham for six minutes. Your security is appalling. Also, Magistrate, your secret ledger fell out of your wig.",
-            "boisterous": "[i]{ACTOR} cartwheels over the butcher block, tossing glittering saffron ribbons like confetti.[/i] TA-DA! Miss me, you crusty old gravy-boat?! Try catching the Velvet Whisk on a buttered floor—WATCH YOUR STEP, MAGISTRATE!",
-            "gentle": "[i]{ACTOR} slips gracefully from behind the spice rack with an apologetic little bow.[/i] Forgive the theatrical entrance... I only borrowed the saffron because the harbor orphanage hasn't had a hot stew all winter. Look—I even left the kitchen spotless!"
+            "heroic": "[i]{ACTOR} swings down from the pantry rafters on a laundry line, velvet cape snapping like a sail.[/i] Behold the Velvet Whisk! I stole no spice for greed—I freed the Golden Saffron from Magistrate Pompous's crooked tax vault so the harbor folk may feast tonight!",
+            "deadpan": "[i]{ACTOR} strolls casually out from behind the pantry curtain finishing a stolen almond-tart.[/i] I have stood behind that cured ham for half a candle's burn. Your sentry discipline is lamentable. Also, Magistrate, your secret bribe ledger just slipped out of your wig.",
+            "boisterous": "[i]{ACTOR} cartwheels clean across the butcher block, tossing golden ribbons like festival confetti.[/i] TA-DA! Miss me, you crusty old gravy-boat?! Try catching the Velvet Whisk on a buttered floor—MIND YOUR BOOTS, MAGISTRATE!",
+            "gentle": "[i]{ACTOR} slips gracefully from behind the spice rack with a sheepish, heartfelt bow.[/i] Forgive the dramatic entrance... I only borrowed the saffron because the harbor orphanage hasn't tasted a hot stew all winter. Look—I even polished your copper pots!"
           }
         },
         {
           "role_id": "pompous_judge",
           "variants": {
-            "heroic": "[i]{ACTOR} points a trembling powdered finger toward the masked intruder with operatic outrage.[/i] Guards! Seize that velvet scoundrel! No rogue with a whisk shall mock the ancient charter of the Sunhaven Spice Guild!",
-            "deadpan": "[i]{ACTOR} steps directly onto a prop banana peel and descends to the floor with total dignity.[/i] I appear to have lost vertical equilibrium. Kindly note in the guild minutes that I fell with judicial poise.",
-            "boisterous": "[i]{ACTOR} lunges wildly at the thief, misses by a yard, and gets their wig snagged on a hanging soup ladle.[/i] GAH! MY WIG! MY THIRTY-POTCH CEREMONIAL WIG! Somebody untangle me before I sentence this whole pantry to peel potatoes for life!",
-            "gentle": "[i]{ACTOR} blinks in flustered surprise as the secret tax ledger flutters open at their boots.[/i] Oh... oh dear me. Did I really write a five-hundred-percent dumpling surcharge? Well... when you read it aloud like that, it does sound rather unkind."
+            "heroic": "[i]{ACTOR} jabs a trembling gloved finger at the masked rogue with full operatic fury.[/i] Watchmen! Seize that velvet scoundrel! No rascal with a silver whisk shall mock the ancient charter of the Sunhaven Spice Guild!",
+            "deadpan": "[i]{ACTOR} plants one buckle-shoe squarely onto a dropped pear-peel and glides to the floor with glacial dignity.[/i] I appear to have lost upright footing. Kindly record in the guild ledger that I descended with judicial composure.",
+            "boisterous": "[i]{ACTOR} lunges wildly at the phantom, misses by a yard, and snags their powdered wig on a hanging soup hook.[/i] GAH! MY WIG! MY THIRTY-POTCH CEREMONIAL WIG! Somebody unhook me before I sentence this whole pantry to peel turnips till winter!",
+            "gentle": "[i]{ACTOR} blinks in flustered dismay as the hidden tax ledger flutters open beside their boots.[/i] Oh... oh dear me. Did I truly decree a fivefold dumpling tariff? Well... when one hears it read aloud like that, it does sound rather stingy."
           }
         },
         {
           "role_id": "master_chef",
           "variants": {
-            "heroic": "[i]{ACTOR} catches the flying saffron jar in midair with a dazzling spin of the skillet.[/i] Caught! Not a single golden thread spilled! And Magistrate—if you've been hoarding harbor grain behind my pantry wall, my frying pan has a few verdicts of its own!",
-            "deadpan": "[i]{ACTOR} inspects the recovered saffron jar, sniffs once, and nods.[/i] Saffron intact. Magistrate incriminated. Kitchen floor now sixty percent custard. Honestly, this is still calmer than last Tuesday's Iron Skillet showdown.",
-            "boisterous": "[i]{ACTOR} scoops up the fallen wig with a wooden spatula and flings it cleanly onto the soup pot.[/i] HAHAHA! Look at the great Magistrate now—crowned in leek broth! Hand over the harbor pantry keys before I baste your coat-tails!",
-            "gentle": "[i]{ACTOR} helps the Magistrate up with a kind laugh and dusts off the saffron tin.[/i] Well now, the spice is safe and the truth is out! Why don't we cook a double cauldron so both the gala guests AND the harbor children eat like royalty?"
+            "heroic": "[i]{ACTOR} snags the flying saffron jar out of midair with a dazzling flourish of the cast-iron skillet.[/i] Caught! Not a single golden thread spilled! And Magistrate—if you've been hoarding harbor grain behind my pantry wall, my frying pan has a few verdicts of its own!",
+            "deadpan": "[i]{ACTOR} examines the recovered saffron jar, sniffs once, and gives a tight nod.[/i] Saffron intact. Magistrate exposed. Scullery flagstones now half-submerged in custard. Honestly, still quieter than last market-eve's Iron Skillet showdown.",
+            "boisterous": "[i]{ACTOR} scoops up the dangling wig with a wooden spatula and crowns the steaming soup pot.[/i] HAHAHA! Look at the great Magistrate now—anointed in leek broth! Hand over the harbor granary keys before I baste your coat-tails!",
+            "gentle": "[i]{ACTOR} helps the Magistrate upright with a warm laugh and dusts flour from the saffron tin.[/i] There now—the spice is safe and the ledger's in the open! Why not set a double cauldron so both the gala lords AND the harbor children sup like royalty?"
           }
         },
         {
           "role_id": "kitchen_apprentice",
           "variants": {
-            "heroic": "[i]{ACTOR} strikes a triumphant pose atop the turnip barrel, broom raised toward the rafters.[/i] Victory for the scullery! Let every guild lord hear it: an honest broth beats a gilded bribe every single time!",
-            "deadpan": "[i]{ACTOR} sweeps a single fallen custard tart into a dustpan without changing expression.[/i] For the record, I am still the one who has to mop all this flour. I expect a raise of at least twelve Potch.",
-            "boisterous": "[i]{ACTOR} bangs a copper pot lid like a gong and leaps straight into a flour-cloud bow.[/i] FREE RISOTTO FOR THE WHOLE HARBOR! Somebody roll out the cider kegs—Apprentice Bramble just cracked the case of the century!",
-            "gentle": "[i]{ACTOR} beams warmly, holding out a fresh basket of rolls to the whole cast.[/i] Everyone looks so much happier when we aren't chasing each other with ladles! Here—they're still warm from the hearth!"
+            "heroic": "[i]{ACTOR} strikes a glorious pose atop the turnip barrel, broom raised high toward the lantern beams.[/i] Triumph for the scullery! Let every guild master hear it: an honest broth outweighs a gilded bribe every single time!",
+            "deadpan": "[i]{ACTOR} sweeps a solitary flattened custard tart into a dustpan without shifting expression.[/i] For the chronicle, I remain the one who must scrub all this flour. I anticipate a wage rise of at least twelve Potch.",
+            "boisterous": "[i]{ACTOR} crashes a copper pot lid like a war-gong and leaps into a billowing flour-cloud bow.[/i] FREE RISOTTO FOR THE ENTIRE HARBOR! Roll out the cider casks—Apprentice Bramble just cracked the heist of the century!",
+            "gentle": "[i]{ACTOR} beams warmly, offering a fresh wicker basket of rolls to the whole cast.[/i] Everyone looks ever so much kinder when we aren't chasing each other with ladles! Here—they're still warm from the brick hearth!"
           }
         },
         {
           "role_id": "saffron_thief",
           "variants": {
-            "heroic": "[i]{ACTOR} bows low with a sweeping flourish of the velvet cloak as golden confetti rains down.[/i] Remember the Velvet Whisk, citizens of Sunhaven—for whenever greed locks the larder, wit and mischief shall always pick the lock!",
-            "deadpan": "[i]{ACTOR} tips a velvet mask politely toward the Fortress rafters.[/i] Case closed, spice returned, magistrate humbled. And yes, before you ask, I did already take two cinnamon rolls for the road.",
-            "boisterous": "[i]{ACTOR} leaps atop the Magistrate's podium and leads the entire audience in a thunderous clap.[/i] HAHAHA! What a show! Keep your saffron locked, your soup hot, and your wigs glued down—goodnight, Fortress Alabaster!",
-            "gentle": "[i]{ACTOR} lifts the mask slightly to share a heartfelt smile across the candlelit footlights.[/i] Goodnight, kind friends—may your hearths never run cold, your pantries never run bare, and your laughter always spill into the street."
+            "heroic": "[i]{ACTOR} sweeps into a courtly bow beneath a swirl of velvet as golden paper petals rain down.[/i] Remember the Velvet Whisk, folk of Sunhaven—for wherever greed bolts the larder, wit and mischief shall always turn the lock!",
+            "deadpan": "[i]{ACTOR} tips a velvet mask politely toward the Fortress rafters.[/i] Case closed, saffron restored, magistrate suitably humbled. And yes, before you inquire, I have already pocketed two honey-buns for the road.",
+            "boisterous": "[i]{ACTOR} vaults onto the Magistrate's lectern and leads the packed benches in thunderous applause.[/i] HAHAHA! What a night! Keep your saffron latched, your broth piping, and your wigs pinned tight—goodnight, Fortress Alabaster!",
+            "gentle": "[i]{ACTOR} lifts the velvet mask just enough to share a sincere smile across the warm footlights.[/i] Goodnight, dear friends—may your hearths never grow cold, your larders never stand bare, and your laughter always spill down the lane."
           }
         }
       ]
@@ -349,73 +349,73 @@
         {
           "role_id": "chronicler",
           "variants": {
-            "heroic": "[i]{ACTOR} steps into a pillar of silver lantern-light, unrolling an ancient star-charted scroll.[/i] Before the Senate, before the iron walls of Orenthia, two sworn siblings stood upon the ash of a shattered age—and from one covenant, two destinies tore the heavens!",
-            "deadpan": "[i]{ACTOR} adjusts a glowing cardboard halo and consults a remarkably thick chronology.[/i] Three hundred years ago, two people with terrible communication skills inherited world-altering True Runes. Naturally, this resulted in four centuries of paperwork and war.",
-            "boisterous": "[i]{ACTOR} strikes a brass gong so forcefully the entire stage floor vibrates.[/i] QUIET IN THE CHEAP SEATS! Put down your roasted chestnuts—you're about to witness the greatest sibling spat in Orenthian history!",
-            "gentle": "[i]{ACTOR} opens the ancient star-book with reverent tenderness, voice soft as falling snow.[/i] Listen closely to the wind across the willows... it still carries the names of the first two bearers who loved this land enough to break it."
+            "heroic": "[i]{ACTOR} steps into a pillar of silver lantern-light, unrolling an ancient star-charted scroll.[/i] Before the Marble Senate, before the white walls of Orenthia, two sworn siblings stood upon the ash of a broken age—and from one covenant, two destinies tore the heavens!",
+            "deadpan": "[i]{ACTOR} straightens a gilded tin halo and consults a remarkably heavy leather chronicle.[/i] Three centuries ago, two siblings with appalling habits of plain speech inherited world-shaping True Runes. Naturally, this produced four generations of paperwork and civil war.",
+            "boisterous": "[i]{ACTOR} strikes a brass gong so forcefully the entire timber stage shudders underfoot.[/i] HUSH IN THE CHEAP BENCHES! Set down your roasted chestnuts—you're about to witness the loudest sibling quarrel in Orenthian history!",
+            "gentle": "[i]{ACTOR} opens the ancient star-tome with reverent tenderness, voice hushed as drifting snow.[/i] Listen closely to the wind through the willow boughs... it still carries the names of the first two bearers who loved this valley enough to break it."
           }
         },
         {
           "role_id": "ancient_oracle",
           "variants": {
-            "heroic": "[i]{ACTOR} lifts twin crystal staves as crimson and azure lanterns flare across the curtains.[/i] Beware, children of the shrine! The Hearth-Ember warms every fragile soul, while the Iron-Crown binds chaos into law—yet no single hand may bear both without turning to ash!",
-            "deadpan": "[i]{ACTOR} squints at a glowing glass orb as though checking a cracked barometer.[/i] Prophecy forecast: eighty percent chance of tragic misunderstandings, high gusts of hubris, and a strict warning not to touch both glowing rocks simultaneously.",
-            "boisterous": "[i]{ACTOR} spins dramatically in a starry robe, tossing glittering dust straight over the front row.[/i] BEHOLD THE COSMIC SEAL! One rune for the warm hearth, one rune for the iron fist—pick wisely, kids, 'cause the gods don't offer exchanges!",
-            "gentle": "[i]{ACTOR} cups the shimmering lantern-orb in both hands, eyes brimming with ancient sorrow.[/i] Oh, my dears... these seals were never meant to be weapons. They are two halves of one promise—please, do not let fear teach you to forget each other."
+            "heroic": "[i]{ACTOR} lifts twin crystal staves as crimson and gold lanterns flare across the curtains.[/i] Beware, children of the shrine! The Hearth-Ember shelters every fragile soul, while the Iron-Crown binds chaos into law—yet no mortal hand may hold both without turning to ash!",
+            "deadpan": "[i]{ACTOR} squints into a glowing glass sphere as though inspecting a cracked storm-glass.[/i] Omen reading: four parts in five of tragic folly, brisk gusts of hubris, and an unambiguous warning not to grasp both glowing sigils at once.",
+            "boisterous": "[i]{ACTOR} whirls in a star-spangled robe, flinging glittering mica dust straight over the front row.[/i] BEHOLD THE ANCIENT SEALS! One rune for the warm hearth, one rune for the iron fist—choose sharp, kids, 'cause fate doesn't allow swaps!",
+            "gentle": "[i]{ACTOR} cups the shimmering lantern-orb in both palms, eyes brimming with quiet sorrow.[/i] Oh, my dears... these seals were never forged to be blades. They are two halves of one hearth-vow—please, do not let fear teach you to forget each other."
           }
         },
         {
           "role_id": "crown_bearer",
           "variants": {
-            "heroic": "[i]{ACTOR} places the gilded iron circlet upon their brow, silhouette towering against the red curtain.[/i] Mercy without order is merely an invitation for wolves! Give me the Iron-Crown—I will shoulder the world's hatred myself so no village ever burns again!",
-            "deadpan": "[i]{ACTOR} examines the iron crown, tests its weight, and sets it neatly at a precise angle.[/i] Unregulated border militias fail every thirty years. A centralized imperial doctrine with strict supply chains is simply more efficient. Hand over the seal.",
-            "boisterous": "[i]{ACTOR} slaps the iron crown onto their head and spreads both arms wide with thunderous swagger.[/i] STAND BACK! Somebody's gotta run this continent with a backbone of solid steel—and if it takes an iron crown to make the warlords behave, THEN CALL ME SOVEREIGN!",
-            "gentle": "[i]{ACTOR} touches the cold iron circlet hesitantly, voice heavy with quiet burden.[/i] I never wanted a throne... truly, I didn't. Yet if taking this cold crown spares you from having to bleed for our people, then let the frost rest on my brow instead."
+            "heroic": "[i]{ACTOR} sets the gilded iron circlet upon their brow, silhouette towering against the crimson curtain.[/i] Mercy without order is merely an open gate for wolves! Give me the Iron-Crown—I will shoulder the whole world's hatred myself so no border village ever burns again!",
+            "deadpan": "[i]{ACTOR} tests the iron circlet's heft, nods once, and seats it at a mathematically level angle.[/i] Unregulated river militias collapse every thirty winters. A unified imperial command with tidy granary ledgers is plainly more reliable. Hand over the seal.",
+            "boisterous": "[i]{ACTOR} claps the iron circlet onto their brow and throws both arms wide with thunderous swagger.[/i] STAND CLEAR! Somebody's gotta steer this continent with a spine of solid iron—and if it takes a heavy crown to make the warlords sit down, THEN CALL ME SOVEREIGN!",
+            "gentle": "[i]{ACTOR} touches the cold iron band hesitantly, voice weighted with quiet grief.[/i] I never hungered for a throne... truly, I didn't. Yet if bearing this freezing crown spares you from having to bleed for our towns, then let the frost rest on my brow instead."
           }
         },
         {
           "role_id": "ember_bearer",
           "variants": {
-            "heroic": "[i]{ACTOR} raises a blazing lantern-brand, answering the crimson glare with unwavering gold.[/i] A peace built on chains is only a quieter prison! Take your iron if you must, my sibling—I will carry the Hearth-Ember into the dark and guard every voice your crown forgets!",
-            "deadpan": "[i]{ACTOR} holds up the Ember prop and replies with icy calm.[/i] Historically, empires promising eternal order collapse right around fiscal year twelve. I will take the Ember and start a moderately disorganized coalition of reasonable people.",
-            "boisterous": "[i]{ACTOR} slams a boot onto the shrine pedestal and grins fiercely through the stage smoke.[/i] OH, SO YOU'RE A TYRANT NOW?! Fine by me! Keep your shiny tin hat—me and the Hearth-Ember are gonna rally every stubborn rebel from here to Frostwatch!",
-            "gentle": "[i]{ACTOR} steps forward with an outstretched hand, eyes aching with unspoken grief.[/i] Look at your hands—they are already freezing from that crown... please, stay by the hearth with me. We don't have to become enemies to save the world."
+            "heroic": "[i]{ACTOR} raises a blazing lantern-brand, answering the crimson glare with unwavering gold.[/i] A peace forged in chains is only a quieter prison! Take your iron if you must, my sibling—I will carry the Hearth-Ember into the dark and guard every voice your crown forgets!",
+            "deadpan": "[i]{ACTOR} lifts the painted Ember lantern and answers with crisp, arctic calm.[/i] Historically, empires promising eternal order buckle right around the twelfth tax-year. I shall take the Ember and assemble a moderately unruly coalition of sensible people.",
+            "boisterous": "[i]{ACTOR} plants a heavy boot atop the shrine plinth and grins fiercely through the stage smoke.[/i] OH, SO YOU'RE AN EMPEROR NOW?! Fine by me! Keep your shiny tin hat—me and the Hearth-Ember are gonna rally every stubborn soul from Sunhaven to Frostwatch!",
+            "gentle": "[i]{ACTOR} takes one yearning step forward with an outstretched palm, voice aching with unspoken sorrow.[/i] Look at your fingers—they're already white with frost from that crown... please, stay by the hearth with me. We don't have to become enemies to save this land."
           }
         },
         {
           "role_id": "ancient_oracle",
           "variants": {
-            "heroic": "[i]{ACTOR} cries out as thunder-sheets crash backstage, parting the two glowing silhouettes.[/i] The Covenant fractures! Sky and earth bear witness—until one hundred and eight stars gather beneath a single banner, Ember and Crown are doomed to clash across the ages!",
-            "deadpan": "[i]{ACTOR} covers both ears as the backstage thunder-sheet rattles loudly.[/i] And there goes the seal. Congratulations—you have officially scheduled three hundred years of dramatic sequels and generational trauma.",
-            "boisterous": "[i]{ACTOR} throws both arms wide as crimson and gold paper sparks burst from the rafters.[/i] KABOOM! SPLIT RIGHT DOWN THE MIDDLE! One hundred and eight stars to glue it back together—better start recruiting early, folks!",
-            "gentle": "[i]{ACTOR} bows their head over the fading orb as Orpheus's cello draws a lonely elegy.[/i] Alas... the twin lights part like rivers at a stone. Yet even in shadow, a promise remembered is never wholly lost."
+            "heroic": "[i]{ACTOR} cries out as backstage thunder-sheets roar, cleaving the two glowing silhouettes apart.[/i] The Covenant fractures! Sky and river bear witness—until one hundred and eight stars gather beneath one banner, Ember and Crown are doomed to clash across the ages!",
+            "deadpan": "[i]{ACTOR} presses both palms over their ears as the backstage thunder-sheet clatters violently.[/i] And there splits the seal. Well done—you have just commissioned three centuries of tragic reprises and tearful tavern ballads.",
+            "boisterous": "[i]{ACTOR} flings both arms wide as crimson and gold paper sparks burst from the rafters.[/i] KABOOM! CRACKED CLEAN DOWN THE SEAM! One hundred and eight stars to weld it back together—better start recruiting before winter, folks!",
+            "gentle": "[i]{ACTOR} bows their head above the dimming orb as Orpheus's cello draws a solitary elegy.[/i] Alas... the twin lights divide like streams around a stone. Yet even in shadow, an oath held in the heart is never wholly lost."
           }
         },
         {
           "role_id": "crown_bearer",
           "variants": {
-            "heroic": "[i]{ACTOR} draws a ceremonial blade, saluting their former sibling with tragic nobility.[/i] Then let history judge which of us loved Orenthia more! Meet me at the Willow Shrine when the banners rise—and show me if your gentle fire can withstand iron!",
-            "deadpan": "[i]{ACTOR} executes a crisp formal nod and turns forty-five degrees toward stage-left.[/i] Very well. Our policy disagreement is now a dynastic schism. Expect formal correspondence via cavalry division at dawn.",
-            "boisterous": "[i]{ACTOR} points the glittering prop sword straight across the footlights with a booming laugh.[/i] HA! Bring all hundred-and-eight of your shiny stars! I'll polish this iron crown till it blinds the sun—and we'll settle it like legends!",
-            "gentle": "[i]{ACTOR} lingers one heartbeat longer at the edge of the crimson spotlight, voice barely a whisper.[/i] Do not extinguish your ember, my friend... even from the coldest throne, I think I will still look toward the valley to see if your lantern burns."
+            "heroic": "[i]{ACTOR} draws a gleaming stage blade, saluting their former sibling with tragic nobility.[/i] Then let the chronicle judge which of us loved Orenthia more! Meet me beneath the weeping willow when the banners rise—and prove your gentle fire can endure iron!",
+            "deadpan": "[i]{ACTOR} offers one crisp bow and pivots a precise half-turn toward stage-left.[/i] Very well. Our governance dispute has escalated into a dynastic schism. Expect formal correspondence via heavy cavalry at daybreak.",
+            "boisterous": "[i]{ACTOR} aims the glittering prop sword across the footlights with a booming challenge.[/i] HA! Bring every last one of your hundred-and-eight shining stars! I'll burnish this iron crown till it blinds the sunrise—and we'll settle it like legends!",
+            "gentle": "[i]{ACTOR} lingers one heartbeat longer at the rim of the crimson light, voice scarcely a whisper.[/i] Do not let your ember go out, my friend... even from the coldest throne, I think I shall still look down toward the valley to see if your lantern burns."
           }
         },
         {
           "role_id": "ember_bearer",
           "variants": {
-            "heroic": "[i]{ACTOR} holds the glowing Hearth-Ember aloft, bathing the entire proscenium in golden light.[/i] It will never go out! So long as one comrade stands beside another beneath an ashen sky, the Hearth-Ember shall guide the Stars home—even to save the Crown itself!",
-            "deadpan": "[i]{ACTOR} turns the lantern wick up one notch and gives a steady, resolute nod.[/i] Challenge accepted. I will keep the fire lit, gather a remarkably eccentric roster of allies, and revisit this conversation in Act Four.",
-            "boisterous": "[i]{ACTOR} lifts the lantern high and roars straight to the rafters as the Fortress crowd erupts.[/i] HEAR THAT, HEAVENS?! Iron rusts, crowns crack—but a warm hearth and good friends NEVER QUIT! Light the banners!",
-            "gentle": "[i]{ACTOR} cradles the golden ember close, smiling softly through shining tears.[/i] I will keep the hearth burning for you, no matter how many winters pass... when you are tired of carrying iron alone, follow the lantern home."
+            "heroic": "[i]{ACTOR} lifts the glowing Hearth-Ember skyward, bathing the entire proscenium in golden warmth.[/i] It shall never go dark! So long as one comrade stands beside another beneath an ashen sky, the Hearth-Ember will guide the Stars home—even to redeem the Crown itself!",
+            "deadpan": "[i]{ACTOR} trims the lantern wick up one notch and gives a steady, resolute nod.[/i] Terms accepted. I shall keep the hearth lit, recruit a remarkably eccentric roster of allies, and revisit this conversation before the final curtain.",
+            "boisterous": "[i]{ACTOR} hoists the lantern high and roars to the rafters as the Fortress gallery erupts.[/i] HEAR THAT, HEAVENS?! Iron rusts, crowns crack—but a warm hearth and loyal friends NEVER YIELD! Raise the banners!",
+            "gentle": "[i]{ACTOR} cradles the golden ember close, smiling softly through shining tears.[/i] I will keep the hearth burning for you, no matter how many winters pass... when you grow weary of carrying iron alone, follow the lantern home."
           }
         },
         {
           "role_id": "chronicler",
           "variants": {
-            "heroic": "[i]{ACTOR} steps between both spotlights as all four actors join hands for the grand tableau.[/i] Thus ended the First Schism—yet the final page remains unwritten! Tonight in Fortress Alabaster, the Stars themselves hold the quill!",
-            "deadpan": "[i]{ACTOR} closes the massive tome with a crisp thump and glances at the audience.[/i] Moral of the epic: share your runes, listen to your oracle, and never split a fortress lease with a sibling. Thank you for attending.",
-            "boisterous": "[i]{ACTOR} tosses the scroll into the air and sweeps into the deepest bow of the evening.[/i] AND THAT'S HOW LEGENDS ARE BORN! Give it up for the cast, give it up for the cello, and toss your Potch in the hat on the way out!",
-            "gentle": "[i]{ACTOR} lowers the scroll softly as the crimson curtain trembles to a close.[/i] Every age thinks its sorrow is the last... yet here we sit together, laughing and weeping beneath one roof. Perhaps the covenant was healed tonight."
+            "heroic": "[i]{ACTOR} steps between both spotlights as all four players clasp hands in the final tableau.[/i] Thus ended the First Schism—yet the final page remains unwritten! Tonight in Fortress Alabaster, the Stars themselves hold the quill!",
+            "deadpan": "[i]{ACTOR} shuts the massive leather tome with a crisp thump and addresses the benches.[/i] Moral of the epic: share your runes, heed your oracle, and never split a citadel deed with a sibling. Thank you for attending.",
+            "boisterous": "[i]{ACTOR} tosses the star-scroll skyward and sweeps into the deepest bow of the night.[/i] AND THAT'S HOW LEGENDS ARE FORGED! Cheer for the players, cheer for the cello, and drop your Potch in the velvet hat on your way out!",
+            "gentle": "[i]{ACTOR} lowers the scroll softly as the crimson curtain trembles to a close.[/i] Every age believes its sorrow is the last... yet here we gather beneath one roof, laughing and weeping together. Perhaps the covenant was mended tonight."
           }
         }
       ]

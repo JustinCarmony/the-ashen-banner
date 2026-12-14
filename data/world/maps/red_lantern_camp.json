@@ -1560,7 +1560,7 @@
       "id": "chest_01",
       "x": 3,
       "y": 6,
-      "item_id": "item_herb_poultice",
+      "item_id": "item_herb",
       "qty": 3,
       "potch": 150
     },
@@ -1568,7 +1568,7 @@
       "id": "chest_02",
       "x": 28,
       "y": 18,
-      "item_id": "item_camp_ration",
+      "item_id": "item_medicine",
       "qty": 2,
       "potch": 200
     }

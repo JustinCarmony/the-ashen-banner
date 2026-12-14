@@ -1946,8 +1946,8 @@
   "npcs": [
     {
       "name": "Sunhaven Spice Peddler",
-      "x": 18,
-      "y": 12,
+      "x": 17,
+      "y": 11,
       "role": "townsfolk",
       "chatter": "Saffron, crimson pepper, dried ginger\u2014step right up before the Guild Masters hike the harbor tariff again!",
       "dialogue_id": "npc_sunhaven_port_01"

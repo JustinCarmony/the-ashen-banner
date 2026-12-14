@@ -25,35 +25,139 @@ func _ready() -> void:
 	GamepadBinder.bind_defaults()
 	AudioManager.play_bgm("bgm_title")
 	_build_ui()
+	call_deferred("_focus_primary_button")
+
+
+func _is_any_modal_open() -> bool:
+	if is_archives_preview_open() or is_controls_panel_open():
+		return true
+	if _load_panel != null and is_instance_valid(_load_panel) and _load_panel.visible:
+		return true
+	if _sound_panel != null and is_instance_valid(_sound_panel) and _sound_panel.visible:
+		return true
+	return false
+
+
+func _is_cancel_event(event: InputEvent) -> bool:
+	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		return true
+	if event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo and (ke.keycode == KEY_ESCAPE or ke.physical_keycode == KEY_ESCAPE):
+			return true
+	return false
+
+
+func _try_close_top_modal() -> bool:
+	if is_archives_preview_open():
+		close_archives_preview()
+		return true
+	if is_controls_panel_open():
+		close_controls_panel()
+		return true
+	if _load_panel != null and is_instance_valid(_load_panel) and _load_panel.visible:
+		_close_load_panel()
+		return true
+	if _sound_panel != null and is_instance_valid(_sound_panel) and _sound_panel.visible:
+		_close_sound_panel()
+		return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree():
+		return
+	if _is_any_modal_open() and _is_cancel_event(event):
+		if _try_close_top_modal():
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree():
+		return
 	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo and (ke.keycode == KEY_F1 or ke.physical_keycode == KEY_F1):
 			if is_controls_panel_open():
 				close_controls_panel()
-			elif not is_archives_preview_open() and (_load_panel == null or not is_instance_valid(_load_panel)) and (_sound_panel == null or not is_instance_valid(_sound_panel)):
+			elif not _is_any_modal_open():
 				open_controls_panel()
 			get_viewport().set_input_as_handled()
 			return
-	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
-		if is_archives_preview_open():
-			close_archives_preview()
+	if _is_cancel_event(event):
+		if _try_close_top_modal():
 			get_viewport().set_input_as_handled()
 			return
-		if is_controls_panel_open():
-			close_controls_panel()
-			get_viewport().set_input_as_handled()
-			return
-		if _load_panel != null and is_instance_valid(_load_panel):
-			_close_load_panel()
-			get_viewport().set_input_as_handled()
-			return
-		if _sound_panel != null and is_instance_valid(_sound_panel):
-			_close_sound_panel()
-			get_viewport().set_input_as_handled()
-			return
+	if not _is_any_modal_open() and (
+		event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+	):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			var cur: Control = vp.gui_get_focus_owner()
+			if cur == null or not is_instance_valid(cur) or not cur.is_visible_in_tree():
+				_focus_primary_button()
+				vp.set_input_as_handled()
+				return
+
+
+func _get_primary_menu_button() -> Button:
+	if _btn_cont != null and is_instance_valid(_btn_cont) and _btn_cont.visible and not _btn_cont.disabled:
+		return _btn_cont
+	if _btn_new != null and is_instance_valid(_btn_new) and _btn_new.visible and not _btn_new.disabled:
+		return _btn_new
+	if _btn_ng_plus != null and is_instance_valid(_btn_ng_plus) and _btn_ng_plus.visible and not _btn_ng_plus.disabled:
+		return _btn_ng_plus
+	var active: Array[Button] = get_focusable_menu_buttons()
+	if not active.is_empty():
+		return active[0]
+	return null
+
+
+func _grab_focus_safe(ctrl: Control) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if ctrl == null or not is_instance_valid(ctrl) or ctrl.is_queued_for_deletion():
+		return
+	if not ctrl.is_inside_tree() or not ctrl.visible or ctrl.focus_mode == Control.FOCUS_NONE:
+		return
+	if ctrl is BaseButton and (ctrl as BaseButton).disabled:
+		return
+	ctrl.grab_focus()
+
+
+func _focus_primary_button() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if _is_any_modal_open():
+		return
+	var primary: Button = _get_primary_menu_button()
+	if primary != null:
+		_grab_focus_safe(primary)
+
+
+func _restore_title_focus(preferred: Button = null) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if _is_any_modal_open():
+		return
+	if (
+		preferred != null
+		and is_instance_valid(preferred)
+		and not preferred.is_queued_for_deletion()
+		and preferred.is_inside_tree()
+		and preferred.visible
+		and not preferred.disabled
+		and preferred.focus_mode != Control.FOCUS_NONE
+	):
+		preferred.grab_focus()
+		return
+	var primary: Button = _get_primary_menu_button()
+	if primary != null:
+		_grab_focus_safe(primary)
 
 
 func _load_ng_plus_meta_safe() -> Dictionary:
@@ -326,14 +430,6 @@ func _build_ui() -> void:
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(ver)
 
-	var initial_focus: Button = _btn_new
-	if _btn_cont != null and not _btn_cont.disabled:
-		initial_focus = _btn_cont
-	elif _btn_ng_plus != null and _btn_ng_plus.visible:
-		initial_focus = _btn_ng_plus
-	initial_focus.grab_focus()
-	initial_focus.call_deferred("grab_focus")
-
 
 func _refresh_difficulty_ui() -> void:
 	if _btn_diff != null:
@@ -418,12 +514,8 @@ func close_archives_preview() -> void:
 	if _archives_overlay != null and is_instance_valid(_archives_overlay):
 		_archives_overlay.queue_free()
 	_archives_overlay = null
-	if _btn_archives != null and is_instance_valid(_btn_archives) and _btn_archives.visible:
-		_btn_archives.call_deferred("grab_focus")
-	elif _btn_ng_plus != null and is_instance_valid(_btn_ng_plus) and _btn_ng_plus.visible:
-		_btn_ng_plus.call_deferred("grab_focus")
-	elif _btn_new != null and is_instance_valid(_btn_new):
-		_btn_new.call_deferred("grab_focus")
+	var return_btn: Button = _btn_archives if (_btn_archives != null and is_instance_valid(_btn_archives) and _btn_archives.visible) else _btn_ng_plus
+	call_deferred("_restore_title_focus", return_btn)
 
 
 func _format_ending_label(ending_id: String) -> String:
@@ -550,9 +642,13 @@ func open_archives_preview() -> void:
 
 	launch_btn.focus_neighbor_right = launch_btn.get_path_to(close_btn)
 	launch_btn.focus_neighbor_left = launch_btn.get_path_to(close_btn)
+	launch_btn.focus_neighbor_top = launch_btn.get_path_to(launch_btn)
+	launch_btn.focus_neighbor_bottom = launch_btn.get_path_to(launch_btn)
 	close_btn.focus_neighbor_left = close_btn.get_path_to(launch_btn)
 	close_btn.focus_neighbor_right = close_btn.get_path_to(launch_btn)
-	close_btn.call_deferred("grab_focus")
+	close_btn.focus_neighbor_top = close_btn.get_path_to(close_btn)
+	close_btn.focus_neighbor_bottom = close_btn.get_path_to(close_btn)
+	call_deferred("_grab_focus_safe", close_btn)
 
 
 func _close_load_panel() -> void:
@@ -560,10 +656,7 @@ func _close_load_panel() -> void:
 	if _load_panel != null and is_instance_valid(_load_panel):
 		_load_panel.queue_free()
 	_load_panel = null
-	if _btn_cont != null and not _btn_cont.disabled:
-		_btn_cont.call_deferred("grab_focus")
-	elif _btn_new != null:
-		_btn_new.call_deferred("grab_focus")
+	call_deferred("_restore_title_focus", _btn_cont)
 
 
 func _load_portrait_texture_safe(star_id: String) -> Texture2D:
@@ -672,6 +765,7 @@ func _open_load_panel() -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 
+	var save_buttons: Array[Button] = []
 	var first_save_btn: Button = null
 	var slots: Array[Dictionary] = SaveManager.list_save_slots()
 	for meta_v in slots:
@@ -779,6 +873,7 @@ func _open_load_panel() -> void:
 		row_hb.add_child(load_b)
 
 		list.add_child(slot_card)
+		save_buttons.append(load_b)
 		if first_save_btn == null:
 			first_save_btn = load_b
 
@@ -793,10 +888,24 @@ func _open_load_panel() -> void:
 	close_btn.pressed.connect(_close_load_panel)
 	vb.add_child(close_btn)
 
+	var modal_btns: Array[Button] = []
+	for sb_btn in save_buttons:
+		modal_btns.append(sb_btn)
+	modal_btns.append(close_btn)
+	var m_cnt: int = modal_btns.size()
+	for i in range(m_cnt):
+		var cur_b: Button = modal_btns[i]
+		var prev_b: Button = modal_btns[(i - 1 + m_cnt) % m_cnt]
+		var next_b: Button = modal_btns[(i + 1) % m_cnt]
+		cur_b.focus_neighbor_top = cur_b.get_path_to(prev_b)
+		cur_b.focus_neighbor_bottom = cur_b.get_path_to(next_b)
+		cur_b.focus_neighbor_left = cur_b.get_path_to(cur_b)
+		cur_b.focus_neighbor_right = cur_b.get_path_to(cur_b)
+
 	if first_save_btn != null:
-		first_save_btn.call_deferred("grab_focus")
+		call_deferred("_grab_focus_safe", first_save_btn)
 	else:
-		close_btn.call_deferred("grab_focus")
+		call_deferred("_grab_focus_safe", close_btn)
 
 
 func _close_sound_panel() -> void:
@@ -805,8 +914,7 @@ func _close_sound_panel() -> void:
 	if _sound_panel != null and is_instance_valid(_sound_panel):
 		_sound_panel.queue_free()
 	_sound_panel = null
-	if _btn_sound != null:
-		_btn_sound.call_deferred("grab_focus")
+	call_deferred("_restore_title_focus", _btn_sound)
 
 
 func _open_sound_panel() -> void:
@@ -879,9 +987,9 @@ func _open_sound_panel() -> void:
 	vb.add_child(close_btn)
 
 	if first_track_btn != null:
-		first_track_btn.call_deferred("grab_focus")
+		call_deferred("_grab_focus_safe", first_track_btn)
 	else:
-		close_btn.call_deferred("grab_focus")
+		call_deferred("_grab_focus_safe", close_btn)
 
 
 func is_controls_panel_open() -> bool:
@@ -895,8 +1003,7 @@ func close_controls_panel() -> void:
 	if _controls_overlay != null and is_instance_valid(_controls_overlay):
 		_controls_overlay.queue_free()
 	_controls_overlay = null
-	if _btn_guide != null and is_instance_valid(_btn_guide):
-		_btn_guide.call_deferred("grab_focus")
+	call_deferred("_restore_title_focus", _btn_guide)
 
 
 func _add_controls_row(parent: VBoxContainer, key_text: String, desc_text: String, compact: bool = false) -> void:
@@ -1048,4 +1155,8 @@ func open_controls_panel() -> void:
 	UITheme.style_button(close_btn, UITheme.BORDER_GOLD)
 	close_btn.pressed.connect(close_controls_panel)
 	btn_center.add_child(close_btn)
-	close_btn.call_deferred("grab_focus")
+	close_btn.focus_neighbor_top = close_btn.get_path_to(close_btn)
+	close_btn.focus_neighbor_bottom = close_btn.get_path_to(close_btn)
+	close_btn.focus_neighbor_left = close_btn.get_path_to(close_btn)
+	close_btn.focus_neighbor_right = close_btn.get_path_to(close_btn)
+	call_deferred("_grab_focus_safe", close_btn)
