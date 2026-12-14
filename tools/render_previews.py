@@ -2141,6 +2141,520 @@ def render_sheet_108_portraits_hi() -> tuple[Path, Path]:
     return (out_a, out_b)
 
 
+def _analyze_enemy_or_boss_sprite(path: Path, expected_size: tuple[int, int]) -> dict:
+    """Compute exact pixel-health telemetry for a 128x128 boss or 64x64 enemy sprite."""
+    raw_im = Image.open(path)
+    orig_size = raw_im.size
+    orig_mode = raw_im.mode
+    rgba = raw_im.convert("RGBA")
+    w, h = rgba.size
+    pix = rgba.load()
+
+    is_boss = expected_size[0] >= 128
+    wide_bot_thresh = 56 if is_boss else 28
+    dark_bot_thresh = 120 if is_boss else 40
+
+    opaque = 0
+    semi_any = 0
+    semi_low = 0
+    dark_bot_px = 0
+    pure_black_bot_px = 0
+    min_x, min_y, max_x, max_y = w, h, -1, -1
+    solid = [[False] * w for _ in range(h)]
+
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = pix[x, y]
+            if 0 < a < 255:
+                semi_any += 1
+            if a >= 128:
+                opaque += 1
+                solid[y][x] = True
+                if x < min_x:
+                    min_x = x
+                if x > max_x:
+                    max_x = x
+                if y < min_y:
+                    min_y = y
+                if y > max_y:
+                    max_y = y
+                if y >= max(0, h - 8):
+                    if r <= 16 and g <= 16 and b <= 20:
+                        dark_bot_px += 1
+                    if r == 0 and g == 0 and b == 0:
+                        pure_black_bot_px += 1
+            elif a > 0:
+                semi_low += 1
+
+    # 8-connected components of opaque pixels (detect stray floating specks)
+    visited = [[False] * w for _ in range(h)]
+    comps: list[int] = []
+    for y in range(h):
+        for x in range(w):
+            if solid[y][x] and not visited[y][x]:
+                q = deque([(x, y)])
+                visited[y][x] = True
+                cnt = 0
+                while q:
+                    cx, cy = q.popleft()
+                    cnt += 1
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < w and 0 <= ny < h and solid[ny][nx] and not visited[ny][nx]:
+                                visited[ny][nx] = True
+                                q.append((nx, ny))
+                comps.append(cnt)
+    comps.sort(reverse=True)
+    stray_comps = [c for c in comps[1:] if c <= 8]
+    stray_px = sum(stray_comps)
+
+    bot_rows = [sum(1 for x in range(w) if solid[y][x]) for y in range(max(0, h - 4), h)]
+    max_bot_row = max(bot_rows) if bot_rows else 0
+    wide_bottom = max_bot_row >= wide_bot_thresh
+
+    clip_edges: list[str] = []
+    if min_x == 0:
+        clip_edges.append("L")
+    if max_x == w - 1:
+        clip_edges.append("R")
+    if min_y == 0:
+        clip_edges.append("T")
+    if max_y == h - 1 and wide_bottom:
+        clip_edges.append("B")
+
+    cov_pct = (opaque / float(w * h) * 100.0) if (w * h) > 0 else 0.0
+    warnings: list[str] = []
+    if orig_size != expected_size or orig_mode != "RGBA":
+        warnings.append(f"FMT:{orig_size[0]}x{orig_size[1]}/{orig_mode}")
+    if cov_pct < 5.0:
+        warnings.append("BLANK<5%")
+    if clip_edges:
+        warnings.append("CLIP:" + "".join(clip_edges))
+    if wide_bottom:
+        warnings.append(f"WBOT:{max_bot_row}px")
+    if dark_bot_px >= dark_bot_thresh:
+        warnings.append(f"SHAD:{dark_bot_px}p")
+    if stray_comps:
+        warnings.append(f"SPECK:{len(stray_comps)}({stray_px}p)")
+    if semi_any > 0:
+        warnings.append(f"SEMI:{semi_any}")
+
+    return {
+        "name": path.name,
+        "stem": path.stem,
+        "size": orig_size,
+        "mode": orig_mode,
+        "cov_pct": cov_pct,
+        "opaque_px": opaque,
+        "semi_any": semi_any,
+        "semi_low": semi_low,
+        "num_comps": len(comps),
+        "stray_comps": len(stray_comps),
+        "stray_px": stray_px,
+        "bbox": (min_x, min_y, max_x, max_y),
+        "clip_edges": "".join(clip_edges),
+        "bot_rows": bot_rows,
+        "max_bot_row": max_bot_row,
+        "wide_bottom": wide_bottom,
+        "dark_bot_px": dark_bot_px,
+        "pure_black_bot_px": pure_black_bot_px,
+        "warnings": warnings,
+    }
+
+
+def _analyze_walksheet(path: Path) -> dict:
+    """Audit one 192x192 4x4 (48x48 per cell) hero/antagonist walksheet."""
+    raw_im = Image.open(path)
+    orig_size = raw_im.size
+    orig_mode = raw_im.mode
+    rgba = raw_im.convert("RGBA")
+    w, h = rgba.size
+    pix = rgba.load()
+
+    semi_any = 0
+    for y in range(h):
+        for x in range(w):
+            a = pix[x, y][3]
+            if 0 < a < 255:
+                semi_any += 1
+
+    cell_w, cell_h = 48, 48
+    empty_cells: list[str] = []
+    low_cov_cells: list[str] = []
+    min_cell_cov = 100.0
+    max_cell_cov = 0.0
+    max_pure_black_bot = 0
+    max_pure_black_run = 0
+    max_dark_bot = 0
+    max_dark_run = 0
+    max_bot_row_w = 0
+    total_stray_comps = 0
+    cell_clips = 0
+
+    if w == 192 and h == 192:
+        for row in range(4):
+            for col in range(4):
+                ox, oy = col * cell_w, row * cell_h
+                op = 0
+                pure_black_bot = 0
+                dark_bot = 0
+                solid = [[False] * cell_w for _ in range(cell_h)]
+                c_min_x, c_max_x, c_min_y = cell_w, -1, cell_h
+                for cy in range(cell_h):
+                    row_op = 0
+                    run_pb = 0
+                    run_dk = 0
+                    for cx in range(cell_w):
+                        r, g, b, a = pix[ox + cx, oy + cy]
+                        if a >= 128:
+                            op += 1
+                            row_op += 1
+                            solid[cy][cx] = True
+                            if cx < c_min_x:
+                                c_min_x = cx
+                            if cx > c_max_x:
+                                c_max_x = cx
+                            if cy < c_min_y:
+                                c_min_y = cy
+                            if cy >= 38:
+                                if r == 0 and g == 0 and b == 0:
+                                    pure_black_bot += 1
+                                    run_pb += 1
+                                    if run_pb > max_pure_black_run:
+                                        max_pure_black_run = run_pb
+                                else:
+                                    run_pb = 0
+                                if r <= 24 and g <= 24 and b <= 28:
+                                    dark_bot += 1
+                                    run_dk += 1
+                                    if run_dk > max_dark_run:
+                                        max_dark_run = run_dk
+                                else:
+                                    run_dk = 0
+                        else:
+                            run_pb = 0
+                            run_dk = 0
+                    if cy >= 44 and row_op > max_bot_row_w:
+                        max_bot_row_w = row_op
+
+                cov = (op / float(cell_w * cell_h)) * 100.0
+                min_cell_cov = min(min_cell_cov, cov)
+                max_cell_cov = max(max_cell_cov, cov)
+                if op == 0:
+                    empty_cells.append(f"r{row}c{col}")
+                elif cov < 5.0:
+                    low_cov_cells.append(f"r{row}c{col}({cov:.1f}%)")
+                if c_min_x == 0 or c_max_x == cell_w - 1 or c_min_y == 0:
+                    cell_clips += 1
+                max_pure_black_bot = max(max_pure_black_bot, pure_black_bot)
+                max_dark_bot = max(max_dark_bot, dark_bot)
+
+                # Count stray specks (<= 4px disconnected components) inside cell
+                vis = [[False] * cell_w for _ in range(cell_h)]
+                comps: list[int] = []
+                for cy in range(cell_h):
+                    for cx in range(cell_w):
+                        if solid[cy][cx] and not vis[cy][cx]:
+                            q = deque([(cx, cy)])
+                            vis[cy][cx] = True
+                            cnt = 0
+                            while q:
+                                qx, qy = q.popleft()
+                                cnt += 1
+                                for dy in (-1, 0, 1):
+                                    for dx in (-1, 0, 1):
+                                        if dx == 0 and dy == 0:
+                                            continue
+                                        nx, ny = qx + dx, qy + dy
+                                        if 0 <= nx < cell_w and 0 <= ny < cell_h and solid[ny][nx] and not vis[ny][nx]:
+                                            vis[ny][nx] = True
+                                            q.append((nx, ny))
+                            comps.append(cnt)
+                comps.sort(reverse=True)
+                total_stray_comps += sum(1 for c in comps[1:] if c <= 4)
+
+    warnings: list[str] = []
+    if orig_size != (192, 192) or orig_mode != "RGBA":
+        warnings.append(f"FMT:{orig_size[0]}x{orig_size[1]}/{orig_mode}")
+    if semi_any > 0:
+        warnings.append(f"SEMI:{semi_any}")
+    if empty_cells:
+        warnings.append(f"EMPTY:{','.join(empty_cells)}")
+    if low_cov_cells:
+        warnings.append(f"LOWCOV:{','.join(low_cov_cells)}")
+    if max_pure_black_bot >= 8 or max_pure_black_run >= 5:
+        warnings.append(f"BLK_PUDDLE:{max_pure_black_bot}p(run{max_pure_black_run})")
+    elif max_dark_bot >= 40 or max_dark_run >= 12:
+        warnings.append(f"DARK_BOT:{max_dark_bot}p(run{max_dark_run})")
+    if max_bot_row_w >= 24:
+        warnings.append(f"WBOT:{max_bot_row_w}px")
+
+    return {
+        "name": path.name,
+        "size": orig_size,
+        "mode": orig_mode,
+        "semi_any": semi_any,
+        "empty_cells": empty_cells,
+        "low_cov_cells": low_cov_cells,
+        "min_cell_cov": min_cell_cov if w == 192 and h == 192 else 0.0,
+        "max_cell_cov": max_cell_cov if w == 192 and h == 192 else 0.0,
+        "max_pure_black_bot": max_pure_black_bot,
+        "max_pure_black_run": max_pure_black_run,
+        "max_dark_bot": max_dark_bot,
+        "max_dark_run": max_dark_run,
+        "max_bot_row_w": max_bot_row_w,
+        "stray_comps": total_stray_comps,
+        "cell_clips": cell_clips,
+        "warnings": warnings,
+    }
+
+
+def audit_enemies_bosses_and_walksheets() -> dict:
+    """Run programmatic pixel integrity audit across all 20 bosses, 58 enemies, and 112 walksheets."""
+    enemies_dir = ART / "sprites" / "enemies"
+    heroes_dir = ART / "sprites" / "heroes"
+
+    boss_files = sorted(enemies_dir.glob("boss_*.png"))
+    enemy_files = sorted(p for p in enemies_dir.glob("*.png") if not p.name.startswith("boss_"))
+    walk_files = sorted(heroes_dir.glob("*.png"))
+
+    def _run_group(files: list[Path], analyzer, *extra_args):
+        hashes: dict[str, list[str]] = {}
+        stats: list[dict] = []
+        for p in files:
+            h = hashlib.sha256(p.read_bytes()).hexdigest()
+            hashes.setdefault(h, []).append(p.name)
+            stats.append(analyzer(p, *extra_args))
+        dups = {k: v for k, v in hashes.items() if len(v) > 1}
+        return stats, dups
+
+    boss_stats, boss_dups = _run_group(boss_files, _analyze_enemy_or_boss_sprite, (128, 128))
+    enemy_stats, enemy_dups = _run_group(enemy_files, _analyze_enemy_or_boss_sprite, (64, 64))
+    walk_stats, walk_dups = _run_group(walk_files, _analyze_walksheet)
+
+    return {
+        "boss_count": len(boss_files),
+        "boss_stats": boss_stats,
+        "boss_dups": boss_dups,
+        "enemy_count": len(enemy_files),
+        "enemy_stats": enemy_stats,
+        "enemy_dups": enemy_dups,
+        "walk_count": len(walk_files),
+        "walk_stats": walk_stats,
+        "walk_dups": walk_dups,
+    }
+
+
+def _render_enemy_boss_audit_sheet(
+    files: list[Path],
+    expected_size: tuple[int, int],
+    sprite_px: int,
+    cols: int,
+    rows: int,
+    title: str,
+    subtitle: str,
+    out_filename: str,
+    checker_cell: int,
+) -> Path:
+    """Render a labeled high-res dark-slate checkerboard audit gallery for bosses or enemies."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    label_h = 58
+    cell_w = max(sprite_px + 28, 176)
+    cell_h = sprite_px + 10 + label_h
+    gap_x, gap_y = 10, 12
+    pad_x, pad_y = 22, 18
+    hdr_h = 74
+
+    W = pad_x * 2 + cols * cell_w + (cols - 1) * gap_x
+    H = hdr_h + pad_y + rows * cell_h + (rows - 1) * gap_y + pad_y
+
+    sheet = Image.new("RGBA", (W, H), (12, 11, 20, 255))
+    draw = ImageDraw.Draw(sheet)
+    f_hdr = _load_font(26, bold=True, serif=True)
+    f_sub = _load_font(13, bold=False)
+    f_name = _load_font(11, bold=True)
+    f_meta = _load_font(10, bold=False)
+    f_warn = _load_font(10, bold=True)
+
+    draw.rectangle([0, 0, W, hdr_h], fill=(18, 16, 28, 255))
+    draw.line([(0, hdr_h), (W, hdr_h)], fill=UI_BORDER_GOLD, width=2)
+    draw.line([(0, hdr_h - 4), (W, hdr_h - 4)], fill=(122, 96, 48, 200), width=1)
+    _draw_centered_text(draw, (0, 8, W, 42), title, f_hdr, UI_TEXT_GOLD)
+    _draw_centered_text(draw, (0, 44, W, 66), subtitle, f_sub, UI_TEXT_MUTED)
+
+    checker_base = _make_checkerboard(sprite_px, sprite_px, cell=checker_cell)
+    max_name_chars = 28 if cell_w >= 210 else 22
+    max_warn_chars = 31 if cell_w >= 210 else 25
+
+    for idx, sp_path in enumerate(files[: cols * rows]):
+        r, c = divmod(idx, cols)
+        x0 = pad_x + c * (cell_w + gap_x)
+        y0 = hdr_h + pad_y + r * (cell_h + gap_y)
+        x1 = x0 + cell_w
+        y1 = y0 + cell_h
+
+        st = _analyze_enemy_or_boss_sprite(sp_path, expected_size)
+        has_severe = bool(st["clip_edges"] or st["wide_bottom"] or st["cov_pct"] < 5.0 or any(w.startswith("SHAD:") for w in st["warnings"]))
+        has_minor = bool(st["stray_comps"] > 0 or st["semi_any"] > 0)
+        border_col = (232, 102, 82, 255) if has_severe else ((238, 186, 72, 255) if has_minor else (126, 106, 68, 230))
+
+        _draw_ui_panel(draw, (x0, y0, x1, y1), bg=(20, 19, 30, 255), border=border_col, radius=5, border_w=2 if has_severe else 1)
+
+        vx0 = x0 + (cell_w - sprite_px) // 2
+        vy0 = y0 + 6
+        tile = checker_base.copy()
+        im = Image.open(sp_path).convert("RGBA").resize((sprite_px, sprite_px), Image.Resampling.NEAREST)
+        tile.alpha_composite(im)
+        sheet.paste(tile, (vx0, vy0))
+        draw.rectangle([vx0 - 1, vy0 - 1, vx0 + sprite_px, vy0 + sprite_px], outline=(76, 84, 104, 220), width=1)
+
+        # Highlight clipped/wide-bottom edges right on the viewport frame
+        if "L" in st["clip_edges"]:
+            draw.line([(vx0 - 1, vy0), (vx0 - 1, vy0 + sprite_px)], fill=(242, 88, 76, 255), width=2)
+        if "R" in st["clip_edges"]:
+            draw.line([(vx0 + sprite_px, vy0), (vx0 + sprite_px, vy0 + sprite_px)], fill=(242, 88, 76, 255), width=2)
+        if "T" in st["clip_edges"]:
+            draw.line([(vx0, vy0 - 1), (vx0 + sprite_px, vy0 - 1)], fill=(242, 168, 68, 255), width=2)
+        if st["wide_bottom"]:
+            draw.line([(vx0, vy0 + sprite_px), (vx0 + sprite_px, vy0 + sprite_px)], fill=(242, 88, 76, 255), width=2)
+
+        ly = vy0 + sprite_px + 4
+        fn_disp = sp_path.stem
+        if len(fn_disp) > max_name_chars:
+            fn_disp = fn_disp[: max_name_chars - 1] + "…"
+        _draw_text_safe(draw, (x0 + 6, ly), f"{idx + 1:02d}. {fn_disp}", f_name, UI_TEXT_GOLD)
+        bb = st["bbox"]
+        _draw_text_safe(
+            draw,
+            (x0 + 6, ly + 13),
+            f"cov {st['cov_pct']:.1f}%  bb {bb[0]}-{bb[2]},{bb[1]}-{bb[3]}",
+            f_meta,
+            UI_TEXT_CREAM,
+        )
+        _draw_text_safe(
+            draw,
+            (x0 + 6, ly + 26),
+            f"semi:{st['semi_any']}  spk:{st['stray_comps']}({st['stray_px']}p)  bot:{st['max_bot_row']}px",
+            f_meta,
+            UI_TEXT_MUTED,
+        )
+        if st["warnings"]:
+            warn_txt = " ".join(st["warnings"])
+            if len(warn_txt) > max_warn_chars:
+                warn_txt = warn_txt[: max_warn_chars - 1] + "…"
+            w_col = (255, 134, 114, 255) if has_severe else (255, 212, 108, 255)
+            _draw_text_safe(draw, (x0 + 6, ly + 39), warn_txt, f_warn, w_col)
+        else:
+            _draw_text_safe(
+                draw,
+                (x0 + 6, ly + 39),
+                f"OK ({expected_size[0]}×{expected_size[1]} clean)",
+                f_meta,
+                (124, 218, 148, 235),
+            )
+
+    out_path = OUT / out_filename
+    sheet.save(out_path, optimize=True)
+    return out_path
+
+
+def render_sheet_20_bosses_hi() -> Path:
+    """Render all 20 bosses (128x128) at 1.5x NEAREST (192x192) on dark slate checkerboard in a 5x4 labeled grid."""
+    boss_files = sorted((ART / "sprites" / "enemies").glob("boss_*.png"))
+    return _render_enemy_boss_audit_sheet(
+        files=boss_files,
+        expected_size=(128, 128),
+        sprite_px=192,
+        cols=5,
+        rows=4,
+        title=f"THE ASHEN BANNER  —  20 BOSS SPRITES HIGH-RES DEEP-AUDIT ({len(boss_files)} / 20)",
+        subtitle="5×4 Grid @ 1.5× NEAREST (192×192) on Dark Slate Checkerboard  •  Bosses Stand LEFT (Unflipped) — Must Face RIGHT →  •  Red/Amber = Clip/WBOT/Shad/Speck",
+        out_filename="sheet_20_bosses_hi.png",
+        checker_cell=12,
+    )
+
+
+def render_sheet_58_enemies_hi() -> Path:
+    """Render all 58 enemies (64x64) at 2x NEAREST (128x128) on dark slate checkerboard in a 10x6 labeled grid."""
+    enemy_files = sorted(p for p in (ART / "sprites" / "enemies").glob("*.png") if not p.name.startswith("boss_"))
+    return _render_enemy_boss_audit_sheet(
+        files=enemy_files,
+        expected_size=(64, 64),
+        sprite_px=128,
+        cols=10,
+        rows=6,
+        title=f"THE ASHEN BANNER  —  58 ENEMY SPRITES HIGH-RES DEEP-AUDIT ({len(enemy_files)} / 58)",
+        subtitle="10×6 Grid @ 2× NEAREST (128×128) on Dark Slate Checkerboard  •  Enemies Stand LEFT (Unflipped) — Must Face RIGHT →  •  Red/Amber = Clip/WBOT/Shad/Speck",
+        out_filename="sheet_58_enemies_hi.png",
+        checker_cell=8,
+    )
+
+
+def print_enemy_boss_walksheet_audit(audit: dict) -> None:
+    """Print structured programmatic pixel-health audit for 20 bosses, 58 enemies, and 112 walksheets."""
+    for label, stats, dups, wbot_px in [
+        ("Bosses (128x128)", audit["boss_stats"], audit["boss_dups"], 56),
+        ("Enemies (64x64)", audit["enemy_stats"], audit["enemy_dups"], 28),
+    ]:
+        covs = [s["cov_pct"] for s in stats] if stats else [0.0]
+        flagged = [s for s in stats if s["warnings"]]
+        print(
+            f"Audit {label}: {len(stats)} files "
+            f"| cov={min(covs):.1f}%..{max(covs):.1f}% (avg {sum(covs)/len(covs):.1f}%) "
+            f"| <5%_blank={sum(1 for s in stats if s['cov_pct'] < 5.0)} "
+            f"| semi_alpha={sum(1 for s in stats if s['semi_any'] > 0)} "
+            f"| stray_specks={sum(1 for s in stats if s['stray_comps'] > 0)} "
+            f"| wide_bot>={wbot_px}px={sum(1 for s in stats if s['wide_bottom'])} "
+            f"| edge_clip={sum(1 for s in stats if s['clip_edges'])} "
+            f"| dark_shadow={sum(1 for s in stats if any(w.startswith('SHAD:') for w in s['warnings']))} "
+            f"| dup_hashes={len(dups)}"
+        )
+        for s in flagged:
+            bb = s["bbox"]
+            print(
+                f"  - {s['name']:34s} cov={s['cov_pct']:5.1f}% bb={bb[0]}-{bb[2]},{bb[1]}-{bb[3]} "
+                f"semi={s['semi_any']} spk={s['stray_comps']}({s['stray_px']}p) bot={s['max_bot_row']}px "
+                f"darkbot={s['dark_bot_px']}p flags={s['warnings']}"
+            )
+
+    w_stats = audit["walk_stats"]
+    w_dims: dict[tuple[tuple[int, int], str], int] = {}
+    for s in w_stats:
+        k = (s["size"], s["mode"])
+        w_dims[k] = w_dims.get(k, 0) + 1
+    min_cov = min((s["min_cell_cov"] for s in w_stats), default=0.0)
+    max_cov = max((s["max_cell_cov"] for s in w_stats), default=0.0)
+    w_flagged = [s for s in w_stats if s["warnings"]]
+    print(
+        f"Audit Walksheets (192x192, 4x4 of 48x48): {len(w_stats)} files | dims={w_dims} "
+        f"| cell_cov={min_cov:.1f}%..{max_cov:.1f}% "
+        f"| semi_alpha={sum(1 for s in w_stats if s['semi_any'] > 0)} "
+        f"| empty_cells={sum(len(s['empty_cells']) for s in w_stats)} "
+        f"| low_cov_cells(<5%)={sum(len(s['low_cov_cells']) for s in w_stats)} "
+        f"| pure_black_puddles={sum(1 for s in w_stats if any(w.startswith('BLK_PUDDLE:') for w in s['warnings']))} "
+        f"| dark_bot_puddles={sum(1 for s in w_stats if any(w.startswith('DARK_BOT:') for w in s['warnings']))} "
+        f"| wide_bot>=24px={sum(1 for s in w_stats if s['max_bot_row_w'] >= 24)} "
+        f"| stray_speck_sheets={sum(1 for s in w_stats if s['stray_comps'] > 0)} "
+        f"| cell_clip_sheets={sum(1 for s in w_stats if s['cell_clips'] > 0)} "
+        f"| dup_hashes={len(audit['walk_dups'])}"
+    )
+    for s in w_flagged:
+        print(
+            f"  - {s['name']:28s} cell_cov={s['min_cell_cov']:.1f}%..{s['max_cell_cov']:.1f}% "
+            f"semi={s['semi_any']} pb_bot={s['max_pure_black_bot']}p(run{s['max_pure_black_run']}) "
+            f"dk_bot={s['max_dark_bot']}p(run{s['max_dark_run']}) flags={s['warnings']}"
+        )
+    if any(s["stray_comps"] > 0 or s["cell_clips"] > 0 for s in w_stats):
+        extras = [s for s in w_stats if s["stray_comps"] > 0 or s["cell_clips"] > 0]
+        print(f"  Walksheet minor telemetry (stray specks / cell edge clips): {len(extras)} sheets")
+        for s in extras[:25]:
+            print(f"    * {s['name']:28s} stray_comps={s['stray_comps']} cell_clips={s['cell_clips']}/16")
+
+
+
 # ==============================================================================
 # FULL-SCREEN IN-GAME COMPOSITE SCENE RENDERER (--screens)
 # Mirrors exact layout coordinates, colors, and typography from src/
@@ -4846,11 +5360,12 @@ def main() -> int:
     ap.add_argument("--cgs", action="store_true")
     ap.add_argument("--backdrops", action="store_true")
     ap.add_argument("--audit-sheets", action="store_true")
+    ap.add_argument("--enemy-audit", action="store_true")
     args = ap.parse_args()
     if args.map:
         print("Rendered:", render_map_preview(args.map))
         return 0
-    if args.duel or args.war or args.dungeons or args.fortress or args.screens or args.cgs or args.backdrops or args.audit_sheets:
+    if args.duel or args.war or args.dungeons or args.fortress or args.screens or args.cgs or args.backdrops or args.audit_sheets or args.enemy_audit:
         if args.duel:
             print("Rendered duel:", render_duel_preview())
         if args.war:
@@ -4887,6 +5402,11 @@ def main() -> int:
             pa, pb = render_sheet_108_portraits_hi()
             print("Rendered portraits hi A:", pa)
             print("Rendered portraits hi B:", pb)
+        if args.enemy_audit:
+            eaudit = audit_enemies_bosses_and_walksheets()
+            print_enemy_boss_walksheet_audit(eaudit)
+            print("Rendered 20 bosses hi sheet:", render_sheet_20_bosses_hi())
+            print("Rendered 58 enemies hi sheet:", render_sheet_58_enemies_hi())
         return 0
     for mid in ["fortress_courtyard", "red_lantern_camp", "sunhaven_port", "world_overworld", "frostwatch_village"]:
         print("Rendered map:", render_map_preview(mid))
