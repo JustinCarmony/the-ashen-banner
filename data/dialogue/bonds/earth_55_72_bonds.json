@@ -1,0 +1,1951 @@
+{
+  "version": "1.0",
+  "category": "companion_bonds",
+  "description": "Eighteen intimate Heart-to-Heart Companion Bond scenes for Earth Stars #55 through #72, deepening Fortress Alabaster's forged bond archive with the peddlers, plate-shapers, vintners, scribes, sculptors, cartographers, marsh wardens, painters, sellswords, forest archers, rune scholars, shadow couriers, duelists, woodsmen, pilgrim monks, guild envoys, meadow pipers, and fortress sappers who give the Ashen Banner its spine and soul.",
+  "scenes": [
+    {
+      "id": "bond_garran_shop",
+      "star_number": 55,
+      "star_id": "garran_shop",
+      "title": "The Light Weight on the Brass Scale",
+      "wing": "fortress_market_wing",
+      "location": "Fortress Alabaster — Market Wing General Item Shop",
+      "category": "companion_bond",
+      "min_chapter": 4,
+      "required_stars": [
+        "kaelen",
+        "garran_shop"
+      ],
+      "bgm": "bgm_port_sunhaven",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_port_sunhaven",
+          "sfx": "sfx_coin",
+          "text": "[i]Lanternlight gleams over tidy cedar shelves crammed with willow poultices, boot-wax tins, and stoppered tonic phials inside Fortress Alabaster's General Item Shop. After closing bell, Garran Copper bends over his brass apothecary balance, briskly sorting two suspiciously mismatched sets of brass counterweights.[/i]"
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "[i]He drops a brass weight clinking into his coat pocket the instant the shop bell chimes, flashing his widest bazaar grin.[/i] Evening, Commander Vance! Strictly off the ledger, I just landed a fresh crate of northern peppermint salve—soothes frostbitten knuckles, polishes tonfa wood, AND keeps Vesper Vane from complaining about river damp!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen leans his elbows on the pine counter, nodding dryly toward Garran's bulging left pocket.[/i] Nice pitch, Garran. Now tell me why you were filing copper shavings OFF your own brass scale weight before I walked in."
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "[i]Garran's jaunty green cap slips crooked as he coughs nervously, caught red-handed.[/i] Hah! Caught by the sharpest eyes on the Silver-Weir! Listen—swear on Marta's clean stair-rail you won't tell Gideon Ledger, or the man will faint straight into his mahogany drawers. That shaved weight is two ounces light."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Garran sets the filed brass cylinder gently on the counter beside a dog-eared Sunhaven shipping receipt—its ink faded where salt water once soaked the paper.[/i]"
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "When those skinny refugee kids from the river flats or farm-lads fresh off the ferry come in counting their last three copper pennies for burn-salve, they're too proud to accept charity. So I swap in my light weight, squint hard, rattle off some fast merchant patter about 'clearance surplus', and hand 'em double pouches for half coin."
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "My pa died broke in Sunhaven after Lord Corvus's harbor factors rigged the grain scales against honest river-wagons. Swore right then I'd out-hustle every crooked ledger on the continent—even sold scratchy goat-wool socks to Vaelorian generals at triple mark-up! Yet standing here beside honorable knights and abbey healers, I wonder sometimes if I'm still just a fast-talking river rogue playing dress-up under your banner."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]For once, the tireless peddler's hands fall still on the cedar counter, his shrewd hazel eyes watching Kaelen without a single sales joke left to hide behind.[/i]",
+          "choices": [
+            {
+              "text": "Rigging your own scales so proud kids don't feel pitied is the kindest trade craft in this castle, Garran.",
+              "set_flag": "flag_bond_garran_shop_max",
+              "set_flags": [
+                "flag_bond_garran_shop_a"
+              ]
+            },
+            {
+              "text": "You're no rogue playing dress-up—an honest merchant who keeps an army bandaged is a pillar of the Ashen Banner.",
+              "set_flag": "flag_bond_garran_shop_max",
+              "set_flags": [
+                "flag_bond_garran_shop_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "require_flag": "flag_bond_garran_shop_a",
+          "text": "[i]He blinks rapidly and rubs the back of his neck with a sheepish, luminous grin.[/i] Well... a proud neighbor walks taller when they think they drove a hard bargain! Just keep that hush-hush from Gideon, or he'll audit my pockets every Tuesday!"
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "require_flag": "flag_bond_garran_shop_b",
+          "text": "[i]His chest lifts with unmistakable, quiet dignity as he straightens his forest-green cap.[/i] A pillar of the Ashen Banner... Ha! My old man would've spilled his spiced cider hearing a commander say that about a Copper boy!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Garran clicks his brass balance level, then slides a freshly corked phial of peppermint salve cleanly across the counter into Kaelen's palm.[/i]"
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "When this war settles down, I'm stringing honest trading posts straight from Sunhaven to Brassgate—and hanging a cedar signboard out front reading 'Fair Prices Since the Ashen Banner'. Every scale inspected in daylight, and zero harbor pirates taking a cut!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Save a shelf for Liora's willow tea, Garran—and keep that light brass weight polished for rainy days."
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He winks and taps his brass shop-bell with one lively knuckle.[/i] Already earmarked in ink, Commander! Nobody marches short on bandages while the Peddler of Every Necessary Thing is tending counter!"
+        }
+      ]
+    },
+    {
+      "id": "bond_halvard_armor",
+      "star_number": 56,
+      "star_id": "halvard_armor",
+      "title": "Fleece Beneath the Steel",
+      "wing": "fortress_market_wing",
+      "location": "Fortress Alabaster — Market Wing Armor Fitting Bench",
+      "category": "companion_bond",
+      "min_chapter": 5,
+      "required_stars": [
+        "kaelen",
+        "halvard_armor"
+      ],
+      "bgm": "bgm_cinderpeak_forge",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_cinderpeak_forge",
+          "sfx": "sfx_anvil_hammer",
+          "text": "[i]The steady scent of beeswax, oiled leather, and warm charcoal fills Fortress Alabaster's Armor Shop. Beneath a hanging rack of burnished brigandines, Halvard Rivet trims thick strips of soft cream lamb's fleece with brass shears, muttering sternly at an empty iron breastplate.[/i]"
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "'Just hammer it thicker, Rivet!' Honestly, Torin Ironbrow thinks every soldier in Orenthia has shoulders forged out of quarry granite! [i]He looks up as Kaelen enters and waves his brass calipers briskly.[/i] Ah—Commander Vance! Hold still two seconds; your left vambrace strap is riding half a finger high again."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen holds out his forearm obligingly, glancing down at the patched winter coat draped over Halvard's stool—its entire inner lining neatly cut out.[/i] Wait a second, Halvard... did you just scissor the fleece out of your own coat to pad a recruit's collar-gorget?"
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "[i]He clears his throat briskly, stitching the fleece neatly along the rim of a small steel neck-guard.[/i] The warehouse wool shipment won't clear Sunhaven locks until Thursday, and young Tomas Reed's courier mail was chewing his collarbone raw. I've got forge-heat to keep my ribs warm; the lad rides straight into mountain wind."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Halvard sets down his curved awl and runs one calloused thumb across a dented Brassgate guild breastplate resting quietly in the corner—its right shoulder-buckle snapped clean off years ago.[/i]"
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "Torin laughs when I spend an extra hour beveling armhole edges and fitting linen gussets so a cuirass moves like a combed wool vest. 'War ain't a tailoring parlor,' he bellows across the Market Wing. He never saw my kid brother Martin march out of Brassgate twelve summers back."
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "The garrison quartermaster issued Martin stamped imperial plate two sizes too narrow—sawed his ribs bloody inside ten miles. Halfway through an August ravine, he unbuckled his breastplate to catch his breath, and a stray crossbow bolt found him before he could lace it back. Every rivet I tap now is an apology I'm twelve years too late to give him. Am I just chasing ghosts with brass shears, Kaelen?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]The steady, dependable armorer looks down at his scarred knuckles, the quiet ache of Brassgate lingering in his warm brown eyes.[/i]",
+          "choices": [
+            {
+              "text": "You're not chasing ghosts—every comfortable breastplate you fit is a brother who walks home whole.",
+              "set_flag": "flag_bond_halvard_armor_max",
+              "set_flags": [
+                "flag_bond_halvard_armor_a"
+              ]
+            },
+            {
+              "text": "Torin knows the truth, Halvard—he only recommended you because nobody cares more about the person inside the steel.",
+              "set_flag": "flag_bond_halvard_armor_max",
+              "set_flags": [
+                "flag_bond_halvard_armor_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "require_flag": "flag_bond_halvard_armor_a",
+          "text": "[i]Halvard exhales a long, steadying breath and nods slowly, his voice warm and resolute.[/i] Martin would've liked that thought. If one farm-boy keeps his mail buckled through a hot march because the collar sits soft, then every blister on my thumbs is paid in full."
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "require_flag": "flag_bond_halvard_armor_b",
+          "text": "[i]A gruff, pleased chuckle breaks through the solemnity.[/i] Hah! Wait till I remind that soot-bearded mountain goat he actually complimented my seams! Still... thank you, Commander. Means more than gold leaf."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Halvard snugs the freshly oiled leather buckle cleanly around Kaelen's wrist-guard and tests the flex of the joint with expert precision.[/i]"
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "Once Ironcrown lays down its lances, I'm trading battle-plate for honest steel plowshares and ceremonial town shields back in Brassgate—and taking on every war-orphan who wants to learn a trade where steel protects instead of wounds."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Count on Cassia Loom stitching you a fresh fleece coat tomorrow—I'm turning you in to the tailor myself."
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He laughs heartily, patting Kaelen's fitted shoulder-guard.[/i] Fair deal, Commander Vance! Stand tall out there—nobody wearing Brassgate rivets marches short on heart."
+        }
+      ]
+    },
+    {
+      "id": "bond_barnaby_plum",
+      "star_number": 57,
+      "star_id": "barnaby_plum",
+      "title": "Sweet Cider from a Scarred Slope",
+      "wing": "fortress_market_wing",
+      "location": "Fortress Alabaster — Limestone Tavern Cellar",
+      "category": "companion_bond",
+      "min_chapter": 6,
+      "required_stars": [
+        "kaelen",
+        "barnaby_plum"
+      ],
+      "bgm": "bgm_sunhaven_tavern",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_sunhaven_tavern",
+          "sfx": "sfx_potion_drink",
+          "text": "[i]Cool white stone arches cradle tidy rows of oak casks inside Fortress Alabaster's tavern cellar, perfumed with tart russet apples, cloves, and toasted oak staves. Barnaby Plum hums a slow harvest reel while ladling pale amber press into his silver tasting-cup.[/i]"
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "Ah! Refuge at last—come down the steps and shut the hatch, Kaelen my boy! Rowan Emberkettle is upstairs attempting an 'experimental smoked-turnip and cayenne glaze' for tomorrow's cook-off, and my poor nose needed twenty minutes of civilized orchard air!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen grins, breathing in the crisp autumn scent that tastes startlingly like home.[/i] Careful, Barnaby—if Rowan finds out you're hiding from his tasting spoon, he'll volunteer Liora to judge instead, and she grades purely by crust crunchiness."
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "[i]Barnaby shudders in theatrical horror before pouring two brimming pewter mugs from a small wax-sealed keg.[/i] Heaven preserve our palates! Here—no spirits in this small cask, just chilled sweet russet press from my upper Greenhollow terrace. The very rows you and Liora used to raid over my drystone wall!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]One sip brings back golden October afternoons along Greenhollow's mill-lane. As Kaelen drinks, Barnaby's merry handlebar mustache droops slightly as his thumb traces a charred scorch-mark along the keg's stave.[/i]"
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "I play the jolly barrel-master upstairs, Kaelen—cracking jokes while Garrick and Valen toast their marches. Truth is, before I dug up these buried casks near Emerald Bridge, I crept up the ridge at dusk to check my sixty-year-old southern trellises."
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "Vaelorian outriders salted two whole terraces when they couldn't find my cellar keys... Seventy apple trees my grandfather grafted with his bare hands, split for campfire kindling. Pouring cider in a war castle feels almost foolish some nights, lad—can a hillside burned that deep ever yield a sweet harvest again?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Down in the hushed limestone vault, the rosy-cheeked vintner looks older and quieter than he ever lets the tavern crowd see, waiting beside his last intact Greenhollow cask.[/i]",
+          "choices": [
+            {
+              "text": "Rain washes salt away, Barnaby—and Liora and I will help you graft the first seventy saplings back onto that ridge.",
+              "set_flag": "flag_bond_barnaby_plum_max",
+              "set_flags": [
+                "flag_bond_barnaby_plum_a"
+              ]
+            },
+            {
+              "text": "Nothing foolish about it—one mug of your cider reminded me of Greenhollow clearer than any speech could.",
+              "set_flag": "flag_bond_barnaby_plum_max",
+              "set_flags": [
+                "flag_bond_barnaby_plum_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "require_flag": "flag_bond_barnaby_plum_a",
+          "text": "[i]His merry dark eyes shine suddenly bright, and he clinks his silver tasting-cup eagerly against Kaelen's mug.[/i] Seventy fresh grafts planted by the heroes of the Silver-Weir?! Oh, by the autumn moon, I'll hold you both to that oath—and let you keep half the windfalls legally this time!"
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "require_flag": "flag_bond_barnaby_plum_b",
+          "text": "[i]A deep, contented warmth blossoms across his rosy cheeks.[/i] That's the true magic of good pressing, lad—a village can burn to ash, yet as long as one honest cup survives, its autumn refuses to die."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Barnaby chalks a fresh label onto the cleanest oak barrelhead in the vault: 'Reserve — Ashen Dawn Vintage'.[/i]"
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "I'm saving the very finest autumn pressing for the evening we come home from Ironcrown, Kaelen. We'll uncork 'Ashen Dawn' right under the willow bend, and invite every baker, scout, and soldier from three kingdoms to raise a glass!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Just don't tell Rowan we're sneaking down here—he'll pair it with his cayenne-turnip glaze."
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "sfx": "sfx_save_chime",
+          "text": "[i]Barnaby lets out a booming, infectious laugh that echoes warmly off the oak casks.[/i] Perish the thought! Drink deep, lad—the Vintner of the Sunlit Slope is keeping autumn safe for you all!"
+        }
+      ]
+    },
+    {
+      "id": "bond_yves_bellringer",
+      "star_number": 58,
+      "star_id": "yves_bellringer",
+      "title": "Vespers for Both Banks",
+      "wing": "fortress_great_hall",
+      "location": "Fortress Alabaster — Alcove of the Stone Tablet",
+      "category": "companion_bond",
+      "min_chapter": 8,
+      "required_stars": [
+        "kaelen",
+        "yves_bellringer"
+      ],
+      "bgm": "bgm_abbey_choir",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_abbey_choir",
+          "sfx": "sfx_judge_bell",
+          "text": "[i]Twilight settles softly through the high lancet windows of Fortress Alabaster's Great Hall. Before the glowing limestone face of the Stone Tablet of Destiny, Yves Bellringer lifts his Bronze Chime-Censer, letting a single pure silver note dissolve across the hushed alcove.[/i]"
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "[i]He lowers the censer gently and offers Kaelen a calm, ink-stained bow.[/i] Evening peace to you, Commander Vance. Sister Magdalena ordered me to check whether you remembered to step away from the war table before vespers—and I confess, seeing you here saves me from walking down to Elena's map room to tattle."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen smiles faintly, noticing a slim black-bound notebook resting beside the bronze inkhorn on Yves's lectern.[/i] Your bells carry all the way down the hallway, Yves. Are you copying another name onto the Stone Tablet tonight?"
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "The Tablet writes the living Stars of Destiny in its own quiet radiance, Kaelen. This smaller ledger is mine alone—the names we gathered from battlefield dog-tags and refugee letters after the skirmishes along Emerald Bridge and Highspire."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]As the breeze turns a vellum page, Kaelen sees Orenthian village names inscribed beside northern Vaelorian farmsteads—written in the exact same careful, unhurried abbey script.[/i]"
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "One of the newer militia sentries glanced over my shoulder an hour ago and grew terribly angry, Kaelen. He saw three Vaelorian conscripts listed right beneath his cousin from Cedarvale, and asked how I dare ring the same evening bell for boys who marched beneath Prince Malakor's iron eagle."
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "I told him a mother's tears weigh the same on either side of the mountain pass—yet after he stormed out, my quill trembled over the page. Tell me truly, Kaelen Vance... does praying for fallen enemies disrespect the brave friends who died keeping this island standing?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Candlelight flickers across the glowing names carved in ancient limestone, reflecting in Yves's serene, deeply troubled blue eyes.[/i]",
+          "choices": [
+            {
+              "text": "Never, Yves—remembering that the soldiers across the river are human is the only thing keeping this war from turning us into Malakor.",
+              "set_flag": "flag_bond_yves_bellringer_max",
+              "set_flags": [
+                "flag_bond_yves_bellringer_a"
+              ]
+            },
+            {
+              "text": "Ring for them all—my own sworn brother Soren stands on that northern shore, and mercy should never stop at a border stone.",
+              "set_flag": "flag_bond_yves_bellringer_max",
+              "set_flags": [
+                "flag_bond_yves_bellringer_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "require_flag": "flag_bond_yves_bellringer_a",
+          "text": "[i]Quiet relief eases the tension around his mild eyes as he folds his hands over the vellum cover.[/i] Sister Magdalena said the Hearth-Ember Seal chose a shepherd's heart, not a conqueror's. Tonight I see how truly she spoke."
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "require_flag": "flag_bond_yves_bellringer_b",
+          "text": "[i]He bows his head with tender reverence, eyes glistening in the candlelight.[/i] Then I shall add a silent vigil for Soren every twilight until the bells call both brothers back beneath one roof."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Yves trims his brass lamp wick and gently polishes a gleaming line of script along the ancient Stone Tablet with his linen cloth.[/i]"
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "Long after peace returns to the Silver-Weir, I hope to stay beside this Stone Tablet for fifty winters—reading every single Star's story aloud to visiting children so they remember how mercy outlasted iron."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Then I promise to sit on the bench and listen, Yves—as long as you ring vespers before supper."
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He rings one clear, lingering note on his Bronze Chime-Censer.[/i] Every evening without fail, Kaelen Vance. Walk gently—the Scribe of the Mountain Cloister keeps every name whole."
+        }
+      ]
+    },
+    {
+      "id": "bond_mateo_chisel",
+      "star_number": 59,
+      "star_id": "mateo_chisel",
+      "title": "Stone That Refuses to Flatter",
+      "wing": "fortress_courtyard",
+      "location": "Fortress Alabaster — Central Monument Scaffolding",
+      "category": "companion_bond",
+      "min_chapter": 6,
+      "required_stars": [
+        "kaelen",
+        "mateo_chisel"
+      ],
+      "bgm": "bgm_castle_t2",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_castle_t2",
+          "sfx": "sfx_anvil_hammer",
+          "text": "[i]Fine white limestone powder drifts like snow around the wooden scaffolding in Fortress Alabaster's central courtyard. High atop a plank platform lit by swaying storm-lanterns, Mateo Carvajal taps his Silver-Tempered Chisel rapidly while arguing aloud with a half-emerged relief carving.[/i]"
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "No, no, NO—too polite! Liora Vance never stands with her chin tucked like an Orenthian marble angel—she tilts it forward like she's daring a river barge to argue with her! [i]A lump of white chalk tumbles off the plank and taps Kaelen cleanly on the shoulder.[/i] Ah! Forgive me, Commander—stay right there, that exact irritated squint is pure gold!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen brushes chalk dust off his ash-grey scarf with a laugh.[/i] Climb down before you break an ankle in the dark, Mateo. You've been swinging that wooden mallet since sunrise—even Torin shut his bellows an hour ago."
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "[i]He slides nimbly down the ladder, wiping pale limestone dust across one cheek as he stares back up at the towering monument.[/i] When Silver-Weir limestone whispers to your fingers, you don't clock out for curfew! Look how the moonlight catches the relief of Marta's lantern right beside Garrick's boots..."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Mateo's exuberant smile dims abruptly as he slips his silver chisel into his leather harness, flexing fingers stiffened with old quarry callouses.[/i]"
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "Before I wandered to Emerald Bridge, Kaelen, I wasted ten years carving smug alabaster busts for Orenthian senators—smoothing away their crooked chins and greedy eyes for bags of guild silver. The same velvet-robed cowards who later signed Lord Corvus's tariffs without blinking! The night I heard Greenhollow burned, I took a sledgehammer to my own signature plaque on the Senate steps."
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "Up on that scaffold tonight, my wrists actually shook—not from tired stone-work, but from fear. Everybody down here in this courtyard is risking real blood for a better valley. What if my chisel only knows how to flatter statues... and fails to capture the honest soul of the people standing beneath this banner?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Beneath the chalk smudges on his brow, Mateo's passionate dark eyes search the pale half-finished faces in the courtyard monument.[/i]",
+          "choices": [
+            {
+              "text": "You already captured our soul, Mateo—nobody who flatters senators would spend three hours getting Liora's stubborn eyebrow right.",
+              "set_flag": "flag_bond_mateo_chisel_max",
+              "set_flags": [
+                "flag_bond_mateo_chisel_a"
+              ]
+            },
+            {
+              "text": "Real stone remembers the truth longer than gilded statues—carve us with every scar and laugh we actually carry.",
+              "set_flag": "flag_bond_mateo_chisel_max",
+              "set_flags": [
+                "flag_bond_mateo_chisel_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "require_flag": "flag_bond_mateo_chisel_a",
+          "text": "[i]A startled, radiant burst of laughter erupts from his chest.[/i] Hah! True—no senator ever ordered a relief featuring Marta's boot-scraper or Liora's rebellious chin! You just cured my artist's gloom in one sentence, Commander!"
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "require_flag": "flag_bond_mateo_chisel_b",
+          "text": "[i]His shoulders square with fierce creative pride as his grip tightens around his silver chisel.[/i] Every scar, every laugh, every calloused hand! No smooth marble lies—only living limestone that tells the truth for five hundred winters!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Mateo pulls a folded charcoal sketch from his smock pocket—depicting two open hands clasped over a willow branch above rippling river water.[/i]"
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "When we bring peace back to Sunhaven's square, Kaelen, I'm carving this exact fountain out of Silver-Weir limestone—no swords, no crowns, just two clasped hands under a willow bough. And this time, I'll sign my name beneath it with pride."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Just don't tell Liora if you secretly hide her courtyard laundry line somewhere in the stonework."
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He winks wickedly through a puff of chalk dust.[/i] Two tiny carved wool socks on the back parapet—our secret forever! Goodnight, Commander; tomorrow this limestone sings!"
+        }
+      ]
+    },
+    {
+      "id": "bond_clara_chart",
+      "star_number": 60,
+      "star_id": "clara_chart",
+      "title": "Roads Without Toll-Gates",
+      "wing": "fortress_great_hall",
+      "location": "Fortress Alabaster — War Room Chart Table",
+      "category": "companion_bond",
+      "min_chapter": 5,
+      "required_stars": [
+        "kaelen",
+        "clara_chart"
+      ],
+      "bgm": "bgm_elena_war_room",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_elena_war_room",
+          "sfx": "sfx_page_turn",
+          "text": "[i]India ink, cedar shavings, and crisp parchment scent the quiet War Room long past midnight. Leaning half-sprawled across the twenty-foot linen map of Orenthia and Vaelor, Clara Meridian grips a pair of brass dividers between her teeth while scratching out an old Senate border line in red chalk.[/i]"
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "[i]She plucks the brass dividers from her mouth and pumps both fists triumphantly.[/i] Victory! Elena Maris finally signed off on deleting the Senate's imaginary ridge-line east of Cedarvale! Three hundred years of cartographers copying the same drunken surveyor's smudge—extinguished in one glorious swipe!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen sets a tin plate of Rowan's leftover oat-scones beside her inkstand, careful not to brush wet ink.[/i] You look happier about fixing a three-hundred-year typo than most people look winning a crown, Clara. Still awake charting the northern passes?"
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "Only way to sleep easy, Commander—every goat-trail I mark saves our scouts three miles of open canyon where Vaelor's crossbows can spot 'em. [i]She grabs an oat-scone gratefully, then pauses as a tiny, grease-smudged strip of waxed calfskin slips out of her map-quiver.[/i]"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Kaelen recognizes the delicate hand-drawn symbols along the strip—not troop formations, but berry groves, dry shepherd caves, and shallow summer ford crossings.[/i]"
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "My first field-map—back when I hiked alone from Sunhaven to the northern frost-line just to see what lay past the blank edges of the Senate atlas. Funny thing... I hated how empires always turn maps into weapons. Some lord draws one straight black ink line across a real valley, and suddenly cousins on opposite creeks have to pay customs tolls just to visit."
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "Yet tonight I'm pinning red supply arrows and siege approaches across the very mountain trails I used to love walking in peace. Tell me straight, Kaelen Vance—when I draw these passes for an army, am I fixing the world's crooked borders... or just helping iron boots find the quiet valleys faster?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Clara taps her brass compass pendant lightly against the linen shoreline of the Silver-Weir, her bright hazel eyes asking for plain truth.[/i]",
+          "choices": [
+            {
+              "text": "Your maps aren't guiding conquerors, Clara—they're bringing scouts and refugee wagons home alive through safe ground.",
+              "set_flag": "flag_bond_clara_chart_max",
+              "set_flags": [
+                "flag_bond_clara_chart_a"
+              ]
+            },
+            {
+              "text": "Once this war ends, we'll use your truthful survey to erase the fake borders that started these fights in the first place.",
+              "set_flag": "flag_bond_clara_chart_max",
+              "set_flags": [
+                "flag_bond_clara_chart_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "require_flag": "flag_bond_clara_chart_a",
+          "text": "[i]A crisp, relieved smile returns beneath the brim of her expedition hat.[/i] Bringing people home safe... Yes—that's a compass bearing I can stand behind without flinching. Every dry ford and shelter cave goes right onto the vanguard copies tomorrow!"
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "require_flag": "flag_bond_clara_chart_b",
+          "text": "[i]Her eyes flash with fierce, joyful ambition.[/i] A Grand Atlas of the Two Realms—drawn by boots in the mud instead of senators in silk chairs! Three hundred years of petty border quarrels, settled once and for all by honest ink!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Clara carefully pins her childhood waxed-calfskin strip right beside the compass rose at the corner of the great war-map.[/i]"
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "Promise me one expedition when Ironcrown's gates open in peace, Kaelen: no siege wagons, no banners—just two knapsacks, my brass sighting lens, and a whole summer hiking the uncharted northern meadows."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Deal—on one condition: you let me bring extra oat-scones so we don't march twelve miles past suppertime."
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "sfx": "sfx_save_chime",
+          "text": "[i]She laughs brightly and salutes him with her charcoal stick.[/i] Noted in the margin, Commander! Keep walking bold—the Cartographer of Uncharted Passes has every safe bend mapped ahead of you!"
+        }
+      ]
+    },
+    {
+      "id": "bond_silas_warden",
+      "star_number": 61,
+      "star_id": "silas_warden",
+      "title": "A Green Lamp on Dry Stone",
+      "wing": "fortress_docks_garden",
+      "location": "Fortress Alabaster — South Dock Fog-Watch Pier",
+      "category": "companion_bond",
+      "min_chapter": 6,
+      "required_stars": [
+        "kaelen",
+        "silas_warden"
+      ],
+      "bgm": "bgm_dungeon_marsh",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_dungeon_marsh",
+          "sfx": "sfx_footstep_stone",
+          "text": "[i]Thick midnight fog curls across Fortress Alabaster's lower timber pier, softening the Silver-Weir into silver mist. Seated on a salt-bleached bait-keg beside his emerald-glass marsh lantern, Silas Moor whittles a pine wick-peg while two scruffy stray dock-pups snore shamelessly atop the hem of his waxed oilskin coat.[/i]"
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "[i]Without turning his head, his gravel-deep voice rumbles quietly through the mist.[/i] Heavy heel on the third plank, Commander Vance—that board's warped from last week's squall. And before you crack a grin... these two damp mutts aren't mine. They're merely inspecting my mooring knots."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen steps lightly over the warped plank and crouches beside the green lantern, hiding a smile as one pup thumps its tail against Silas's boot.[/i] Right. And I suppose those two dried river-smelt tails next to your spear-butt blew ashore by sheer coincidence?"
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "[i]The faintest corner of his weathered mouth twitches beneath his dark stubble.[/i] Corin Salt leaves fish scraps lying about. Bad for the dock planks. Somebody has to see they don't rot."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Up above the stone breakwater, warm amber light glows from Fortress Alabaster's tavern windows—faint fiddle notes and bursts of laughter drifting faintly down over the dark water.[/i]"
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "Fifteen winters I kept the bog-beacons burning out at Mirefen Outpost, Kaelen. Learned early that a fen-guide does his job best standing five paces back in the reeds—hold up one steady green flame, point frightened folks toward firm gravel, and fade back into the fog before they start asking your story."
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "Every dusk here on your castle pier, Marta sends down hot stew, Talia checks my lamp-oil, and now two river hounds think my coat's their bed. Funny thing... I've stared down marsh-drakes and Vaelorian lancers without blinking, yet walking through a bright tavern door where folk save you a chair scares an old fog-walker half stiff."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Green lanternlight reflects softly in Silas's watchful pale eyes as one sleeping pup tucks its cold nose deeper under his calloused palm.[/i]",
+          "choices": [
+            {
+              "text": "You never have to stay outside in the mist here, Silas—there's a warm chair waiting by our hearth whenever your watch ends.",
+              "set_flag": "flag_bond_silas_warden_max",
+              "set_flags": [
+                "flag_bond_silas_warden_a"
+              ]
+            },
+            {
+              "text": "Whether you sit inside or guard the dark pier, knowing your emerald beacon is lit lets this whole fortress sleep safe.",
+              "set_flag": "flag_bond_silas_warden_max",
+              "set_flags": [
+                "flag_bond_silas_warden_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "require_flag": "flag_bond_silas_warden_a",
+          "text": "[i]He lets out a slow, quiet exhale, scratching absently behind the nearest pup's tattered ear.[/i] Might take me a week or two to remember how to sit indoors without fidgeting... yet I reckon I can try one mug by the fire tomorrow night. Provided the mutts get a hearth-rug."
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "require_flag": "flag_bond_silas_warden_b",
+          "text": "[i]A rare, steady warmth softens the rugged lines around his eyes.[/i] Good words, Commander. A man doesn't mind standing cold watch when he knows the people behind him are worth every damp boot."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Silas trims the lamp wick cleanly, sending a bright emerald beam cutting ten paces farther across the dark Silver-Weir current.[/i]"
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "When the banners fold up, I mean to haul quarry stone back to Mirefen and build proper raised causeways across the worst peat bogs—so travelers cross dry-shod without needing an old loner in the reeds. Then maybe a quiet fishing dock... and two hound pups to keep the fish scraps tidy."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "I'll bring Corin's best tackle-box out to visit—and step cleanly over the third plank."
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He dips his chin once in quiet, unshakable trust.[/i] Mind the mist, Commander Vance. So long as my green lantern burns on this pier, no shadow crosses your water unseen."
+        }
+      ]
+    },
+    {
+      "id": "bond_dorian_paint",
+      "star_number": 62,
+      "star_id": "dorian_paint",
+      "title": "Cobalt Light Before the Storm",
+      "wing": "fortress_great_hall",
+      "location": "Fortress Alabaster — Great Hall Portrait Gallery",
+      "category": "companion_bond",
+      "min_chapter": 6,
+      "required_stars": [
+        "kaelen",
+        "dorian_paint"
+      ],
+      "bgm": "bgm_willow_shrine_memory",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_willow_shrine_memory",
+          "sfx": "sfx_page_turn",
+          "text": "[i]Early morning light pours through the tall windows of Fortress Alabaster's Great Hall gallery, catching fresh washes of ultramarine and Starlight Ink along the stone arches. With a smudge of cerulean paint tucked neatly behind his left ear, Dorian Ochre gazes ruefully at three crumpled charcoal portraits.[/i]"
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "[i]He sighs dramatically, waving a squirrel-hair brush as Kaelen approaches.[/i] I surrender, Commander Vance! Garrick Thorne is utterly unpaintable! Every time I catch the warm crinkle around his eyes, he catches himself smiling, stiffens like a granite signpost, and growls that 'veterans ought to look suitably terrifying'!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen chuckles—then stops short as his eye catches a half-finished watercolor leaned quietly against the oak wainscot beneath a linen drop-cloth.[/i] Wait... Dorian. Is that Greenhollow's willow bend at dawn?"
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "[i]A soft blush rises beneath the ochre smudges on his cheekbones.[/i] Oh—I hadn't meant for you to spot it before the river mist dried! Liora told me about the slant of sunrise across your old footbridge, and Auntie Marta described the cinnamon smoke rising from the Lantern Inn chimney... I tried piecing the morning together from memory and Starlight Ink."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Even unfinished, the pale watercolor glows with breathtaking tenderness—silver mist drifting through green willow fronds as if the burned village still breathed untouched.[/i]"
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "Folks laugh at a dreamy bohemian wandering onto ferry landings with a campstool while outriders patrol two ridges away. Truthfully, Kaelen, I drifted so long because I never belonged to any town worth staying still to paint—until this white limestone castle gathered all its stubborn, big-hearted strays under one roof."
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "Still, when I hear armor clanking in the courtyard before a campaign, my watercolors feel terribly fragile beside steel shields and healing runes. A brush cannot stop an arrow or mend a wall... tell me honestly, Kaelen, is painting beauty in the middle of a war just a pleasant distraction?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Dorian rests his paint-stained fingertips gently on the edge of the willow watercolor, his serene hazel eyes unusually vulnerable.[/i]",
+          "choices": [
+            {
+              "text": "Looking at that willow sunrise just reminded me why we refuse to surrender—your brush guards what swords only defend.",
+              "set_flag": "flag_bond_dorian_paint_max",
+              "set_flags": [
+                "flag_bond_dorian_paint_a"
+              ]
+            },
+            {
+              "text": "Wars end, Dorian, yet paintings let people remember the faces and quiet mornings we fought so hard to keep alive.",
+              "set_flag": "flag_bond_dorian_paint_max",
+              "set_flags": [
+                "flag_bond_dorian_paint_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "require_flag": "flag_bond_dorian_paint_a",
+          "text": "[i]His eyes widen with quiet wonder, and he lifts his brush like a ceremonial sabre.[/i] 'Guards what swords only defend'... Oh, Kaelen Vance, you speak straight in watercolors without even realizing it! My hands feel steady as limestone now."
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "require_flag": "flag_bond_dorian_paint_b",
+          "text": "[i]A deeply moved smile spreads across his face as he touches the wet cobalt margin.[/i] Then I shall paint every single face under this banner—especially Garrick Thorne the exact split-second he laughs when he thinks nobody is watching!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Dorian dips his slender brush into shimmering Highspire Starlight Ink and adds one luminous silver highlight along the willow leaves.[/i]"
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "I'm calling this canvas 'Morning Beneath the Willow', Kaelen. When peace settles across Orenthia, I want it hanging right in the National Gallery—so every veteran who walks past remembers that dawn always answered the smoke."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "And I promise to sit completely still whenever you paint the Great Hall mural—just keep the cerulean off my nose."
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He laughs softly, wiping his own ear only to leave a bright streak of yellow ochre instead.[/i] No guarantees on clean sleeves, Commander! March into the sunrise—the Portraitist of the Dawn will preserve your light!"
+        }
+      ]
+    },
+    {
+      "id": "bond_valen_blade",
+      "star_number": 63,
+      "star_id": "valen_blade",
+      "title": "Fourteen Silver in Copper Pennies",
+      "wing": "fortress_courtyard",
+      "location": "Fortress Alabaster — Courtyard Whetstone Bench",
+      "category": "companion_bond",
+      "min_chapter": 5,
+      "required_stars": [
+        "kaelen",
+        "valen_blade"
+      ],
+      "bgm": "bgm_sunhaven_tavern",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_sunhaven_tavern",
+          "sfx": "sfx_sword_slash",
+          "text": "[i]Shhhk... shhhk... Slow, rhythmic grit-stone strokes sing down the broad six-foot steel of a Cedar-Steel Zweihander on Fortress Alabaster's courtyard bench. Perched beside a wooden bucket of rainwater, Valen Cross scowls darkly toward the barracks doorway.[/i]"
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "He put a RIBBON on it, kid. A tiny yellow silk ribbon! Garrick Thorne actually nailed my old fourteen-silver dice marker right above his bunk and tied a festive bow around the frame! Half the pike platoon asked me at breakfast if I lost a bet over a dancing goat!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen laughs and tosses a crisp green apple underhand; Valen snatches it out of midair without even pausing his whetstone.[/i] Could be worse, Valen—Liora threatened to ask Dorian Ochre to paint it into the Great Hall mural."
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "[i]He crunches half the apple in one bite, his crooked wry grin flickering.[/i] Don't you dare give your sister ideas, Commander. Speaking of trouble—two of your teenage Sunhaven volunteers kept dropping their left shoulders during morning pike drill. Had to spend an hour yelling at 'em till their wrists stopped shaking."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Valen pauses mid-stroke, staring down at a deep jagged gouge near his greatsword's heavy crossguard—an old scar from some forgotten border pay-job.[/i]"
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "Ten years I hired out my blade along the southern roads, Kaelen. Simple code: never listen to noble speeches, never learn the recruits' first names, collect silver up front, and walk away before the next lord sells out his own treaty. Works great—keeps a man's chest nice and hollow so nothing stings."
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "Now look at me—drilling farm-boys at six in the morning for zero extra coin, remembering which kid has a bad ankle, and actually caring whether those greenhorns walk out of the next ravine alive! You didn't even give me a grand speech, Kaelen... how the hell did a quiet kid from Greenhollow ruin a perfectly good mercenary?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Beneath the thick stubble and nicked nose bridge, Valen's sharp dark eyes hold zero sarcasm—only the wry, bruised honesty of a man surprised by his own loyalty.[/i]",
+          "choices": [
+            {
+              "text": "You're definitely the worst mercenary on the Silver-Weir, Valen—and the best shield-brother those kids could ask for.",
+              "set_flag": "flag_bond_valen_blade_max",
+              "set_flags": [
+                "flag_bond_valen_blade_a"
+              ]
+            },
+            {
+              "text": "You didn't get ruined—you just finally found a banner that pays in honest neighbors instead of broken promises.",
+              "set_flag": "flag_bond_valen_blade_max",
+              "set_flags": [
+                "flag_bond_valen_blade_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "require_flag": "flag_bond_valen_blade_a",
+          "text": "[i]A short, barking laugh rolls out of his broad chest as he wipes his blade clean on his leather knee.[/i] Hah! 'Worst mercenary on the Silver-Weir'—I'll carve that onto my gravestone! Tell those two Sunhaven lads they owe me twenty more spear-thrusts before noon!"
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "require_flag": "flag_bond_valen_blade_b",
+          "text": "[i]His jaw softens for half a beat, eyes flicking toward the bustling courtyard hearth.[/i] Honest neighbors... Hmph. Turns out warm stew and a straight word beat a pouch of Senate silver any day of the week."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Valen slings his massive Cedar-Steel Zweihander cleanly across his studded leather shoulder, jingling a suspiciously heavy sack of copper coins clipped to his belt.[/i]"
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "Once we send Prince Malakor packing, I'm hanging up this greatsword and hauling cedar timber outside Cedarvale—nice quiet work where logs don't talk back. And I'm paying Garrick back every last bit of his fourteen silver... in one thousand four hundred loose copper pennies dumped straight into his boots!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Make sure you warn me first—I wouldn't miss Garrick's face for all the cider in Barnaby's cellar."
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He taps his massive crossguard in a brisk, heartfelt salute.[/i] Front-row seat, Commander. Keep speeches short and your guard high—my Zweihander clears the path ahead of you!"
+        }
+      ]
+    },
+    {
+      "id": "bond_fiona_silver",
+      "star_number": 64,
+      "star_id": "fiona_silver",
+      "title": "Promise to the Five-Hundred-Year Yew",
+      "wing": "fortress_docks_garden",
+      "location": "Fortress Alabaster — High Cedar Watch-Bough",
+      "category": "companion_bond",
+      "min_chapter": 5,
+      "required_stars": [
+        "kaelen",
+        "fiona_silver"
+      ],
+      "bgm": "bgm_town_peaceful",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_town_peaceful",
+          "sfx": "sfx_bow_shoot",
+          "text": "[i]Cool river wind rustles the terrace evergreens overlooking Fortress Alabaster's moat. Perched effortlessly atop a stout cedar limb, Fiona Silverleaf trims goose-quill fletching with her belt knife while Old Moss-Wing, the pale barn owl, blinks sternly down at Kaelen from two branches higher.[/i]"
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "[i]She swings both boots lightly off the bark and grins down at him.[/i] Relax, Commander—Moss-Wing only hooted once, which in owl-talk means you're tolerated on her terrace. And if you bump into Talia Wren on your way back inside, kindly remind her she owes me half a hot cedar-berry pie after my sixty-pace crosswind shot!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen leans against the warm cedar trunk, smiling up into the green canopy.[/i] Talia already swore the river gust shifted right as she loosed—though she did ask Rowan for extra cinnamon on the crust."
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "[i]She drops lightly down to the mossy stone beside him, landing with barely a whisper of suede boots.[/i] Same old Talia—never admits defeat without blaming the south wind, yet she always keeps her word. Having her shoulder beside mine again almost makes me forget how far we are from the deep groves."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Fiona reaches into her leather quiver and draws out not an arrow, but a charred, resin-beaded twig of ancient yew—blackened along one edge by pitch fire.[/i]"
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "Found this at the northern edge of Whispering Woods the morning before we sailed here. Lord Corvus's timber crews couldn't haul out a five-hundred-year mother yew before I scattered 'em, so their foreman splashed lamp-oil across the roots out of pure spite. Took me two hours hauling creek buckets to save the heartwood."
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "Out here in stone castles and war rooms, generals talk about fortresses, grain barges, and treaties—rarely about the old quiet groves that hold the valley's springs together. Walking away from my trees to march north toward Ironcrown aches more than I let Talia see, Kaelen. When kings and senators make peace, do they ever remember to protect the woods?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Above them, Old Moss-Wing ruffles her pale feathers softly in the twilight breeze as Fiona's sharp forest-green eyes hold Kaelen's gaze.[/i]",
+          "choices": [
+            {
+              "text": "They will under our banner, Fiona—we'll write sanctuary law for the Whispering Woods straight into the postwar charter.",
+              "set_flag": "flag_bond_fiona_silver_max",
+              "set_flags": [
+                "flag_bond_fiona_silver_a"
+              ]
+            },
+            {
+              "text": "Greenhollow taught me a home is woods and rivers just as much as roofs—we're fighting for your ancient groves too.",
+              "set_flag": "flag_bond_fiona_silver_max",
+              "set_flags": [
+                "flag_bond_fiona_silver_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "require_flag": "flag_bond_fiona_silver_a",
+          "text": "[i]Her composed ranger poise breaks into a fierce, sunlit grin.[/i] Sanctuary law stamped in real ink—with Beatrix Holt and Marcus Valerius witnessing! Try bringing illegal broad-axes past Chief Forester Fiona Silverleaf then, Corvus!"
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "require_flag": "flag_bond_fiona_silver_b",
+          "text": "[i]Her fingers relax gently around the scorched yew twig, her voice warm as pine resin.[/i] No wonder Moss-Wing blinked twice at you in our glade, Kaelen Vance. You actually listen to the earth beneath your boots."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Fiona kneels beside Maren's cedar planter and presses the green-tipped end of the yew cutting carefully into damp dark soil.[/i]"
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "If this little yew sprig takes root on Fortress Alabaster's terrace, I'll carry it home to Whispering Woods the day the war ends—and plant it right beside the scarred mother trunk so the canopy grows whole again."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Tell Old Moss-Wing to keep watch over it—and don't let Talia eat your half of that cedar-berry pie."
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "sfx": "sfx_save_chime",
+          "text": "[i]She laughs crisply and slings her pale Yew-Branch Longbow across her back.[/i] Not a crumb gets past me, Commander! Every ridge and canopy ahead belongs to the Ashen Banner!"
+        }
+      ]
+    },
+    {
+      "id": "bond_emil_rune",
+      "star_number": 65,
+      "star_id": "emil_rune",
+      "title": "The Thesis That Refused to Burn",
+      "wing": "fortress_great_hall",
+      "location": "Fortress Alabaster — Great Hall Rune Study Alcove",
+      "category": "companion_bond",
+      "min_chapter": 6,
+      "required_stars": [
+        "kaelen",
+        "emil_rune"
+      ],
+      "bgm": "bgm_senate_city",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_senate_city",
+          "sfx": "sfx_rune_cast",
+          "text": "[i]Soft emerald light dances across tall oak shelves in Fortress Alabaster's rune study alcove. Seated cross-legged on a stool, Emil Veridian hovers a pea-sized green rune-flame three inches above a frost-nipped sprig of rosemary in a chipped saucer—gently coaxing its drooping needles upright.[/i]"
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "[i]He jumps six inches at Kaelen's soft knock, catching his uncapped brass inkpot with one elbow and his sliding round spectacles with the other.[/i] A-Ah! Saved it! Zero ink on the rug! Look, Commander Vance—Master Seraphina Dusk graded my translation of the Sunken Reliquary frescoes this afternoon and wrote ONE word in the margin: 'Adequate'! Do you realize how rare an 'Adequate' from Seraphina is?!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen grins, eyeing the revived rosemary sprig glowing faintly green.[/i] Coming from Seraphina, 'Adequate' basically means you earned a laurel crown, Emil. Though I didn't know green-flame runology also doubles as herb gardening."
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "[i]His emerald eyes light up behind his spectacles.[/i] Oh, it's the exact same harmonic current! Maren Clover's terrace rosemary got nipped by an early river chill, and if you dial the Covenant fire-glyph down to a gentle cradle-pulse instead of a strike-arc, it warms sap without singeing a single leaf!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Emil reaches inside the brass-bound cover of his Verdant Grimoire and pulls out a stiff parchment stamped with a scarlet wax crest—torn diagonally down the middle: his expulsion decree from Orenthia's Arcane Academy.[/i]"
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "I brought that exact harmonic theory before the Academy High Council two winters ago. Suggested the Twin Seals weren't forged as crown-breaking cannons at all, but as wards to steady flooded riverbanks and keep winter famine at bay. The senior magisters laughed so hard their velvet hoods shook—called my thesis 'sentimental farm-boy drivel' and locked my lectern."
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "Yet even out here, half the spells I cast on battlefields are lightning bolts piercing Vaelorian plate... Sometimes I close my grimoire at night and worry the old magisters were right—that magic always gets dragged back to hurting people, no matter how loudly one bookish student argues otherwise."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]The tiny emerald flame hovering over Emil's palm dims to a quiet spark as he looks hopefully toward the faint golden warmth on Kaelen's right hand.[/i]",
+          "choices": [
+            {
+              "text": "The Hearth-Ember Seal answers to protection, not cruelty—your thesis was right, and the magisters were blind.",
+              "set_flag": "flag_bond_emil_rune_max",
+              "set_flags": [
+                "flag_bond_emil_rune_a"
+              ]
+            },
+            {
+              "text": "When we build Elena's postwar academy, you're teaching the next generation of mages how to heal harvests instead of burn fields.",
+              "set_flag": "flag_bond_emil_rune_max",
+              "set_flags": [
+                "flag_bond_emil_rune_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "require_flag": "flag_bond_emil_rune_a",
+          "text": "[i]His face brightens like dawn breaking over wet glass as he scrambles for his quill.[/i] Wait—hold your palm steady one second! The way your Seal steadies when you say 'protection'—I KNEW the harmonic resonance leaned toward mending! Oh, wait till Seraphina reads this footnote!"
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "require_flag": "flag_bond_emil_rune_b",
+          "text": "[i]He clutches his Verdant Grimoire tightly against his chest, wide-eyed and radiant.[/i] A chair of Ethical Runology right on the Silver-Weir—teaching frost-wards for orchards and fever-glyphs for village healers! That's a future worth every sleepless night of ink-stains!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Emil neatly folds his old expulsion decree, tucks it away as a bookmark, and caps his brass inkpot with deliberate, triumphant care.[/i]"
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "We'll use our lightning only to break siege engines and clear the road to peace, Commander—and the very first morning after Ironcrown falls, I'm printing three hundred copies of my treatise on healing runes!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Save the first copy for me, Emil—and good job capping the inkpot before Seraphina walked past."
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He beams proudly, emerald sparks swirling like fireflies around his fingers.[/i] Learned my lesson on day one! The Scholar of the Green Flame stands ready whenever you call, Commander Vance!"
+        }
+      ]
+    },
+    {
+      "id": "bond_ren_shadow",
+      "star_number": 66,
+      "star_id": "ren_shadow",
+      "title": "Warm Chestnuts in Daylight",
+      "wing": "fortress_docks_garden",
+      "location": "Fortress Alabaster — Boat-Shed Upper Rafters",
+      "category": "companion_bond",
+      "min_chapter": 10,
+      "required_stars": [
+        "kaelen",
+        "ren_shadow"
+      ],
+      "bgm": "bgm_dungeon_marsh",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_dungeon_marsh",
+          "sfx": "sfx_miss_whoosh",
+          "text": "[i]Dusk light filters through cedar slats inside Fortress Alabaster's quiet boat-shed, smelling of pine pitch and river reed. Kaelen sets a warm folded paper cone of salt-roasted chestnuts atop an upturned skiff—and without a single creak of timber, Ren Kageyama drops silently from the overhead rafters.[/i]"
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "[i]One dark-violet eye flicks approvingly from the paper cone up to Kaelen's boots.[/i] Your heel-strike barely stirred the dust by the doorway, Commander. Linnea Ash has been giving you quiet-step drills behind Garrick's back, hasn't she?"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen smiles and nudges the warm chestnuts closer.[/i] She said if I ever wanted to catch you before supper, I'd have to stop walking like an armored ox. Figured it was time somebody left warm chestnuts for YOU for a change."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "[i]He lowers his slate-indigo scarf slightly and peels a roasted chestnut with quick, practiced fingers.[/i] ...Still warm. Rowan's hearth salt, too. Honestly, Kaelen Vance, you're terrible at letting a shadow stay invisible."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Through the open boat-shed arch, Linnea Ash's clear laugh drifts down from the garden terrace as she trades archery banter with Talia and Fiona beneath glowing paper lanterns.[/i]"
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "Listen to that sound... Five years running from Lord Corvus's spy syndicate, Linnea and I never slept two nights under the same eaves. Never unpacked a cloak, never learned a baker's name—just watched rooflines, burned blackmail ledgers, and stayed ready to cut loose before sunrise."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "Watching my foster sister laugh in open lanternlight without checking the alley behind her chair is worth every blade I'll ever draw for you. Yet up here in the rafters, I catch myself wondering... once your war ends and the bright mornings come back to the Silver-Weir, does a dusk-born blade like me even belong at a sunny table?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Ren rests one wrapped wrist lightly against his Smoked-Steel Kunai, cool and composed on the surface, yet quietly guarding an old survivor's doubt.[/i]",
+          "choices": [
+            {
+              "text": "Daylight doesn't belong only to people born in quiet towns, Ren—your chair beside Linnea is already set.",
+              "set_flag": "flag_bond_ren_shadow_max",
+              "set_flags": [
+                "flag_bond_ren_shadow_a"
+              ]
+            },
+            {
+              "text": "You protected Linnea through the darkest roads of Orenthia—that kind of loyalty deserves every warm morning we win.",
+              "set_flag": "flag_bond_ren_shadow_max",
+              "set_flags": [
+                "flag_bond_ren_shadow_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "require_flag": "flag_bond_ren_shadow_a",
+          "text": "[i]The guarded tension melts from his lean shoulders, replaced by a rare, genuine half-smile.[/i] Spoken without a single hollow flourish... No wonder Linnea trusts you with her back. Very well—I suppose I can sit at the long table tonight instead of the roof-beam."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "require_flag": "flag_bond_ren_shadow_b",
+          "text": "[i]He bows his head once, his voice quiet and steady as deep water.[/i] Hearing that from the man who gave my sister her dawn back means more than any silver pardon, Kaelen Vance."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Ren splits a steaming chestnut cleanly in two and tosses one warm half neatly into Kaelen's open hand.[/i]"
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "When the banners come down, Linnea and I plan to wander the eastern valleys—quietly, on our own terms. Though if any crooked tax-collector tries squeezing honest villages again, his blackmail ledger might mysteriously catch fire overnight."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "I won't ask how—just drop by Fortress Alabaster now and then for Rowan's stew."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He pulls his indigo scarf up with an amused glint in his eye.[/i] Count on it, Commander—if you listen close, you might even hear my boots on the pier. The Dusk-Blade Courier watches your twilight edges."
+        }
+      ]
+    },
+    {
+      "id": "bond_sabine_duel",
+      "star_number": 67,
+      "star_id": "sabine_duel",
+      "title": "Salute Before the Crossed Blades",
+      "wing": "fortress_courtyard",
+      "location": "Fortress Alabaster — Courtyard Fencing Terrace",
+      "category": "companion_bond",
+      "min_chapter": 10,
+      "required_stars": [
+        "kaelen",
+        "sabine_duel"
+      ],
+      "bgm": "bgm_duel_oath",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_duel_oath",
+          "sfx": "sfx_duel_parry",
+          "text": "[i]Silver moonbeams wash across chalked footwork circles on Fortress Alabaster's upper courtyard terrace. Sabine Montclair snaps her Gilded-Basket Sabre through a dazzling three-step lunge, ribbon streaming behind her champagne-blond hair as she delivers a theatrical critique to an empty straw dummy.[/i]"
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "En garde, balance, riposte! Honestly, Kaelen Vance—did you witness Dante Sterling's fencing posture this afternoon? Glorious wrists, tragic knees—like an aristocratic heron slipping on wet bathhouse soap! Helena Voss laughed so hard she dropped her foil!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen laughs and catches the blunted practice sabre Sabine flicks deftly through the air toward him.[/i] Go easy on Dante—he usually beats people with bone dice, not Brassgate footwork. Though half the garrison says your drills already cut our sparring bruises in half."
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "[i]She taps his practice blade lightly in crisp salute, emerald eyes gleaming.[/i] Naturally! Swordsmanship is geometry, grace, and respect—never flailing around like a startled goose! Wait—hold your right elbow two inches lower, Commander... there! Crisp!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Sabine lowers her gilded hilt slowly. In the silver torchlight, Kaelen notices a pale unstitched rectangle on her tailored violet sleeve—the exact shape where her Brassgate Imperial Academy instructor's crest used to sit.[/i]"
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "A scout brought northern troop rosters from Brassgate today, Kaelen. Two of the junior cavalry captains holding the outer gates of Ironcrown... were nineteen-year-old cadets in my very last fencing class before I whipped my crimson sash across Prince Malakor's visor and walked out."
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "Good, eager kids who used to argue over proper parry angles over hot cocoa after class! I play the dashing, unbothered Rose of Brassgate for your recruits, yet tonight my sabre feels heavier than cast iron. Tell me plainly, Commander—how does a teacher raise steel against the very students she taught to salute with honor?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Her playful haughty smirk vanishes completely, revealing the fierce, aching conscience of an instructor who chose decency over rank.[/i]",
+          "choices": [
+            {
+              "text": "By fighting with the exact honor you taught them—disarming them without cruelty is the strongest lesson they'll ever receive.",
+              "set_flag": "flag_bond_sabine_duel_max",
+              "set_flags": [
+                "flag_bond_sabine_duel_a"
+              ]
+            },
+            {
+              "text": "I give you my word, Sabine—every Vaelorian cadet who drops their blade at Ironcrown walks away alive to see peace.",
+              "set_flag": "flag_bond_sabine_duel_max",
+              "set_flags": [
+                "flag_bond_sabine_duel_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "require_flag": "flag_bond_sabine_duel_a",
+          "text": "[i]Fire and poise flood right back into her emerald gaze as she raises her chin proudly.[/i] Mon dieu—what a clean answer! A true duelist disarms pride without spilling needless blood. One last seminar on the field, then—taught strictly with the flat of the blade where mercy allows!"
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "require_flag": "flag_bond_sabine_duel_b",
+          "text": "[i]She presses her leather-gloved fist solemnly over her rose-gold lapel pin, visibly moved.[/i] That oath is worth ten imperial commissions, Kaelen Vance. You understand why I laid down Vaelor's crest and picked up your banner."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Sabine twirls her Gilded-Basket Sabre in a crisp silver arc, sketching a rose emblem lightly in the courtyard chalk.[/i]"
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "Once Ironcrown's cannons cool, Helena Voss and I are opening the annual Silver-Weir Grand Tournament—Orenthian rapiers, Vaelorian sabres, and Highland axes competing strictly with blunted tips and full cider kegs! And my old cadets are invited first!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Sign me up as a spectator—though maybe keep Dante in the cheering stands until his knees catch up."
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "sfx": "sfx_save_chime",
+          "text": "[i]She lets out a bright, sparkling laugh and salutes cleanly.[/i] Magnifique! Until that joyful morning, Commander Vance, the Rose of Brassgate dances right beside your banner!"
+        }
+      ]
+    },
+    {
+      "id": "bond_torsten_axe",
+      "star_number": 68,
+      "star_id": "torsten_axe",
+      "title": "Two Saplings for Every Pine",
+      "wing": "fortress_docks_garden",
+      "location": "Fortress Alabaster — Lakeside Timber Yard",
+      "category": "companion_bond",
+      "min_chapter": 14,
+      "required_stars": [
+        "kaelen",
+        "torsten_axe"
+      ],
+      "bgm": "bgm_highland_frost",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_highland_frost",
+          "sfx": "sfx_heavy_strike",
+          "text": "[i]Crisp ribbons of sweet Highland cedar curl onto the damp gravel of Fortress Alabaster's lakeside timber yard. Broad-shouldered Torsten Crag draws a hand-plane steadily down a seasoned bathhouse beam while twelve tiny pine saplings sit wrapped in damp burlap beside his Twin-Bit Felling Axe.[/i]"
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "[i]He pauses cleanly at the end of the plank, nodding once as Kaelen hands him a steaming earthenware mug of spiced cider.[/i] ...Good timing, Commander. Cedar's almost square for Master Orlov's east eaves. Calista Solano says the last two oars I trimmed balanced clean, too."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen sits on an upturned stump and gestures toward the damp burlap bundles tucked carefully out of the lakeside wind.[/i] Ulfgar told me you never drop a single tree without keeping your tally square with the mountain. Twelve young pines—are those for the six beams we milled this week?"
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "[i]Torsten takes a slow sip, his warm steady blue eyes crinkling above his thick auburn beard.[/i] Aye. Two green roots for every trunk taken. Old Frostwatch law—never written in ink, just handed down on axe-handles. Mountain lends you timber; you pay it back in shade for folks not born yet."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]For a quiet heartbeat, only the lap of cold Silver-Weir waves and the distant clink of shipwright hammers fill the yard. Torsten sets his mug down and studies his broad, sap-stained palms.[/i]"
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "Folks look at my size and figure nothing rattles a Highland woodcutter. Truth is, blizzards don't scare me—you dig in, burn seasoned heartwood, and spring thaws the snow clean. War's different, Kaelen."
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "Saw the ravines outside Frostwatch where Vaelorian siege-wagons stripped whole ridges bare for catapult frames and left bare mud sliding into the trout streams. Tomorrow we march toward Ironcrown swinging axes at iron gates instead of deadwood... Tell me straight, Commander. After armies finish breaking walls, how do ordinary folk make sure something green actually grows back?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]The quiet giant rests one hand gently on the damp burlap wrapping the twelve pine saplings, waiting with unhurried Highland gravity.[/i]",
+          "choices": [
+            {
+              "text": "Because builders like you refuse to stop planting, Torsten—when Ironcrown falls, I'll haul those saplings north beside you.",
+              "set_flag": "flag_bond_torsten_axe_max",
+              "set_flags": [
+                "flag_bond_torsten_axe_a"
+              ]
+            },
+            {
+              "text": "We break Malakor's siege engines once and for all so your axe only ever builds bridges and warm hearths again.",
+              "set_flag": "flag_bond_torsten_axe_max",
+              "set_flags": [
+                "flag_bond_torsten_axe_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "require_flag": "flag_bond_torsten_axe_a",
+          "text": "[i]A slow, deep, genuine smile parts his thick auburn beard.[/i] Good. Bring sturdy gloves—Frostwatch hillside shale's tough on lowland knuckles. Be proud to plant that ridge beside you, Kaelen Vance."
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "require_flag": "flag_bond_torsten_axe_b",
+          "text": "[i]He nods firmly once, shoulders settling like bedrock.[/i] Bridges and warm hearths—that's honest work for an axe. Reckon I can split one last line of Vaelorian barricades to buy the hills that peace."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Torsten pulls a small hand-carved cedar whistle from his wool tunic pocket and lays it quietly on the stump beside Kaelen.[/i]"
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "Carved from a windfall frost-pine bough. Twelve bridges I mean to build across the northern gorges once peace holds—and twenty-four new pines standing guard beside every span. Blow that whistle if you ever need a timber raised."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "I'll keep it close, Torsten—and Ulfgar will never believe we talked this long without stopping."
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He lets out a low, rumbling chuckle and lifts his cedar mug.[/i] Hah. Let the Chieftain wonder. Walk steady, Commander—my felling axe stands by your shoulder."
+        }
+      ]
+    },
+    {
+      "id": "bond_thaddeus_monk",
+      "star_number": 69,
+      "star_id": "thaddeus_monk",
+      "title": "Shepherd's Wood at Sunrise",
+      "wing": "fortress_courtyard",
+      "location": "Fortress Alabaster — Dawn Courtyard Stone Circle",
+      "category": "companion_bond",
+      "min_chapter": 6,
+      "required_stars": [
+        "kaelen",
+        "thaddeus_monk"
+      ],
+      "bgm": "bgm_abbey_choir",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_abbey_choir",
+          "sfx": "sfx_staff_hit",
+          "text": "[i]Pale rose sunlight spills over the eastern battlements onto Fortress Alabaster's dew-cool courtyard flagstones. Seated barefoot upon the stone curbing, Brother Thaddeus re-wraps clean white linen strips around his Prayer-Wrapped Iron Tonfas, his weathered brow glistening from sunrise practice.[/i]"
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "[i]He looks up with a serene, amused twinkle as Kaelen walks out carrying his own twin tonfas.[/i] Good morning, Kaelen Vance. If you came hoping to witness monastic dignity, you are five minutes late—Master Mei-Lin Zhou just swept my bare heels cleanly into the sky three bouts running. That woman moves like mountain mist wrapped around iron elbows!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen laughs softly and takes a seat across the stone curbing, rotating his wrists.[/i] Don't feel bad, Brother Thaddeus—she flipped Garrick Thorne into a cabbage cart last Tuesday. Mind if I run a few sunrise guard-forms with you before the breakfast bell?"
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "[i]He rises lightly onto his calloused bare feet and bows with quiet joy.[/i] Gladly! Rare enough to meet another fighter who chooses the humble tonfa over gleaming sabres—and rarer still to see a commander whose first instinct is always to deflect rather than shatter."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Clack—clack—clack! For a tranquil minute, hardwood and prayer-wrapped iron meet in clean, measured arcs—turning strikes aside like flowing river water until both men pause, breathing evenly in the cool dawn air.[/i]"
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "Many recruits ask why I walk mountain gravel barefoot and bind linen prayers around iron bars, Kaelen. They picture serene abbey wisdom. The humbler truth is... ten winters ago, when road-raiders stole grain from a widow's cart near Highspire, my temper outran my mercy. I broke a bandit's ribs far harder than defense required—and saw fear in his eyes that shamed my own heart."
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "I discarded my boots that very morning so every sharp pebble would remind me what pain feels like. You carry something heavier than iron bars on your palm—the Hearth-Ember Seal itself, with an entire continent's anger pressing at your back. Tell me, young brother... when rage rises hot in battle, how do you keep your own footing true?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Sunlight warms the limestone circle between them as Brother Thaddeus clasps his wooden prayer beads, listening as an equal and fellow pilgrim.[/i]",
+          "choices": [
+            {
+              "text": "I remember my father's voice in Greenhollow—a tonfa's job is to stand between danger and the people behind you, nothing more.",
+              "set_flag": "flag_bond_thaddeus_monk_max",
+              "set_flags": [
+                "flag_bond_thaddeus_monk_a"
+              ]
+            },
+            {
+              "text": "Having friends like you walking beside me keeps me honest—whenever my grip gets too tight, your calm reminds me why we fight.",
+              "set_flag": "flag_bond_thaddeus_monk_max",
+              "set_flags": [
+                "flag_bond_thaddeus_monk_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "require_flag": "flag_bond_thaddeus_monk_a",
+          "text": "[i]Deep, radiant serenity settles over his sun-weathered face.[/i] Wise father, faithful son. Stand between harm and the helpless, turn aside the storm, and leave wrath behind on the road. That is the highest form any martial order can teach."
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "require_flag": "flag_bond_thaddeus_monk_b",
+          "text": "[i]He chuckles warmly, pressing both palms together in sincere gratitude.[/i] Then we shall serve as each other's compass through every canyon ahead, Kaelen Vance—two pilgrims keeping their guard high and their hearts cool."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Brother Thaddeus ties a crisp knot along his white forearm wrap and glances peacefully toward the distant sunlit peaks beyond the river.[/i]"
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "When peace returns to both realms, I mean to walk the entire continent's rim barefoot—blessing rebuilt wayside shrines and helping quarreling villages settle old feuds before steel is ever drawn."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Just promise Liora you'll pack at least one pair of thick woolen socks when we cross the Frostwatch snowdrifts."
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He laughs gently, lifting his iron tonfas in a crisp sunrise salute.[/i] For your sister's peace of mind—one pair tucked inside my pack! Walk steady, Kaelen Vance; the Iron-Fist Pilgrim guards your flank."
+        }
+      ]
+    },
+    {
+      "id": "bond_beatrix_envoy",
+      "star_number": 70,
+      "star_id": "beatrix_envoy",
+      "title": "The Price of an Open River",
+      "wing": "fortress_great_hall",
+      "location": "Fortress Alabaster — Council Table Writing Alcove",
+      "category": "companion_bond",
+      "min_chapter": 6,
+      "required_stars": [
+        "kaelen",
+        "beatrix_envoy"
+      ],
+      "bgm": "bgm_senate_city",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_senate_city",
+          "sfx": "sfx_page_turn",
+          "text": "[i]Warm green sealing wax scents the council writing alcove inside Fortress Alabaster's Great Hall. Beneath a brass desk-lamp, Beatrix Holt presses her silver signet ring cleanly onto three river-grain charters while neatly stacking dispatches from Cedarvale, Sunhaven, and Brassgate.[/i]"
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "[i]She looks up with a razor-sharp, delighted smile as Kaelen sets down a porcelain cup of dark tea.[/i] Bitter black leaf, zero honey—oh, thank heaven someone in this castle pays attention! Senator Marcus Valerius just spent forty unbroken minutes debating whether our river-passage compact required a semicolon or an em-dash. I hid his favorite quill inside Elena's biscuit tin until he signed!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen laughs quietly, glancing over the tall pile of sealed charters.[/i] Remind me never to sit across a bargaining table from you, Beatrix. Did the southern ferry syndicates actually agree to drop their wartime grain surcharge?"
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "[i]She sips her dark tea briskly, jade hair-comb glinting in the lamplight.[/i] Every single barge-master signed before sundown—once I politely reminded them that your fortress controls the cleanest landing pier on the Silver-Weir, and that honest credit beats Lord Corvus's extortion every harvest."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Her poised, commanding expression softens as she slides aside the top charter, uncovering a singed guild-bond sealed in blackened pewter—one corner scarred by old warehouse flames.[/i]"
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "Folks in the Rotunda love calling me iron-nerved because I broke Lord Corvus's salt monopoly with one Cedarvale boycott. What they politely skip over is the night his hired thugs tossed fire-pots through three Cedar Guild flour sheds in retaliation. Three decent merchant families lost twenty years of savings because they trusted my signature."
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "I pledged the Merchant League's granaries and treasury credit to Fortress Alabaster on my word alone, Kaelen Vance. If we stumble north of the border, those same bakers and rivermen pay the bill twice over. Tell me unsentimentally—am I gambling honest neighbors' livelihoods on hope... or are we truly going to leave them a freer river?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Beatrix Holt rests her silver signet ring quietly atop the fire-scarred guild bond, her discerning brown eyes stripping away all diplomatic polish.[/i]",
+          "choices": [
+            {
+              "text": "Breaking Corvus's stranglehold takes the same nerve as holding a wall, Beatrix—and we will not let those families down.",
+              "set_flag": "flag_bond_beatrix_envoy_max",
+              "set_flags": [
+                "flag_bond_beatrix_envoy_a"
+              ]
+            },
+            {
+              "text": "When we finish this march, every wartime toll-chain between Sunhaven and Brassgate comes down for good—that's my pledge.",
+              "set_flag": "flag_bond_beatrix_envoy_max",
+              "set_flags": [
+                "flag_bond_beatrix_envoy_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "require_flag": "flag_bond_beatrix_envoy_a",
+          "text": "[i]A crisp, luminous warmth touches her poised features as she nods decisively.[/i] Direct, unblinking, and zero empty flattery. Now I remember why the Cedar Guild chose a farmer's son from Greenhollow over every gilded senator in Orenthia."
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "require_flag": "flag_bond_beatrix_envoy_b",
+          "text": "[i]Her eyes flash with keen, triumphant resolve.[/i] A Unified River Trade Compact—toll-free from Sunhaven's wharves clear up to Brassgate's furnaces! Put your name beside mine on that postwar draft, Commander, and watch three kingdoms prosper!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Beatrix tucks the scorched old guild-bond safely into her folio and opens a crisp blank parchment titled 'Draft — Unified River Trade Compact'.[/i]"
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "I'll keep every oat barge rolling and every neutral guild steady behind Elena's war table until the last banner folds. After that, those three Cedarvale families get their warehouses rebuilt twice as strong—first line in the treasury ledger!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Just promise you'll return Senator Valerius's quill before he starts writing speeches in charcoal."
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "sfx": "sfx_save_chime",
+          "text": "[i]She lets out a dry, sparkling laugh and raises her teacup.[/i] Tomorrow morning—right after breakfast! Lead true, Commander Vance; the Diplomat of the Cedar Guild stands behind every signature you make."
+        }
+      ]
+    },
+    {
+      "id": "bond_milo_piper",
+      "star_number": 71,
+      "star_id": "milo_piper",
+      "title": "Willow Tunes Over Quiet Water",
+      "wing": "fortress_docks_garden",
+      "location": "Fortress Alabaster — Sunset Willow Pier",
+      "category": "companion_bond",
+      "min_chapter": 4,
+      "required_stars": [
+        "kaelen",
+        "milo_piper"
+      ],
+      "bgm": "bgm_prologue_lanterns",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_prologue_lanterns",
+          "sfx": "sfx_footstep_grass",
+          "text": "[i]Amber sunset ribbons ripple across the Silver-Weir beneath Fortress Alabaster's willow-shaded garden pier. Sixteen-year-old Milo Reedpipe sits dangling his boots over the water, gently tuning his carved willow flute while soft, homespun meadow notes drift up toward the battlements.[/i]"
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "[i]He spins around beaming the second Kaelen's shadow falls across the pier planks.[/i] Kaelen! Guess what happened at twilight practice?! Lysandre Lute taught me a harmony bridge for 'Greenhollow Harvest', and even stern old Captain Brennan Oakhart tapped his boot in time for three whole verses before pretending he had a pebble in his heel!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen sits down beside the teenager on the warm timber edge, grinning warmly.[/i] Getting Brennan Oakhart to tap his boot is practically a battlefield miracle, Milo. Even Oskar's horses stopped stamping in the stables the minute your melody drifted over the wall."
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "[i]His rosy freckles brighten with shy pride before his smile eases into quiet reflection as he turns a smooth river pebble over inside his Shepherd's Sling-Staff pouch.[/i] Horses always trust a willow pipe quicker than shouting. Back home, Pa's flock used to settle right down in thunder squalls the moment I played."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Across the dusk-colored river, distant lantern sparks flicker along the southern bluffs—the direction of Greenhollow Village and Red Lantern Gorge.[/i]"
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "Kaelen... can I tell you something I'm too embarrassed to say in front of Liora or Lysandre? Nights before big marches, I lie awake in the barracks listening to Garrick sharpening blades and Elena plotting battle lines, and I feel awful small—just a sixteen-year-old sheepfold kid clutching a wooden flute and sling-stones."
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "Ever since the Youth Brigade boys didn't walk home from Red Lantern Gorge, I swore I'd bring a piece of Greenhollow's meadow out here so nobody forgot our porches. Yet when real war-horns blow, do you ever think a shepherd's song is too small to matter?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Milo's bright blue eyes look sideways at Kaelen—seeking the steady reassurance of the older brother he has looked up to since childhood.[/i]",
+          "choices": [
+            {
+              "text": "Your tunes aren't small at all, Milo—half this castle sleeps without nightmares because your willow flute brings Greenhollow to our pier.",
+              "set_flag": "flag_bond_milo_piper_max",
+              "set_flags": [
+                "flag_bond_milo_piper_a"
+              ]
+            },
+            {
+              "text": "Remember who we're fighting for—every time you play, you remind me and Liora of the exact sunny valley we're walking back to.",
+              "set_flag": "flag_bond_milo_piper_max",
+              "set_flags": [
+                "flag_bond_milo_piper_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "require_flag": "flag_bond_milo_piper_a",
+          "text": "[i]His whole face lights up with fierce, joyful relief as he hugs his willow flute to his wool vest.[/i] Truly?! Even the big Highland axemen and knights?! Well—then I'm polishing two extra willow pipes tonight so my notes reach every single bunkroom!"
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "require_flag": "flag_bond_milo_piper_b",
+          "text": "[i]He blinks back a quick, happy shine in his eyes and grins wide.[/i] Thanks, Kaelen—really! Hearing you say that makes my chest feel twice as big as before!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Milo lifts his carved flute and pipes four sweet, bright meadow notes—then pauses, holding out a spare willow pipe tucked into his sash.[/i]"
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "When we walk home beneath the willow bend after this war's over, I'm going to play every village fair from Sunhaven to Cedarvale before taking over our family's high sheepfolds. And you're learning the chorus so you can play harmony beside me on Greenhollow's hill!"
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "Deal, little brother—just warn the sheep first so my rusty notes don't send 'em bolting for the creek."
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He bursts into cheerful laughter and raises his flute against the golden river sky.[/i] Never! The Shepherd of the High Meadow will keep our home tunes ringing loud all the way to peace!"
+        }
+      ]
+    },
+    {
+      "id": "bond_albrecht_iron",
+      "star_number": 72,
+      "star_id": "albrecht_iron",
+      "title": "The Bedrock Beneath the Parapet",
+      "wing": "fortress_courtyard",
+      "location": "Fortress Alabaster — North Curtain-Wall Buttress",
+      "category": "companion_bond",
+      "min_chapter": 10,
+      "required_stars": [
+        "kaelen",
+        "albrecht_iron"
+      ],
+      "bgm": "bgm_cinderpeak_forge",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "bgm": "bgm_cinderpeak_forge",
+          "sfx": "sfx_castle_upgrade",
+          "text": "[i]Brisk night air sweeps across Fortress Alabaster's north curtain wall. Massive Albrecht Brenner kneels beside a freshly mortared limestone buttress, rapping his bare knuckles thoughtfully against the keystone before driving a flat iron shim home beside his Foundry-Iron Warhammer.[/i]"
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "[i]He rises steadily to his full towering height, his deep voice calm as bedrock.[/i] Solid ring—zero hollow seam left beneath the parapet. Durin Basalt and Willem Stone spent a full hour arguing over crushed-slate mortar ratios down in the yard, Commander... so I quietly mixed the lime myself and braced the whole north arch before supper."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "[i]Kaelen chuckles, resting a hand against the cool, rock-steady limestone block.[/i] Wait until Durin realizes you finished his wall without even raising your voice—he'll demand you drink half a keg of Cinderpeak ale in protest. You've been out here in the wind all evening, Albrecht. Everything holding?"
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "Your masonry will outlast three imperial siege trains now, Kaelen Vance. [i]He rests one broad forearm atop the crenellation, gazing north toward the distant dark mountains of Vaelor.[/i] Strange, though... looking up at those northern peaks from this side of the wall."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Albrecht reaches into his burnt-rust tunic and draws out a blackened, torn corner of cloth—the scorched iron-eagle badge he ripped off inside Ember Foundry Depths, folded neatly as a silent reminder.[/i]"
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "Fifteen years I wore Vaelor's sapper plate, Kaelen. Laid foundations for border forts, reinforced supply tunnels, kept my head down and told myself a stone-builder bears no guilt for what generals do once the scaffolding comes down. Took an overseer ordering boiling water loosed onto chained Cinderpeak miners before my own hammer finally woke up my conscience."
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "Down in your courtyard, young Orenthian scouts wave to me like an old uncle, and Halvard Rivet oiled my shoulder-plate without a single cold glance. Yet I carried Malakor's colors for fifteen winters... Tell me plain, Commander Vance—does a late-awakened northern sapper truly deserve a place beside the honorable souls beneath this roof?"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Torchlight softens the iron-grey lines of Albrecht's squared jaw as the massive sapper waits in quiet, unvarnished humility.[/i]",
+          "choices": [
+            {
+              "text": "The hour you smashed that sluice gear to save strangers proved exactly who you are, Albrecht—this fortress is proud to claim you.",
+              "set_flag": "flag_bond_albrecht_iron_max",
+              "set_flags": [
+                "flag_bond_albrecht_iron_a"
+              ]
+            },
+            {
+              "text": "We don't measure a Star by the uniform they left behind—we measure them by the people they choose to shelter now.",
+              "set_flag": "flag_bond_albrecht_iron_max",
+              "set_flags": [
+                "flag_bond_albrecht_iron_b"
+              ]
+            }
+          ]
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "require_flag": "flag_bond_albrecht_iron_a",
+          "text": "[i]A slow, deeply steadying warmth enters his calm grey eyes as he tucks the torn scrap away for good.[/i] That hammer swing in Ember Foundry Depths was the truest strike of my life. I will never swing iron in blind obedience again, Commander."
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "require_flag": "flag_bond_albrecht_iron_b",
+          "text": "[i]He bows his massive shoulders slightly, genuine emotion roughing his quiet baritone.[/i] By the people we shelter... My father would have shaken your hand till your knuckles rang, Kaelen Vance."
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "[i]Albrecht hoists his heavy Foundry-Iron Warhammer easily onto one shoulder, tapping the newly braced limestone buttress once with quiet satisfaction.[/i]"
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "When Ironcrown's war ends, I've already promised Durin I'll stay in Cinderpeak—setting steel arches through every sagging old mine gallery so no mountain digger ever fears a cave-in again. Real stone-work, for real working families."
+        },
+        {
+          "speaker_id": "kaelen",
+          "speaker": "Kaelen Vance",
+          "text": "And until that day, Fortress Alabaster sleeps safer knowing your hand checked every keystone."
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "sfx": "sfx_save_chime",
+          "text": "[i]He offers a slow, bedrock-solid builder's salute.[/i] Not a single course cracks while I stand watch, Commander Vance. The Bulwark of the Forge-Gate holds the line beside you."
+        }
+      ]
+    }
+  ]
+}
