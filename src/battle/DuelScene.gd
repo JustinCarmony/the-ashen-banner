@@ -328,6 +328,9 @@ var _mercy_pulse_tween: Tween = null
 var _tell_panel: PanelContainer
 var _tell_speaker_lbl: Label
 var _tell_lbl: Label
+var _flawless_badge_panel: PanelContainer
+var _flawless_badge_lbl: Label
+var _flawless_badge_tween: Tween = null
 var _stance_banner: Label
 
 var _clash_lbl: Label
@@ -446,6 +449,23 @@ func _build_ui() -> void:
 	_tell_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tell_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tvb.add_child(_tell_lbl)
+
+	# Gleaming Gold Flawless Victory Honor Badge (shown on Duel Victory with >=80% HP or True Oath mercy)
+	_flawless_badge_panel = PanelContainer.new()
+	_flawless_badge_panel.name = "FlawlessVictoryBadge"
+	_flawless_badge_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.26, 0.17, 0.03, 0.96), Color(1.0, 0.88, 0.34, 1.0), 14, 2, 18, 5))
+	_flawless_badge_panel.set_anchors_preset(PRESET_TOP_WIDE)
+	_flawless_badge_panel.offset_left = 370
+	_flawless_badge_panel.offset_right = -370
+	_flawless_badge_panel.offset_top = 262
+	_flawless_badge_panel.offset_bottom = 298
+	_flawless_badge_panel.visible = false
+	_flawless_badge_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_flawless_badge_panel)
+
+	_flawless_badge_lbl = _make_outlined_label("★ FLAWLESS VICTORY ★", 16, Color(1.0, 0.92, 0.42, 1.0), 3)
+	_flawless_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flawless_badge_panel.add_child(_flawless_badge_lbl)
 
 	# Center Stance Matchup Flash Banner
 	_stance_banner = _make_outlined_label("", 24, Color(1.0, 0.92, 0.56, 1.0), 5)
@@ -947,6 +967,42 @@ func _update_mercy_aura() -> void:
 		_mercy_aura_root.modulate.a = 1.0
 
 
+func is_flawless_victory() -> bool:
+	if engine.outcome == "mercy_true_ending":
+		return true
+	if engine.outcome == "victory":
+		var safe_max: int = maxi(1, engine.player_max_hp)
+		return engine.player_hp * 5 >= safe_max * 4
+	return false
+
+
+func _apply_flawless_honors() -> bool:
+	var flawless: bool = is_flawless_victory()
+	if _flawless_badge_tween != null and _flawless_badge_tween.is_valid():
+		_flawless_badge_tween.kill()
+		_flawless_badge_tween = null
+	if flawless:
+		if engine.duel_id != "":
+			GameState.set_flag("flag_duel_flawless_" + engine.duel_id, true)
+		if _flawless_badge_lbl != null:
+			if engine.outcome == "mercy_true_ending":
+				_flawless_badge_lbl.text = "★ FLAWLESS VICTORY ★  •  TRUE OATH"
+			else:
+				var hp_pct: int = int(round(float(engine.player_hp) * 100.0 / float(maxi(1, engine.player_max_hp))))
+				_flawless_badge_lbl.text = "★ FLAWLESS VICTORY ★  •  %d%% HP" % hp_pct
+		if _flawless_badge_panel != null:
+			_flawless_badge_panel.visible = true
+			if not _headless:
+				_flawless_badge_panel.scale = Vector2(0.75, 0.75)
+				_flawless_badge_panel.pivot_offset = _flawless_badge_panel.size * 0.5
+				_flawless_badge_tween = create_tween()
+				_flawless_badge_tween.tween_property(_flawless_badge_panel, "scale", Vector2(1.0, 1.0), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		if _flawless_badge_panel != null:
+			_flawless_badge_panel.visible = false
+	return flawless
+
+
 func _show_conclusion() -> void:
 	for c in _btn_box.get_children():
 		c.queue_free()
@@ -955,18 +1011,23 @@ func _show_conclusion() -> void:
 	cont.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(cont, UITheme.BORDER_GOLD)
 
+	var flawless: bool = _apply_flawless_honors()
+
 	if engine.outcome == "mercy_true_ending":
-		_round_lbl.text = "CURSE SHATTERED"
+		_round_lbl.text = "★ FLAWLESS DUEL!"
 		UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.42, 1.0))
-		_tell_speaker_lbl.text = "THE TWIN SEALS — TRUE ENDING"
+		_tell_speaker_lbl.text = "THE TWIN SEALS — TRUE ENDING  •  ★ FLAWLESS VICTORY ★"
 		_tell_lbl.text = str(engine.duel_data.get("mercy_dialogue", _clash_lbl.text))
 		cont.text = "The 108 Oaths Shatter the Curse — Witness the True Ending →"
 		cont.pressed.connect(func() -> void: SceneRouter.goto_epilogue("ending_true_108"))
 	elif engine.outcome == "victory":
-		_round_lbl.text = "VICTORY"
+		_round_lbl.text = "★ FLAWLESS DUEL!" if flawless else "VICTORY"
 		AudioManager.play_bgm("bgm_victory", 0.25)
-		UITheme.style_panel(_tell_panel, UITheme.BORDER_GOLD)
-		_tell_speaker_lbl.text = "%s yields:" % str(engine.duel_data.get("opponent_name", "Rival"))
+		if flawless:
+			AudioManager.play_sfx("sfx_level_up")
+		UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.34, 1.0) if flawless else UITheme.BORDER_GOLD)
+		var opp_name_v: String = str(engine.duel_data.get("opponent_name", "Rival"))
+		_tell_speaker_lbl.text = ("%s yields  •  ★ FLAWLESS VICTORY ★" % opp_name_v) if flawless else ("%s yields:" % opp_name_v)
 		_tell_lbl.text = str(engine.duel_data.get("victory_dialogue", "Your opponent drops to one knee in defeat."))
 		if _e_sprite != null:
 			_e_sprite.modulate = Color(0.55, 0.50, 0.55, 0.65)
@@ -974,7 +1035,7 @@ func _show_conclusion() -> void:
 			cont.text = "The Final Duel Ends — Enter Epilogue →"
 			cont.pressed.connect(func() -> void: SceneRouter.goto_epilogue(QuestGraphEngine.resolve_ending()))
 		else:
-			cont.text = "Duel Won! Return →"
+			cont.text = "★ Flawless Duel Won! Return →" if flawless else "Duel Won! Return →"
 			cont.pressed.connect(func() -> void: SceneRouter.goto_map(_return_map, "return"))
 	else:
 		_round_lbl.text = "DEFEAT"

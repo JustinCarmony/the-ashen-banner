@@ -2,17 +2,23 @@ extends Control
 ## Animated Title Screen for The Ashen Banner with Nano Banana 3 key art, NG+ Legacy Banner, Difficulty Tooltips, Save Loader, and Sound Test.
 
 const NG_PLUS_META_PATH: String = "user://ng_plus_meta.json"
+const NG_PLUS_VETERAN_POTCH: int = 5000
 
-var _load_panel: PanelContainer
-var _sound_panel: PanelContainer
+var _load_panel: PanelContainer = null
+var _sound_panel: PanelContainer = null
 var _controls_overlay: Control = null
-var _btn_new: Button
-var _btn_diff: Button
-var _btn_cont: Button
-var _btn_sound: Button
-var _btn_guide: Button
-var _diff_sub_lbl: Label
-var _ng_plus_banner: PanelContainer
+var _archives_overlay: Control = null
+var _btn_ng_plus: Button = null
+var _btn_new: Button = null
+var _btn_archives: Button = null
+var _btn_diff: Button = null
+var _btn_cont: Button = null
+var _btn_sound: Button = null
+var _btn_guide: Button = null
+var _btn_quit: Button = null
+var _diff_sub_lbl: Label = null
+var _ng_plus_banner: PanelContainer = null
+var _menu_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -27,11 +33,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ke.pressed and not ke.echo and (ke.keycode == KEY_F1 or ke.physical_keycode == KEY_F1):
 			if is_controls_panel_open():
 				close_controls_panel()
-			elif (_load_panel == null or not is_instance_valid(_load_panel)) and (_sound_panel == null or not is_instance_valid(_sound_panel)):
+			elif not is_archives_preview_open() and (_load_panel == null or not is_instance_valid(_load_panel)) and (_sound_panel == null or not is_instance_valid(_sound_panel)):
 				open_controls_panel()
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		if is_archives_preview_open():
+			close_archives_preview()
+			get_viewport().set_input_as_handled()
+			return
 		if is_controls_panel_open():
 			close_controls_panel()
 			get_viewport().set_input_as_handled()
@@ -58,6 +68,74 @@ func _load_ng_plus_meta_safe() -> Dictionary:
 	return {}
 
 
+func is_ng_plus_available() -> bool:
+	var meta: Dictionary = _load_ng_plus_meta_safe()
+	return not meta.is_empty() and bool(meta.get("ng_plus_unlocked", false))
+
+
+func has_ng_plus_button() -> bool:
+	return _btn_ng_plus != null and is_instance_valid(_btn_ng_plus) and _btn_ng_plus.visible
+
+
+func get_focusable_menu_buttons() -> Array[Button]:
+	var active: Array[Button] = []
+	for b in _menu_buttons:
+		if b != null and is_instance_valid(b) and b.visible and not b.disabled:
+			active.append(b)
+	return active
+
+
+func _style_compact_button(btn: Button, accent: Color = UITheme.BORDER_GOLD, compact: bool = false) -> void:
+	UITheme.style_button(btn, accent)
+	if compact:
+		btn.add_theme_font_size_override("font_size", 16)
+		for st_name in ["normal", "hover", "focus", "pressed", "disabled"]:
+			var sb: StyleBox = btn.get_theme_stylebox(st_name)
+			if sb is StyleBoxFlat:
+				var flat: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				flat.content_margin_top = 6
+				flat.content_margin_bottom = 6
+				btn.add_theme_stylebox_override(st_name, flat)
+
+
+func _style_ng_plus_button(btn: Button, compact: bool = true) -> void:
+	var n_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.24, 0.16, 0.05, 0.96), Color(1.0, 0.85, 0.34, 1.0), 6, 2)
+	var h_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.36, 0.24, 0.07, 0.99), Color(1.0, 0.94, 0.56, 1.0), 6, 2)
+	var p_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.46, 0.30, 0.09, 1.0), Color(1.0, 0.97, 0.72, 1.0), 6, 2)
+	var v_margin: int = 6 if compact else 9
+	for sb in [n_sb, h_sb, p_sb]:
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = v_margin
+		sb.content_margin_bottom = v_margin
+	btn.add_theme_stylebox_override("normal", n_sb)
+	btn.add_theme_stylebox_override("hover", h_sb)
+	btn.add_theme_stylebox_override("focus", h_sb)
+	btn.add_theme_stylebox_override("pressed", p_sb)
+	btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.54, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.78, 1.0))
+	btn.add_theme_color_override("font_focus_color", Color(1.0, 0.98, 0.78, 1.0))
+	btn.add_theme_font_size_override("font_size", 16 if compact else 17)
+
+
+func _wire_menu_focus_chain() -> void:
+	for b in _menu_buttons:
+		if b != null and is_instance_valid(b):
+			b.focus_mode = Control.FOCUS_NONE if (b.disabled or not b.visible) else Control.FOCUS_ALL
+	var active: Array[Button] = get_focusable_menu_buttons()
+	var count: int = active.size()
+	if count == 0:
+		return
+	for i in range(count):
+		var cur: Button = active[i]
+		var prev_b: Button = active[(i - 1 + count) % count]
+		var next_b: Button = active[(i + 1) % count]
+		cur.focus_neighbor_top = cur.get_path_to(prev_b)
+		cur.focus_neighbor_bottom = cur.get_path_to(next_b)
+		cur.focus_previous = cur.get_path_to(prev_b)
+		cur.focus_next = cur.get_path_to(next_b)
+
+
 func _build_ui() -> void:
 	# Background painted CG (linear filtered for lush painting look)
 	var bg := TextureRect.new()
@@ -81,34 +159,36 @@ func _build_ui() -> void:
 		tint.material = mat
 	add_child(tint)
 
+	var ng_meta: Dictionary = _load_ng_plus_meta_safe()
+	var ng_ready: bool = not ng_meta.is_empty() and bool(ng_meta.get("ng_plus_unlocked", false))
+
 	# Title Crest Top Banner
-	var title_box := VBoxContainer.new()
+	var title_box: VBoxContainer = VBoxContainer.new()
 	title_box.set_anchors_preset(PRESET_TOP_WIDE)
-	title_box.offset_top = 34
-	title_box.offset_bottom = 250
-	title_box.add_theme_constant_override("separation", 6)
+	title_box.offset_top = 18 if ng_ready else 34
+	title_box.offset_bottom = 260 if ng_ready else 250
+	title_box.add_theme_constant_override("separation", 5 if ng_ready else 6)
 	title_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(title_box)
 
-	var sup := UITheme.make_label("THE 108 OATHS OF ORENTHIA & VAELOR", 15, UITheme.TEXT_GOLD)
+	var sup: Label = UITheme.make_label("THE 108 OATHS OF ORENTHIA & VAELOR", 15, UITheme.TEXT_GOLD)
 	sup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_box.add_child(sup)
 
-	var main_title := UITheme.make_label("THE ASHEN BANNER", 62, UITheme.TEXT_CREAM)
+	var main_title: Label = UITheme.make_label("THE ASHEN BANNER", 60 if ng_ready else 62, UITheme.TEXT_CREAM)
 	main_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	main_title.add_theme_color_override("font_shadow_color", Color(0.12, 0.04, 0.06, 0.95))
 	main_title.add_theme_constant_override("shadow_offset_x", 3)
 	main_title.add_theme_constant_override("shadow_offset_y", 4)
 	title_box.add_child(main_title)
 
-	var sub := UITheme.make_label("A Political Fantasy RPG of 108 Stars, Twin Seals, and Divided Brothers", 18, Color(0.95, 0.88, 0.72, 0.95))
+	var sub: Label = UITheme.make_label("A Political Fantasy RPG of 108 Stars, Twin Seals, and Divided Brothers", 17 if ng_ready else 18, Color(0.95, 0.88, 0.72, 0.95))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_box.add_child(sub)
 
-	# Gleaming Gold NG+ Legacy Banner when Clear Data exists
-	if FileAccess.file_exists(NG_PLUS_META_PATH):
-		var ng_meta: Dictionary = _load_ng_plus_meta_safe()
-		var ng_center := CenterContainer.new()
+	# Gleaming Gold NG+ Legacy Banner when Clear Data exists (ng_plus_unlocked == true)
+	if ng_ready:
+		var ng_center: CenterContainer = CenterContainer.new()
 		title_box.add_child(ng_center)
 
 		_ng_plus_banner = PanelContainer.new()
@@ -120,54 +200,84 @@ func _build_ui() -> void:
 		)
 		ng_sb.content_margin_left = 20
 		ng_sb.content_margin_right = 20
-		ng_sb.content_margin_top = 7
-		ng_sb.content_margin_bottom = 7
+		ng_sb.content_margin_top = 6
+		ng_sb.content_margin_bottom = 6
 		_ng_plus_banner.add_theme_stylebox_override("panel", ng_sb)
 		ng_center.add_child(_ng_plus_banner)
 
-		var ng_vb := VBoxContainer.new()
+		var ng_vb: VBoxContainer = VBoxContainer.new()
 		ng_vb.add_theme_constant_override("separation", 2)
 		_ng_plus_banner.add_child(ng_vb)
 
-		var ng_title := UITheme.make_label("★ NEW GAME+ LEGACY READY (+5,000 Potch & Archives)", 16, Color(1.0, 0.91, 0.50, 1.0))
+		var bonus_potch: int = int(ng_meta.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
+		var ng_title: Label = UITheme.make_label("★ NEW GAME+ LEGACY READY (+%d Potch & Full Archives)" % bonus_potch, 15, Color(1.0, 0.91, 0.50, 1.0))
 		ng_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ng_vb.add_child(ng_title)
 
-		var clears: int = int(ng_meta.get("clear_count", 0))
+		var clears: int = maxi(1, int(ng_meta.get("clear_count", 1)))
 		var endings_v: Variant = ng_meta.get("unlocked_endings", [])
 		var endings_cnt: int = (endings_v as Array).size() if typeof(endings_v) == TYPE_ARRAY else 0
-		if clears > 0 or endings_cnt > 0:
-			var ng_sub := UITheme.make_label(
-				"Cleared Chronicles: %d  •  Endings Recorded: %d / 3  •  Bestiary, Codex, CGs & Music Carried Over" % [maxi(1, clears), endings_cnt],
-				12,
-				Color(0.96, 0.90, 0.72, 0.95)
-			)
-			ng_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			ng_vb.add_child(ng_sub)
+		var max_stars: int = int(ng_meta.get("max_stars_collected", 0))
+		var bestiary_v: Variant = ng_meta.get("bestiary_defeated", [])
+		var bestiary_cnt: int = (bestiary_v as Array).size() if typeof(bestiary_v) == TYPE_ARRAY else 0
+		var ng_sub: Label = UITheme.make_label(
+			"Clears: %d  •  Endings: %d/3  •  Best Stars: %d/108  •  Bestiary: %d  •  Codex, CGs, 12 Old Books & Music Ready" % [clears, endings_cnt, max_stars, bestiary_cnt],
+			12,
+			Color(0.96, 0.90, 0.72, 0.95)
+		)
+		ng_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ng_vb.add_child(ng_sub)
 
 	# Menu Card (Bottom Center)
-	var card := PanelContainer.new()
+	var card: PanelContainer = PanelContainer.new()
 	UITheme.style_panel(card, UITheme.BORDER_GOLD)
 	card.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	card.offset_left = 410
-	card.offset_right = -410
-	card.offset_top = -348
-	card.offset_bottom = -38
+	card.offset_left = 380 if ng_ready else 410
+	card.offset_right = -380 if ng_ready else -410
+	card.offset_top = -418 if ng_ready else -348
+	card.offset_bottom = -34 if ng_ready else -38
 	add_child(card)
 
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5 if ng_ready else 6)
 	card.add_child(vb)
 
+	_menu_buttons.clear()
+
+	_btn_cont = Button.new()
+	_btn_cont.text = "Continue Journey (Load Chronicle)"
+	_style_compact_button(_btn_cont, UITheme.BORDER_GOLD, ng_ready)
+	_btn_cont.disabled = not SaveManager.has_any_save()
+	_btn_cont.pressed.connect(_open_load_panel)
+	vb.add_child(_btn_cont)
+	_menu_buttons.append(_btn_cont)
+
+	if ng_ready:
+		_btn_ng_plus = Button.new()
+		_btn_ng_plus.text = "★ New Game+ (Legacy)"
+		_style_ng_plus_button(_btn_ng_plus, true)
+		_btn_ng_plus.pressed.connect(_on_new_game_plus)
+		vb.add_child(_btn_ng_plus)
+		_menu_buttons.append(_btn_ng_plus)
+
 	_btn_new = Button.new()
-	_btn_new.text = "New Campaign — Raise the Ashen Banner"
-	UITheme.style_button(_btn_new)
+	_btn_new.text = "New Game (Fresh)" if ng_ready else "New Campaign — Raise the Ashen Banner"
+	_style_compact_button(_btn_new, UITheme.BORDER_GOLD, ng_ready)
 	_btn_new.pressed.connect(_on_new_game)
 	vb.add_child(_btn_new)
+	_menu_buttons.append(_btn_new)
+
+	if ng_ready:
+		_btn_archives = Button.new()
+		_btn_archives.text = "★ Quick Archives Preview (Legacy Record)"
+		_style_compact_button(_btn_archives, Color(0.95, 0.80, 0.36, 1.0), true)
+		_btn_archives.pressed.connect(open_archives_preview)
+		vb.add_child(_btn_archives)
+		_menu_buttons.append(_btn_archives)
 
 	_btn_diff = Button.new()
 	_btn_diff.text = _diff_label()
-	UITheme.style_button(_btn_diff)
+	_style_compact_button(_btn_diff, UITheme.BORDER_GOLD, ng_ready)
 	_btn_diff.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_cursor")
 		var modes: Array[String] = ["story", "classic", "tactician"]
@@ -178,45 +288,49 @@ func _build_ui() -> void:
 		_refresh_difficulty_ui()
 	)
 	vb.add_child(_btn_diff)
+	_menu_buttons.append(_btn_diff)
 
-	_diff_sub_lbl = UITheme.make_label(_diff_subtitle(), 13, _diff_subtitle_color())
+	_diff_sub_lbl = UITheme.make_label(_diff_subtitle(), 12 if ng_ready else 13, _diff_subtitle_color())
 	_diff_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_diff_sub_lbl)
 
-	_btn_cont = Button.new()
-	_btn_cont.text = "Continue Journey (Load Save)"
-	UITheme.style_button(_btn_cont)
-	_btn_cont.disabled = not SaveManager.has_any_save()
-	_btn_cont.pressed.connect(_open_load_panel)
-	vb.add_child(_btn_cont)
-
 	_btn_sound = Button.new()
 	_btn_sound.text = "Music Hall (40-Track Orchestral Sound Test)"
-	UITheme.style_button(_btn_sound)
+	_style_compact_button(_btn_sound, UITheme.BORDER_GOLD, ng_ready)
 	_btn_sound.pressed.connect(_open_sound_panel)
 	vb.add_child(_btn_sound)
+	_menu_buttons.append(_btn_sound)
 
 	_btn_guide = Button.new()
 	_btn_guide.text = "Controls & Guide [F1]"
-	UITheme.style_button(_btn_guide, UITheme.BORDER_GOLD)
+	_style_compact_button(_btn_guide, UITheme.BORDER_GOLD, ng_ready)
 	_btn_guide.pressed.connect(open_controls_panel)
 	vb.add_child(_btn_guide)
+	_menu_buttons.append(_btn_guide)
 
-	var btn_quit := Button.new()
-	btn_quit.text = "Quit to Desktop"
-	UITheme.style_button(btn_quit, UITheme.BORDER_CRIMSON)
-	btn_quit.pressed.connect(func() -> void: get_tree().quit())
-	vb.add_child(btn_quit)
+	_btn_quit = Button.new()
+	_btn_quit.text = "Quit to Desktop"
+	_style_compact_button(_btn_quit, UITheme.BORDER_CRIMSON, ng_ready)
+	_btn_quit.pressed.connect(func() -> void: get_tree().quit())
+	vb.add_child(_btn_quit)
+	_menu_buttons.append(_btn_quit)
 
-	var ver := UITheme.make_label("v1.0.0  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows/D-Pad Move • Space/Enter/A Confirm • Esc/M/Start Menu • F1 Guide", 13, Color(0.88, 0.84, 0.76, 0.88))
+	_wire_menu_focus_chain()
+
+	var ver: Label = UITheme.make_label("v1.0.0  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows/D-Pad Move • Space/Enter/A Confirm • Esc/M/Start Menu • F1 Guide", 13, Color(0.88, 0.84, 0.76, 0.88))
 	ver.set_anchors_preset(PRESET_BOTTOM_WIDE)
 	ver.offset_top = -28
 	ver.offset_bottom = -6
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(ver)
 
-	_btn_new.grab_focus()
-	_btn_new.call_deferred("grab_focus")
+	var initial_focus: Button = _btn_new
+	if _btn_cont != null and not _btn_cont.disabled:
+		initial_focus = _btn_cont
+	elif _btn_ng_plus != null and _btn_ng_plus.visible:
+		initial_focus = _btn_ng_plus
+	initial_focus.grab_focus()
+	initial_focus.call_deferred("grab_focus")
 
 
 func _refresh_difficulty_ui() -> void:
@@ -248,12 +362,195 @@ func _diff_subtitle_color() -> Color:
 		_: return UITheme.TEXT_GOLD
 
 
+func apply_ng_plus_legacy_state() -> Dictionary:
+	var meta: Dictionary = _load_ng_plus_meta_safe()
+	var bonus: int = int(meta.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
+	if bonus <= 0:
+		bonus = NG_PLUS_VETERAN_POTCH
+	GameState.set_flag("ng_plus_unlocked", true)
+	GameState.set_flag("ng_plus_bonus_applied", true)
+	GameState.set_flag("ng_plus_pending_welcome_toast", true)
+	var carried_bestiary: int = 0
+	var bestiary_v: Variant = meta.get("bestiary_defeated", [])
+	if typeof(bestiary_v) == TYPE_ARRAY:
+		for eid_v in (bestiary_v as Array):
+			var eid: String = str(eid_v)
+			if eid != "":
+				GameState.set_flag("bestiary_" + eid, true)
+				carried_bestiary += 1
+	GameState.add_potch(bonus)
+	return {
+		"ng_plus_unlocked": true,
+		"bonus_potch": bonus,
+		"bestiary_count": carried_bestiary,
+	}
+
+
+func _on_new_game_plus() -> void:
+	AudioManager.play_sfx("sfx_star_recruited")
+	var chosen_diff: String = GameState.difficulty
+	GameState.new_game()
+	GameState.difficulty = chosen_diff
+	apply_ng_plus_legacy_state()
+	SceneRouter.goto_map(GameState.current_map, "start")
+
+
 func _on_new_game() -> void:
 	AudioManager.play_sfx("sfx_confirm")
 	var chosen_diff: String = GameState.difficulty
 	GameState.new_game()
 	GameState.difficulty = chosen_diff
+	if is_ng_plus_available():
+		GameState.set_flag("ng_plus_fresh_run", true)
 	SceneRouter.goto_map(GameState.current_map, "start")
+
+
+func is_archives_preview_open() -> bool:
+	return _archives_overlay != null and is_instance_valid(_archives_overlay) and _archives_overlay.visible
+
+
+func close_archives_preview() -> void:
+	if not is_archives_preview_open():
+		return
+	AudioManager.play_sfx("sfx_cancel")
+	if _archives_overlay != null and is_instance_valid(_archives_overlay):
+		_archives_overlay.queue_free()
+	_archives_overlay = null
+	if _btn_archives != null and is_instance_valid(_btn_archives) and _btn_archives.visible:
+		_btn_archives.call_deferred("grab_focus")
+	elif _btn_ng_plus != null and is_instance_valid(_btn_ng_plus) and _btn_ng_plus.visible:
+		_btn_ng_plus.call_deferred("grab_focus")
+	elif _btn_new != null and is_instance_valid(_btn_new):
+		_btn_new.call_deferred("grab_focus")
+
+
+func _format_ending_label(ending_id: String) -> String:
+	match ending_id:
+		"ending_true_108":
+			return "True Ending — Under the Willow Tree (108 Stars)"
+		"ending_normal":
+			return "Standard Ending — Dawn Over Orenthia"
+		"ending_tragic":
+			return "Tragic Ending — Ashes of the Twin Seals"
+		_:
+			return ending_id.replace("_", " ").capitalize()
+
+
+func open_archives_preview() -> void:
+	AudioManager.play_sfx("sfx_menu_open")
+	if _archives_overlay != null and is_instance_valid(_archives_overlay):
+		_archives_overlay.queue_free()
+
+	var ng_meta: Dictionary = _load_ng_plus_meta_safe()
+	var clears: int = maxi(1, int(ng_meta.get("clear_count", 1)))
+	var bonus_potch: int = int(ng_meta.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
+	var max_stars: int = int(ng_meta.get("max_stars_collected", 0))
+	var endings_v: Variant = ng_meta.get("unlocked_endings", [])
+	var endings_arr: Array = endings_v as Array if typeof(endings_v) == TYPE_ARRAY else []
+	var bestiary_v: Variant = ng_meta.get("bestiary_defeated", [])
+	var bestiary_cnt: int = (bestiary_v as Array).size() if typeof(bestiary_v) == TYPE_ARRAY else 0
+	var old_books_total: int = maxi(12, DataRegistry.old_books.size())
+
+	_archives_overlay = Control.new()
+	_archives_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_archives_overlay)
+
+	var dimmer: ColorRect = ColorRect.new()
+	dimmer.set_anchors_preset(PRESET_FULL_RECT)
+	dimmer.color = Color(0.03, 0.02, 0.05, 0.82)
+	_archives_overlay.add_child(dimmer)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(PRESET_FULL_RECT)
+	_archives_overlay.add_child(center)
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760, 440)
+	var card_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.06, 0.11, 0.98), Color(1.0, 0.85, 0.34, 1.0), 10, 3)
+	card_sb.content_margin_left = 26
+	card_sb.content_margin_right = 26
+	card_sb.content_margin_top = 18
+	card_sb.content_margin_bottom = 18
+	panel.add_theme_stylebox_override("panel", card_sb)
+	center.add_child(panel)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	panel.add_child(root_vb)
+
+	var title_lbl: Label = UITheme.make_label("★  NEW GAME+ LEGACY ARCHIVES PREVIEW  ★", 21, Color(1.0, 0.90, 0.48, 1.0))
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_vb.add_child(title_lbl)
+
+	var sub_lbl: Label = UITheme.make_label(
+		"Cleared Chronicles: %d   •   Best Stars: %d / 108   •   Endings Recorded: %d / 3" % [clears, max_stars, endings_arr.size()],
+		13,
+		Color(0.95, 0.89, 0.74, 0.95)
+	)
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_vb.add_child(sub_lbl)
+
+	var rule: ColorRect = ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.color = Color(0.95, 0.80, 0.36, 0.78)
+	root_vb.add_child(rule)
+
+	var perks_card: PanelContainer = PanelContainer.new()
+	var perks_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.13, 0.10, 0.16, 0.95), UITheme.BORDER_GOLD, 8, 1)
+	perks_sb.content_margin_left = 16
+	perks_sb.content_margin_right = 16
+	perks_sb.content_margin_top = 12
+	perks_sb.content_margin_bottom = 12
+	perks_card.add_theme_stylebox_override("panel", perks_sb)
+	root_vb.add_child(perks_card)
+
+	var pvb: VBoxContainer = VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 6)
+	perks_card.add_child(pvb)
+	pvb.add_child(UITheme.make_label("LEGACY CARRY-OVER ON NEW GAME+", 14, Color(1.0, 0.88, 0.46, 1.0)))
+	_add_controls_row(pvb, "+%d Potch" % bonus_potch, "Veteran Treasury Bonus granted at Prologue start (5,600 Potch total)")
+	_add_controls_row(pvb, "Bestiary (%d)" % bestiary_cnt, "Defeated enemy intel & drops carried over immediately")
+	_add_controls_row(pvb, "Codex & %d Books" % old_books_total, "World Codex chapters & all %d/%d Old Books unlocked in the Library" % [old_books_total, old_books_total])
+	_add_controls_row(pvb, "CG & Music Hall", "Full Illustrated CG Gallery, Event Replays & 40-Track Sound Test unlocked")
+
+	var end_card: PanelContainer = PanelContainer.new()
+	end_card.add_theme_stylebox_override("panel", perks_sb.duplicate())
+	root_vb.add_child(end_card)
+
+	var evb: VBoxContainer = VBoxContainer.new()
+	evb.add_theme_constant_override("separation", 4)
+	end_card.add_child(evb)
+	evb.add_child(UITheme.make_label("RECORDED ENDINGS", 14, Color(0.56, 0.94, 1.0, 1.0)))
+	if endings_arr.is_empty():
+		evb.add_child(UITheme.make_label("• Chronicle Cleared (Legacy Ready)", 13, UITheme.TEXT_CREAM))
+	else:
+		for e_v in endings_arr:
+			evb.add_child(UITheme.make_label("✦  " + _format_ending_label(str(e_v)), 13, UITheme.TEXT_CREAM))
+
+	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 14)
+	root_vb.add_child(btn_row)
+
+	var launch_btn: Button = Button.new()
+	launch_btn.text = "★ Launch New Game+ (Legacy)"
+	launch_btn.custom_minimum_size = Vector2(280, 0)
+	_style_ng_plus_button(launch_btn, false)
+	launch_btn.pressed.connect(_on_new_game_plus)
+	btn_row.add_child(launch_btn)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "Close Preview [Esc]"
+	close_btn.custom_minimum_size = Vector2(210, 0)
+	UITheme.style_button(close_btn, UITheme.BORDER_GOLD)
+	close_btn.pressed.connect(close_archives_preview)
+	btn_row.add_child(close_btn)
+
+	launch_btn.focus_neighbor_right = launch_btn.get_path_to(close_btn)
+	launch_btn.focus_neighbor_left = launch_btn.get_path_to(close_btn)
+	close_btn.focus_neighbor_left = close_btn.get_path_to(launch_btn)
+	close_btn.focus_neighbor_right = close_btn.get_path_to(launch_btn)
+	close_btn.call_deferred("grab_focus")
 
 
 func _close_load_panel() -> void:

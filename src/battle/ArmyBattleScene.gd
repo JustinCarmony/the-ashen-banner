@@ -14,11 +14,14 @@ const TERRAIN_COLORS := {
 
 var engine: ArmyEngine = ArmyEngine.new()
 var _return_map: String = "fortress_great_hall"
+var _advance_chapter: bool = false
+var _sand_table_replay: bool = false
 var _selected_uid: String = ""
 var _use_skill_next: bool = false
 var _reachable: Array[Vector2i] = []
 var _hovered_pos: Vector2i = Vector2i(-1, -1)
 var _tile_buttons: Dictionary = {}       # Vector2i -> Button
+var _pending_move_undo: Dictionary = {}  # {uid, from_x, from_y}
 var _headless: bool = false
 
 var _grid_container: GridContainer
@@ -27,6 +30,7 @@ var _info_lbl: Label
 var _unit_lbl: Label
 var _portrait_rect: TextureRect
 var _log_lbl: RichTextLabel
+var _undo_btn: Button
 var _skill_btn: Button
 var _rally_btn: Button
 var _end_btn: Button
@@ -49,9 +53,15 @@ func _ready() -> void:
 	var ctx: Dictionary = SceneRouter.pending_context
 	var war_id: String = str(ctx.get("war_id", "war_01"))
 	_return_map = str(ctx.get("return_map", GameState.current_map))
+	_advance_chapter = bool(ctx.get("advance_chapter", false))
+	_sand_table_replay = bool(ctx.get("sand_table_replay", false))
 	engine.start_war_battle(war_id)
+	for u in engine.units:
+		u["moved"] = false
+	_pending_move_undo.clear()
 	AudioManager.play_bgm(str(engine.war_data.get("bgm", "bgm_war_drums")), 0.35)
 	_build_ui()
+	_update_undo_button()
 	_render_grid()
 	_update_preview(Vector2i(0, 0))
 	if _headless:
@@ -61,15 +71,26 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _briefing_active:
+	if _briefing_active:
+		if event is InputEventKey:
+			var kev: InputEventKey = event as InputEventKey
+			if kev.pressed and not kev.echo:
+				if kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER or kev.keycode == KEY_SPACE or kev.keycode == KEY_ESCAPE:
+					AudioManager.play_sfx("sfx_war_horn")
+					dismiss_briefing()
+					get_viewport().set_input_as_handled()
 		return
+
 	if event is InputEventKey:
-		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and not kev.echo:
-			if kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER or kev.keycode == KEY_SPACE or kev.keycode == KEY_ESCAPE:
-				AudioManager.play_sfx("sfx_war_horn")
-				dismiss_briefing()
+		var kev2: InputEventKey = event as InputEventKey
+		if kev2.pressed and not kev2.echo:
+			if (kev2.keycode == KEY_Z or kev2.keycode == KEY_ESCAPE) and can_undo_move():
+				undo_last_move()
 				get_viewport().set_input_as_handled()
+				return
+	elif event.is_action_pressed("cancel") and can_undo_move():
+		undo_last_move()
+		get_viewport().set_input_as_handled()
 
 
 func _build_ui() -> void:
@@ -93,6 +114,14 @@ func _build_ui() -> void:
 	_info_lbl = UITheme.make_label("", 19, UITheme.TEXT_GOLD)
 	_info_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	top_hb.add_child(_info_lbl)
+
+	_undo_btn = Button.new()
+	_undo_btn.name = "UndoMoveButton"
+	_undo_btn.text = "↩ Undo Move [Z]"
+	_undo_btn.disabled = true
+	UITheme.style_button(_undo_btn, UITheme.BORDER_GOLD)
+	_undo_btn.pressed.connect(func() -> void: undo_last_move())
+	top_hb.add_child(_undo_btn)
 
 	_skill_btn = Button.new()
 	_skill_btn.text = "War Rune Attack: OFF"
@@ -502,7 +531,8 @@ func _render_grid() -> void:
 		c.queue_free()
 	_tile_buttons.clear()
 
-	_info_lbl.text = "%s  |  Turn %d  |  %s" % [engine.get_battle_title(), engine.turn_number, engine.get_objective_text()]
+	var replay_prefix: String = "⚔ SAND-TABLE REPLAY  |  " if _sand_table_replay else ""
+	_info_lbl.text = "%s%s  |  Turn %d  |  %s" % [replay_prefix, engine.get_battle_title(), engine.turn_number, engine.get_objective_text()]
 	_log_lbl.text = "\n".join(engine.battle_log.slice(max(0, engine.battle_log.size() - 4)))
 	if engine.pending_cutins.size() > 0:
 		var ci: Dictionary = engine.pending_cutins[-1]
@@ -511,6 +541,7 @@ func _render_grid() -> void:
 
 	var selected_unit: Dictionary = engine._find_unit(_selected_uid) if _selected_uid != "" else {}
 	var cap: Vector2i = engine.get_capture_tile()
+	var undo_origin: Vector2i = Vector2i(int(_pending_move_undo.get("from_x", -1)), int(_pending_move_undo.get("from_y", -1))) if can_undo_move() else Vector2i(-1, -1)
 	var tile_sz: int = clampi(int(min(960.0 / float(engine.width), 485.0 / float(engine.height))), 34, 54)
 	for y in range(engine.height):
 		for x in range(engine.width):
@@ -528,6 +559,11 @@ func _render_grid() -> void:
 				border_col = Color(1.0, 0.85, 0.25)
 				if u.is_empty():
 					btn.text = "★"
+			if pos == undo_origin and u.is_empty():
+				bg_col = bg_col.lerp(Color(0.95, 0.78, 0.28), 0.35)
+				border_col = Color(1.0, 0.88, 0.38)
+				if btn.text == "":
+					btn.text = "↩"
 			if not u.is_empty():
 				if str(u["side"]) == "player":
 					border_col = Color(1.0, 0.88, 0.35) if str(u["uid"]) == _selected_uid else Color(0.35, 0.72, 1.0)
@@ -647,21 +683,103 @@ func _spawn_grid_popup(tile_pos: Vector2i, text: String, col: Color, font_size: 
 	tw.chain().tween_callback(lbl.queue_free)
 
 
+func can_undo_move() -> bool:
+	if _briefing_active or engine.outcome != "ongoing":
+		return false
+	if _pending_move_undo.is_empty():
+		return false
+	var uid: String = str(_pending_move_undo.get("uid", ""))
+	if uid == "":
+		return false
+	var u: Dictionary = engine._find_unit(uid)
+	if u.is_empty() or not bool(u.get("alive", false)) or bool(u.get("acted", false)):
+		return false
+	return true
+
+
+func _update_undo_button() -> void:
+	if _undo_btn == null or not is_instance_valid(_undo_btn):
+		return
+	var enabled: bool = can_undo_move()
+	_undo_btn.disabled = not enabled
+	_undo_btn.text = "↩ Undo Move [Z]"
+
+
+func undo_last_move() -> bool:
+	if not can_undo_move():
+		return false
+	var uid: String = str(_pending_move_undo.get("uid", ""))
+	var from_x: int = int(_pending_move_undo.get("from_x", 0))
+	var from_y: int = int(_pending_move_undo.get("from_y", 0))
+	var u: Dictionary = engine._find_unit(uid)
+	if u.is_empty():
+		_pending_move_undo.clear()
+		_update_undo_button()
+		return false
+	var occ: Dictionary = engine.get_unit_at(from_x, from_y)
+	if not occ.is_empty() and str(occ.get("uid", "")) != uid:
+		_pending_move_undo.clear()
+		_update_undo_button()
+		return false
+	u["x"] = from_x
+	u["y"] = from_y
+	u["moved"] = false
+	_pending_move_undo.clear()
+	_selected_uid = uid
+	_reachable = engine.get_reachable_tiles(u)
+	var orig_pos: Vector2i = Vector2i(from_x, from_y)
+	_hovered_pos = orig_pos
+	AudioManager.play_sfx("sfx_cancel")
+	_unit_lbl.text = "Move undone: %s returned to (%d, %d) — Select a tile or target." % [
+		str(u.get("name", uid)), from_x, from_y
+	]
+	_update_undo_button()
+	_render_grid()
+	_update_preview(orig_pos)
+	return true
+
+
+func wait_selected_unit() -> bool:
+	if _briefing_active or _selected_uid == "" or engine.outcome != "ongoing":
+		return false
+	var u: Dictionary = engine._find_unit(_selected_uid)
+	if u.is_empty() or not bool(u.get("alive", false)) or bool(u.get("acted", false)):
+		return false
+	u["acted"] = true
+	_pending_move_undo.clear()
+	_selected_uid = ""
+	_reachable.clear()
+	_update_undo_button()
+	_render_grid()
+	if _hovered_pos.x >= 0:
+		_update_preview(_hovered_pos)
+	return true
+
+
 func _on_tile_clicked(pos: Vector2i) -> void:
 	if _briefing_active or engine.outcome != "ongoing":
 		return
 	_hovered_pos = pos
 	var clicked_u: Dictionary = engine.get_unit_at(pos.x, pos.y)
 	if not clicked_u.is_empty() and str(clicked_u["side"]) == "player" and not bool(clicked_u["acted"]):
+		var clicked_uid: String = str(clicked_u["uid"])
+		if not _pending_move_undo.is_empty() and str(_pending_move_undo.get("uid", "")) != clicked_uid:
+			_pending_move_undo.clear()
 		AudioManager.play_sfx("sfx_cursor")
-		_selected_uid = str(clicked_u["uid"])
-		_reachable = engine.get_reachable_tiles(clicked_u)
-		_unit_lbl.text = "Selected: %s (%s) — HP %d/%d | ATK %d DEF %d | War Rune: %s (%d uses)" % [
+		_selected_uid = clicked_uid
+		if bool(clicked_u.get("moved", false)):
+			_reachable.clear()
+		else:
+			_reachable = engine.get_reachable_tiles(clicked_u)
+		var undo_hint: String = " | [Z/Esc] Undo Move" if can_undo_move() else ""
+		_unit_lbl.text = "Selected: %s (%s) — HP %d/%d | ATK %d DEF %d | War Rune: %s (%d uses)%s" % [
 			str(clicked_u["name"]), str(clicked_u["unit_type"]), int(clicked_u["hp"]), int(clicked_u["max_hp"]),
-			int(clicked_u["atk"]), int(clicked_u["def"]), str(clicked_u["skill"]).replace("_", " ").capitalize(), int(clicked_u["skill_uses"])
+			int(clicked_u["atk"]), int(clicked_u["def"]), str(clicked_u["skill"]).replace("_", " ").capitalize(), int(clicked_u["skill_uses"]),
+			undo_hint
 		]
 		if str(clicked_u.get("commander_id", "")) != "":
 			_portrait_rect.texture = DataRegistry.get_portrait_texture(str(clicked_u["commander_id"]))
+		_update_undo_button()
 		_render_grid()
 		_update_preview(pos)
 		return
@@ -675,8 +793,10 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 				var dealt_dmg: int = int(res.get("dmg_to_def", 0))
 				_use_skill_next = false
 				_skill_btn.text = "War Rune Attack: OFF"
+				_pending_move_undo.clear()
 				_selected_uid = ""
 				_reachable.clear()
+				_update_undo_button()
 				_check_end()
 				_render_grid()
 				if was_flanked:
@@ -685,13 +805,30 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 				_update_preview(pos)
 				return
 		elif pos in _reachable:
-			if engine.move_unit(_selected_uid, pos):
-				AudioManager.play_sfx("sfx_unit_march")
-				_reachable = engine.get_reachable_tiles(engine._find_unit(_selected_uid))
-				_check_end()
-				_render_grid()
-				_update_preview(pos)
-				return
+			var moving_u: Dictionary = engine._find_unit(_selected_uid)
+			if not moving_u.is_empty() and not bool(moving_u.get("moved", false)):
+				var from_x: int = int(moving_u.get("x", 0))
+				var from_y: int = int(moving_u.get("y", 0))
+				if pos != Vector2i(from_x, from_y) and engine.move_unit(_selected_uid, pos):
+					AudioManager.play_sfx("sfx_unit_march")
+					moving_u["moved"] = true
+					_reachable.clear()
+					if engine.outcome == "ongoing":
+						_pending_move_undo = {
+							"uid": _selected_uid,
+							"from_x": from_x,
+							"from_y": from_y,
+						}
+						_unit_lbl.text = "%s advanced to (%d, %d) — Attack an enemy, Cast Rally, or press [Z/Esc] to Undo Move." % [
+							str(moving_u.get("name", _selected_uid)), pos.x, pos.y
+						]
+					else:
+						_pending_move_undo.clear()
+					_update_undo_button()
+					_check_end()
+					_render_grid()
+					_update_preview(pos)
+					return
 
 	_update_preview(pos)
 
@@ -702,8 +839,10 @@ func _on_support_rune() -> void:
 	var res: Dictionary = engine.activate_support_war_rune(_selected_uid)
 	if bool(res.get("ok", false)):
 		AudioManager.play_sfx("sfx_war_horn")
+		_pending_move_undo.clear()
 		_selected_uid = ""
 		_reachable.clear()
+		_update_undo_button()
 		_render_grid()
 
 
@@ -714,9 +853,14 @@ func _on_end_turn() -> void:
 		SceneRouter.goto_map(_return_map, "return")
 		return
 	AudioManager.play_sfx("sfx_war_horn")
+	_pending_move_undo.clear()
 	_selected_uid = ""
 	_reachable.clear()
+	_update_undo_button()
 	var ai_events: Array[Dictionary] = engine.end_player_turn()
+	for pu in engine.units:
+		if str(pu.get("side", "")) == "player" and bool(pu.get("alive", false)):
+			pu["moved"] = false
 	_check_end()
 	_render_grid()
 	for ev in ai_events:
@@ -730,8 +874,14 @@ func _on_end_turn() -> void:
 
 func _check_end() -> void:
 	if engine.outcome == "victory":
+		_pending_move_undo.clear()
+		_update_undo_button()
+		if engine.war_id != "":
+			GameState.set_flag("flag_" + engine.war_id + "_won", true)
 		AudioManager.play_bgm("bgm_victory", 0.25)
-		_end_btn.text = "CAMPAIGN VICTORY! Continue →"
+		_end_btn.text = "SAND-TABLE VICTORY! Return →" if _sand_table_replay else "CAMPAIGN VICTORY! Continue →"
 	elif engine.outcome == "defeat":
+		_pending_move_undo.clear()
+		_update_undo_button()
 		AudioManager.play_bgm("bgm_gameover", 0.25)
 		_end_btn.text = "Retreat & Regroup →"

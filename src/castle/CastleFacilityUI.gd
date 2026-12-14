@@ -3742,9 +3742,201 @@ func _open_tablet() -> void:
 		], 14, UITheme.TEXT_GOLD if rec else UITheme.TEXT_MUTED))
 
 
+func is_war_battle_victorious(war_id: String) -> bool:
+	if war_id == "":
+		return false
+	if GameState.completed_wars.has(war_id):
+		return true
+	if GameState.has_flag("flag_" + war_id + "_won"):
+		return true
+	if GameState.has_flag("flag_war_" + war_id + "_won"):
+		return true
+	if GameState.has_flag("flag_" + war_id + "_completed"):
+		return true
+	return false
+
+
+func _format_war_act_label(act_num: int) -> String:
+	match act_num:
+		1:
+			return "ACT I"
+		2:
+			return "ACT II"
+		3:
+			return "ACT III"
+		4:
+			return "ACT IV"
+		_:
+			return "ACT %d" % act_num
+
+
+func _find_war_unit_name(units_v: Variant, target_uid: String, fallback_name: String) -> String:
+	if target_uid != "" and typeof(units_v) == TYPE_ARRAY:
+		var unit_arr: Array = units_v as Array
+		for u_v in unit_arr:
+			if typeof(u_v) == TYPE_DICTIONARY:
+				var u: Dictionary = u_v as Dictionary
+				if str(u.get("id", "")) == target_uid:
+					var uname: String = str(u.get("name", "")).strip_edges()
+					if uname != "":
+						return uname
+	return fallback_name
+
+
+func _format_war_victory_condition(wb: Dictionary) -> String:
+	var vc_v: Variant = wb.get("victory_condition", {})
+	var vc: Dictionary = vc_v as Dictionary if typeof(vc_v) == TYPE_DICTIONARY else {}
+	var vtype: String = str(vc.get("type", "defeat_commander"))
+	var target_uid: String = str(vc.get("target_unit", ""))
+	var target_name: String = _find_war_unit_name(wb.get("enemy_units", []), target_uid, "Enemy Commander")
+	var cap_txt: String = ""
+	var cap_v: Variant = vc.get("capture_tile", [])
+	if typeof(cap_v) == TYPE_ARRAY:
+		var cap_arr: Array = cap_v as Array
+		if cap_arr.size() >= 2:
+			cap_txt = "(%d, %d)" % [int(cap_arr[0]), int(cap_arr[1])]
+	match vtype:
+		"defeat_commander_or_capture":
+			if cap_txt != "":
+				return "Defeat %s OR capture fort %s" % [target_name, cap_txt]
+			return "Defeat %s or capture objective fort" % target_name
+		"capture_fort_or_defeat_commander":
+			if cap_txt != "":
+				return "Capture fort %s OR defeat %s" % [cap_txt, target_name]
+			return "Capture objective fort or defeat %s" % target_name
+		"survive_turns_or_defeat_commander":
+			var turns_needed: int = int(vc.get("survive_turns", wb.get("survive_turns", 6)))
+			return "Hold line %d turns OR defeat %s" % [turns_needed, target_name]
+		_:
+			return "Defeat %s" % target_name
+
+
+func _format_war_defeat_condition(wb: Dictionary) -> String:
+	var dc_v: Variant = wb.get("defeat_condition", {})
+	var dc: Dictionary = dc_v as Dictionary if typeof(dc_v) == TYPE_DICTIONARY else {}
+	var dtype: String = str(dc.get("type", "commander_defeated"))
+	var target_uid: String = str(dc.get("target_unit", ""))
+	var target_name: String = _find_war_unit_name(wb.get("player_units", []), target_uid, "Kaelen's Vanguard")
+	if dtype == "commander_defeated":
+		return "%s falls or all allies routed" % target_name
+	return "All allied battalions routed"
+
+
+func get_war_replay_entries() -> Array[Dictionary]:
+	var keys: Array[String] = []
+	for wid_v in DataRegistry.war_battles.keys():
+		keys.append(str(wid_v))
+	keys.sort()
+
+	var entries: Array[Dictionary] = []
+	for wid in keys:
+		var wb_v: Variant = DataRegistry.war_battles.get(wid, {})
+		var wb: Dictionary = wb_v as Dictionary if typeof(wb_v) == TYPE_DICTIONARY else {}
+		var p_units_v: Variant = wb.get("player_units", [])
+		var e_units_v: Variant = wb.get("enemy_units", [])
+		var p_count: int = (p_units_v as Array).size() if typeof(p_units_v) == TYPE_ARRAY else 0
+		var e_count: int = (e_units_v as Array).size() if typeof(e_units_v) == TYPE_ARRAY else 0
+		entries.append({
+			"id": wid,
+			"title": str(wb.get("name", wb.get("title", wid))),
+			"subtitle": str(wb.get("subtitle", wb.get("objective", ""))),
+			"act": int(wb.get("act", 1)),
+			"act_label": _format_war_act_label(int(wb.get("act", 1))),
+			"victory_condition": _format_war_victory_condition(wb),
+			"defeat_condition": _format_war_defeat_condition(wb),
+			"player_battalions": p_count,
+			"enemy_battalions": e_count,
+			"total_battalions": p_count + e_count,
+			"victorious": is_war_battle_victorious(wid),
+		})
+	return entries
+
+
+func _launch_sand_table_replay(war_id: String) -> void:
+	_close()
+	var replay_ctx: Dictionary = {
+		"war_id": war_id,
+		"return_map": "fortress_great_hall",
+		"advance_chapter": false,
+		"sand_table_replay": true,
+	}
+	if SceneRouter.has_method("goto_army_battle"):
+		SceneRouter.call("goto_army_battle", war_id, "fortress_great_hall", false)
+	else:
+		SceneRouter.goto_war_battle(war_id, "fortress_great_hall")
+	SceneRouter.pending_context = replay_ctx
+
+
 func _open_war_room() -> void:
 	_clear()
-	_title.text = "Elena's War Council — All 8 Tactical Army Campaigns"
+	var entries: Array[Dictionary] = get_war_replay_entries()
+	var won_count: int = 0
+	for entry in entries:
+		if bool(entry.get("victorious", false)):
+			won_count += 1
+	_title.text = "Elena Maris's Sand-Table War Replay Archive  •  %d / %d Victorious" % [won_count, entries.size()]
+
+	# Elena Maris Sand-Table Header Card
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.name = "SandTableArchiveHeader"
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.12, 0.09, 0.14, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 14)
+	head_card.add_child(head_hb)
+
+	var elena_frame: PanelContainer = PanelContainer.new()
+	elena_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.96), UITheme.BORDER_GOLD, 5, 2))
+	elena_frame.custom_minimum_size = Vector2(74, 74)
+	var elena_pt: TextureRect = TextureRect.new()
+	elena_pt.custom_minimum_size = Vector2(66, 66)
+	elena_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	elena_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	elena_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	elena_pt.texture = DataRegistry.get_portrait_texture("elena")
+	elena_frame.add_child(elena_pt)
+	head_hb.add_child(elena_frame)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 5)
+	head_hb.add_child(head_vb)
+
+	head_vb.add_child(UITheme.make_label(
+		"Elena Maris's Sand-Table War Replay Archive  •  All %d Tactical Army Campaigns" % entries.size(),
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var elena_quote: Label = UITheme.make_label(
+		"Elena Maris: \"Every river crossing, ambush, and siege is carved in cedar upon this sand-table. Replay any campaign freely—drills return to the Great Hall without altering chapter progression.\"",
+		13,
+		UITheme.TEXT_CREAM
+	)
+	elena_quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(elena_quote)
+
+	var trophy_strip: HBoxContainer = HBoxContainer.new()
+	trophy_strip.add_theme_constant_override("separation", 6)
+	for idx in range(entries.size()):
+		var ent: Dictionary = entries[idx]
+		var won: bool = bool(ent.get("victorious", false))
+		var pill: PanelContainer = PanelContainer.new()
+		var psb: StyleBoxFlat = UITheme.make_panel_style(
+			Color(0.22, 0.16, 0.06, 0.98) if won else Color(0.08, 0.07, 0.12, 0.88),
+			UITheme.BORDER_GOLD if won else Color(0.34, 0.32, 0.42, 0.80),
+			4,
+			2 if won else 1
+		)
+		psb.content_margin_left = 7
+		psb.content_margin_right = 7
+		psb.content_margin_top = 2
+		psb.content_margin_bottom = 2
+		pill.add_theme_stylebox_override("panel", psb)
+		var pill_txt: String = "🏆 W%d ✓" % (idx + 1) if won else "○ W%d" % (idx + 1)
+		pill.add_child(UITheme.make_label(pill_txt, 11, UITheme.TEXT_GOLD if won else UITheme.TEXT_MUTED))
+		trophy_strip.add_child(pill)
+	head_vb.add_child(trophy_strip)
+	_body.add_child(head_card)
+
 	var wr_unlocked_letters: Array[Dictionary] = get_unlocked_letters()
 	var wr_unread_letters: int = count_unread_letters()
 	var wr_total_letters: int = get_suggestion_box_letters().size()
@@ -3758,18 +3950,118 @@ func _open_war_room() -> void:
 	_body.add_child(b_wr_sbox)
 	_body.add_child(_build_bounty_board_quick_card())
 	_body.add_child(_build_dispatches_quick_card())
-	_body.add_child(UITheme.make_label("Command Orenthia's coalition across 8 major grid-based War Battles:", 15))
-	for wid in DataRegistry.war_battles.keys():
-		var wb: Dictionary = DataRegistry.war_battles[wid]
-		var b := Button.new()
-		var done_tag := " [VICTORY]" if GameState.completed_wars.has(wid) else ""
-		b.text = "%s%s — %s" % [wb.get("name", wb.get("title", wid)), done_tag, wb.get("subtitle", wb.get("objective", ""))]
-		UITheme.style_button(b)
-		b.pressed.connect(func():
-			_close()
-			SceneRouter.goto_war_battle(wid, GameState.current_map)
+
+	_body.add_child(UITheme.make_label("Tactical Army Campaigns — Select a Campaign to Replay on the Sand-Table:", 15, UITheme.TEXT_GOLD))
+
+	for idx in range(entries.size()):
+		var entry: Dictionary = entries[idx]
+		var wid: String = str(entry.get("id", ""))
+		var title_txt: String = str(entry.get("title", wid))
+		var subtitle_txt: String = str(entry.get("subtitle", ""))
+		var act_lbl: String = str(entry.get("act_label", "ACT I"))
+		var vc_txt: String = str(entry.get("victory_condition", ""))
+		var dc_txt: String = str(entry.get("defeat_condition", ""))
+		var p_bat: int = int(entry.get("player_battalions", 0))
+		var e_bat: int = int(entry.get("enemy_battalions", 0))
+		var tot_bat: int = int(entry.get("total_battalions", 0))
+		var victorious: bool = bool(entry.get("victorious", false))
+
+		var card: PanelContainer = PanelContainer.new()
+		card.name = "WarReplayCard_" + wid
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.15, 0.12, 0.09, 0.96) if victorious else Color(0.10, 0.08, 0.14, 0.96),
+			UITheme.BORDER_GOLD if victorious else UITheme.BORDER_CRIMSON,
+			6,
+			2
+		))
+		var row_hb: HBoxContainer = HBoxContainer.new()
+		row_hb.add_theme_constant_override("separation", 12)
+		card.add_child(row_hb)
+
+		# Left Act + Campaign Emblem Tile
+		var emblem: PanelContainer = PanelContainer.new()
+		emblem.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.22, 0.16, 0.06, 0.96) if victorious else Color(0.14, 0.08, 0.12, 0.96),
+			UITheme.BORDER_GOLD if victorious else UITheme.BORDER_CRIMSON,
+			6,
+			2
+		))
+		emblem.custom_minimum_size = Vector2(78, 78)
+		var emb_vb: VBoxContainer = VBoxContainer.new()
+		emb_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		emb_vb.add_theme_constant_override("separation", 2)
+		var act_badge: Label = UITheme.make_label(act_lbl, 12, UITheme.TEXT_GOLD)
+		act_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		emb_vb.add_child(act_badge)
+		var icon_lbl: Label = UITheme.make_label("🏆" if victorious else "⚔", 24, UITheme.TEXT_GOLD if victorious else UITheme.TEXT_CREAM)
+		icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		emb_vb.add_child(icon_lbl)
+		var num_lbl: Label = UITheme.make_label("#%02d" % (idx + 1), 11, UITheme.HP_GREEN if victorious else UITheme.TEXT_MUTED)
+		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		emb_vb.add_child(num_lbl)
+		emblem.add_child(emb_vb)
+		row_hb.add_child(emblem)
+
+		# Middle Campaign Details
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		row_hb.add_child(info_vb)
+
+		var title_hb: HBoxContainer = HBoxContainer.new()
+		title_hb.add_theme_constant_override("separation", 8)
+		var name_lbl: Label = UITheme.make_label("%s  •  %s" % [act_lbl, title_txt], 15, UITheme.TEXT_GOLD)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_hb.add_child(name_lbl)
+
+		var trophy_pill: PanelContainer = PanelContainer.new()
+		var t_sb: StyleBoxFlat = UITheme.make_panel_style(
+			Color(0.20, 0.16, 0.05, 0.98) if victorious else Color(0.10, 0.09, 0.14, 0.90),
+			UITheme.BORDER_GOLD if victorious else Color(0.42, 0.38, 0.48, 0.85),
+			4,
+			2 if victorious else 1
 		)
-		_body.add_child(b)
+		t_sb.content_margin_left = 8
+		t_sb.content_margin_right = 8
+		t_sb.content_margin_top = 2
+		t_sb.content_margin_bottom = 2
+		trophy_pill.add_theme_stylebox_override("panel", t_sb)
+		trophy_pill.add_child(UITheme.make_label(
+			"🏆 ✓ VICTORIOUS" if victorious else "○ UNCONQUERED",
+			11,
+			UITheme.HP_GREEN if victorious else UITheme.TEXT_MUTED
+		))
+		title_hb.add_child(trophy_pill)
+		info_vb.add_child(title_hb)
+
+		if subtitle_txt != "":
+			var sub_lbl: Label = UITheme.make_label(subtitle_txt, 12, UITheme.TEXT_CREAM)
+			sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info_vb.add_child(sub_lbl)
+
+		var vc_lbl: Label = UITheme.make_label("Victory: %s" % vc_txt, 12, Color(0.76, 0.92, 0.78, 1.0))
+		vc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(vc_lbl)
+
+		var dc_lbl: Label = UITheme.make_label("Defeat: %s  •  Battalions: %d Allied vs %d Enemy (%d Total)" % [
+			dc_txt, p_bat, e_bat, tot_bat
+		], 12, Color(0.96, 0.78, 0.72, 1.0))
+		dc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vb.add_child(dc_lbl)
+
+		# Right Replay Button
+		var replay_btn: Button = Button.new()
+		replay_btn.name = "ReplaySandTableBtn_" + wid
+		replay_btn.text = "⚔ Replay on Sand-Table"
+		replay_btn.custom_minimum_size = Vector2(204, 52)
+		UITheme.style_button(replay_btn, UITheme.BORDER_GOLD if victorious else UITheme.BORDER_CRIMSON)
+		var cap_wid: String = wid
+		replay_btn.pressed.connect(func() -> void:
+			_launch_sand_table_replay(cap_wid)
+		)
+		row_hb.add_child(replay_btn)
+
+		_body.add_child(card)
 
 
 func _count_arena_trials_cleared() -> int:

@@ -16,7 +16,8 @@ extends RefCounted
 ## all 12 Elite Regional Monster Hunts (Bounty Board), 13+ Pillar Mastery Tracker & Epilogue Chronicle Integration,
 ## all 36 Heaven Star Bespoke Battle Barks + 108/108 Star Bark Resolution, all 8 War Council Briefings & Multi-Portrait Unite Cut-Ins,
 ## all 18 Fortress Crafting & Rune Synthesis Recipes (Atomic Validation + End-to-End Execution) & all 60/60 Unite Attacks Unbonded vs Bonded Synergy Matrix,
-## all 12 Fortress Expedition Dispatches (Tier/Party/Affinity/Lifecycle/Idempotence/Save-Load), full 15-Pillar 100% Campaign Mastery Tracker, & all AudioManager BGM Aliases + Duel/War BGM Resolution.
+## all 12 Fortress Expedition Dispatches (Tier/Party/Affinity/Lifecycle/Idempotence/Save-Load), full 15-Pillar 100% Campaign Mastery Tracker, & all AudioManager BGM Aliases + Duel/War BGM Resolution,
+## all 24 Hall of Embers Campaign Achievements (0->24 Progressive Unlock, Tier Distribution, Progress Text & Epilogue Chronicle), 6-Family Weapon-Type Slash VFX (BattleScene & RaidBattleScene), & Animated World Water Shimmer / Save-Crystal Beacons (0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -99,6 +100,7 @@ func run_all() -> Dictionary:
 	test_24_battle_barks_war_briefings_and_unite_cutins()
 	test_25_crafting_18_and_all_60_unite_execution()
 	test_26_dispatches_12_mastery_15_and_audio_aliases()
+	test_27_achievements_24_weapon_vfx_and_beacons()
 
 	return {
 		"passed": passed,
@@ -6497,3 +6499,565 @@ func test_26_dispatches_12_mastery_15_and_audio_aliases() -> void:
 
 	AudioManager.stop_bgm()
 	print("  -> Verified all 12/12 Fortress Dispatches (%d total reward entries, %d base Potch, tier/party/busy/affinity/lifecycle/idempotence/Save-Load/0 String flags/UI 0 leaks), 15/15 Campaign Mastery (0%% -> 100.0%%), and all %d BGM_ALIASES + 7 Duels + 8 Wars + 34 Maps + 4 Theater Plays audio resolution." % [total_dispatch_items, total_base_potch_all, alias_keys.size()])
+
+
+# ==============================================================================
+# 27. HALL OF EMBERS 24 ACHIEVEMENTS, 6-FAMILY WEAPON VFX & WATER/CRYSTAL BEACONS
+# ==============================================================================
+func test_27_achievements_24_weapon_vfx_and_beacons() -> void:
+	var sname: String = "27_Achievements24_WeaponVFX_And_Beacons"
+	print("\n[Suite 27] Hall of Embers 24 Achievements, 6-Family Weapon Slash VFX & Water/Crystal Beacons...")
+
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var tree_root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+
+	# --------------------------------------------------------------------------
+	# 1. All 24 Hall of Embers Campaign Achievements (DataRegistry.achievements)
+	# --------------------------------------------------------------------------
+	var raw_achs: Array = DataRegistry.achievements
+	var typed_achs: Array[Dictionary] = CastleFacilityUI.get_achievements()
+	_assert(raw_achs.size() == 24, "DataRegistry.achievements contains exactly 24 medals (got %d)" % raw_achs.size(), sname)
+	_assert(typed_achs.size() == 24, "CastleFacilityUI.get_achievements() returns 24 medals (got %d)" % typed_achs.size(), sname)
+	_assert(CastleFacilityUI.get_achievements_total() == 24, "CastleFacilityUI.get_achievements_total() == 24 (got %d)" % CastleFacilityUI.get_achievements_total(), sname)
+
+	var seen_ach_ids: Dictionary = {}
+	var tier_counts: Dictionary = {"bronze": 0, "silver": 0, "gold": 0, "starlight": 0}
+	var valid_tiers: Array[String] = ["bronze", "silver", "gold", "starlight"]
+
+	for a_v in raw_achs:
+		var is_dict: bool = (typeof(a_v) == TYPE_DICTIONARY)
+		_assert(is_dict, "Achievement entry in DataRegistry.achievements is Dictionary", sname)
+		if not is_dict:
+			continue
+		var a: Dictionary = a_v as Dictionary
+		var aid: String = str(a.get("id", "")).strip_edges()
+		var title: String = str(a.get("title", "")).strip_edges()
+		var tier: String = str(a.get("tier", "")).strip_edges().to_lower()
+		var category: String = str(a.get("category", "")).strip_edges()
+		var icon: String = str(a.get("icon", "")).strip_edges()
+		var desc: String = str(a.get("description", "")).strip_edges()
+		var hint: String = str(a.get("hint", "")).strip_edges()
+
+		_assert(aid != "" and not seen_ach_ids.has(aid), "Achievement '%s' has unique non-empty id" % aid, sname)
+		seen_ach_ids[aid] = true
+		_assert(tier in valid_tiers, "Achievement '%s' has valid tier '%s'" % [aid, tier], sname)
+		if tier_counts.has(tier):
+			tier_counts[tier] = int(tier_counts[tier]) + 1
+		_assert(title != "" and category != "" and icon != "", "Achievement '%s' has non-empty title/category/icon" % aid, sname)
+		_assert(desc != "" and hint != "", "Achievement '%s' has non-empty description & hint" % aid, sname)
+		_assert(not title.contains("*") and not category.contains("*") and not desc.contains("*") and not hint.contains("*"), "Achievement '%s' contains zero raw Markdown '*'" % aid, sname)
+
+	_assert(seen_ach_ids.size() == 24, "All 24 Hall of Embers achievements have distinct IDs (got %d)" % seen_ach_ids.size(), sname)
+	_assert(int(tier_counts.get("bronze", 0)) == 6, "Hall of Embers has exactly 6 bronze medals (got %d)" % int(tier_counts.get("bronze", 0)), sname)
+	_assert(int(tier_counts.get("silver", 0)) == 7, "Hall of Embers has exactly 7 silver medals (got %d)" % int(tier_counts.get("silver", 0)), sname)
+	_assert(int(tier_counts.get("gold", 0)) == 7, "Hall of Embers has exactly 7 gold medals (got %d)" % int(tier_counts.get("gold", 0)), sname)
+	_assert(int(tier_counts.get("starlight", 0)) == 4, "Hall of Embers has exactly 4 starlight medals (got %d)" % int(tier_counts.get("starlight", 0)), sname)
+
+	# 1a. Fresh GameState starts cleanly at 0/24 unlocked & non-empty progress text for all 24
+	GameState.new_game()
+	var eval0: Dictionary = CastleFacilityUI.evaluate_all_achievements()
+	_assert(eval0.size() == 24, "evaluate_all_achievements() returns 24 entries on fresh game (got %d)" % eval0.size(), sname)
+	_assert(CastleFacilityUI.count_unlocked_achievements() == 0, "Fresh game starts at 0/24 achievements unlocked (got %d)" % CastleFacilityUI.count_unlocked_achievements(), sname)
+	_assert(not CastleFacilityUI.is_achievement_unlocked("ach_nonexistent_id"), "Unknown achievement ID returns false cleanly", sname)
+	_assert(CastleFacilityUI.get_achievement_progress_text("ach_nonexistent_id") == "", "Unknown achievement ID returns empty progress text", sname)
+
+	for a in typed_achs:
+		var aid: String = str(a.get("id", ""))
+		var unlocked0: bool = CastleFacilityUI.is_achievement_unlocked(aid)
+		var eval0_val: bool = bool(eval0.get(aid, true))
+		var ptxt0: String = CastleFacilityUI.get_achievement_progress_text(aid)
+		_assert(not unlocked0 and not eval0_val, "Fresh game achievement '%s' starts locked" % aid, sname)
+		_assert(ptxt0.strip_edges() != "" and not ptxt0.contains("*"), "Fresh game achievement '%s' has non-empty clean progress text ('%s')" % [aid, ptxt0], sname)
+
+	# Verify EpilogueScene.compute_campaign_chronicle() on fresh game reports 0/24 medals, 0/18 workshop, 0/12 dispatches
+	var epilogue_packed: PackedScene = load("res://src/ui/EpilogueScene.tscn") as PackedScene
+	_assert(epilogue_packed != null, "EpilogueScene.tscn loads cleanly for Suite 27 Chronicle audit", sname)
+	if epilogue_packed != null:
+		var orphans_before_ep0: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"ending_id": "ending_standard"}
+		var ep0: Control = epilogue_packed.instantiate() as Control
+		_assert(ep0 != null, "EpilogueScene instantiates for fresh 0/24 Chronicle check", sname)
+		if ep0 != null:
+			if tree_root != null:
+				tree_root.add_child(ep0)
+			var led0: Dictionary = ep0.call("compute_campaign_chronicle") as Dictionary
+			_assert(int(led0.get("medals_earned", -1)) == 0 and int(led0.get("medals_total", 0)) == 24, "Fresh Epilogue Chronicle reports medals_earned == 0 / 24", sname)
+			_assert(int(led0.get("workshop_crafted", -1)) == 0 and int(led0.get("workshop_total", 0)) == 18, "Fresh Epilogue Chronicle reports workshop_crafted == 0 / 18", sname)
+			_assert(int(led0.get("dispatches_cleared", -1)) == 0 and int(led0.get("dispatches_total", 0)) == 12, "Fresh Epilogue Chronicle reports dispatches_cleared == 0 / 12", sname)
+			if tree_root != null and ep0.get_parent() == tree_root:
+				tree_root.remove_child(ep0)
+			ep0.free()
+		var orphans_after_ep0: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_ep0 == orphans_before_ep0, "Fresh EpilogueScene frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_ep0, orphans_after_ep0], sname)
+
+	# 1b. Monotonic progressive unlock 0 -> 24 (exactly +1 medal per step across all 24 achievements!)
+	GameState.new_game()
+	var unlock_order: Array[String] = [
+		"ach_red_lantern_leap",
+		"ach_raise_banner",
+		"ach_night_raid_victory",
+		"ach_shatter_covenant",
+		"ach_tactician_victory",
+		"ach_heaven_36",
+		"ach_stars_108",
+		"ach_true_ending_108",
+		"ach_bonds_18",
+		"ach_bonds_108",
+		"ach_arena_sovereign",
+		"ach_bounty_legend_12",
+		"ach_war_commander_8",
+		"ach_duelist_master_7",
+		"ach_iron_skillet_6",
+		"ach_master_angler_16",
+		"ach_rune_delver_11",
+		"ach_stone_chronicler_14",
+		"ach_old_books_12",
+		"ach_suggestion_box_48",
+		"ach_standing_ovation_4",
+		"ach_master_crafter_18",
+		"ach_guild_dispatcher_12",
+		"ach_starlight_forgemaster",
+	]
+	_assert(unlock_order.size() == 24, "Progressive unlock sequence covers all 24 medals", sname)
+
+	var step_idx: int = 0
+	for target_id in unlock_order:
+		step_idx += 1
+		match target_id:
+			"ach_red_lantern_leap":
+				GameState.set_flag("flag_leapt_red_lantern_gorge", true)
+			"ach_raise_banner":
+				GameState.castle_tier = 1
+			"ach_night_raid_victory":
+				GameState.set_flag("flag_night_raid_completed", true)
+			"ach_shatter_covenant":
+				GameState.set_flag("flag_covenant_shade_defeated", true)
+			"ach_tactician_victory":
+				GameState.difficulty = "tactician"
+			"ach_heaven_36":
+				for s_v in DataRegistry.stars_ordered:
+					var s_d: Dictionary = s_v as Dictionary
+					if str(s_d.get("tier", "")).to_lower() == "heaven":
+						GameState.recruit_star(str(s_d.get("id", "")), false)
+			"ach_stars_108":
+				for s_v in DataRegistry.stars_ordered:
+					var s_d: Dictionary = s_v as Dictionary
+					GameState.recruit_star(str(s_d.get("id", "")), false)
+			"ach_true_ending_108":
+				GameState.set_flag("flag_true_ending_mercy", true)
+				GameState.ending_unlocked = "ending_true_108"
+				GameState.set_flag("flag_game_completed", true)
+			"ach_bonds_18":
+				var forged_18: int = 0
+				for s_v in DataRegistry.stars_ordered:
+					if forged_18 >= 18:
+						break
+					var sid_b: String = str((s_v as Dictionary).get("id", ""))
+					if sid_b != "":
+						GameState.set_flag("played_bond_bond_" + sid_b, true)
+						forged_18 += 1
+			"ach_bonds_108":
+				for s_v in DataRegistry.stars_ordered:
+					var sid_b: String = str((s_v as Dictionary).get("id", ""))
+					if sid_b != "":
+						GameState.set_flag("played_bond_bond_" + sid_b, true)
+			"ach_arena_sovereign":
+				for t_i in range(1, 5):
+					GameState.set_flag("flag_arena_trial_%d" % t_i, true)
+			"ach_bounty_legend_12":
+				for mh_v in DataRegistry.monster_hunts:
+					var mhid: String = str((mh_v as Dictionary).get("id", ""))
+					if mhid != "":
+						GameState.set_flag("flag_bounty_cleared_" + mhid, true)
+			"ach_war_commander_8":
+				for w_i in range(1, 9):
+					GameState.completed_wars["war_%02d" % w_i] = true
+			"ach_duelist_master_7":
+				for d_i in range(1, 8):
+					GameState.completed_duels["duel_%02d" % d_i] = true
+			"ach_iron_skillet_6":
+				GameState.cooking_wins = 6
+			"ach_master_angler_16":
+				for f_i in range(1, 17):
+					GameState.set_flag("fish_caught_%02d" % f_i, true)
+			"ach_rune_delver_11":
+				for p_i in range(1, 12):
+					GameState.set_flag("flag_puzzle_%02d_solved" % p_i, true)
+			"ach_stone_chronicler_14":
+				for pl_i in range(1, 15):
+					GameState.set_flag("read_plaque_%02d" % pl_i, true)
+			"ach_old_books_12":
+				for ob_v in DataRegistry.old_books:
+					var obid: String = str((ob_v as Dictionary).get("id", ""))
+					if obid != "":
+						GameState.set_flag("flag_old_book_" + obid, true)
+			"ach_suggestion_box_48":
+				for let_v in DataRegistry.suggestion_box:
+					var lid: String = str((let_v as Dictionary).get("id", ""))
+					if lid != "":
+						GameState.set_flag("flag_letter_read_" + lid, true)
+			"ach_standing_ovation_4":
+				for tp_v in DataRegistry.theater_plays:
+					var tpid: String = str((tp_v as Dictionary).get("id", ""))
+					if tpid != "":
+						GameState.set_flag("flag_theater_cleared_" + tpid, true)
+			"ach_master_crafter_18":
+				for cr_v in DataRegistry.crafting_recipes:
+					var crid: String = str((cr_v as Dictionary).get("id", ""))
+					if crid != "":
+						GameState.set_flag("flag_crafted_" + crid, true)
+			"ach_guild_dispatcher_12":
+				for cm_v in DataRegistry.caravan_missions:
+					var cmid: String = str((cm_v as Dictionary).get("id", ""))
+					if cmid != "":
+						GameState.set_flag("flag_dispatch_cleared_" + cmid, true)
+			"ach_starlight_forgemaster":
+				if GameState.roster_state.has("kaelen"):
+					var k_st: Dictionary = GameState.roster_state["kaelen"] as Dictionary
+					k_st["weapon_level"] = GameState.MAX_WEAPON_LEVEL
+					k_st["temper"] = "ember"
+				GameState.flags["temper_kaelen"] = "ember"
+
+		var unlocked_now: bool = CastleFacilityUI.is_achievement_unlocked(target_id)
+		var count_now: int = CastleFacilityUI.count_unlocked_achievements()
+		var eval_step: Dictionary = CastleFacilityUI.evaluate_all_achievements()
+		var ptxt_now: String = CastleFacilityUI.get_achievement_progress_text(target_id)
+		_assert(unlocked_now, "Step %d/24: achievement '%s' unlocked cleanly" % [step_idx, target_id], sname)
+		_assert(count_now == step_idx, "Step %d/24: count_unlocked_achievements() == %d (got %d)" % [step_idx, step_idx, count_now], sname)
+		_assert(bool(eval_step.get(target_id, false)), "Step %d/24: evaluate_all_achievements()['%s'] == true" % [step_idx, target_id], sname)
+		_assert(ptxt_now.strip_edges() != "" and not ptxt_now.contains("*"), "Step %d/24: progress text for '%s' is non-empty & clean ('%s')" % [step_idx, target_id, ptxt_now], sname)
+
+	# 1c. Final 24/24 state audit across evaluate_all_achievements() & progress text
+	var eval_full: Dictionary = CastleFacilityUI.evaluate_all_achievements()
+	_assert(CastleFacilityUI.count_unlocked_achievements() == 24, "Full campaign unlocks all 24/24 Hall of Embers medals", sname)
+	for a in typed_achs:
+		var aid: String = str(a.get("id", ""))
+		var ptxt_done: String = CastleFacilityUI.get_achievement_progress_text(aid)
+		_assert(bool(eval_full.get(aid, false)) and CastleFacilityUI.is_achievement_unlocked(aid), "Full campaign confirms '%s' unlocked" % aid, sname)
+		_assert(ptxt_done.strip_edges() != "", "Full campaign progress text for '%s' is non-empty ('%s')" % [aid, ptxt_done], sname)
+
+	# 1d. Smoke-test Hall of Embers Library Medals UI tab + 0 orphan leaks
+	var orphans_before_med_ui: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var med_ui: CastleFacilityUI = CastleFacilityUI.new()
+	if tree_root != null:
+		tree_root.add_child(med_ui)
+	med_ui.open_facility("library")
+	med_ui.call("_open_gallery", "medals")
+	var med_texts: Array[String] = []
+	_collect_label_texts(med_ui, med_texts)
+	_assert(_labels_contain_substring(med_texts, "HALL OF EMBERS"), "Library Medals tab renders 'HALL OF EMBERS' header", sname)
+	_assert(_labels_contain_substring(med_texts, "24 / 24 Earned (100%)"), "Library Medals tab renders '24 / 24 Earned (100%%)'", sname)
+	_assert(_labels_contain_substring(med_texts, "BRONZE: 6 / 6"), "Library Medals tab renders 'BRONZE: 6 / 6' pill", sname)
+	_assert(_labels_contain_substring(med_texts, "SILVER: 7 / 7"), "Library Medals tab renders 'SILVER: 7 / 7' pill", sname)
+	_assert(_labels_contain_substring(med_texts, "GOLD: 7 / 7"), "Library Medals tab renders 'GOLD: 7 / 7' pill", sname)
+	_assert(_labels_contain_substring(med_texts, "STARLIGHT: 4 / 4"), "Library Medals tab renders 'STARLIGHT: 4 / 4' pill", sname)
+	if tree_root != null and med_ui.get_parent() == tree_root:
+		tree_root.remove_child(med_ui)
+	med_ui.free()
+	var orphans_after_med_ui: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_med_ui == orphans_before_med_ui, "CastleFacilityUI Hall of Embers Medals tab frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_med_ui, orphans_after_med_ui], sname)
+
+	# 1e. Verify EpilogueScene.compute_campaign_chronicle() at full 24/24 + 18/18 + 12/12 + 0 orphan leaks
+	if epilogue_packed != null:
+		var orphans_before_ep24: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {"ending_id": "ending_true_108"}
+		var ep24: Control = epilogue_packed.instantiate() as Control
+		_assert(ep24 != null, "EpilogueScene instantiates for 24/24 Chronicle audit", sname)
+		if ep24 != null:
+			if tree_root != null:
+				tree_root.add_child(ep24)
+			var led24: Dictionary = ep24.call("compute_campaign_chronicle") as Dictionary
+			_assert(int(led24.get("medals_earned", -1)) == 24 and int(led24.get("medals_total", 0)) == 24, "Epilogue Chronicle reports medals_earned == 24 / 24 (got %d/%d)" % [int(led24.get("medals_earned", -1)), int(led24.get("medals_total", 0))], sname)
+			_assert(int(led24.get("workshop_crafted", -1)) == 18 and int(led24.get("workshop_total", 0)) == 18, "Epilogue Chronicle reports workshop_crafted == 18 / 18 (got %d/%d)" % [int(led24.get("workshop_crafted", -1)), int(led24.get("workshop_total", 0))], sname)
+			_assert(int(led24.get("dispatches_cleared", -1)) == 12 and int(led24.get("dispatches_total", 0)) == 12, "Epilogue Chronicle reports dispatches_cleared == 12 / 12 (got %d/%d)" % [int(led24.get("dispatches_cleared", -1)), int(led24.get("dispatches_total", 0))], sname)
+			_assert(int(led24.get("stars_recruited", -1)) == 108 and int(led24.get("bonds_forged", -1)) == 108, "Epilogue Chronicle reports 108 Stars & 108 Bonds", sname)
+			_assert(int(led24.get("bounties_cleared", -1)) == 12 and int(led24.get("old_books_collected", -1)) == 12, "Epilogue Chronicle reports 12 Bounties & 12 Old Books", sname)
+			_assert(int(led24.get("theater_plays_done", -1)) == 4 and int(led24.get("arena_trials_done", -1)) == 4 and int(led24.get("cooking_rivals_done", -1)) == 6, "Epilogue Chronicle reports 4 Theater, 4 Arena & 6 Cooking", sname)
+			_assert(int(led24.get("letters_read", -1)) == 48 and int(led24.get("fish_caught", -1)) == 16 and int(led24.get("puzzles_solved", -1)) == 11 and int(led24.get("plaques_read", -1)) == 14, "Epilogue Chronicle reports 48 Letters, 16 Fish, 11 Puzzles & 14 Plaques", sname)
+
+			ep24.call("show_campaign_chronicle")
+			var ep_texts: Array[String] = []
+			_collect_label_texts(ep24, ep_texts)
+			_assert(_labels_contain_substring(ep_texts, "24 / 24"), "Epilogue Chronicle UI renders '24 / 24' medals row", sname)
+			_assert(_labels_contain_substring(ep_texts, "18 / 18"), "Epilogue Chronicle UI renders '18 / 18' workshop row", sname)
+			_assert(_labels_contain_substring(ep_texts, "12 / 12"), "Epilogue Chronicle UI renders '12 / 12' dispatches row", sname)
+
+			if tree_root != null and ep24.get_parent() == tree_root:
+				tree_root.remove_child(ep24)
+			ep24.free()
+		var orphans_after_ep24: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_ep24 == orphans_before_ep24, "Full 24/24 EpilogueScene frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_ep24, orphans_after_ep24], sname)
+
+	# --------------------------------------------------------------------------
+	# 2. Weapon-Type Slash VFX (All 6 Families: Normal & Crit) in BattleScene & RaidBattleScene
+	# --------------------------------------------------------------------------
+	var weapon_families: Array[String] = ["sword", "spear", "bow", "axe", "daggers", "staff"]
+	var weapon_alias_cases: Array = [
+		{"raw": "sword", "expected": "sword"},
+		{"raw": "greatsword", "expected": "sword"},
+		{"raw": "katana", "expected": "sword"},
+		{"raw": "spear", "expected": "spear"},
+		{"raw": "lance", "expected": "spear"},
+		{"raw": "halberd", "expected": "spear"},
+		{"raw": "bow", "expected": "bow"},
+		{"raw": "crossbow", "expected": "bow"},
+		{"raw": "longbow", "expected": "bow"},
+		{"raw": "axe", "expected": "axe"},
+		{"raw": "hammer", "expected": "axe"},
+		{"raw": "mace", "expected": "axe"},
+		{"raw": "daggers", "expected": "daggers"},
+		{"raw": "dagger", "expected": "daggers"},
+		{"raw": "claws", "expected": "daggers"},
+		{"raw": "tonfa", "expected": "daggers"},
+		{"raw": "staff", "expected": "staff"},
+		{"raw": "grimoire", "expected": "staff"},
+		{"raw": "wand", "expected": "staff"},
+		{"raw": "unknown_relic", "expected": "sword"},
+	]
+
+	# 2a. BattleScene.tscn Weapon-Type Slash VFX + 81-Star weapon resolution + 0 orphan leaks
+	GameState.new_game()
+	for sid_add in ["garrick", "talia", "brennan", "mireille"]:
+		GameState.recruit_star(sid_add, false)
+	GameState.set_formation_slot(0, "kaelen")
+	GameState.set_formation_slot(1, "garrick")
+	GameState.set_formation_slot(2, "brennan")
+	GameState.set_formation_slot(3, "liora")
+	GameState.set_formation_slot(4, "talia")
+	GameState.set_formation_slot(5, "mireille")
+
+	var battle_packed: PackedScene = load("res://src/battle/BattleScene.tscn") as PackedScene
+	_assert(battle_packed != null, "BattleScene.tscn loads cleanly for Weapon VFX audit", sname)
+	if battle_packed != null:
+		var orphans_before_bvfx: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {
+			"enemies": ["wolf_ash_stalker", "vaelor_footman"],
+			"is_boss": false,
+			"return_map": "greenhollow_village",
+		}
+		var b_inst: Control = battle_packed.instantiate() as Control
+		_assert(b_inst != null, "BattleScene.tscn instantiates cleanly for Weapon VFX audit", sname)
+		if b_inst != null:
+			if tree_root != null:
+				tree_root.add_child(b_inst)
+			var b_vfx: Control = b_inst.get("_spell_vfx_layer") as Control
+			_assert(b_vfx != null, "BattleScene exposes ElementalSpellVFX layer (_spell_vfx_layer)", sname)
+			if b_vfx != null:
+				# Headless guard test
+				b_vfx.call("spawn_weapon_vfx", Vector2(300.0, 260.0), "sword", false, true, Vector2(820.0, 260.0), 1.0)
+				_assert(int(b_vfx.call("get_active_effect_count")) == 0, "BattleScene VFX honors _headless_mode guard (count == 0)", sname)
+
+				# Enable procedural spawning in headless runner to verify all 6 families x normal/crit
+				b_vfx.set("_headless_mode", false)
+				for ac_v in weapon_alias_cases:
+					var ac: Dictionary = ac_v as Dictionary
+					var raw_w: String = str(ac["raw"])
+					var exp_w: String = str(ac["expected"])
+					var norm_w: String = str(b_vfx.call("normalize_weapon_type", raw_w))
+					_assert(norm_w == exp_w, "BattleScene normalize_weapon_type('%s') == '%s' (got '%s')" % [raw_w, exp_w, norm_w], sname)
+
+				for fam in weapon_families:
+					for crit_flag in [false, true]:
+						var is_c: bool = bool(crit_flag)
+						b_vfx.call("spawn_weapon_vfx", Vector2(320.0, 280.0), fam, is_c, true, Vector2(840.0, 280.0), 1.0)
+						_assert(int(b_vfx.call("get_active_effect_count")) == 1, "BattleScene spawned '%s' VFX (crit=%s)" % [fam, str(is_c)], sname)
+						var fx_arr: Array = b_vfx.get("_effects") as Array
+						var fx0: Dictionary = fx_arr[0] as Dictionary
+						var exp_sc: float = 1.35 if is_c else 1.0
+						var exp_life: float = 0.48 if is_c else 0.36
+						var parts: Array = fx0.get("particles", []) as Array
+						_assert(str(fx0.get("kind", "")) == "weapon" and str(fx0.get("weapon", "")) == fam, "BattleScene VFX payload kind=='weapon' & weapon=='%s' (crit=%s)" % [fam, str(is_c)], sname)
+						_assert(bool(fx0.get("is_crit", not is_c)) == is_c, "BattleScene VFX payload is_crit==%s for '%s'" % [str(is_c), fam], sname)
+						_assert(is_equal_approx(float(fx0.get("scale", 0.0)), exp_sc) and is_equal_approx(float(fx0.get("life", 0.0)), exp_life), "BattleScene VFX scale=%.2f & life=%.2f for '%s' (crit=%s)" % [exp_sc, exp_life, fam, str(is_c)], sname)
+						_assert(parts.size() >= 9, "BattleScene VFX '%s' spawns >= 9 sparks/particles (got %d)" % [fam, parts.size()], sname)
+						b_vfx.call("_process", 0.16)
+						_assert(int(b_vfx.call("get_active_effect_count")) == 1, "BattleScene VFX '%s' (crit=%s) remains active mid-swing" % [fam, str(is_c)], sname)
+						b_vfx.call("_process", 0.45)
+						_assert(int(b_vfx.call("get_active_effect_count")) == 0, "BattleScene VFX '%s' (crit=%s) expires cleanly after duration" % [fam, str(is_c)], sname)
+
+				# Heavy weapon 1.12x base scale + 2x battle speed playback rate check
+				b_vfx.call("spawn_weapon_vfx", Vector2(320.0, 280.0), "greatsword", true, true, Vector2(840.0, 280.0), 0.5)
+				var heavy_fx_arr: Array = b_vfx.get("_effects") as Array
+				var h_fx: Dictionary = heavy_fx_arr[0] as Dictionary
+				_assert(is_equal_approx(float(h_fx.get("scale", 0.0)), 1.12 * 1.35), "BattleScene heavy crit greatsword scales to 1.12 * 1.35", sname)
+				_assert(is_equal_approx(float(h_fx.get("rate", 0.0)), 2.0), "BattleScene 2x battle speed (speed_scale=0.5) sets playback rate == 2.0", sname)
+				b_vfx.call("_process", 0.30)
+				_assert(int(b_vfx.call("get_active_effect_count")) == 0, "BattleScene 2x speed VFX expires cleanly in 0.30s", sname)
+
+				# Verify _resolve_attacker_weapon_type across all 81 playable Stars
+				var playable_checked: int = 0
+				for s_v in DataRegistry.stars_ordered:
+					var s_d: Dictionary = s_v as Dictionary
+					if not bool(s_d.get("playable_in_battle", false)):
+						continue
+					var sid_p: String = str(s_d.get("id", ""))
+					var resolved_raw: String = str(b_inst.call("_resolve_attacker_weapon_type", {}, {"id": sid_p}))
+					var resolved_fam: String = str(b_vfx.call("normalize_weapon_type", resolved_raw))
+					_assert(resolved_fam in weapon_families, "BattleScene Star '%s' resolves weapon '%s' -> valid family '%s'" % [sid_p, resolved_raw, resolved_fam], sname)
+					playable_checked += 1
+				_assert(playable_checked == 81, "Verified BattleScene weapon VFX resolution across all 81 playable Stars (got %d)" % playable_checked, sname)
+
+				b_vfx.set("_headless_mode", true)
+
+			if tree_root != null and b_inst.get_parent() == tree_root:
+				tree_root.remove_child(b_inst)
+			b_inst.free()
+		var orphans_after_bvfx: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_bvfx == orphans_before_bvfx, "BattleScene Weapon VFX audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_bvfx, orphans_after_bvfx], sname)
+
+	# 2b. RaidBattleScene.tscn Weapon-Type Slash VFX (All 6 Families: Normal & Crit) + 0 orphan leaks
+	var raid_packed: PackedScene = load("res://src/battle/RaidBattleScene.tscn") as PackedScene
+	_assert(raid_packed != null, "RaidBattleScene.tscn loads cleanly for Weapon VFX audit", sname)
+	if raid_packed != null:
+		var orphans_before_rvfx: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		SceneRouter.pending_context = {
+			"boss_ids": ["boss_malakor_vanguard"],
+			"return_map": "fortress_courtyard",
+		}
+		var r_inst: Control = raid_packed.instantiate() as Control
+		_assert(r_inst != null, "RaidBattleScene.tscn instantiates cleanly for Weapon VFX audit", sname)
+		if r_inst != null:
+			if tree_root != null:
+				tree_root.add_child(r_inst)
+			var r_vfx: Control = r_inst.get("_spell_vfx_layer") as Control
+			_assert(r_vfx != null, "RaidBattleScene exposes ElementalSpellVFX layer (_spell_vfx_layer)", sname)
+			if r_vfx != null:
+				r_vfx.call("spawn_weapon_vfx", Vector2(280.0, 260.0), "spear", false, true, Vector2(760.0, 260.0), 1.0)
+				_assert(int(r_vfx.call("get_active_effect_count")) == 0, "RaidBattleScene VFX honors _headless_mode guard (count == 0)", sname)
+
+				r_vfx.set("_headless_mode", false)
+				for ac_v in weapon_alias_cases:
+					var ac: Dictionary = ac_v as Dictionary
+					var raw_w: String = str(ac["raw"])
+					var exp_w: String = str(ac["expected"])
+					var norm_w: String = str(r_vfx.call("normalize_weapon_type", raw_w))
+					_assert(norm_w == exp_w, "RaidBattleScene normalize_weapon_type('%s') == '%s' (got '%s')" % [raw_w, exp_w, norm_w], sname)
+
+				for fam in weapon_families:
+					for crit_flag in [false, true]:
+						var is_c: bool = bool(crit_flag)
+						r_vfx.call("spawn_weapon_vfx", Vector2(280.0, 280.0), fam, is_c, true, Vector2(760.0, 280.0), 1.0)
+						_assert(int(r_vfx.call("get_active_effect_count")) == 1, "RaidBattleScene spawned '%s' VFX (crit=%s)" % [fam, str(is_c)], sname)
+						var rfx_arr: Array = r_vfx.get("_effects") as Array
+						var rfx0: Dictionary = rfx_arr[0] as Dictionary
+						var exp_sc: float = 1.35 if is_c else 1.0
+						var exp_life: float = 0.48 if is_c else 0.36
+						var rparts: Array = rfx0.get("particles", []) as Array
+						_assert(str(rfx0.get("kind", "")) == "weapon" and str(rfx0.get("weapon", "")) == fam, "RaidBattleScene VFX payload kind=='weapon' & weapon=='%s' (crit=%s)" % [fam, str(is_c)], sname)
+						_assert(bool(rfx0.get("is_crit", not is_c)) == is_c, "RaidBattleScene VFX payload is_crit==%s for '%s'" % [str(is_c), fam], sname)
+						_assert(is_equal_approx(float(rfx0.get("scale", 0.0)), exp_sc) and is_equal_approx(float(rfx0.get("life", 0.0)), exp_life), "RaidBattleScene VFX scale=%.2f & life=%.2f for '%s' (crit=%s)" % [exp_sc, exp_life, fam, str(is_c)], sname)
+						_assert(rparts.size() >= 9, "RaidBattleScene VFX '%s' spawns >= 9 sparks/particles (got %d)" % [fam, rparts.size()], sname)
+						r_vfx.call("_process", 0.16)
+						_assert(int(r_vfx.call("get_active_effect_count")) == 1, "RaidBattleScene VFX '%s' (crit=%s) remains active mid-swing" % [fam, str(is_c)], sname)
+						r_vfx.call("_process", 0.45)
+						_assert(int(r_vfx.call("get_active_effect_count")) == 0, "RaidBattleScene VFX '%s' (crit=%s) expires cleanly after duration" % [fam, str(is_c)], sname)
+
+				# Boss & hero weapon resolution in RaidBattleScene
+				var boss_w_raw: String = str(r_inst.call("_resolve_attacker_weapon_type", {}, {}, true))
+				var boss_w_fam: String = str(r_vfx.call("normalize_weapon_type", boss_w_raw))
+				_assert(boss_w_fam in weapon_families, "RaidBattleScene boss resolves valid weapon family ('%s' -> '%s')" % [boss_w_raw, boss_w_fam], sname)
+				var hero_w_raw: String = str(r_inst.call("_resolve_attacker_weapon_type", {}, {"id": "kaelen"}, false))
+				var hero_w_fam: String = str(r_vfx.call("normalize_weapon_type", hero_w_raw))
+				_assert(hero_w_fam in weapon_families, "RaidBattleScene hero 'kaelen' resolves valid weapon family ('%s' -> '%s')" % [hero_w_raw, hero_w_fam], sname)
+
+				r_vfx.set("_headless_mode", true)
+
+			if tree_root != null and r_inst.get_parent() == tree_root:
+				tree_root.remove_child(r_inst)
+			r_inst.free()
+		var orphans_after_rvfx: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_rvfx == orphans_before_rvfx, "RaidBattleScene Weapon VFX audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_rvfx, orphans_after_rvfx], sname)
+
+	# --------------------------------------------------------------------------
+	# 3. Animated World Water Shimmer & Save-Crystal Sanctum Beacons (0 Orphan Leaks)
+	# --------------------------------------------------------------------------
+	var map_packed: PackedScene = load("res://src/world/MapScene.tscn") as PackedScene
+	_assert(map_packed != null, "MapScene.tscn loads cleanly for Water Shimmer & Crystal Beacon audit", sname)
+	if map_packed != null:
+		var beacon_maps: Array = [
+			{"map_id": "fortress_docks_garden", "expect_water": true, "expect_exact_sparkles": 90, "expect_lava": false, "min_crystals": 1, "expect_crystals": 1},
+			{"map_id": "ember_foundry_depths", "expect_water": true, "expect_exact_sparkles": 90, "expect_lava": true, "min_crystals": 1, "expect_crystals": 4},
+			{"map_id": "sunhaven_port", "expect_water": true, "expect_exact_sparkles": -1, "expect_lava": false, "min_crystals": 1, "expect_crystals": 1},
+			{"map_id": "willow_shrine", "expect_water": true, "expect_exact_sparkles": -1, "expect_lava": false, "min_crystals": 1, "expect_crystals": 2},
+			{"map_id": "fortress_great_hall", "expect_water": false, "expect_exact_sparkles": 0, "expect_lava": false, "min_crystals": 1, "expect_crystals": 2},
+		]
+
+		for bm_v in beacon_maps:
+			var bm: Dictionary = bm_v as Dictionary
+			var mid: String = str(bm["map_id"])
+			var exp_water: bool = bool(bm["expect_water"])
+			var exp_exact_sp: int = int(bm["expect_exact_sparkles"])
+			var exp_lava: bool = bool(bm["expect_lava"])
+			var min_cr: int = int(bm["min_crystals"])
+			var exp_cr: int = int(bm["expect_crystals"])
+
+			GameState.new_game()
+			var orphans_before_map: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			SceneRouter.pending_context = {"map_id": mid, "spawn_id": "default"}
+			var m_inst: Node2D = map_packed.instantiate() as Node2D
+			_assert(m_inst != null, "MapScene instantiates cleanly for '%s'" % mid, sname)
+			if m_inst == null:
+				continue
+			if tree_root != null:
+				tree_root.add_child(m_inst)
+
+			var depth_ov: Node2D = m_inst.call("get_depth_overlay") as Node2D
+			var glow_layer: Node2D = m_inst.call("get_ambient_glow_layer") as Node2D
+			_assert(depth_ov != null, "MapScene '%s' creates MapDepthOverlay" % mid, sname)
+			_assert(glow_layer != null, "MapScene '%s' creates AmbientGlowLayer" % mid, sname)
+
+			if depth_ov != null:
+				var sp_cnt: int = int(depth_ov.call("get_water_sparkle_count"))
+				_assert(sp_cnt >= 0 and sp_cnt <= 90, "MapScene '%s' MapDepthOverlay.get_water_sparkle_count() in [0..90] (got %d)" % [mid, sp_cnt], sname)
+				if exp_water:
+					_assert(sp_cnt > 0, "Water/magma map '%s' generates > 0 water sparkles (got %d)" % [mid, sp_cnt], sname)
+				else:
+					_assert(sp_cnt == 0, "Dry interior map '%s' generates 0 water sparkles (got %d)" % [mid, sp_cnt], sname)
+				if exp_exact_sp >= 0:
+					_assert(sp_cnt == exp_exact_sp, "MapScene '%s' water sparkle count == %d (got %d)" % [mid, exp_exact_sp, sp_cnt], sname)
+				var actual_lava: bool = bool(depth_ov.get("is_lava_biome"))
+				_assert(actual_lava == exp_lava, "MapScene '%s' is_lava_biome == %s (got %s)" % [mid, str(exp_lava), str(actual_lava)], sname)
+
+				var sparkles_arr: Array = depth_ov.get("water_sparkles") as Array
+				_assert(sparkles_arr.size() == sp_cnt, "MapScene '%s' water_sparkles array matches get_water_sparkle_count()" % mid, sname)
+				if not sparkles_arr.is_empty():
+					var sp0: Dictionary = sparkles_arr[0] as Dictionary
+					var sp_last: Dictionary = sparkles_arr[sparkles_arr.size() - 1] as Dictionary
+					_assert(sp0.get("pos", null) is Vector2 and float(sp0.get("speed", 0.0)) > 0.0 and float(sp0.get("size", 0.0)) > 0.0, "MapScene '%s' first water sparkle has valid pos/speed/size" % mid, sname)
+					_assert(sp_last.get("pos", null) is Vector2 and float(sp_last.get("speed", 0.0)) > 0.0 and float(sp_last.get("size", 0.0)) > 0.0, "MapScene '%s' last water sparkle has valid pos/speed/size" % mid, sname)
+
+				# Exercise animation tick cleanly
+				depth_ov.set("animate", true)
+				depth_ov.call("_process", 0.12)
+				_assert(float(depth_ov.get("anim_t")) > 0.0, "MapScene '%s' MapDepthOverlay anim_t advances on _process()" % mid, sname)
+				depth_ov.set("animate", false)
+
+			if glow_layer != null:
+				var cr_cnt: int = int(glow_layer.call("get_crystal_beacon_count"))
+				var total_glows: int = int(glow_layer.call("get_glow_source_count"))
+				_assert(cr_cnt >= min_cr and cr_cnt == exp_cr, "MapScene '%s' AmbientGlowLayer.get_crystal_beacon_count() == %d (got %d)" % [mid, exp_cr, cr_cnt], sname)
+				_assert(total_glows >= cr_cnt, "MapScene '%s' total glow sources (%d) >= crystal beacons (%d)" % [mid, total_glows, cr_cnt], sname)
+
+				var g_sources: Array = glow_layer.get("glow_sources") as Array
+				var verified_crystals: int = 0
+				for gs_v in g_sources:
+					var gs: Dictionary = gs_v as Dictionary
+					if str(gs.get("kind", "")) == "crystal":
+						verified_crystals += 1
+						_assert(gs.get("pos", null) is Vector2 and float(gs.get("intensity", 0.0)) > 0.0, "MapScene '%s' crystal beacon #%d has valid pos & intensity" % [mid, verified_crystals], sname)
+				_assert(verified_crystals == cr_cnt, "MapScene '%s' crystal beacon count matches glow_sources entries (%d)" % [mid, verified_crystals], sname)
+
+				glow_layer.set("animate", true)
+				glow_layer.call("_process", 0.12)
+				_assert(float(glow_layer.get("anim_t")) > 0.0, "MapScene '%s' AmbientGlowLayer anim_t advances on _process()" % mid, sname)
+				glow_layer.set("animate", false)
+
+			if tree_root != null and m_inst.get_parent() == tree_root:
+				tree_root.remove_child(m_inst)
+			m_inst.free()
+			var orphans_after_map: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			_assert(orphans_after_map == orphans_before_map, "MapScene '%s' Water Shimmer & Crystal Beacons free with 0 orphan leaks (before=%d, after=%d)" % [mid, orphans_before_map, orphans_after_map], sname)
+
+	SceneRouter.pending_context = prev_pending_ctx
+	AudioManager.stop_bgm()
+	print("  -> Verified all 24 Hall of Embers Achievements (0->24 progressive unlock, 6B/7S/7G/4SL, Library UI & Epilogue Chronicle 24/18/12), 6-Family Weapon Slash VFX (normal & crit across BattleScene + RaidBattleScene + 81 Stars), and Water Shimmer (<=90) & Save-Crystal Beacons across 5 maps (0 orphan leaks).")

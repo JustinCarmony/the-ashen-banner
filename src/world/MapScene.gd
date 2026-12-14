@@ -129,6 +129,11 @@ const FADE_CURTAIN_LAYER: int = 90
 const PORTAL_FADE_OUT_SEC: float = 0.16
 const PORTAL_FADE_IN_SEC: float = 0.22
 
+const MEDAL_TOAST_LAYER: int = 65
+const MEDAL_TOAST_SLIDE_IN_SEC: float = 0.32
+const MEDAL_TOAST_HOLD_SEC: float = 2.48
+const MEDAL_TOAST_FADE_OUT_SEC: float = 0.40
+
 const FOOTSTEP_INTERVAL_SEC: float = 0.34
 const FOOTSTEP_VOLUME_OFFSET_DB: float = -7.0
 const STONE_FOOTSTEP_TILES: Array[int] = [3, 5, 6, 7, 11, 15]
@@ -279,6 +284,16 @@ var _title_card_main_lbl: Label
 var _title_card_sub_lbl: Label
 var _title_card_tween: Tween
 var _title_card_active: bool = false
+
+# Live Hall of Embers Medal Unlocked Toast Banner
+var _medal_toast_layer: CanvasLayer = null
+var _medal_toast_anchor: CenterContainer = null
+var _medal_toast_panel: PanelContainer = null
+var _medal_toast_title_lbl: Label = null
+var _medal_toast_sub_lbl: Label = null
+var _medal_toast_tween: Tween = null
+var _medal_toast_queue: Array[Dictionary] = []
+var _medal_toast_active: bool = false
 
 # Interactive Illustrated World Map Overlay
 var _world_map_layer: CanvasLayer
@@ -1579,6 +1594,7 @@ func _ready() -> void:
 
 	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
+	check_and_show_new_medals()
 
 
 func _build_fade_curtain() -> void:
@@ -1665,6 +1681,7 @@ func load_map(target_map_id: String, spawn_id: String = "default") -> void:
 		return
 	_maybe_show_chapter_title_card(GameState.current_chapter)
 	_check_chapter_auto_scene()
+	check_and_show_new_medals()
 
 
 func _has_blocking_overlay_open() -> bool:
@@ -1845,6 +1862,20 @@ func _exit_tree() -> void:
 		EventBus.ending_triggered.disconnect(_on_ending_triggered)
 	if EventBus.story_flag_changed.is_connected(_on_story_flag_changed):
 		EventBus.story_flag_changed.disconnect(_on_story_flag_changed)
+	if _medal_toast_tween != null and _medal_toast_tween.is_running():
+		_medal_toast_tween.kill()
+	_medal_toast_tween = null
+	_medal_toast_queue.clear()
+	_medal_toast_active = false
+	if _title_card_tween != null and _title_card_tween.is_running():
+		_title_card_tween.kill()
+	_title_card_tween = null
+	if _fade_curtain_tween != null and _fade_curtain_tween.is_running():
+		_fade_curtain_tween.kill()
+	_fade_curtain_tween = null
+	if _gold_flash_tween != null and _gold_flash_tween.is_running():
+		_gold_flash_tween.kill()
+	_gold_flash_tween = null
 
 
 func _connect_global_signals() -> void:
@@ -1907,6 +1938,7 @@ func _on_chapter_advanced(new_chapter_id: String) -> void:
 	_spawn_side_quest_markers()
 	_refresh_hud()
 	_maybe_show_chapter_title_card(new_chapter_id)
+	check_and_show_new_medals()
 	if new_chapter_id == "ch19_epilogue":
 		if map_id == "willow_shrine" and not GameState.has_flag("played_scene_dlg_ch19_epilogue") and DataRegistry.dialogues.has("dlg_ch19_epilogue"):
 			_check_chapter_auto_scene()
@@ -1932,6 +1964,7 @@ func _on_star_recruited(star_id: String, _total: int) -> void:
 	if _depth_overlay != null and is_instance_valid(_depth_overlay):
 		_depth_overlay.queue_redraw()
 	_refresh_hud()
+	check_and_show_new_medals()
 
 
 func _on_castle_tier_upgraded(new_tier: int) -> void:
@@ -3546,6 +3579,7 @@ func _build_hud() -> void:
 	add_child(_fishing_ui)
 
 	_build_chapter_title_card()
+	_build_medal_toast_banner()
 	_build_world_map_overlay()
 	_build_plaque_modal()
 	_build_side_quest_modal()
@@ -3565,6 +3599,7 @@ func _on_sub_overlay_closed() -> void:
 	_rebuild_party_train()
 	_spawn_side_quest_markers()
 	_refresh_hud()
+	check_and_show_new_medals()
 
 
 func _build_top_right_hud_stack() -> void:
@@ -4352,7 +4387,15 @@ func _load_ng_plus_meta() -> Dictionary:
 
 
 func _apply_ng_plus_carryover_if_needed() -> void:
+	if GameState.has_flag("ng_plus_fresh_run"):
+		return
 	if GameState.has_flag("ng_plus_bonus_applied"):
+		if GameState.has_flag("ng_plus_pending_welcome_toast") and GameState.current_chapter == "ch00_prologue":
+			GameState.set_flag("ng_plus_pending_welcome_toast", false)
+			var meta_applied: Dictionary = _load_ng_plus_meta()
+			var applied_bonus: int = int(meta_applied.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
+			if applied_bonus > 0 and DisplayServer.get_name() != "headless":
+				_show_toast("New Game+ Veteran Bonus!", "+%d Potch & Bestiary/Codex/CG/Old Books/Music Archives Carried Over" % applied_bonus, "star")
 		return
 	var meta: Dictionary = _load_ng_plus_meta()
 	if meta.is_empty() or not bool(meta.get("ng_plus_unlocked", false)):
@@ -4369,7 +4412,8 @@ func _apply_ng_plus_carryover_if_needed() -> void:
 		var bonus: int = int(meta.get("veteran_potch_bonus", NG_PLUS_VETERAN_POTCH))
 		if bonus > 0:
 			GameState.add_potch(bonus)
-			_show_toast("New Game+ Veteran Bonus!", "+%d Potch & Bestiary/Codex/CG/Music Archives Carried Over" % bonus, "star")
+			if DisplayServer.get_name() != "headless":
+				_show_toast("New Game+ Veteran Bonus!", "+%d Potch & Bestiary/Codex/CG/Old Books/Music Archives Carried Over" % bonus, "star")
 
 
 func _get_current_chapter_campfire_scene() -> String:
@@ -4540,6 +4584,162 @@ func _dismiss_chapter_title_card() -> void:
 			if is_instance_valid(_title_card_panel):
 				_title_card_panel.visible = false
 		)
+
+
+func _build_medal_toast_banner() -> void:
+	_medal_toast_layer = CanvasLayer.new()
+	_medal_toast_layer.layer = MEDAL_TOAST_LAYER
+	add_child(_medal_toast_layer)
+
+	_medal_toast_anchor = CenterContainer.new()
+	_medal_toast_anchor.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_medal_toast_anchor.offset_top = 14.0
+	_medal_toast_anchor.offset_bottom = 122.0
+	_medal_toast_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_medal_toast_layer.add_child(_medal_toast_anchor)
+
+	_medal_toast_panel = PanelContainer.new()
+	_medal_toast_panel.custom_minimum_size = Vector2(640.0, 76.0)
+	_medal_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = UITheme.make_panel_style(
+		Color(0.06, 0.05, 0.08, 0.96),
+		Color(0.95, 0.78, 0.34, 1.0),
+		10,
+		3
+	)
+	sb.content_margin_left = 26
+	sb.content_margin_right = 26
+	sb.content_margin_top = 11
+	sb.content_margin_bottom = 11
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.58)
+	sb.shadow_size = 8
+	_medal_toast_panel.add_theme_stylebox_override("panel", sb)
+	_medal_toast_panel.visible = false
+	_medal_toast_panel.modulate.a = 0.0
+	_medal_toast_anchor.add_child(_medal_toast_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 4)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_medal_toast_panel.add_child(vb)
+
+	var top_rule: ColorRect = ColorRect.new()
+	top_rule.custom_minimum_size = Vector2(0.0, 2.0)
+	top_rule.color = Color(0.95, 0.80, 0.38, 0.88)
+	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(top_rule)
+
+	_medal_toast_title_lbl = UITheme.make_label("", 17, Color(1.0, 0.90, 0.48, 1.0))
+	_medal_toast_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_medal_toast_title_lbl.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.02, 0.96))
+	_medal_toast_title_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_medal_toast_title_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_medal_toast_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_medal_toast_title_lbl)
+
+	_medal_toast_sub_lbl = UITheme.make_label("", 13, Color(0.94, 0.90, 0.80, 0.96))
+	_medal_toast_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_medal_toast_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_medal_toast_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_medal_toast_sub_lbl)
+
+	var bot_rule: ColorRect = ColorRect.new()
+	bot_rule.custom_minimum_size = Vector2(0.0, 2.0)
+	bot_rule.color = Color(0.95, 0.80, 0.38, 0.88)
+	bot_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(bot_rule)
+
+
+func _apply_medal_toast_content(ach: Dictionary) -> void:
+	if _medal_toast_title_lbl == null or not is_instance_valid(_medal_toast_title_lbl):
+		return
+	var tier_str: String = str(ach.get("tier", "bronze")).to_upper()
+	var title_str: String = str(ach.get("title", str(ach.get("id", ""))))
+	var desc_str: String = str(ach.get("description", ""))
+	_medal_toast_title_lbl.text = "🏆 MEDAL EARNED · %s: %s" % [tier_str, title_str]
+	if _medal_toast_sub_lbl != null and is_instance_valid(_medal_toast_sub_lbl):
+		_medal_toast_sub_lbl.text = desc_str
+		_medal_toast_sub_lbl.visible = desc_str != ""
+
+
+func check_and_show_new_medals() -> Array[String]:
+	var newly_unlocked: Array[String] = []
+	var achs: Array = DataRegistry.achievements
+	for a_v in achs:
+		if typeof(a_v) != TYPE_DICTIONARY:
+			continue
+		var ach: Dictionary = a_v as Dictionary
+		var ach_id: String = str(ach.get("id", ""))
+		if ach_id == "":
+			continue
+		var seen_flag: String = "toast_seen_" + ach_id
+		if GameState.has_flag(seen_flag):
+			continue
+		if CastleFacilityUI.is_achievement_unlocked(ach_id):
+			GameState.set_flag(seen_flag, true)
+			newly_unlocked.append(ach_id)
+			_medal_toast_queue.append(ach.duplicate(true))
+	if not newly_unlocked.is_empty():
+		_drain_medal_toast_queue()
+	return newly_unlocked
+
+
+func _drain_medal_toast_queue() -> void:
+	if _medal_toast_panel == null or not is_instance_valid(_medal_toast_panel):
+		_medal_toast_queue.clear()
+		_medal_toast_active = false
+		return
+	if DisplayServer.get_name() == "headless":
+		while not _medal_toast_queue.is_empty():
+			var head_v: Variant = _medal_toast_queue.pop_front()
+			if typeof(head_v) == TYPE_DICTIONARY:
+				_apply_medal_toast_content(head_v as Dictionary)
+				AudioManager.play_sfx("sfx_star_recruited")
+		_medal_toast_panel.visible = true
+		_medal_toast_panel.modulate.a = 1.0
+		_medal_toast_active = false
+		return
+	if _medal_toast_active or _medal_toast_queue.is_empty():
+		return
+	var next_v: Variant = _medal_toast_queue.pop_front()
+	if typeof(next_v) != TYPE_DICTIONARY:
+		_drain_medal_toast_queue()
+		return
+	var ach: Dictionary = next_v as Dictionary
+	_medal_toast_active = true
+	_apply_medal_toast_content(ach)
+	AudioManager.play_sfx("sfx_star_recruited")
+
+	if _medal_toast_tween != null and _medal_toast_tween.is_running():
+		_medal_toast_tween.kill()
+	_medal_toast_panel.visible = true
+	_medal_toast_panel.modulate.a = 0.0
+	if _medal_toast_anchor != null and is_instance_valid(_medal_toast_anchor):
+		_medal_toast_anchor.offset_top = -78.0
+		_medal_toast_anchor.offset_bottom = 30.0
+
+	_medal_toast_tween = create_tween()
+	_medal_toast_tween.set_parallel(true)
+	_medal_toast_tween.tween_property(_medal_toast_panel, "modulate:a", 1.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if _medal_toast_anchor != null and is_instance_valid(_medal_toast_anchor):
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_top", 14.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_bottom", 122.0, MEDAL_TOAST_SLIDE_IN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_medal_toast_tween.set_parallel(false)
+	_medal_toast_tween.tween_interval(MEDAL_TOAST_HOLD_SEC)
+	_medal_toast_tween.set_parallel(true)
+	_medal_toast_tween.tween_property(_medal_toast_panel, "modulate:a", 0.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if _medal_toast_anchor != null and is_instance_valid(_medal_toast_anchor):
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_top", -24.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_medal_toast_tween.tween_property(_medal_toast_anchor, "offset_bottom", 84.0, MEDAL_TOAST_FADE_OUT_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_medal_toast_tween.set_parallel(false)
+	_medal_toast_tween.tween_callback(func() -> void:
+		if is_instance_valid(_medal_toast_panel):
+			_medal_toast_panel.visible = false
+		_medal_toast_active = false
+		if not _medal_toast_queue.is_empty():
+			_drain_medal_toast_queue()
+	)
 
 
 func _build_world_map_overlay() -> void:

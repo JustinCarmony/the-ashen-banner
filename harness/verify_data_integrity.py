@@ -618,6 +618,35 @@ def main() -> int:
                 rep_dw.check(False, f"War {wid} bgm '{bgm}' missing OGG and unaliased")
     reports.append(rep_dw)
 
+    # 16. data/castle/achievements.json (24 Hall of Embers Medals)
+    rep_ach = DbReport("castle/achievements.json")
+    ach_list = load_json("data/castle/achievements.json").get("achievements", [])
+    rep_ach.records = len(ach_list)
+    rep_ach.check(len(ach_list) == 24, f"Expected 24 Hall of Embers achievements, got {len(ach_list)}")
+    ach_ids: set[str] = set()
+    valid_tiers = {"bronze", "silver", "gold", "starlight"}
+    tier_counts: dict[str, int] = {"bronze": 0, "silver": 0, "gold": 0, "starlight": 0}
+    for ach in ach_list:
+        aid = str(ach.get("id", "")).strip()
+        rep_ach.check(bool(aid) and aid not in ach_ids, f"Invalid/duplicate achievement id: '{aid}'")
+        ach_ids.add(aid)
+        tier = str(ach.get("tier", "")).strip().lower()
+        rep_ach.check(tier in valid_tiers, f"Achievement {aid} invalid tier '{tier}' (expected one of {sorted(valid_tiers)})")
+        if tier in tier_counts:
+            tier_counts[tier] += 1
+        for req_field in ("title", "category", "icon", "description", "hint"):
+            val = str(ach.get(req_field, "")).strip()
+            rep_ach.check(bool(val), f"Achievement {aid} missing/empty field '{req_field}'")
+        for s_txt in collect_strings(ach):
+            rep_ach.check("*" not in s_txt, f"Achievement {aid} contains raw '*': {s_txt[:60]}")
+        for bb_field in ("title", "description", "hint"):
+            bb_txt = str(ach.get(bb_field, ""))
+            rep_ach.check(has_balanced_italics(bb_txt), f"Achievement {aid}.{bb_field} has unbalanced [i]...[/i]")
+    expected_tier_counts = {"bronze": 6, "silver": 7, "gold": 7, "starlight": 4}
+    for tk, exp_n in expected_tier_counts.items():
+        rep_ach.check(tier_counts[tk] == exp_n, f"Achievements tier '{tk}' count expected {exp_n}, got {tier_counts[tk]}")
+    reports.append(rep_ach)
+
     # Print clean summary table
     print("=" * 86)
     print("THE ASHEN BANNER — CROSS-DATABASE INTEGRITY REPORT (L1e)")
