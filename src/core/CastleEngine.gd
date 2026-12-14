@@ -218,18 +218,21 @@ func get_sharpen_atk_delta(current_weapon_lv: int) -> int:
 func get_sharpen_cost(current_weapon_lv: int) -> int:
 	if current_weapon_lv >= GameState.MAX_WEAPON_LEVEL:
 		return -1
+	var safe_lv: int = maxi(1, current_weapon_lv)
 	for bt in DataRegistry.blacksmith_tiers:
-		if int(bt.get("level", 0)) == current_weapon_lv:
+		if int(bt.get("level", 0)) == safe_lv:
 			var c: int = int(bt.get("cost_to_next", bt.get("cost", 0)))
 			if c > 0:
 				return c
-	return 250 * (current_weapon_lv + 1) * (current_weapon_lv + 1)
+	return 250 * (safe_lv + 1) * (safe_lv + 1)
 
 
 func sharpen_weapon(star_id: String) -> Dictionary:
+	if star_id.strip_edges().is_empty() or not DataRegistry.stars.has(star_id):
+		return {"ok": false, "reason": "Unknown Star '%s'." % star_id}
 	GameState._ensure_roster_entry(star_id)
 	var st: Dictionary = GameState.roster_state[star_id]
-	var cur_lv: int = int(st.get("weapon_level", 1))
+	var cur_lv: int = maxi(1, int(st.get("weapon_level", 1)))
 	if cur_lv >= GameState.MAX_WEAPON_LEVEL:
 		return {"ok": false, "reason": "Weapon is already at Masterwork Peak (Lv.%d)!" % GameState.MAX_WEAPON_LEVEL}
 	var max_allowed: int = get_weapon_level_cap()
@@ -307,6 +310,8 @@ func get_weapon_temper_bonuses(star_id: String) -> Dictionary:
 
 
 func can_temper_weapon(star_id: String, temper_id: String) -> Dictionary:
+	if star_id.strip_edges().is_empty() or not DataRegistry.stars.has(star_id):
+		return {"ok": false, "reason": "Unknown Star '%s'." % star_id}
 	GameState._ensure_roster_entry(star_id)
 	var tdef: Dictionary = get_weapon_temper_def(temper_id)
 	if tdef.is_empty():
@@ -335,7 +340,7 @@ func temper_weapon(star_id: String, temper_id: String) -> Dictionary:
 		return {"ok": false, "reason": "Need %d Potch." % cost}
 	var st: Dictionary = GameState.roster_state[star_id]
 	st["temper"] = temper_id
-	GameState.set_flag("temper_" + star_id, temper_id)
+	GameState.flags.erase("temper_" + star_id)
 	GameState.recalculate_character_stats(star_id, false)
 	var bonuses: Dictionary = get_weapon_temper_bonuses(star_id)
 	return {
@@ -349,6 +354,8 @@ func temper_weapon(star_id: String, temper_id: String) -> Dictionary:
 
 
 func attach_rune(star_id: String, slot_name: String, rune_id: String) -> Dictionary:
+	if star_id.strip_edges().is_empty() or not DataRegistry.stars.has(star_id):
+		return {"ok": false, "reason": "Unknown Star '%s'." % star_id}
 	GameState._ensure_roster_entry(star_id)
 	var star_def: Dictionary = DataRegistry.stars.get(star_id, {})
 	if not bool(star_def.get("rune_slots", {}).get(slot_name, false)):
@@ -366,6 +373,8 @@ func attach_rune(star_id: String, slot_name: String, rune_id: String) -> Diction
 func get_detective_hints(limit: int = 5) -> Array[Dictionary]:
 	## Detective Nyx reveals actionable hints for unrecruited Stars currently reachable!
 	var hints: Array[Dictionary] = []
+	if limit <= 0:
+		return hints
 	for s in DataRegistry.stars_ordered:
 		var sid := str(s["id"])
 		if GameState.recruited_stars.has(sid):

@@ -429,6 +429,26 @@
       "findings": 18,
       "fixed": 18,
       "summary": "Wave 46: Repaired all P0 map geometry bugs and overhauled 10 sparse/cloned towns, citadels, palace wings, and final sanctum into bespoke architectural showpieces."
+    },
+    {
+      "cycle": 44,
+      "ts": 1797235253,
+      "domain": "maps_and_fuzzing",
+      "reviewer": "Neon Level Designer + Save Fuzzing Auditor",
+      "score": 9.8,
+      "findings": 15,
+      "fixed": 15,
+      "summary": "Wave 47: Dressed final 4 P2 maps (fortress_market_wing, emerald_bridge, cinderpeak_mines, fortress_docks_garden), cleared last 2 story_graph P3 notes (audit_opening_hour 0/0/0/0), completed Dialogue/Cards/Fishing ergonomics, and fixed 9 real save-corruption/boundary/quest-lock defects via 231-check fuzzing."
+    },
+    {
+      "cycle": 45,
+      "ts": 1797235253,
+      "domain": "tilesets_props_ui_and_controls",
+      "reviewer": "Neon Visual Critic + Surgical Repair Artist + Controls Engineer",
+      "score": 9.7,
+      "findings": 31,
+      "fixed": 31,
+      "summary": "Wave 48: Audited 10 biome tilesets, 39 props, and 35 UI icons; regenerated 7 P0/P1 assets (bash.42 RD, .19 reserve left: tavern_table, market_stall, forge_anvil, red_lantern, marsh_tree1, war_unit_mage, war_unit_cavalry), applied bash Pillow fixes (Save Crystal halo, locked compass star, 5 biome roofs, 10 rocky cliffs, water/wood seams, 3 corrupted disk props) and re-composited all 10 tilesets; added 100% mouse-free keyboard+gamepad controls to DuelScene, ArmyBattleScene (tactical grid cursor), and RaidBattleScene."
     }
   ]
 }

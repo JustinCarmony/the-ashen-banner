@@ -83,6 +83,9 @@ var _close_btn: Button = null
 var _lobby_view: VBoxContainer = null
 var _lobby_grid: GridContainer = null
 var _lobby_deck_lbl: Label = null
+var _lobby_duel_buttons: Array[Button] = []
+var _edit_deck_btn: Button = null
+var _suppress_hand_focus_sfx: bool = false
 
 var _match_view: VBoxContainer = null
 var _score_player_lbl: Label = null
@@ -104,8 +107,15 @@ var _back_lobby_btn: Button = null
 var _collection_view: VBoxContainer = null
 var _collection_summary_lbl: Label = null
 var _collection_grid: GridContainer = null
+var _collection_auto_btn: Button = null
+var _collection_toggle_buttons: Array[Button] = []
 
 var _rules_view: VBoxContainer = null
+
+
+func _exit_tree() -> void:
+	_lobby_duel_buttons.clear()
+	_collection_toggle_buttons.clear()
 
 
 func _ready() -> void:
@@ -129,10 +139,173 @@ func _process(delta: float) -> void:
 				play_ai_turn()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("cancel"):
-		close_game()
+func _is_key_pressed(event: InputEvent, key_code: Key, allow_modifiers: bool = false) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var ke: InputEventKey = event as InputEventKey
+	if not ke.pressed:
+		return false
+	if not allow_modifiers and (ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed):
+		return false
+	return ke.keycode == key_code or ke.physical_keycode == key_code
+
+
+func _is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
+	if not (event is InputEventJoypadButton):
+		return false
+	var jb: InputEventJoypadButton = event as InputEventJoypadButton
+	return jb.pressed and jb.button_index == btn
+
+
+func _mark_input_handled() -> void:
+	if is_inside_tree() and get_viewport() != null:
 		get_viewport().set_input_as_handled()
+
+
+func _get_focus_owner_safe() -> Control:
+	if not is_inside_tree() or get_viewport() == null:
+		return null
+	var owner_ctrl: Control = get_viewport().gui_get_focus_owner()
+	if owner_ctrl != null and is_instance_valid(owner_ctrl):
+		return owner_ctrl
+	return null
+
+
+func _is_focus_in_board() -> bool:
+	var owner_ctrl: Control = _get_focus_owner_safe()
+	if owner_ctrl == null:
+		return false
+	for cell_w in _board_cells:
+		var btn_v: Variant = cell_w.get("btn", null)
+		if btn_v is Control and (btn_v as Control) == owner_ctrl:
+			return true
+	return false
+
+
+func _is_focus_in_hand() -> bool:
+	var owner_ctrl: Control = _get_focus_owner_safe()
+	if owner_ctrl == null:
+		return false
+	for slot in _player_hand_slots:
+		var btn_v: Variant = slot.get("btn", null)
+		if btn_v is Control and (btn_v as Control) == owner_ctrl:
+			return true
+	return false
+
+
+func _digit_key_to_hand_index(event: InputEvent) -> int:
+	if not (event is InputEventKey):
+		return -1
+	var ke: InputEventKey = event as InputEventKey
+	if not ke.pressed or ke.echo or ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed:
+		return -1
+	var code: Key = ke.keycode if ke.keycode != KEY_NONE else ke.physical_keycode
+	match code:
+		KEY_1, KEY_KP_1: return 0
+		KEY_2, KEY_KP_2: return 1
+		KEY_3, KEY_KP_3: return 2
+		KEY_4, KEY_KP_4: return 3
+		KEY_5, KEY_KP_5: return 4
+		_: return -1
+
+
+func _cycle_non_match_tab(delta: int) -> void:
+	var tabs: Array[String] = ["lobby", "collection", "rules"]
+	var cur_idx: int = tabs.find(_active_view)
+	if cur_idx < 0:
+		return
+	var next_tab: String = tabs[(cur_idx + delta + tabs.size()) % tabs.size()]
+	AudioManager.play_sfx("sfx_page_turn")
+	_switch_view(next_tab)
+	if next_tab == "lobby":
+		_refresh_lobby_ui()
+	elif next_tab == "collection":
+		_refresh_collection_ui()
+	else:
+		call_deferred("_focus_rules_default")
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree():
+		return
+
+	# Active match 1-5 quick card selection hotkeys
+	if _active_view == "match" and _match_active and not _match_over and _current_turn == "player":
+		var hand_key_idx: int = _digit_key_to_hand_index(event)
+		if hand_key_idx >= 0:
+			if hand_key_idx < _player_hand.size():
+				_selected_hand_idx = hand_key_idx
+				AudioManager.play_sfx("sfx_cursor")
+				_refresh_hand_selection_styles()
+				_wire_match_focus_neighbors()
+				if not _is_focus_in_board():
+					_focus_first_empty_board_cell()
+			_mark_input_handled()
+			return
+
+	# Cancel / Back: return focus to hand on board, return to lobby from sub-tabs, or close cleanly
+	var is_cancel: bool = (
+		not event.is_echo()
+		and (
+			event.is_action_pressed("cancel")
+			or event.is_action_pressed("ui_cancel")
+			or _is_key_pressed(event, KEY_ESCAPE, true)
+			or _is_key_pressed(event, KEY_BACKSPACE, true)
+			or _is_joy_pressed(event, JOY_BUTTON_B)
+		)
+	)
+	if is_cancel:
+		if _active_view == "match" and _match_active and not _match_over and _is_focus_in_board():
+			AudioManager.play_sfx("sfx_cancel")
+			_focus_player_hand(_selected_hand_idx)
+			_mark_input_handled()
+			return
+		if _active_view == "collection" or _active_view == "rules":
+			AudioManager.play_sfx("sfx_cancel")
+			_switch_view("lobby")
+			_refresh_lobby_ui()
+			_mark_input_handled()
+			return
+		close_game()
+		_mark_input_handled()
+		return
+
+	# Tab cycling via LB/RB or Q/E in Lobby / Collection / Rules views
+	if _active_view != "match" and not event.is_echo():
+		if event.is_action_pressed("ui_page_up") or _is_key_pressed(event, KEY_Q, false) or _is_joy_pressed(event, JOY_BUTTON_LEFT_SHOULDER):
+			_cycle_non_match_tab(-1)
+			_mark_input_handled()
+			return
+		if event.is_action_pressed("ui_page_down") or _is_key_pressed(event, KEY_E, false) or _is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER):
+			_cycle_non_match_tab(1)
+			_mark_input_handled()
+			return
+
+	# Focus recovery if directional input is pressed while no control in this overlay has focus
+	if (
+		event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+	):
+		var cur_focus: Control = _get_focus_owner_safe()
+		if cur_focus == null or not cur_focus.is_visible_in_tree() or not is_ancestor_of(cur_focus):
+			_focus_active_view_default()
+			_mark_input_handled()
+			return
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree():
+		return
+	if not event.is_echo() and (_is_joy_pressed(event, JOY_BUTTON_A) or _is_key_pressed(event, KEY_Z, false)):
+		var cur_focus: Control = _get_focus_owner_safe()
+		if cur_focus is BaseButton and is_ancestor_of(cur_focus):
+			var bb: BaseButton = cur_focus as BaseButton
+			if not bb.disabled and bb.is_visible_in_tree():
+				_mark_input_handled()
+				bb.pressed.emit()
+				return
 
 
 # =============================================================================
@@ -445,6 +618,8 @@ func start_match(rival_id: String, custom_player_deck: Array[String] = []) -> Di
 	if _ui_built:
 		_switch_view("match")
 		_refresh_match_ui()
+		if visible:
+			call_deferred("_focus_player_hand", 0)
 
 	return {
 		"ok": true,
@@ -626,6 +801,11 @@ func play_player_move(hand_idx: int, gx: int, gy: int, immediate_ai: bool = true
 
 	if _ui_built:
 		_refresh_match_ui()
+		if visible and _active_view == "match":
+			if _match_over:
+				call_deferred("_focus_match_over_default")
+			elif _current_turn == "player":
+				call_deferred("_focus_player_hand", _selected_hand_idx)
 	return res
 
 
@@ -650,6 +830,11 @@ func play_ai_turn() -> Dictionary:
 
 	if _ui_built:
 		_refresh_match_ui()
+		if visible and _active_view == "match":
+			if _match_over:
+				call_deferred("_focus_match_over_default")
+			elif _current_turn == "player":
+				call_deferred("_focus_player_hand", _selected_hand_idx)
 	return res
 
 
@@ -929,6 +1114,7 @@ func open_game(initial_rival_id: String = "") -> void:
 	else:
 		_switch_view("lobby")
 		_refresh_lobby_ui()
+		call_deferred("_focus_lobby_default")
 
 
 func close_game() -> void:
@@ -1031,6 +1217,7 @@ func _build_ui() -> void:
 	_tab_rules_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_page_turn")
 		_switch_view("rules")
+		call_deferred("_focus_rules_default")
 	)
 	tab_hb.add_child(_tab_rules_btn)
 
@@ -1082,16 +1269,16 @@ func _build_lobby_view(parent: Control) -> void:
 	_lobby_deck_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lobby_deck_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dhb.add_child(_lobby_deck_lbl)
-	var edit_deck_btn: Button = Button.new()
-	edit_deck_btn.text = "Customize Deck"
-	UITheme.style_button(edit_deck_btn)
-	edit_deck_btn.add_theme_font_size_override("font_size", 13)
-	edit_deck_btn.pressed.connect(func() -> void:
+	_edit_deck_btn = Button.new()
+	_edit_deck_btn.text = "Customize Deck"
+	UITheme.style_button(_edit_deck_btn)
+	_edit_deck_btn.add_theme_font_size_override("font_size", 13)
+	_edit_deck_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_page_turn")
 		_switch_view("collection")
 		_refresh_collection_ui()
 	)
-	dhb.add_child(edit_deck_btn)
+	dhb.add_child(_edit_deck_btn)
 	_lobby_view.add_child(deck_bar)
 
 
@@ -1257,6 +1444,10 @@ func _build_match_view(parent: Control) -> void:
 		var slot: Dictionary = _build_card_slot_widget(left_vb, Vector2(228, 76), func() -> void:
 			_on_player_hand_clicked(cap_i)
 		)
+		var hbtn: Button = slot["btn"] as Button
+		hbtn.focus_entered.connect(func() -> void:
+			_on_player_hand_focused(cap_i)
+		)
 		_player_hand_slots.append(slot)
 
 	# Center Column: 3x3 Tabletop Felt Grid
@@ -1318,6 +1509,7 @@ func _build_match_view(parent: Control) -> void:
 		var rslot: Dictionary = _build_card_slot_widget(right_vb, Vector2(246, 66), Callable())
 		var rbtn: Button = rslot["btn"] as Button
 		rbtn.disabled = true
+		rbtn.focus_mode = Control.FOCUS_NONE
 		_rival_hand_slots.append(rslot)
 
 	# --- Bottom Action & Log Bar ---
@@ -1372,18 +1564,18 @@ func _build_collection_view(parent: Control) -> void:
 	_collection_summary_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(_collection_summary_lbl)
 
-	var auto_btn: Button = Button.new()
-	auto_btn.text = "★ Auto-Select Best 5"
-	UITheme.style_button(auto_btn, UITheme.BORDER_GOLD)
-	auto_btn.add_theme_font_size_override("font_size", 13)
-	auto_btn.pressed.connect(func() -> void:
+	_collection_auto_btn = Button.new()
+	_collection_auto_btn.text = "★ Auto-Select Best 5"
+	UITheme.style_button(_collection_auto_btn, UITheme.BORDER_GOLD)
+	_collection_auto_btn.add_theme_font_size_override("font_size", 13)
+	_collection_auto_btn.pressed.connect(func() -> void:
 		_custom_deck.clear()
 		_custom_deck = get_best_player_deck()
 		AudioManager.play_sfx("sfx_confirm")
 		_refresh_collection_ui()
 		_refresh_lobby_ui()
 	)
-	top_hb.add_child(auto_btn)
+	top_hb.add_child(_collection_auto_btn)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1547,6 +1739,7 @@ func _refresh_lobby_ui() -> void:
 	if not _ui_built:
 		return
 	_refresh_header_stats()
+	_lobby_duel_buttons.clear()
 	_clear_container(_lobby_grid)
 
 	for rdef in _rivals_list:
@@ -1598,6 +1791,7 @@ func _refresh_lobby_ui() -> void:
 		var duel_btn: Button = Button.new()
 		duel_btn.text = "Rematch" if beaten else "Challenge!"
 		duel_btn.custom_minimum_size = Vector2(114, 48)
+		duel_btn.focus_mode = Control.FOCUS_ALL
 		UITheme.style_button(duel_btn, UITheme.BORDER_GOLD if not beaten else UITheme.BORDER_CRIMSON)
 		duel_btn.add_theme_font_size_override("font_size", 14)
 		var cap_rid: String = rid
@@ -1605,6 +1799,7 @@ func _refresh_lobby_ui() -> void:
 			start_match(cap_rid)
 		)
 		hb.add_child(duel_btn)
+		_lobby_duel_buttons.append(duel_btn)
 
 	if _lobby_deck_lbl != null:
 		var deck_ids: Array[String] = get_best_player_deck()
@@ -1613,6 +1808,10 @@ func _refresh_lobby_ui() -> void:
 			var cdef: Dictionary = get_card_def(cid)
 			names.append(str(cdef.get("name", cid)))
 		_lobby_deck_lbl.text = "Active 5-Card Hand: " + "  |  ".join(names)
+
+	_wire_lobby_focus_neighbors()
+	if visible and _active_view == "lobby":
+		call_deferred("_focus_lobby_default")
 
 
 func _refresh_match_ui() -> void:
@@ -1675,26 +1874,32 @@ func _refresh_match_ui() -> void:
 			rpanel.visible = false
 
 	# Update 3x3 Board Cells
+	var board_can_focus: bool = _match_active and not _match_over and _current_turn == "player"
 	for i in range(TOTAL_CELLS):
 		var cell_widget: Dictionary = _board_cells[i]
 		var cell_data: Dictionary = _board[i] if i < _board.size() else {}
+		var btn: Button = cell_widget["btn"] as Button
 		if cell_data.is_empty():
 			_apply_card_to_slot(cell_widget, {}, "", false, false)
+			btn.disabled = not board_can_focus
 		else:
 			var c_v: Variant = cell_data.get("card", {})
 			var c_dict: Dictionary = c_v as Dictionary if typeof(c_v) == TYPE_DICTIONARY else {}
 			_apply_card_to_slot(cell_widget, c_dict, str(cell_data.get("owner", "player")), false, bool(cell_data.get("flipped", false)))
-			var btn: Button = cell_widget["btn"] as Button
-			btn.disabled = true
+			# Keep occupied cells focus-traversable during player turn so 3x3 grid navigation never dead-ends
+			btn.disabled = not board_can_focus
 
 	if _match_log_lbl != null:
 		_match_log_lbl.text = _last_log_line
+
+	_wire_match_focus_neighbors()
 
 
 func _refresh_collection_ui() -> void:
 	if not _ui_built:
 		return
 	_refresh_header_stats()
+	_collection_toggle_buttons.clear()
 	_clear_container(_collection_grid)
 
 	var active_deck: Array[String] = get_best_player_deck()
@@ -1761,6 +1966,7 @@ func _refresh_collection_ui() -> void:
 		if owned:
 			var toggle_b: Button = Button.new()
 			toggle_b.text = "✓ In Hand" if in_deck else "+ Put in Hand"
+			toggle_b.focus_mode = Control.FOCUS_ALL
 			UITheme.style_button(toggle_b, UITheme.BORDER_GOLD if in_deck else UITheme.BORDER_CRIMSON)
 			toggle_b.add_theme_font_size_override("font_size", 12)
 			var cap_cid: String = cid
@@ -1768,6 +1974,253 @@ func _refresh_collection_ui() -> void:
 				_toggle_card_in_custom_deck(cap_cid)
 			)
 			vb.add_child(toggle_b)
+			_collection_toggle_buttons.append(toggle_b)
+
+	_wire_collection_focus_neighbors()
+	if visible and _active_view == "collection":
+		call_deferred("_focus_collection_default")
+
+
+func _wire_header_tabs_focus(down_target: Control, up_target: Control) -> void:
+	var header_btns: Array[Button] = []
+	for cand in [_tab_lobby_btn, _tab_collection_btn, _tab_rules_btn, _close_btn]:
+		if cand != null and is_instance_valid(cand):
+			header_btns.append(cand)
+	var hcount: int = header_btns.size()
+	for i in range(hcount):
+		var cur: Button = header_btns[i]
+		var prev_b: Button = header_btns[(i - 1 + hcount) % hcount]
+		var next_b: Button = header_btns[(i + 1) % hcount]
+		cur.focus_neighbor_left = cur.get_path_to(prev_b)
+		cur.focus_neighbor_right = cur.get_path_to(next_b)
+		if down_target != null and is_instance_valid(down_target):
+			cur.focus_neighbor_bottom = cur.get_path_to(down_target)
+		if up_target != null and is_instance_valid(up_target):
+			cur.focus_neighbor_top = cur.get_path_to(up_target)
+
+
+func _wire_lobby_focus_neighbors() -> void:
+	var count: int = _lobby_duel_buttons.size()
+	var first_duel: Control = _lobby_duel_buttons[0] if count > 0 else _close_btn
+	var bottom_target: Control = _edit_deck_btn if (_edit_deck_btn != null and is_instance_valid(_edit_deck_btn)) else first_duel
+	_wire_header_tabs_focus(first_duel, bottom_target)
+	if count == 0:
+		return
+	for i in range(count):
+		var cur: Button = _lobby_duel_buttons[i]
+		var col: int = i % 2
+		var up_idx: int = i - 2
+		var down_idx: int = i + 2
+		if up_idx >= 0:
+			cur.focus_neighbor_top = cur.get_path_to(_lobby_duel_buttons[up_idx])
+		else:
+			var top_tab: Button = _tab_lobby_btn if col == 0 else _tab_collection_btn
+			if top_tab != null and is_instance_valid(top_tab):
+				cur.focus_neighbor_top = cur.get_path_to(top_tab)
+			else:
+				cur.focus_neighbor_top = cur.get_path_to(_lobby_duel_buttons[count - 1])
+		if down_idx < count:
+			cur.focus_neighbor_bottom = cur.get_path_to(_lobby_duel_buttons[down_idx])
+		elif _edit_deck_btn != null and is_instance_valid(_edit_deck_btn):
+			cur.focus_neighbor_bottom = cur.get_path_to(_edit_deck_btn)
+		else:
+			cur.focus_neighbor_bottom = cur.get_path_to(_lobby_duel_buttons[col])
+		if col == 0 and i + 1 < count:
+			cur.focus_neighbor_right = cur.get_path_to(_lobby_duel_buttons[i + 1])
+			cur.focus_neighbor_left = cur.get_path_to(_lobby_duel_buttons[i + 1])
+		elif col == 1:
+			cur.focus_neighbor_left = cur.get_path_to(_lobby_duel_buttons[i - 1])
+			cur.focus_neighbor_right = cur.get_path_to(_lobby_duel_buttons[i - 1])
+		else:
+			cur.focus_neighbor_left = cur.get_path_to(cur)
+			cur.focus_neighbor_right = cur.get_path_to(cur)
+	if _edit_deck_btn != null and is_instance_valid(_edit_deck_btn):
+		_edit_deck_btn.focus_neighbor_top = _edit_deck_btn.get_path_to(_lobby_duel_buttons[count - 1])
+		_edit_deck_btn.focus_neighbor_bottom = _edit_deck_btn.get_path_to(_lobby_duel_buttons[0])
+		_edit_deck_btn.focus_neighbor_left = _edit_deck_btn.get_path_to(_edit_deck_btn)
+		_edit_deck_btn.focus_neighbor_right = _edit_deck_btn.get_path_to(_edit_deck_btn)
+
+
+func _wire_collection_focus_neighbors() -> void:
+	var count: int = _collection_toggle_buttons.size()
+	var first_c: Control = _collection_toggle_buttons[0] if count > 0 else _collection_auto_btn
+	var last_c: Control = _collection_toggle_buttons[count - 1] if count > 0 else _collection_auto_btn
+	_wire_header_tabs_focus(_collection_auto_btn if _collection_auto_btn != null else first_c, last_c)
+	if _collection_auto_btn != null and is_instance_valid(_collection_auto_btn):
+		if _tab_collection_btn != null and is_instance_valid(_tab_collection_btn):
+			_collection_auto_btn.focus_neighbor_top = _collection_auto_btn.get_path_to(_tab_collection_btn)
+		if count > 0:
+			_collection_auto_btn.focus_neighbor_bottom = _collection_auto_btn.get_path_to(_collection_toggle_buttons[0])
+	var cols: int = 4
+	for i in range(count):
+		var cur: Button = _collection_toggle_buttons[i]
+		var prev_b: Button = _collection_toggle_buttons[(i - 1 + count) % count]
+		var next_b: Button = _collection_toggle_buttons[(i + 1) % count]
+		cur.focus_neighbor_left = cur.get_path_to(prev_b)
+		cur.focus_neighbor_right = cur.get_path_to(next_b)
+		if i >= cols:
+			cur.focus_neighbor_top = cur.get_path_to(_collection_toggle_buttons[i - cols])
+		elif _collection_auto_btn != null and is_instance_valid(_collection_auto_btn):
+			cur.focus_neighbor_top = cur.get_path_to(_collection_auto_btn)
+		if i + cols < count:
+			cur.focus_neighbor_bottom = cur.get_path_to(_collection_toggle_buttons[i + cols])
+		else:
+			cur.focus_neighbor_bottom = cur.get_path_to(_collection_toggle_buttons[i % cols])
+
+
+func _wire_match_focus_neighbors() -> void:
+	if _board_cells.size() < TOTAL_CELLS or _player_hand_slots.size() < DECK_SIZE:
+		return
+	var hand_count: int = mini(_player_hand.size(), _player_hand_slots.size())
+	var clamped_sel: int = clampi(_selected_hand_idx, 0, maxi(0, hand_count - 1))
+	var selected_hand_btn: Button = null
+	if hand_count > 0:
+		selected_hand_btn = _player_hand_slots[clamped_sel]["btn"] as Button
+
+	# Player hand: vertical wrap-around + Right moves straight onto the 3x3 board
+	for i in range(hand_count):
+		var hbtn: Button = _player_hand_slots[i]["btn"] as Button
+		var prev_h: Button = _player_hand_slots[(i - 1 + hand_count) % hand_count]["btn"] as Button
+		var next_h: Button = _player_hand_slots[(i + 1) % hand_count]["btn"] as Button
+		var target_gy: int = clampi(i, 0, GRID_DIM - 1)
+		var right_cell: Button = _board_cells[_cell_index(0, target_gy)]["btn"] as Button
+		hbtn.focus_neighbor_top = hbtn.get_path_to(prev_h)
+		hbtn.focus_neighbor_bottom = hbtn.get_path_to(next_h)
+		hbtn.focus_neighbor_left = hbtn.get_path_to(hbtn)
+		hbtn.focus_neighbor_right = hbtn.get_path_to(right_cell)
+
+	# 3x3 board grid: clean Left/Right/Up/Down wrap-around + Left from col 0 returns to selected hand card
+	for gy in range(GRID_DIM):
+		for gx in range(GRID_DIM):
+			var cur_btn: Button = _board_cells[_cell_index(gx, gy)]["btn"] as Button
+			var up_btn: Button = _board_cells[_cell_index(gx, (gy - 1 + GRID_DIM) % GRID_DIM)]["btn"] as Button
+			var down_btn: Button = _board_cells[_cell_index(gx, (gy + 1) % GRID_DIM)]["btn"] as Button
+			var right_btn: Button = _board_cells[_cell_index((gx + 1) % GRID_DIM, gy)]["btn"] as Button
+			var left_btn: Button = _board_cells[_cell_index(gx - 1, gy)]["btn"] as Button if gx > 0 else (selected_hand_btn if selected_hand_btn != null else (_board_cells[_cell_index(GRID_DIM - 1, gy)]["btn"] as Button))
+			cur_btn.focus_neighbor_top = cur_btn.get_path_to(up_btn)
+			cur_btn.focus_neighbor_bottom = cur_btn.get_path_to(down_btn)
+			cur_btn.focus_neighbor_right = cur_btn.get_path_to(right_btn)
+			cur_btn.focus_neighbor_left = cur_btn.get_path_to(left_btn)
+
+	# Bottom post-match / match utility buttons
+	if _rematch_btn != null and _back_lobby_btn != null:
+		_rematch_btn.focus_neighbor_left = _rematch_btn.get_path_to(_back_lobby_btn)
+		_rematch_btn.focus_neighbor_right = _rematch_btn.get_path_to(_back_lobby_btn)
+		_back_lobby_btn.focus_neighbor_left = _back_lobby_btn.get_path_to(_rematch_btn)
+		_back_lobby_btn.focus_neighbor_right = _back_lobby_btn.get_path_to(_rematch_btn)
+		var top_link: Control = _close_btn if _match_over else (_board_cells[_cell_index(1, 2)]["btn"] as Control)
+		if top_link != null and is_instance_valid(top_link):
+			_rematch_btn.focus_neighbor_top = _rematch_btn.get_path_to(top_link)
+			_back_lobby_btn.focus_neighbor_top = _back_lobby_btn.get_path_to(top_link)
+		if _close_btn != null and is_instance_valid(_close_btn):
+			_rematch_btn.focus_neighbor_bottom = _rematch_btn.get_path_to(_close_btn)
+			_back_lobby_btn.focus_neighbor_bottom = _back_lobby_btn.get_path_to(_close_btn)
+
+	var match_primary: Control = _rematch_btn if _match_over else (selected_hand_btn if selected_hand_btn != null else _back_lobby_btn)
+	_wire_header_tabs_focus(match_primary, _rematch_btn if _rematch_btn != null else match_primary)
+
+
+func _refresh_hand_selection_styles() -> void:
+	for i in range(DECK_SIZE):
+		var slot: Dictionary = _player_hand_slots[i]
+		if i < _player_hand.size():
+			_apply_card_to_slot(slot, _player_hand[i], "player", (i == _selected_hand_idx and not _match_over), false)
+
+
+func _focus_lobby_default() -> void:
+	if not is_inside_tree() or not visible or _active_view != "lobby":
+		return
+	if not _lobby_duel_buttons.is_empty():
+		var first_b: Button = _lobby_duel_buttons[0]
+		if is_instance_valid(first_b) and first_b.is_inside_tree() and first_b.is_visible_in_tree():
+			first_b.grab_focus()
+			return
+	if _close_btn != null and is_instance_valid(_close_btn) and _close_btn.is_inside_tree() and _close_btn.is_visible_in_tree():
+		_close_btn.grab_focus()
+
+
+func _focus_collection_default() -> void:
+	if not is_inside_tree() or not visible or _active_view != "collection":
+		return
+	if not _collection_toggle_buttons.is_empty():
+		var first_b: Button = _collection_toggle_buttons[0]
+		if is_instance_valid(first_b) and first_b.is_inside_tree() and first_b.is_visible_in_tree():
+			first_b.grab_focus()
+			return
+	if _collection_auto_btn != null and is_instance_valid(_collection_auto_btn) and _collection_auto_btn.is_visible_in_tree():
+		_collection_auto_btn.grab_focus()
+
+
+func _focus_rules_default() -> void:
+	if not is_inside_tree() or not visible or _active_view != "rules":
+		return
+	_wire_header_tabs_focus(_close_btn, _close_btn)
+	if _close_btn != null and is_instance_valid(_close_btn) and _close_btn.is_inside_tree() and _close_btn.is_visible_in_tree():
+		_close_btn.grab_focus()
+
+
+func _focus_player_hand(hand_idx: int) -> void:
+	if not is_inside_tree() or not visible or _active_view != "match":
+		return
+	if _match_over:
+		_focus_match_over_default()
+		return
+	if _player_hand.is_empty():
+		return
+	var clamped: int = clampi(hand_idx, 0, _player_hand.size() - 1)
+	var btn: Button = _player_hand_slots[clamped]["btn"] as Button
+	if is_instance_valid(btn) and btn.is_inside_tree() and btn.is_visible_in_tree() and not btn.disabled:
+		_suppress_hand_focus_sfx = true
+		btn.grab_focus()
+		_suppress_hand_focus_sfx = false
+
+
+func _focus_first_empty_board_cell() -> void:
+	if not is_inside_tree() or not visible or _active_view != "match" or _match_over:
+		return
+	for i in range(TOTAL_CELLS):
+		if i < _board.size() and _board[i].is_empty():
+			var btn: Button = _board_cells[i]["btn"] as Button
+			if is_instance_valid(btn) and btn.is_inside_tree() and btn.is_visible_in_tree() and not btn.disabled:
+				btn.grab_focus()
+				return
+
+
+func _focus_match_over_default() -> void:
+	if not is_inside_tree() or not visible or _active_view != "match":
+		return
+	if _rematch_btn != null and is_instance_valid(_rematch_btn) and _rematch_btn.is_inside_tree() and _rematch_btn.is_visible_in_tree():
+		_rematch_btn.grab_focus()
+	elif _back_lobby_btn != null and is_instance_valid(_back_lobby_btn) and _back_lobby_btn.is_visible_in_tree():
+		_back_lobby_btn.grab_focus()
+
+
+func _focus_active_view_default() -> void:
+	match _active_view:
+		"lobby":
+			_focus_lobby_default()
+		"collection":
+			_focus_collection_default()
+		"rules":
+			_focus_rules_default()
+		"match":
+			if _match_over:
+				_focus_match_over_default()
+			else:
+				_focus_player_hand(_selected_hand_idx)
+
+
+func _on_player_hand_focused(hand_idx: int) -> void:
+	if not _match_active or _match_over or _current_turn != "player":
+		return
+	if hand_idx < 0 or hand_idx >= _player_hand.size():
+		return
+	if _selected_hand_idx != hand_idx:
+		_selected_hand_idx = hand_idx
+		if not _suppress_hand_focus_sfx:
+			AudioManager.play_sfx("sfx_cursor")
+		_refresh_hand_selection_styles()
+		_wire_match_focus_neighbors()
 
 
 func _on_player_hand_clicked(hand_idx: int) -> void:
@@ -1778,12 +2231,17 @@ func _on_player_hand_clicked(hand_idx: int) -> void:
 	_selected_hand_idx = hand_idx
 	AudioManager.play_sfx("sfx_cursor")
 	_refresh_match_ui()
+	_focus_first_empty_board_cell()
 
 
 func _on_board_cell_clicked(gx: int, gy: int) -> void:
 	if not _match_active or _match_over or _current_turn != "player":
 		return
 	if _player_hand.is_empty():
+		return
+	var cidx: int = _cell_index(gx, gy)
+	if cidx < 0 or cidx >= _board.size() or not _board[cidx].is_empty():
+		AudioManager.play_sfx("sfx_error")
 		return
 	var idx: int = clampi(_selected_hand_idx, 0, _player_hand.size() - 1)
 	play_player_move(idx, gx, gy, false)

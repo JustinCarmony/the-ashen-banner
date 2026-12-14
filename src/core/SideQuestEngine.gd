@@ -127,7 +127,8 @@ static func get_tracked_quest_id() -> String:
 	var tid: String = str(raw)
 	if tid == "":
 		return ""
-	if get_quest(tid).is_empty() or get_quest_status(tid) == "completed":
+	var status: String = get_quest_status(tid)
+	if get_quest(tid).is_empty() or (status != "available" and status != "in_progress"):
 		return ""
 	return tid
 
@@ -139,6 +140,9 @@ static func set_tracked_quest_id(quest_id: String) -> void:
 		return
 	if get_quest(quest_id).is_empty():
 		return
+	var status: String = get_quest_status(quest_id)
+	if status != "available" and status != "in_progress":
+		return
 	GameState.set_flag(TRACKED_QUEST_FLAG, quest_id)
 
 
@@ -149,6 +153,8 @@ static func advance_stage(quest_id: String) -> Dictionary:
 	var prev_status: String = get_quest_status(quest_id)
 	if prev_status == "completed":
 		return {"ok": false, "reason": "already_completed", "quest_id": quest_id}
+	if prev_status == "locked":
+		return {"ok": false, "reason": "locked", "quest_id": quest_id}
 	var stage: Dictionary = get_current_stage(quest_id)
 	if stage.is_empty():
 		return {"ok": false, "reason": "no_remaining_stage", "quest_id": quest_id}

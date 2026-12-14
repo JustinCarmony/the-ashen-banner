@@ -21,7 +21,7 @@ var _fx_layer: Control
 var _spell_vfx_layer: ElementalSpellVFX
 var _boss_box: VBoxContainer
 var _boss_sprite: TextureRect
-var _boss_base_pos: Vector2 = Vector2(118.0, 192.0)
+var _boss_base_pos: Vector2 = Vector2(118.0, 194.0)
 var _boss_name_lbl: Label
 var _boss_phase_lbl: Label
 var _boss_intel_lbl: Label
@@ -38,6 +38,11 @@ var _hero_cards: Dictionary = {}          # uid -> {card, portrait, sprite, hp_b
 var _log_lbl: RichTextLabel
 var _actions: HBoxContainer
 var _unite_bar: HBoxContainer
+var _main_action_buttons: Array[Button] = []
+var _unite_buttons: Array[Button] = []
+var _unite_focus_buttons: Array[Button] = []
+var _end_action_btn: Button = null
+var _end_triggered: bool = false
 
 var _telegraph_banner: PanelContainer
 var _telegraph_lbl: Label
@@ -591,6 +596,10 @@ func _exit_tree() -> void:
 	_cleanup_active_popups()
 	_cleanup_replay_tweens()
 	_kill_telegraph_tweens()
+	_main_action_buttons.clear()
+	_unite_buttons.clear()
+	_unite_focus_buttons.clear()
+	_end_action_btn = null
 
 
 func _track_replay_tween(tw: Tween) -> Tween:
@@ -740,9 +749,131 @@ func _unhandled_input(event: InputEvent) -> void:
 			vp.set_input_as_handled()
 
 
+func _is_confirm_action(event: InputEvent) -> bool:
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
+		return true
+	if InputMap.has_action("confirm") and event.is_action_pressed("confirm"):
+		return true
+	return false
+
+
+func _get_enabled_buttons(buttons: Array[Button]) -> Array[Button]:
+	var enabled: Array[Button] = []
+	for b in buttons:
+		if b != null and is_instance_valid(b) and b.visible and not b.disabled:
+			enabled.append(b)
+	return enabled
+
+
+func _wire_horizontal_focus_neighbors(buttons: Array[Button], wire_vertical: bool = false) -> void:
+	var enabled: Array[Button] = _get_enabled_buttons(buttons)
+	var n: int = enabled.size()
+	if n == 0:
+		return
+	for i in range(n):
+		var cur_b: Button = enabled[i]
+		var prev_b: Button = enabled[(i - 1 + n) % n]
+		var next_b: Button = enabled[(i + 1) % n]
+		cur_b.focus_neighbor_left = cur_b.get_path_to(prev_b)
+		cur_b.focus_neighbor_right = cur_b.get_path_to(next_b)
+		cur_b.focus_previous = cur_b.get_path_to(prev_b)
+		cur_b.focus_next = cur_b.get_path_to(next_b)
+		if wire_vertical:
+			cur_b.focus_neighbor_top = cur_b.get_path_to(prev_b)
+			cur_b.focus_neighbor_bottom = cur_b.get_path_to(next_b)
+
+
+func _step_focus_list(buttons: Array[Button], delta_idx: int) -> void:
+	var enabled: Array[Button] = _get_enabled_buttons(buttons)
+	if enabled.is_empty():
+		return
+	var vp: Viewport = get_viewport()
+	var focused: Control = vp.gui_get_focus_owner() if vp != null else null
+	var cur_idx: int = -1
+	if focused is Button:
+		cur_idx = enabled.find(focused as Button)
+	var next_idx: int = 0
+	if cur_idx < 0:
+		next_idx = 0 if delta_idx >= 0 else enabled.size() - 1
+	else:
+		next_idx = (cur_idx + delta_idx + enabled.size()) % enabled.size()
+	enabled[next_idx].grab_focus()
+	AudioManager.play_sfx("sfx_cursor")
+
+
+func _confirm_focus_list(buttons: Array[Button]) -> void:
+	var enabled: Array[Button] = _get_enabled_buttons(buttons)
+	if enabled.is_empty():
+		return
+	var vp: Viewport = get_viewport()
+	var focused: Control = vp.gui_get_focus_owner() if vp != null else null
+	var target_btn: Button = null
+	if focused is Button:
+		var fbtn: Button = focused as Button
+		if enabled.has(fbtn):
+			target_btn = fbtn
+	if target_btn == null:
+		target_btn = enabled[0]
+	target_btn.pressed.emit()
+
+
+func _trigger_button_slot(buttons: Array[Button], slot_idx: int) -> bool:
+	if slot_idx < 0 or slot_idx >= buttons.size():
+		return false
+	var btn: Button = buttons[slot_idx]
+	if btn == null or not is_instance_valid(btn) or not btn.visible:
+		return false
+	if btn.disabled:
+		AudioManager.play_sfx("sfx_cancel")
+		return true
+	btn.pressed.emit()
+	return true
+
+
+func _digit_key_to_slot(kc: Key) -> int:
+	match kc:
+		KEY_1, KEY_KP_1:
+			return 0
+		KEY_2, KEY_KP_2:
+			return 1
+		KEY_3, KEY_KP_3:
+			return 2
+		KEY_4, KEY_KP_4:
+			return 3
+		KEY_5, KEY_KP_5:
+			return 4
+		KEY_6, KEY_KP_6:
+			return 5
+		KEY_7, KEY_KP_7:
+			return 6
+		KEY_8, KEY_KP_8:
+			return 7
+		KEY_9, KEY_KP_9:
+			return 8
+		_:
+			return -1
+
+
 func _handle_raid_input(event: InputEvent) -> bool:
 	if _in_end_screen:
+		if _busy or _end_triggered:
+			return false
+		if event is InputEventKey:
+			var kev_end: InputEventKey = event as InputEventKey
+			if not kev_end.pressed or kev_end.echo or kev_end.ctrl_pressed or kev_end.meta_pressed or kev_end.alt_pressed:
+				return false
+			var kc_end: Key = kev_end.keycode if kev_end.keycode != KEY_NONE else kev_end.physical_keycode
+			if kc_end == KEY_ENTER or kc_end == KEY_KP_ENTER or kc_end == KEY_SPACE:
+				if _end_action_btn != null and is_instance_valid(_end_action_btn) and not _end_action_btn.disabled:
+					_end_action_btn.pressed.emit()
+					return true
+			return false
+		if _is_confirm_action(event):
+			if _end_action_btn != null and is_instance_valid(_end_action_btn) and not _end_action_btn.disabled:
+				_end_action_btn.pressed.emit()
+				return true
 		return false
+
 	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
 		if not kev.pressed or kev.echo:
@@ -758,13 +889,40 @@ func _handle_raid_input(event: InputEvent) -> bool:
 			return true
 		if _busy:
 			return false
-		if _in_unite_menu and (kc == KEY_ESCAPE or kc == KEY_BACKSPACE or kev.is_action_pressed("cancel") or kev.is_action_pressed("ui_cancel")):
-			AudioManager.play_sfx("sfx_cancel")
-			_show_main_actions()
+		if _in_unite_menu:
+			if kc == KEY_ESCAPE or kc == KEY_BACKSPACE or kev.is_action_pressed("cancel") or kev.is_action_pressed("ui_cancel"):
+				AudioManager.play_sfx("sfx_cancel")
+				_show_main_actions()
+				return true
+			var u_slot: int = _digit_key_to_slot(kc)
+			if u_slot >= 0:
+				return _trigger_button_slot(_unite_buttons, u_slot)
+			if kc == KEY_UP or kc == KEY_W or kc == KEY_LEFT or kc == KEY_A:
+				_step_focus_list(_unite_focus_buttons, -1)
+				return true
+			if kc == KEY_DOWN or kc == KEY_S or kc == KEY_RIGHT or kc == KEY_D:
+				_step_focus_list(_unite_focus_buttons, 1)
+				return true
+			if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE:
+				_confirm_focus_list(_unite_focus_buttons)
+				return true
+			return false
+
+		var m_slot: int = _digit_key_to_slot(kc)
+		if m_slot >= 0 and m_slot < 5:
+			return _trigger_button_slot(_main_action_buttons, m_slot)
+		if kc == KEY_LEFT or kc == KEY_A or kc == KEY_UP or kc == KEY_W:
+			_step_focus_list(_main_action_buttons, -1)
+			return true
+		if kc == KEY_RIGHT or kc == KEY_D or kc == KEY_DOWN or kc == KEY_S:
+			_step_focus_list(_main_action_buttons, 1)
+			return true
+		if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE:
+			_confirm_focus_list(_main_action_buttons)
 			return true
 		return false
 
-	# Non-keyboard inputs (Gamepad RB / LB)
+	# Non-keyboard inputs (Gamepad RB / LB / D-Pad / Stick / Face Buttons)
 	if event.is_action_pressed("quick_speed") or event.is_action_pressed("ui_page_down"):
 		toggle_battle_speed()
 		return true
@@ -773,9 +931,30 @@ func _handle_raid_input(event: InputEvent) -> bool:
 		return true
 	if _busy:
 		return false
-	if _in_unite_menu and (event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel")):
-		AudioManager.play_sfx("sfx_cancel")
-		_show_main_actions()
+	if _in_unite_menu:
+		if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+			AudioManager.play_sfx("sfx_cancel")
+			_show_main_actions()
+			return true
+		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_left") or event.is_action_pressed("move_up") or event.is_action_pressed("move_left"):
+			_step_focus_list(_unite_focus_buttons, -1)
+			return true
+		if event.is_action_pressed("ui_down") or event.is_action_pressed("ui_right") or event.is_action_pressed("move_down") or event.is_action_pressed("move_right"):
+			_step_focus_list(_unite_focus_buttons, 1)
+			return true
+		if _is_confirm_action(event):
+			_confirm_focus_list(_unite_focus_buttons)
+			return true
+		return false
+
+	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up") or event.is_action_pressed("move_left") or event.is_action_pressed("move_up"):
+		_step_focus_list(_main_action_buttons, -1)
+		return true
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down") or event.is_action_pressed("move_right") or event.is_action_pressed("move_down"):
+		_step_focus_list(_main_action_buttons, 1)
+		return true
+	if _is_confirm_action(event):
+		_confirm_focus_list(_main_action_buttons)
 		return true
 	return false
 
@@ -878,13 +1057,13 @@ func _build_ui() -> void:
 	_build_boss_stage()
 
 	var right_panel: PanelContainer = PanelContainer.new()
-	right_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.12, 0.80), UITheme.BORDER_GOLD, 8, 2, 12, 8))
-	right_panel.position = Vector2(540.0, 196.0)
-	right_panel.size = Vector2(716.0, 310.0)
+	right_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.12, 0.80), UITheme.BORDER_GOLD, 8, 2, 12, 6))
+	right_panel.position = Vector2(540.0, 194.0)
+	right_panel.size = Vector2(716.0, 304.0)
 	_arena.add_child(right_panel)
 
 	var right_vb: VBoxContainer = VBoxContainer.new()
-	right_vb.add_theme_constant_override("separation", 5)
+	right_vb.add_theme_constant_override("separation", 4)
 	right_panel.add_child(right_vb)
 
 	var squad_hdr: Label = UITheme.make_label("ACTIVE RAID SQUAD  (FRONT ROW  |  BACK ROW)", 13, UITheme.TEXT_GOLD)
@@ -895,7 +1074,7 @@ func _build_ui() -> void:
 	_hero_grid.columns = 2
 	_hero_grid.size_flags_vertical = SIZE_EXPAND_FILL
 	_hero_grid.add_theme_constant_override("h_separation", 10)
-	_hero_grid.add_theme_constant_override("v_separation", 6)
+	_hero_grid.add_theme_constant_override("v_separation", 5)
 	right_vb.add_child(_hero_grid)
 
 	# Floating FX Layer
@@ -939,6 +1118,10 @@ func _build_ui() -> void:
 	_unite_bar.visible = false
 	bvb.add_child(_unite_bar)
 
+	var raid_key_hint: Label = UITheme.make_label("[1-5]: Command  •  [T]/LB: Tactic  •  [Tab]/RB: Speed  •  Esc/B: Back", 11, UITheme.TEXT_MUTED)
+	raid_key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bvb.add_child(raid_key_hint)
+
 	_build_telegraph_banner()
 	_build_battle_banner()
 	_build_unite_overlay()
@@ -949,7 +1132,7 @@ func _build_ui() -> void:
 func _build_boss_stage() -> void:
 	_boss_box = VBoxContainer.new()
 	_boss_box.position = _boss_base_pos
-	_boss_box.size = Vector2(360.0, 310.0)
+	_boss_box.size = Vector2(360.0, 304.0)
 	_boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_boss_box.add_theme_constant_override("separation", 4)
 	_arena.add_child(_boss_box)
@@ -1345,15 +1528,18 @@ func _show_main_actions() -> void:
 	_in_unite_menu = false
 	_unite_bar.visible = false
 	_actions.visible = true
-	for c in _actions.get_children():
-		c.queue_free()
+	_clear_button_bar_safe(_actions)
+	_main_action_buttons.clear()
+	_unite_buttons.clear()
+	_unite_focus_buttons.clear()
+	_end_action_btn = null
 
 	var boss: Dictionary = _get_primary_boss()
 	var boss_charging: bool = bool(boss.get("alive", false)) and bool(boss.get("charging_ultimate", false))
 
 	var b_smart: Button = Button.new()
-	b_smart.text = "Smart Volley (Auto-Guard)" if boss_charging else "Smart Tactical Volley"
-	b_smart.tooltip_text = "Execute round using active Auto-Battle Tactic (%s) [T to cycle]" % CombatEngine.get_auto_tactic_label()
+	b_smart.text = "[1] Smart Volley (Guard)" if boss_charging else "[1] Smart Volley"
+	b_smart.tooltip_text = "Execute round using active Auto-Battle Tactic (%s) [1] ([T] to cycle)" % CombatEngine.get_auto_tactic_label()
 	b_smart.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(b_smart, UITheme.BORDER_GOLD)
 	b_smart.pressed.connect(func() -> void:
@@ -1361,9 +1547,11 @@ func _show_main_actions() -> void:
 		_execute_round_mode("smart", {})
 	)
 	_actions.add_child(b_smart)
+	_main_action_buttons.append(b_smart)
 
 	var b_all: Button = Button.new()
-	b_all.text = "All-Out Assault!"
+	b_all.text = "[2] All-Out Assault!"
+	b_all.tooltip_text = "Full physical/magic assault by the active squad [2]"
 	b_all.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(b_all, UITheme.BORDER_CRIMSON)
 	b_all.pressed.connect(func() -> void:
@@ -1371,9 +1559,11 @@ func _show_main_actions() -> void:
 		_execute_round_mode("attack", {})
 	)
 	_actions.add_child(b_all)
+	_main_action_buttons.append(b_all)
 
 	var b_def: Button = Button.new()
-	b_def.text = "◆ DEFEND ALL!" if boss_charging else "◆ Defend All"
+	b_def.text = "[3] ◆ DEFEND ALL!" if boss_charging else "[3] ◆ Defend All"
+	b_def.tooltip_text = "Brace entire squad to halve incoming damage [3]"
 	b_def.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(b_def, Color(0.42, 0.88, 1.0, 1.0) if boss_charging else UITheme.BORDER_GOLD)
 	b_def.pressed.connect(func() -> void:
@@ -1381,31 +1571,38 @@ func _show_main_actions() -> void:
 		_execute_round_mode("defend", {})
 	)
 	_actions.add_child(b_def)
+	_main_action_buttons.append(b_def)
 
 	var unites: Array[Dictionary] = engine.get_available_unites()
 	var b_unite: Button = Button.new()
 	b_unite.size_flags_horizontal = SIZE_EXPAND_FILL
 	if unites.is_empty():
-		b_unite.text = "Unite (None)"
+		b_unite.text = "[4] Unite (None)"
 		b_unite.disabled = true
 		UITheme.style_button(b_unite, UITheme.BORDER_GOLD)
 	else:
-		b_unite.text = "★ Unite! (%d)" % unites.size()
+		b_unite.text = "[4] ★ Unite! (%d)" % unites.size()
+		b_unite.tooltip_text = "Choose a synchronized Unite Attack [4]"
 		UITheme.style_button(b_unite, Color(0.95, 0.65, 0.22, 1.0))
 		b_unite.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_confirm")
 			_open_unite_selector(unites)
 		)
 	_actions.add_child(b_unite)
+	_main_action_buttons.append(b_unite)
 
 	var has_next_squad: bool = engine.current_raid_squad + 1 < engine.raid_squads.size()
 	var b_rot: Button = Button.new()
-	b_rot.text = "Rotate Squad %d" % (engine.current_raid_squad + 2) if has_next_squad else "Final Squad"
+	b_rot.text = "[5] Rotate Squad %d" % (engine.current_raid_squad + 2) if has_next_squad else "[5] Final Squad"
+	b_rot.tooltip_text = "Deploy the next reserve squad [5]" if has_next_squad else "No reserve squads remaining"
 	b_rot.size_flags_horizontal = SIZE_EXPAND_FILL
 	b_rot.disabled = not has_next_squad
 	UITheme.style_button(b_rot, UITheme.BORDER_GOLD)
 	b_rot.pressed.connect(func() -> void: _rotate_squad_manually())
 	_actions.add_child(b_rot)
+	_main_action_buttons.append(b_rot)
+
+	_wire_horizontal_focus_neighbors(_main_action_buttons, false)
 
 	if boss_charging:
 		b_def.call_deferred("grab_focus")
@@ -1417,8 +1614,9 @@ func _open_unite_selector(unites: Array[Dictionary]) -> void:
 	_in_unite_menu = true
 	_actions.visible = false
 	_unite_bar.visible = true
-	for c in _unite_bar.get_children():
-		c.queue_free()
+	_clear_button_bar_safe(_unite_bar)
+	_unite_buttons.clear()
+	_unite_focus_buttons.clear()
 
 	var first_btn: Button = null
 	var shown: int = mini(4, unites.size())
@@ -1426,7 +1624,7 @@ func _open_unite_selector(unites: Array[Dictionary]) -> void:
 		var u: Dictionary = unites[i]
 		var mult: float = float(u.get("damage_multiplier", u.get("multiplier", 1.8)))
 		var b: Button = Button.new()
-		b.text = "★ %s (x%.1f)" % [str(u["name"]), mult]
+		b.text = "[%d] ★ %s (x%.1f)" % [i + 1, str(u["name"]), mult]
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(b, UITheme.BORDER_CRIMSON)
 		b.pressed.connect(func() -> void:
@@ -1434,6 +1632,8 @@ func _open_unite_selector(unites: Array[Dictionary]) -> void:
 			_execute_round_mode("unite", u)
 		)
 		_unite_bar.add_child(b)
+		_unite_buttons.append(b)
+		_unite_focus_buttons.append(b)
 		if first_btn == null:
 			first_btn = b
 
@@ -1445,9 +1645,14 @@ func _open_unite_selector(unites: Array[Dictionary]) -> void:
 		_show_main_actions()
 	)
 	_unite_bar.add_child(back_b)
+	_unite_focus_buttons.append(back_b)
+
+	_wire_horizontal_focus_neighbors(_unite_focus_buttons, true)
 
 	if first_btn != null:
 		first_btn.call_deferred("grab_focus")
+	else:
+		back_b.call_deferred("grab_focus")
 
 
 func _rotate_squad_manually() -> void:
@@ -1529,35 +1734,47 @@ func _execute_round_mode(mode: String, unite_dict: Dictionary) -> void:
 	if out == "victory":
 		_hide_battle_banner()
 		_in_end_screen = true
+		_end_triggered = false
 		engine.apply_rewards_and_sync_state()
 		GameState.set_flag("flag_malakor_raid_won", true)
 		AudioManager.play_bgm("bgm_victory", 0.25)
 		_actions.visible = true
-		for c in _actions.get_children():
-			c.queue_free()
+		_clear_button_bar_safe(_actions)
+		_main_action_buttons.clear()
 		var cont: Button = Button.new()
 		cont.text = "Malakor's Vanguard Shattered! Advance to Final Duel →"
 		cont.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(cont, UITheme.BORDER_GOLD)
-		cont.pressed.connect(func() -> void: SceneRouter.goto_duel("duel_05", _return_map))
+		cont.pressed.connect(func() -> void:
+			if _end_triggered:
+				return
+			_end_triggered = true
+			SceneRouter.goto_duel("duel_05", _return_map)
+		)
 		_actions.add_child(cont)
+		_end_action_btn = cont
 		cont.call_deferred("grab_focus")
 	elif out == "defeat":
 		_hide_battle_banner()
 		_in_end_screen = true
+		_end_triggered = false
 		AudioManager.play_bgm("bgm_gameover", 0.25)
 		_actions.visible = true
-		for c in _actions.get_children():
-			c.queue_free()
+		_clear_button_bar_safe(_actions)
+		_main_action_buttons.clear()
 		var retry: Button = Button.new()
 		retry.text = "Regroup & Retry Night Raid"
 		retry.size_flags_horizontal = SIZE_EXPAND_FILL
 		UITheme.style_button(retry, UITheme.BORDER_CRIMSON)
 		retry.pressed.connect(func() -> void:
+			if _end_triggered:
+				return
+			_end_triggered = true
 			GameState.heal_party_full()
 			SceneRouter.goto_map(_return_map, "return")
 		)
 		_actions.add_child(retry)
+		_end_action_btn = retry
 		retry.call_deferred("grab_focus")
 	else:
 		_show_main_actions()
@@ -2208,6 +2425,24 @@ func _clear_container_immediate(container: Node) -> void:
 		c.free()
 
 
+var _discard_bin: Node = null
+
+
+func _clear_button_bar_safe(container: Node) -> void:
+	if container == null or not is_instance_valid(container):
+		return
+	if _discard_bin == null or not is_instance_valid(_discard_bin):
+		_discard_bin = Node.new()
+		_discard_bin.name = "DiscardBin"
+		add_child(_discard_bin)
+	for c in container.get_children():
+		if c is CanvasItem:
+			(c as CanvasItem).visible = false
+		container.remove_child(c)
+		_discard_bin.add_child(c)
+		c.queue_free()
+
+
 func _refresh_boss_badges() -> void:
 	if _boss_badge_holder == null or not is_instance_valid(_boss_badge_holder):
 		return
@@ -2379,8 +2614,7 @@ func _load_hero_battle_texture(star_id: String) -> Texture2D:
 
 
 func _refresh_squad_tabs() -> void:
-	for c in _squad_tabs_row.get_children():
-		c.queue_free()
+	_clear_container_immediate(_squad_tabs_row)
 
 	_squad_alive_cache[engine.current_raid_squad] = _count_active_alive()
 	var squad_titles: Array[String] = ["SQUAD 1 • VANGUARD", "SQUAD 2 • FLANK", "SQUAD 3 • RESERVE"]
@@ -2452,7 +2686,7 @@ func _refresh_hero_cards() -> void:
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.size_flags_vertical = SIZE_EXPAND_FILL
 		var bdr: Color = UITheme.BORDER_GOLD if alive else UITheme.BORDER_CRIMSON
-		card.add_theme_stylebox_override("panel", _make_compact_style(UITheme.BG_CARD, bdr, 6, 2, 8, 6))
+		card.add_theme_stylebox_override("panel", _make_compact_style(UITheme.BG_CARD, bdr, 6, 2, 8, 4))
 
 		var hb: HBoxContainer = HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 10)
@@ -2463,13 +2697,13 @@ func _refresh_hero_cards() -> void:
 		hb.add_child(pt_frame)
 
 		var sp_wrap: Control = Control.new()
-		sp_wrap.custom_minimum_size = Vector2(64.0, 64.0)
+		sp_wrap.custom_minimum_size = Vector2(58.0, 58.0)
 		sp_wrap.mouse_filter = MOUSE_FILTER_IGNORE
 		pt_frame.add_child(sp_wrap)
 
 		var sp_rect: TextureRect = TextureRect.new()
 		sp_rect.position = Vector2.ZERO
-		sp_rect.size = Vector2(64.0, 64.0)
+		sp_rect.size = Vector2(58.0, 58.0)
 		sp_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		sp_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		sp_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

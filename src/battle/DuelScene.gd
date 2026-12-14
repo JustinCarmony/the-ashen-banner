@@ -340,9 +340,17 @@ var _clash_banner_tween: Tween = null
 
 var _clash_lbl: Label
 var _btn_box: HBoxContainer
+var _prelude_btn: Button = null
+var _conclusion_btn: Button = null
+var _stance_buttons: Array[Button] = []
+var _last_stance_idx: int = 0
+var _conclusion_triggered: bool = false
 
 
 func _exit_tree() -> void:
+	_stance_buttons.clear()
+	_prelude_btn = null
+	_conclusion_btn = null
 	_kill_tween(_stage_shake_tween)
 	_stage_shake_tween = null
 	_kill_tween(_p_idle_tween)
@@ -443,6 +451,114 @@ func _ready() -> void:
 		_show_opening_state(opening)
 	else:
 		_enter_fighting_state()
+
+
+func _is_confirm_event(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if not kev.pressed or kev.echo or kev.ctrl_pressed or kev.meta_pressed or kev.alt_pressed:
+			return false
+		var kc: Key = kev.keycode if kev.keycode != KEY_NONE else kev.physical_keycode
+		if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE:
+			return true
+		if InputMap.has_action("confirm") and event.is_action_pressed("confirm"):
+			return true
+		return event.is_action_pressed("ui_accept") or event.is_action_pressed("interact")
+	if InputMap.has_action("confirm") and event.is_action_pressed("confirm"):
+		return true
+	return event.is_action_pressed("ui_accept") or event.is_action_pressed("interact")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _busy:
+		return
+	var vp: Viewport = get_viewport()
+	if _in_opening:
+		if _is_confirm_event(event):
+			_begin_duel_from_prelude()
+			if vp != null:
+				vp.set_input_as_handled()
+		return
+	if engine.outcome != "ongoing":
+		if _is_confirm_event(event):
+			_trigger_conclusion_action()
+			if vp != null:
+				vp.set_input_as_handled()
+		return
+
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and not kev.echo and not kev.ctrl_pressed and not kev.meta_pressed and not kev.alt_pressed:
+			var kc: Key = kev.keycode if kev.keycode != KEY_NONE else kev.physical_keycode
+			match kc:
+				KEY_1, KEY_KP_1:
+					_last_stance_idx = 0
+					_choose_stance("attack")
+					if vp != null:
+						vp.set_input_as_handled()
+					return
+				KEY_2, KEY_KP_2:
+					_last_stance_idx = 1
+					_choose_stance("defend")
+					if vp != null:
+						vp.set_input_as_handled()
+					return
+				KEY_3, KEY_KP_3:
+					_last_stance_idx = 2
+					_choose_stance("wild")
+					if vp != null:
+						vp.set_input_as_handled()
+					return
+
+	if not _stance_buttons.is_empty():
+		var is_nav: bool = (
+			event.is_action_pressed("ui_left")
+			or event.is_action_pressed("ui_right")
+			or event.is_action_pressed("move_left")
+			or event.is_action_pressed("move_right")
+		)
+		if is_nav and vp != null:
+			var owner_ctrl: Control = vp.gui_get_focus_owner()
+			var has_stance_focus: bool = owner_ctrl is Button and _stance_buttons.has(owner_ctrl as Button)
+			if not has_stance_focus:
+				var idx: int = clampi(_last_stance_idx, 0, _stance_buttons.size() - 1)
+				var target_b: Button = _stance_buttons[idx]
+				if is_instance_valid(target_b) and not target_b.disabled:
+					target_b.grab_focus()
+					vp.set_input_as_handled()
+
+
+func _clear_btn_box() -> void:
+	_stance_buttons.clear()
+	_prelude_btn = null
+	_conclusion_btn = null
+	if _btn_box == null or not is_instance_valid(_btn_box):
+		return
+	for c in _btn_box.get_children():
+		if c is CanvasItem:
+			(c as CanvasItem).visible = false
+		c.queue_free()
+
+
+func _safe_grab_focus(btn: Button) -> void:
+	if not is_inside_tree():
+		return
+	if btn != null and is_instance_valid(btn) and btn.is_inside_tree() and btn.visible and not btn.disabled:
+		btn.grab_focus()
+
+
+func _begin_duel_from_prelude() -> void:
+	if not _in_opening or _busy:
+		return
+	AudioManager.play_sfx("sfx_duel_clash")
+	_enter_fighting_state()
+
+
+func _trigger_conclusion_action() -> void:
+	if _busy or _conclusion_triggered or engine.outcome == "ongoing":
+		return
+	if _conclusion_btn != null and is_instance_valid(_conclusion_btn) and not _conclusion_btn.disabled:
+		_conclusion_btn.pressed.emit()
 
 
 func _build_ui() -> void:
@@ -855,18 +971,15 @@ func _show_opening_state(opening_text: String) -> void:
 	_tell_lbl.text = opening_text
 	_clash_lbl.text = "Study your rival's stance and words. Every tell reveals their next move."
 
-	for c in _btn_box.get_children():
-		c.queue_free()
+	_clear_btn_box()
 	var start_btn: Button = Button.new()
 	start_btn.text = "Draw Weapons — Begin Duel →"
 	start_btn.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(start_btn, UITheme.BORDER_GOLD)
-	start_btn.pressed.connect(func() -> void:
-		AudioManager.play_sfx("sfx_duel_clash")
-		_enter_fighting_state()
-	)
+	start_btn.pressed.connect(_begin_duel_from_prelude)
 	_btn_box.add_child(start_btn)
-	start_btn.call_deferred("grab_focus")
+	_prelude_btn = start_btn
+	call_deferred("_safe_grab_focus", start_btn)
 
 
 func _enter_fighting_state() -> void:
@@ -883,29 +996,42 @@ func _enter_fighting_state() -> void:
 
 
 func _build_stance_buttons() -> void:
-	for c in _btn_box.get_children():
-		c.queue_free()
+	_clear_btn_box()
 
 	var defs: Array = [
-		["⚔  ATTACK  (Beats Wild)", "attack", UITheme.BORDER_GOLD],
-		["◈  DEFEND  (Counters Attack)", "defend", Color(0.42, 0.78, 0.96, 1.0)],
-		["◆  WILD ATTACK  (Breaks Defend)", "wild", UITheme.BORDER_CRIMSON],
+		["[1] ⚔ ATTACK (Beats Wild)", "attack", UITheme.BORDER_GOLD],
+		["[2] ◈ DEFEND (Counters Attack)", "defend", Color(0.42, 0.78, 0.96, 1.0)],
+		["[3] ◆ WILD (Breaks Defend)", "wild", UITheme.BORDER_CRIMSON],
 	]
-	var first_btn: Button = null
-	for entry_var in defs:
-		var entry: Array = entry_var
+	for i in range(defs.size()):
+		var entry: Array = defs[i]
 		var b: Button = Button.new()
 		b.text = str(entry[0])
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		var accent: Color = entry[2]
 		UITheme.style_button(b, accent)
 		var stance: String = str(entry[1])
-		b.pressed.connect(func() -> void: _choose_stance(stance))
+		var stance_idx: int = i
+		b.pressed.connect(func() -> void:
+			_last_stance_idx = stance_idx
+			_choose_stance(stance)
+		)
 		_btn_box.add_child(b)
-		if first_btn == null:
-			first_btn = b
-	if first_btn != null:
-		first_btn.call_deferred("grab_focus")
+		_stance_buttons.append(b)
+
+	var n: int = _stance_buttons.size()
+	for i in range(n):
+		var cur_b: Button = _stance_buttons[i]
+		var prev_b: Button = _stance_buttons[(i - 1 + n) % n]
+		var next_b: Button = _stance_buttons[(i + 1) % n]
+		cur_b.focus_neighbor_left = cur_b.get_path_to(prev_b)
+		cur_b.focus_neighbor_right = cur_b.get_path_to(next_b)
+		cur_b.focus_previous = cur_b.get_path_to(prev_b)
+		cur_b.focus_next = cur_b.get_path_to(next_b)
+
+	if not _stance_buttons.is_empty():
+		var init_idx: int = clampi(_last_stance_idx, 0, _stance_buttons.size() - 1)
+		call_deferred("_safe_grab_focus", _stance_buttons[init_idx])
 
 
 func _choose_stance(stance: String) -> void:
@@ -950,6 +1076,11 @@ func _choose_stance(stance: String) -> void:
 	else:
 		_refresh_tell()
 		_set_buttons_disabled(false)
+		if not _stance_buttons.is_empty():
+			var restore_idx: int = clampi(_last_stance_idx, 0, _stance_buttons.size() - 1)
+			var restore_b: Button = _stance_buttons[restore_idx]
+			if is_instance_valid(restore_b):
+				call_deferred("_safe_grab_focus", restore_b)
 	_busy = false
 
 
@@ -1169,8 +1300,8 @@ func _apply_flawless_honors() -> bool:
 
 
 func _show_conclusion() -> void:
-	for c in _btn_box.get_children():
-		c.queue_free()
+	_clear_btn_box()
+	_conclusion_triggered = false
 
 	var cont: Button = Button.new()
 	cont.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -1185,7 +1316,12 @@ func _show_conclusion() -> void:
 		_tell_speaker_lbl.text = "THE TWIN SEALS — TRUE ENDING  •  ★ FLAWLESS VICTORY ★"
 		_tell_lbl.text = str(engine.duel_data.get("mercy_dialogue", _clash_lbl.text))
 		cont.text = "The 108 Oaths Shatter the Curse — Witness the True Ending →"
-		cont.pressed.connect(func() -> void: SceneRouter.goto_epilogue("ending_true_108"))
+		cont.pressed.connect(func() -> void:
+			if _conclusion_triggered:
+				return
+			_conclusion_triggered = true
+			SceneRouter.goto_epilogue("ending_true_108")
+		)
 	elif engine.outcome == "victory":
 		_round_lbl.text = "★ FLAWLESS DUEL!" if flawless else "VICTORY"
 		AudioManager.play_bgm("bgm_victory", 0.25)
@@ -1200,10 +1336,20 @@ func _show_conclusion() -> void:
 			_e_sprite.modulate = Color(0.55, 0.50, 0.55, 0.65)
 		if engine.duel_id == "duel_07":
 			cont.text = "The Final Duel Ends — Enter Epilogue →"
-			cont.pressed.connect(func() -> void: SceneRouter.goto_epilogue(QuestGraphEngine.resolve_ending()))
+			cont.pressed.connect(func() -> void:
+				if _conclusion_triggered:
+					return
+				_conclusion_triggered = true
+				SceneRouter.goto_epilogue(QuestGraphEngine.resolve_ending())
+			)
 		else:
 			cont.text = "★ Flawless Duel Won! Return →" if flawless else "Duel Won! Return →"
-			cont.pressed.connect(func() -> void: SceneRouter.goto_map(_return_map, "return"))
+			cont.pressed.connect(func() -> void:
+				if _conclusion_triggered:
+					return
+				_conclusion_triggered = true
+				SceneRouter.goto_map(_return_map, "return")
+			)
 	else:
 		_round_lbl.text = "DEFEAT"
 		AudioManager.play_bgm("bgm_gameover", 0.25)
@@ -1214,10 +1360,16 @@ func _show_conclusion() -> void:
 			_p_sprite.modulate = Color(0.45, 0.35, 0.40, 0.60)
 		UITheme.style_button(cont, UITheme.BORDER_CRIMSON)
 		cont.text = "Defeated — Retry Duel"
-		cont.pressed.connect(func() -> void: SceneRouter.goto_duel(engine.duel_id, _return_map))
+		cont.pressed.connect(func() -> void:
+			if _conclusion_triggered:
+				return
+			_conclusion_triggered = true
+			SceneRouter.goto_duel(engine.duel_id, _return_map)
+		)
 
 	_btn_box.add_child(cont)
-	cont.call_deferred("grab_focus")
+	_conclusion_btn = cont
+	call_deferred("_safe_grab_focus", cont)
 
 
 func _refresh_bars(animate: bool = false) -> void:

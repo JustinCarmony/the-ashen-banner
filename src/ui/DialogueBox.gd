@@ -83,6 +83,7 @@ var _auto_btn: Button
 var _log_btn: Button
 var _text_lbl: RichTextLabel
 var _choices_box: VBoxContainer
+var _choice_buttons: Array[Button] = []
 var _prompt_lbl: Label
 var _caret_wrap: Control
 var _caret_lbl: Label
@@ -141,6 +142,7 @@ func _on_visibility_changed() -> void:
 func _cleanup_runtime_effects() -> void:
 	_auto_advance = false
 	_auto_advance_elapsed = 0.0
+	_pre_backlog_focus = null
 	_kill_tween(_cg_tween)
 	_cg_tween = null
 	_kill_tween(_left_tween)
@@ -738,16 +740,48 @@ func _close_backlog_silent() -> void:
 
 
 func _restore_choice_focus() -> void:
-	if not _waiting_choice or _choices_box == null:
+	if not _waiting_choice or not is_inside_tree() or not visible:
 		_pre_backlog_focus = null
 		return
-	if _pre_backlog_focus != null and is_instance_valid(_pre_backlog_focus) and _pre_backlog_focus.is_inside_tree():
+	if _pre_backlog_focus != null and is_instance_valid(_pre_backlog_focus) and _pre_backlog_focus.is_inside_tree() and _pre_backlog_focus.is_visible_in_tree():
 		_pre_backlog_focus.grab_focus()
-	elif _choices_box.get_child_count() > 0:
-		var first_btn: Node = _choices_box.get_child(0)
-		if first_btn is Control:
-			(first_btn as Control).grab_focus()
+	else:
+		_focus_first_choice_deferred()
 	_pre_backlog_focus = null
+
+
+func _focus_first_choice_deferred() -> void:
+	if not is_inside_tree() or not visible or not _waiting_choice or _backlog_open:
+		return
+	if _choice_buttons.is_empty():
+		return
+	var first_btn: Button = _choice_buttons[0]
+	if is_instance_valid(first_btn) and first_btn.is_inside_tree() and first_btn.is_visible_in_tree():
+		first_btn.grab_focus()
+
+
+func _get_focused_choice_index() -> int:
+	if not is_inside_tree() or get_viewport() == null:
+		return -1
+	var owner_ctrl: Control = get_viewport().gui_get_focus_owner()
+	if owner_ctrl == null or not is_instance_valid(owner_ctrl):
+		return -1
+	for i: int in range(_choice_buttons.size()):
+		if _choice_buttons[i] == owner_ctrl:
+			return i
+	return -1
+
+
+func _move_choice_focus(delta_idx: int) -> void:
+	var count: int = _choice_buttons.size()
+	if count == 0 or not is_inside_tree() or not visible:
+		return
+	var cur_idx: int = _get_focused_choice_index()
+	var next_idx: int = 0 if cur_idx < 0 else (cur_idx + delta_idx + count) % count
+	var target_btn: Button = _choice_buttons[next_idx]
+	if is_instance_valid(target_btn) and target_btn.is_inside_tree() and target_btn.is_visible_in_tree():
+		target_btn.grab_focus()
+		AudioManager.play_sfx("sfx_cursor")
 
 
 func _on_backlog_dimmer_gui_input(event: InputEvent) -> void:
@@ -878,39 +912,106 @@ func _process(delta: float) -> void:
 			_auto_advance_elapsed = 0.0
 
 
+func _is_key_event(event: InputEvent, key_code: Key, allow_modifiers: bool = false) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var ke: InputEventKey = event as InputEventKey
+	if not ke.pressed:
+		return false
+	if not allow_modifiers and (ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed):
+		return false
+	return ke.keycode == key_code or ke.physical_keycode == key_code
+
+
+func _is_joy_button_pressed(event: InputEvent, btn: JoyButton) -> bool:
+	if not (event is InputEventJoypadButton):
+		return false
+	var jb: InputEventJoypadButton = event as InputEventJoypadButton
+	return jb.pressed and jb.button_index == btn
+
+
 func _input(event: InputEvent) -> void:
-	if not visible or not _backlog_open:
+	if not visible:
 		return
 
-	if event is InputEventKey:
-		var ke: InputEventKey = event as InputEventKey
-		if not ke.pressed:
-			return
-		var key_is_l: bool = (ke.keycode == KEY_L or ke.physical_keycode == KEY_L) and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed
-		if not ke.echo and (ke.keycode == KEY_ESCAPE or ke.physical_keycode == KEY_ESCAPE or key_is_l or event.is_action_pressed("cancel")):
+	if _backlog_open:
+		var close_key: bool = (
+			not event.is_echo()
+			and (
+				_is_key_event(event, KEY_ESCAPE, true)
+				or _is_key_event(event, KEY_BACKSPACE, true)
+				or _is_key_event(event, KEY_L, false)
+				or event.is_action_pressed("cancel")
+				or event.is_action_pressed("ui_cancel")
+				or _is_joy_button_pressed(event, JOY_BUTTON_B)
+				or _is_joy_button_pressed(event, JOY_BUTTON_Y)
+			)
+		)
+		if close_key:
 			close_backlog()
 			_mark_input_handled()
 			return
-		if ke.keycode == KEY_UP or ke.physical_keycode == KEY_UP or event.is_action_pressed("move_up"):
+		if (
+			_is_key_event(event, KEY_UP, true)
+			or _is_key_event(event, KEY_W, false)
+			or _is_joy_button_pressed(event, JOY_BUTTON_DPAD_UP)
+			or event.is_action_pressed("ui_up")
+			or event.is_action_pressed("move_up")
+		):
 			_scroll_backlog_by(-56)
 			_mark_input_handled()
 			return
-		if ke.keycode == KEY_DOWN or ke.physical_keycode == KEY_DOWN or event.is_action_pressed("move_down"):
+		if (
+			_is_key_event(event, KEY_DOWN, true)
+			or _is_key_event(event, KEY_S, false)
+			or _is_joy_button_pressed(event, JOY_BUTTON_DPAD_DOWN)
+			or event.is_action_pressed("ui_down")
+			or event.is_action_pressed("move_down")
+		):
 			_scroll_backlog_by(56)
 			_mark_input_handled()
 			return
-		if ke.keycode == KEY_PAGEUP or ke.physical_keycode == KEY_PAGEUP:
+		if (
+			_is_key_event(event, KEY_PAGEUP, true)
+			or _is_joy_button_pressed(event, JOY_BUTTON_LEFT_SHOULDER)
+			or event.is_action_pressed("ui_page_up")
+		):
 			_scroll_backlog_by(-240)
 			_mark_input_handled()
 			return
-		if ke.keycode == KEY_PAGEDOWN or ke.physical_keycode == KEY_PAGEDOWN:
+		if (
+			_is_key_event(event, KEY_PAGEDOWN, true)
+			or _is_joy_button_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
+			or event.is_action_pressed("ui_page_down")
+		):
 			_scroll_backlog_by(240)
 			_mark_input_handled()
 			return
-		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+		if (
+			event.is_action_pressed("interact")
+			or event.is_action_pressed("ui_accept")
+			or _is_key_event(event, KEY_SPACE, true)
+			or _is_key_event(event, KEY_ENTER, true)
+			or _is_key_event(event, KEY_KP_ENTER, true)
+			or _is_key_event(event, KEY_Z, false)
+			or _is_joy_button_pressed(event, JOY_BUTTON_A)
+		):
 			# Block dialogue advancement while reading the Conversation Log
 			_mark_input_handled()
 			return
+		return
+
+	# [L] or Gamepad Y toggles Conversation Log even on choice lines
+	if not event.is_echo() and (_is_key_event(event, KEY_L, false) or _is_joy_button_pressed(event, JOY_BUTTON_Y)):
+		toggle_backlog()
+		_mark_input_handled()
+		return
+
+	# [A] toggles Auto-Advance when branching choices aren't active and Backlog isn't open
+	if not _waiting_choice and not event.is_echo() and _is_key_event(event, KEY_A, false):
+		toggle_auto_advance()
+		_mark_input_handled()
+		return
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -920,27 +1021,57 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _backlog_open:
 		return
 
-	# [L] keyboard shortcut opens the Conversation Log even on choice lines
-	if event is InputEventKey:
-		var ke: InputEventKey = event as InputEventKey
-		if ke.pressed and not ke.echo and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
-			if ke.keycode == KEY_L or ke.physical_keycode == KEY_L:
-				open_backlog()
-				_mark_input_handled()
-				return
-
 	var is_left_click: bool = false
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		is_left_click = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
 
-	var is_interact: bool = event.is_action_pressed("interact") and not event.is_echo()
+	var is_interact: bool = (
+		not event.is_echo()
+		and (
+			event.is_action_pressed("interact")
+			or event.is_action_pressed("ui_accept")
+			or _is_joy_button_pressed(event, JOY_BUTTON_A)
+		)
+	)
 
-	# Allow left-clicking the text box while typing on a choice line to finish typing immediately
+	# Branching choice keyboard/gamepad navigation fallback & confirm
 	if _waiting_choice:
 		if _typing and is_left_click:
 			_mark_input_handled()
 			_finish_typing()
+			return
+		if (
+			_is_key_event(event, KEY_UP, true)
+			or _is_key_event(event, KEY_W, false)
+			or _is_joy_button_pressed(event, JOY_BUTTON_DPAD_UP)
+			or event.is_action_pressed("ui_up")
+			or event.is_action_pressed("move_up")
+		):
+			_move_choice_focus(-1)
+			_mark_input_handled()
+			return
+		if (
+			_is_key_event(event, KEY_DOWN, true)
+			or _is_key_event(event, KEY_S, false)
+			or _is_joy_button_pressed(event, JOY_BUTTON_DPAD_DOWN)
+			or event.is_action_pressed("ui_down")
+			or event.is_action_pressed("move_down")
+		):
+			_move_choice_focus(1)
+			_mark_input_handled()
+			return
+		if is_interact:
+			var focused_idx: int = _get_focused_choice_index()
+			if focused_idx >= 0 and focused_idx < _choice_buttons.size():
+				var focused_btn: Button = _choice_buttons[focused_idx]
+				if is_instance_valid(focused_btn):
+					_mark_input_handled()
+					focused_btn.pressed.emit()
+					return
+			_focus_first_choice_deferred()
+			_mark_input_handled()
+			return
 		return
 
 	if is_interact or is_left_click:
@@ -1042,6 +1173,7 @@ func _render_current_line() -> void:
 	_record_backlog_line(spk_name, _full_text)
 
 	# Rebuild branching choices
+	_choice_buttons.clear()
 	for c: Node in _choices_box.get_children():
 		c.queue_free()
 	var choices: Array = ln.get("choices", [])
@@ -1050,6 +1182,7 @@ func _render_current_line() -> void:
 		var ch: Dictionary = choices[idx]
 		var btn: Button = Button.new()
 		btn.text = "> " + str(ch.get("text", "Continue"))
+		btn.focus_mode = Control.FOCUS_ALL
 		UITheme.style_button(btn)
 		var c_idx: int = idx
 		btn.pressed.connect(func() -> void:
@@ -1060,8 +1193,19 @@ func _render_current_line() -> void:
 			_advance(c_idx)
 		)
 		_choices_box.add_child(btn)
-		if idx == 0:
-			btn.grab_focus()
+		_choice_buttons.append(btn)
+
+	var choice_count: int = _choice_buttons.size()
+	for i: int in range(choice_count):
+		var cur_btn: Button = _choice_buttons[i]
+		var prev_btn: Button = _choice_buttons[(i - 1 + choice_count) % choice_count]
+		var next_btn: Button = _choice_buttons[(i + 1) % choice_count]
+		cur_btn.focus_neighbor_top = cur_btn.get_path_to(prev_btn)
+		cur_btn.focus_neighbor_bottom = cur_btn.get_path_to(next_btn)
+		cur_btn.focus_neighbor_left = cur_btn.get_path_to(cur_btn)
+		cur_btn.focus_neighbor_right = cur_btn.get_path_to(cur_btn)
+	if choice_count > 0:
+		call_deferred("_focus_first_choice_deferred")
 
 	if not _typing:
 		_finish_typing()

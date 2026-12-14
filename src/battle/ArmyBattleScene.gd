@@ -51,6 +51,7 @@ class TerrainTileArt extends Control:
 	var has_unit: bool = false
 	var is_capture: bool = false
 	var is_reachable: bool = false
+	var is_cursor: bool = false
 
 	func _draw() -> void:
 		var w: float = size.x
@@ -138,6 +139,20 @@ class TerrainTileArt extends Control:
 		elif is_reachable and not has_unit:
 			draw_rect(Rect2(inset + 1.0, inset + 1.0, w - (inset + 1.0) * 2.0, h - (inset + 1.0) * 2.0), Color(0.56, 0.88, 1.0, 0.58), false, 1.5)
 
+		if is_cursor:
+			draw_rect(Rect2(inset, inset, w - inset * 2.0, h - inset * 2.0), Color(1.0, 0.90, 0.36, 0.18), true)
+			draw_rect(Rect2(1.0, 1.0, w - 2.0, h - 2.0), Color(1.0, 0.94, 0.44, 0.96), false, 2.2)
+			var cl: float = maxf(7.0, w * 0.24)
+			var cr_col: Color = Color(1.0, 0.99, 0.78, 1.0)
+			draw_line(Vector2(1.5, 1.5), Vector2(1.5 + cl, 1.5), cr_col, 3.0)
+			draw_line(Vector2(1.5, 1.5), Vector2(1.5, 1.5 + cl), cr_col, 3.0)
+			draw_line(Vector2(w - 1.5, 1.5), Vector2(w - 1.5 - cl, 1.5), cr_col, 3.0)
+			draw_line(Vector2(w - 1.5, 1.5), Vector2(w - 1.5, 1.5 + cl), cr_col, 3.0)
+			draw_line(Vector2(1.5, h - 1.5), Vector2(1.5 + cl, h - 1.5), cr_col, 3.0)
+			draw_line(Vector2(1.5, h - 1.5), Vector2(1.5, h - 1.5 - cl), cr_col, 3.0)
+			draw_line(Vector2(w - 1.5, h - 1.5), Vector2(w - 1.5 - cl, h - 1.5), cr_col, 3.0)
+			draw_line(Vector2(w - 1.5, h - 1.5), Vector2(w - 1.5, h - 1.5 - cl), cr_col, 3.0)
+
 var engine: ArmyEngine = ArmyEngine.new()
 var _return_map: String = "fortress_great_hall"
 var _advance_chapter: bool = false
@@ -146,11 +161,16 @@ var _selected_uid: String = ""
 var _use_skill_next: bool = false
 var _reachable: Array[Vector2i] = []
 var _hovered_pos: Vector2i = Vector2i(-1, -1)
+var _cursor_pos: Vector2i = Vector2i(0, 0)
 var _tile_buttons: Dictionary = {}       # Vector2i -> Button
+var _tile_arts: Dictionary = {}          # Vector2i -> TerrainTileArt
 var _pending_move_undo: Dictionary = {}  # {uid, from_x, from_y}
 var _headless: bool = false
+var _turn_busy: bool = false
+var _end_triggered: bool = false
 
 var _grid_container: GridContainer
+var _discard_bin: Node = null
 var _fx_layer: Control
 var _info_lbl: Label
 var _unit_lbl: Label
@@ -221,34 +241,308 @@ func _ready() -> void:
 	_build_ui()
 	_update_undo_button()
 	_render_grid()
-	_update_preview(Vector2i(0, 0))
+	_snap_cursor_to_first_ready_ally()
 	if _headless:
 		dismiss_briefing()
 	else:
 		show_briefing()
 
 
+func _exit_tree() -> void:
+	if _briefing_tween != null and _briefing_tween.is_valid():
+		_briefing_tween.kill()
+	_briefing_tween = null
+	_tile_buttons.clear()
+	_tile_arts.clear()
+
+
+func _is_confirm_action(event: InputEvent) -> bool:
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
+		return true
+	if InputMap.has_action("confirm") and event.is_action_pressed("confirm"):
+		return true
+	return false
+
+
+func _clamp_grid_pos(pos: Vector2i) -> Vector2i:
+	var max_x: int = maxi(0, engine.width - 1)
+	var max_y: int = maxi(0, engine.height - 1)
+	return Vector2i(clampi(pos.x, 0, max_x), clampi(pos.y, 0, max_y))
+
+
+func _find_ready_player_units() -> Array[Dictionary]:
+	var ready: Array[Dictionary] = []
+	for u in engine.units:
+		if str(u.get("side", "")) == "player" and bool(u.get("alive", false)) and not bool(u.get("acted", false)):
+			ready.append(u)
+	return ready
+
+
+func _find_alive_player_units() -> Array[Dictionary]:
+	var alive_units: Array[Dictionary] = []
+	for u in engine.units:
+		if str(u.get("side", "")) == "player" and bool(u.get("alive", false)):
+			alive_units.append(u)
+	return alive_units
+
+
+func _set_cursor_pos(pos: Vector2i, play_sfx: bool = false) -> void:
+	var next_pos: Vector2i = _clamp_grid_pos(pos)
+	var prev_pos: Vector2i = _cursor_pos
+	_cursor_pos = next_pos
+	_hovered_pos = next_pos
+	if _tile_arts.has(prev_pos):
+		var old_art_v: Variant = _tile_arts[prev_pos]
+		if old_art_v is TerrainTileArt and is_instance_valid(old_art_v):
+			var old_art: TerrainTileArt = old_art_v as TerrainTileArt
+			if old_art.is_cursor:
+				old_art.is_cursor = false
+				old_art.queue_redraw()
+	if _tile_arts.has(next_pos):
+		var new_art_v: Variant = _tile_arts[next_pos]
+		if new_art_v is TerrainTileArt and is_instance_valid(new_art_v):
+			var new_art: TerrainTileArt = new_art_v as TerrainTileArt
+			if not new_art.is_cursor:
+				new_art.is_cursor = true
+				new_art.queue_redraw()
+	if play_sfx:
+		AudioManager.play_sfx("sfx_cursor")
+	_update_preview(next_pos)
+
+
+func _move_cursor(delta: Vector2i) -> void:
+	var target: Vector2i = _clamp_grid_pos(_cursor_pos + delta)
+	if target != _cursor_pos:
+		_set_cursor_pos(target, true)
+	else:
+		_update_preview(_cursor_pos)
+
+
+func _snap_cursor_to_first_ready_ally() -> void:
+	var ready: Array[Dictionary] = _find_ready_player_units()
+	var pool: Array[Dictionary] = ready if not ready.is_empty() else _find_alive_player_units()
+	if not pool.is_empty():
+		var first_u: Dictionary = pool[0]
+		_set_cursor_pos(Vector2i(int(first_u.get("x", 0)), int(first_u.get("y", 0))), false)
+	else:
+		_set_cursor_pos(Vector2i(0, 0), false)
+
+
+func _cycle_ready_ally(step: int) -> void:
+	var ready: Array[Dictionary] = _find_ready_player_units()
+	if ready.is_empty():
+		AudioManager.play_sfx("sfx_cancel")
+		if _unit_lbl != null and engine.outcome == "ongoing":
+			_unit_lbl.text = "All allied battalions have acted — press [E] to End Turn."
+		return
+	var cur_idx: int = -1
+	for i in range(ready.size()):
+		var u: Dictionary = ready[i]
+		if Vector2i(int(u.get("x", -1)), int(u.get("y", -1))) == _cursor_pos:
+			cur_idx = i
+			break
+	var next_idx: int = 0
+	if cur_idx < 0:
+		next_idx = 0 if step >= 0 else ready.size() - 1
+	else:
+		next_idx = (cur_idx + step + ready.size()) % ready.size()
+	var target_u: Dictionary = ready[next_idx]
+	_set_cursor_pos(Vector2i(int(target_u.get("x", 0)), int(target_u.get("y", 0))), true)
+
+
+func _refresh_skill_button_text() -> void:
+	if _skill_btn == null or not is_instance_valid(_skill_btn):
+		return
+	_skill_btn.text = "Rune [R]: %s" % ("ON (+50%)" if _use_skill_next else "OFF")
+
+
+func _toggle_war_rune() -> void:
+	if _briefing_active or _turn_busy or engine.outcome != "ongoing":
+		return
+	_use_skill_next = not _use_skill_next
+	_refresh_skill_button_text()
+	AudioManager.play_sfx("sfx_cursor")
+	_update_preview(_cursor_pos)
+
+
+func _deselect_current_unit() -> bool:
+	if _selected_uid == "":
+		return false
+	_selected_uid = ""
+	_reachable.clear()
+	AudioManager.play_sfx("sfx_cancel")
+	_render_grid()
+	_update_preview(_cursor_pos)
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	var vp: Viewport = get_viewport()
 	if _briefing_active:
 		if event is InputEventKey:
 			var kev: InputEventKey = event as InputEventKey
-			if kev.pressed and not kev.echo:
-				if kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER or kev.keycode == KEY_SPACE or kev.keycode == KEY_ESCAPE:
+			if kev.pressed and not kev.echo and not kev.ctrl_pressed and not kev.meta_pressed and not kev.alt_pressed:
+				var kc: Key = kev.keycode if kev.keycode != KEY_NONE else kev.physical_keycode
+				if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE or kc == KEY_ESCAPE:
 					AudioManager.play_sfx("sfx_war_horn")
 					dismiss_briefing()
-					get_viewport().set_input_as_handled()
+					if vp != null:
+						vp.set_input_as_handled()
+		elif _is_confirm_action(event) or event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+			AudioManager.play_sfx("sfx_war_horn")
+			dismiss_briefing()
+			if vp != null:
+				vp.set_input_as_handled()
+		return
+
+	if _turn_busy:
+		return
+
+	if engine.outcome != "ongoing":
+		if _end_triggered:
+			return
+		if event is InputEventKey:
+			var kev_end: InputEventKey = event as InputEventKey
+			if kev_end.pressed and not kev_end.echo and not kev_end.ctrl_pressed and not kev_end.meta_pressed and not kev_end.alt_pressed:
+				var kc_end: Key = kev_end.keycode if kev_end.keycode != KEY_NONE else kev_end.physical_keycode
+				if kc_end == KEY_ENTER or kc_end == KEY_KP_ENTER or kc_end == KEY_SPACE:
+					_on_end_turn()
+					if vp != null:
+						vp.set_input_as_handled()
+		elif _is_confirm_action(event):
+			_on_end_turn()
+			if vp != null:
+				vp.set_input_as_handled()
 		return
 
 	if event is InputEventKey:
 		var kev2: InputEventKey = event as InputEventKey
-		if kev2.pressed and not kev2.echo:
-			if (kev2.keycode == KEY_Z or kev2.keycode == KEY_ESCAPE) and can_undo_move():
-				undo_last_move()
-				get_viewport().set_input_as_handled()
+		if not kev2.pressed or kev2.echo or kev2.ctrl_pressed or kev2.meta_pressed or kev2.alt_pressed:
+			return
+		var kc2: Key = kev2.keycode if kev2.keycode != KEY_NONE else kev2.physical_keycode
+		match kc2:
+			KEY_UP, KEY_W:
+				_move_cursor(Vector2i(0, -1))
+				if vp != null:
+					vp.set_input_as_handled()
 				return
-	elif event.is_action_pressed("cancel") and can_undo_move():
-		undo_last_move()
-		get_viewport().set_input_as_handled()
+			KEY_DOWN, KEY_S:
+				_move_cursor(Vector2i(0, 1))
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_LEFT, KEY_A:
+				_move_cursor(Vector2i(-1, 0))
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_RIGHT, KEY_D:
+				_move_cursor(Vector2i(1, 0))
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+				_on_tile_clicked(_cursor_pos)
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_TAB:
+				_cycle_ready_ally(-1 if kev2.shift_pressed else 1)
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_R:
+				_toggle_war_rune()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_H:
+				if _rally_btn != null and not _rally_btn.disabled:
+					_on_support_rune()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_E:
+				if _end_btn != null and not _end_btn.disabled:
+					_on_end_turn()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			KEY_Z, KEY_ESCAPE, KEY_BACKSPACE:
+				if can_undo_move():
+					undo_last_move()
+				else:
+					_deselect_current_unit()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+		return
+
+	# Non-keyboard inputs (Gamepad D-Pad / Left Stick / Face Buttons / Shoulders / Right-Click)
+	if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+		_move_cursor(Vector2i(0, -1))
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+		_move_cursor(Vector2i(0, 1))
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if event.is_action_pressed("move_left") or event.is_action_pressed("ui_left"):
+		_move_cursor(Vector2i(-1, 0))
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
+		_move_cursor(Vector2i(1, 0))
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if _is_confirm_action(event):
+		_on_tile_clicked(_cursor_pos)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if event.is_action_pressed("quick_speed") or event.is_action_pressed("ui_page_down"):
+		_cycle_ready_ally(1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_page_up"):
+		_cycle_ready_ally(-1)
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		if can_undo_move():
+			undo_last_move()
+		else:
+			_deselect_current_unit()
+		if vp != null:
+			vp.set_input_as_handled()
+		return
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed:
+			match jb.button_index:
+				JOY_BUTTON_X:
+					_toggle_war_rune()
+					if vp != null:
+						vp.set_input_as_handled()
+					return
+				JOY_BUTTON_Y:
+					if _rally_btn != null and not _rally_btn.disabled:
+						_on_support_rune()
+					if vp != null:
+						vp.set_input_as_handled()
+					return
+				JOY_BUTTON_START:
+					if _end_btn != null and not _end_btn.disabled:
+						_on_end_turn()
+					if vp != null:
+						vp.set_input_as_handled()
+					return
 
 
 func _style_top_action_button(btn: Button, accent: Color = UITheme.BORDER_GOLD) -> void:
@@ -292,30 +586,33 @@ func _build_ui() -> void:
 	_undo_btn = Button.new()
 	_undo_btn.name = "UndoMoveButton"
 	_undo_btn.text = "↩ Undo [Z]"
+	_undo_btn.tooltip_text = "Undo last move or deselect unit [Z / Esc / B]"
+	_undo_btn.focus_mode = Control.FOCUS_NONE
 	_undo_btn.disabled = true
 	_style_top_action_button(_undo_btn, UITheme.BORDER_GOLD)
 	_undo_btn.pressed.connect(func() -> void: undo_last_move())
 	top_hb.add_child(_undo_btn)
 
 	_skill_btn = Button.new()
-	_skill_btn.text = "War Rune: OFF"
+	_skill_btn.text = "Rune [R]: OFF"
+	_skill_btn.tooltip_text = "Toggle War Rune (+50% Strike) [R / Gamepad X]"
+	_skill_btn.focus_mode = Control.FOCUS_NONE
 	_style_top_action_button(_skill_btn)
-	_skill_btn.pressed.connect(func() -> void:
-		_use_skill_next = not _use_skill_next
-		_skill_btn.text = "War Rune: %s" % ("ON (+50%)" if _use_skill_next else "OFF")
-		if _hovered_pos.x >= 0:
-			_update_preview(_hovered_pos)
-	)
+	_skill_btn.pressed.connect(_toggle_war_rune)
 	top_hb.add_child(_skill_btn)
 
 	_rally_btn = Button.new()
-	_rally_btn.text = "Rally / Heal"
+	_rally_btn.text = "Rally [H]"
+	_rally_btn.tooltip_text = "Cast Rally / Heal War Rune with selected unit [H / Gamepad Y]"
+	_rally_btn.focus_mode = Control.FOCUS_NONE
 	_style_top_action_button(_rally_btn)
 	_rally_btn.pressed.connect(_on_support_rune)
 	top_hb.add_child(_rally_btn)
 
 	_end_btn = Button.new()
-	_end_btn.text = "End Turn →"
+	_end_btn.text = "End [E] →"
+	_end_btn.tooltip_text = "End Allied Turn [E / Gamepad Start]"
+	_end_btn.focus_mode = Control.FOCUS_NONE
 	_style_top_action_button(_end_btn, UITheme.BORDER_CRIMSON)
 	_end_btn.pressed.connect(_on_end_turn)
 	top_hb.add_child(_end_btn)
@@ -710,10 +1007,14 @@ func dismiss_briefing() -> void:
 		_briefing_tween.kill()
 		_briefing_tween = null
 	_briefing_active = false
+	if _briefing_begin_btn != null and is_instance_valid(_briefing_begin_btn):
+		_briefing_begin_btn.release_focus()
 	if _briefing_overlay == null or not is_instance_valid(_briefing_overlay):
+		_snap_cursor_to_first_ready_ally()
 		return
 	if _headless or not _briefing_overlay.visible:
 		_briefing_overlay.visible = false
+		_snap_cursor_to_first_ready_ally()
 		return
 	_briefing_tween = create_tween()
 	_briefing_tween.tween_property(_briefing_overlay, "modulate:a", 0.0, 0.18)
@@ -721,6 +1022,7 @@ func dismiss_briefing() -> void:
 		if _briefing_overlay != null and is_instance_valid(_briefing_overlay):
 			_briefing_overlay.visible = false
 	)
+	_snap_cursor_to_first_ready_ally()
 
 
 func _make_tile_style(bg_col: Color, border_col: Color, bottom_pad: int = 2) -> StyleBoxFlat:
@@ -744,9 +1046,19 @@ func _make_tile_style(bg_col: Color, border_col: Color, bottom_pad: int = 2) -> 
 
 
 func _render_grid() -> void:
+	if _discard_bin == null or not is_instance_valid(_discard_bin):
+		_discard_bin = Node.new()
+		_discard_bin.name = "DiscardBin"
+		add_child(_discard_bin)
 	for c in _grid_container.get_children():
+		if c is CanvasItem:
+			(c as CanvasItem).visible = false
+		_grid_container.remove_child(c)
+		_discard_bin.add_child(c)
 		c.queue_free()
 	_tile_buttons.clear()
+	_tile_arts.clear()
+	_cursor_pos = _clamp_grid_pos(_cursor_pos)
 
 	var replay_prefix: String = "⚔ SAND-TABLE REPLAY  |  " if _sand_table_replay else ""
 	_info_lbl.text = "%s%s  |  Turn %d  |  %s" % [replay_prefix, engine.get_battle_title(), engine.turn_number, engine.get_objective_text()]
@@ -771,6 +1083,7 @@ func _render_grid() -> void:
 			var btn: Button = Button.new()
 			btn.custom_minimum_size = Vector2(tile_sz, tile_sz)
 			btn.clip_text = true
+			btn.focus_mode = Control.FOCUS_NONE
 			var bg_col_v: Variant = TERRAIN_COLORS.get(t_name, Color(0.4, 0.5, 0.4))
 			var bg_col: Color = bg_col_v as Color if typeof(bg_col_v) == TYPE_COLOR else Color(0.4, 0.5, 0.4)
 			var is_reach: bool = pos in _reachable
@@ -852,9 +1165,11 @@ func _render_grid() -> void:
 			tile_art.has_unit = not u.is_empty()
 			tile_art.is_capture = (pos == cap)
 			tile_art.is_reachable = is_reach
+			tile_art.is_cursor = (pos == _cursor_pos)
 			tile_art.set_anchors_preset(Control.PRESET_FULL_RECT)
 			tile_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			btn.add_child(tile_art)
+			_tile_arts[pos] = tile_art
 
 			if show_def_badge:
 				var def_col: Color = Color(1.0, 0.93, 0.56, 0.98) if def_pct >= 30 else Color(0.82, 0.98, 0.82, 0.96)
@@ -877,8 +1192,7 @@ func _render_grid() -> void:
 
 
 func _on_tile_hovered(pos: Vector2i) -> void:
-	_hovered_pos = pos
-	_update_preview(pos)
+	_set_cursor_pos(pos, false)
 
 
 func _set_preview_border_accent(is_flanking: bool) -> void:
@@ -926,9 +1240,9 @@ func _update_preview(pos: Vector2i) -> void:
 
 	if hovered_u.is_empty():
 		if _selected_uid != "":
-			_preview_combat_lbl.text = "Reachable tile — click to advance." if pos in _reachable else "Hover an enemy unit to preview attack."
+			_preview_combat_lbl.text = "Reachable tile — confirm or click to advance." if pos in _reachable else "Move cursor onto an enemy unit to preview attack."
 		else:
-			_preview_combat_lbl.text = "No unit on tile."
+			_preview_combat_lbl.text = "No unit on tile. [Tab/RB] Next Squad"
 		return
 
 	if str(hovered_u["side"]) == "enemy" and _selected_uid != "":
@@ -1034,6 +1348,7 @@ func undo_last_move() -> bool:
 	_selected_uid = uid
 	_reachable = engine.get_reachable_tiles(u)
 	var orig_pos: Vector2i = Vector2i(from_x, from_y)
+	_cursor_pos = orig_pos
 	_hovered_pos = orig_pos
 	AudioManager.play_sfx("sfx_cancel")
 	var orig_terrain_txt: String = format_terrain_tactical_summary(engine.get_terrain_at(from_x, from_y))
@@ -1064,9 +1379,9 @@ func wait_selected_unit() -> bool:
 
 
 func _on_tile_clicked(pos: Vector2i) -> void:
-	if _briefing_active or engine.outcome != "ongoing":
+	if _briefing_active or _turn_busy or engine.outcome != "ongoing":
 		return
-	_hovered_pos = pos
+	_set_cursor_pos(pos, false)
 	var clicked_u: Dictionary = engine.get_unit_at(pos.x, pos.y)
 	if not clicked_u.is_empty() and str(clicked_u["side"]) == "player" and not bool(clicked_u["acted"]):
 		var clicked_uid: String = str(clicked_u["uid"])
@@ -1100,7 +1415,7 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 				var was_flanked: bool = bool(res.get("flanked", false))
 				var dealt_dmg: int = int(res.get("dmg_to_def", 0))
 				_use_skill_next = false
-				_skill_btn.text = "War Rune: OFF"
+				_refresh_skill_button_text()
 				_pending_move_undo.clear()
 				_selected_uid = ""
 				_reachable.clear()
@@ -1143,7 +1458,7 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 
 
 func _on_support_rune() -> void:
-	if _briefing_active or _selected_uid == "" or engine.outcome != "ongoing":
+	if _briefing_active or _turn_busy or _selected_uid == "" or engine.outcome != "ongoing":
 		return
 	var res: Dictionary = engine.activate_support_war_rune(_selected_uid)
 	if bool(res.get("ok", false)):
@@ -1153,14 +1468,19 @@ func _on_support_rune() -> void:
 		_reachable.clear()
 		_update_undo_button()
 		_render_grid()
+		_update_preview(_cursor_pos)
 
 
 func _on_end_turn() -> void:
-	if _briefing_active:
+	if _briefing_active or _turn_busy:
 		return
 	if engine.outcome != "ongoing":
+		if _end_triggered:
+			return
+		_end_triggered = true
 		SceneRouter.goto_map(_return_map, "return")
 		return
+	_turn_busy = true
 	AudioManager.play_sfx("sfx_war_horn")
 	_pending_move_undo.clear()
 	_selected_uid = ""
@@ -1177,7 +1497,10 @@ func _on_end_turn() -> void:
 			var tpos: Vector2i = ev.get("target_pos", Vector2i(-1, -1))
 			if tpos.x >= 0:
 				_spawn_grid_popup(tpos, "FLANK! +25%", Color(1.0, 0.56, 0.22, 1.0), 20, -16.0)
-	if _hovered_pos.x >= 0:
+	_turn_busy = false
+	if engine.outcome == "ongoing":
+		_snap_cursor_to_first_ready_ally()
+	elif _hovered_pos.x >= 0:
 		_update_preview(_hovered_pos)
 
 
@@ -1189,8 +1512,12 @@ func _check_end() -> void:
 			GameState.set_flag("flag_" + engine.war_id + "_won", true)
 		AudioManager.play_bgm("bgm_victory", 0.25)
 		_end_btn.text = "SAND-TABLE VICTORY! Return →" if _sand_table_replay else "CAMPAIGN VICTORY! Continue →"
+		_end_btn.focus_mode = Control.FOCUS_ALL
+		_end_btn.call_deferred("grab_focus")
 	elif engine.outcome == "defeat":
 		_pending_move_undo.clear()
 		_update_undo_button()
 		AudioManager.play_bgm("bgm_gameover", 0.25)
 		_end_btn.text = "Retreat & Regroup →"
+		_end_btn.focus_mode = Control.FOCUS_ALL
+		_end_btn.call_deferred("grab_focus")

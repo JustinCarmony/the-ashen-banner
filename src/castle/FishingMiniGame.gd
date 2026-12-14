@@ -99,6 +99,7 @@ var _result_chef_lbl: RichTextLabel = null
 
 var _log_view: VBoxContainer = null
 var _log_summary_lbl: Label = null
+var _log_scroll: ScrollContainer = null
 var _log_grid: GridContainer = null
 
 
@@ -569,6 +570,7 @@ func start_fishing(spot_id: String) -> void:
 	AudioManager.play_sfx("sfx_menu_open")
 	_refresh_header()
 	_refresh_tabs()
+	call_deferred("_focus_primary_action")
 
 
 func close_fishing() -> void:
@@ -751,7 +753,7 @@ func _build_ui() -> void:
 
 	_tab_fish_btn = Button.new()
 	_tab_fish_btn.text = "▶ Cast & Reel"
-	_tab_fish_btn.focus_mode = Control.FOCUS_NONE
+	_tab_fish_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_tab_fish_btn, Color(0.38, 0.88, 0.96, 1.0))
 	_tab_fish_btn.pressed.connect(func() -> void:
 		_switch_tab("fish")
@@ -760,7 +762,7 @@ func _build_ui() -> void:
 
 	_tab_log_btn = Button.new()
 	_tab_log_btn.text = "◈ Angler's Log (0/16)"
-	_tab_log_btn.focus_mode = Control.FOCUS_NONE
+	_tab_log_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_tab_log_btn, UITheme.BORDER_GOLD)
 	_tab_log_btn.pressed.connect(func() -> void:
 		_switch_tab("log")
@@ -769,7 +771,7 @@ func _build_ui() -> void:
 
 	_close_btn = Button.new()
 	_close_btn.text = "Leave [ESC]"
-	_close_btn.focus_mode = Control.FOCUS_NONE
+	_close_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_close_btn, UITheme.BORDER_CRIMSON)
 	_close_btn.pressed.connect(close_fishing)
 	head_hb.add_child(_close_btn)
@@ -818,7 +820,7 @@ func _build_ui() -> void:
 
 	_primary_btn = Button.new()
 	_primary_btn.custom_minimum_size = Vector2(280, 46)
-	_primary_btn.focus_mode = Control.FOCUS_NONE
+	_primary_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_primary_btn, UITheme.BORDER_GOLD)
 	_primary_btn.pressed.connect(_on_primary_btn_pressed)
 	_primary_btn.button_down.connect(_on_primary_btn_down)
@@ -827,7 +829,7 @@ func _build_ui() -> void:
 
 	_secondary_btn = Button.new()
 	_secondary_btn.custom_minimum_size = Vector2(220, 46)
-	_secondary_btn.focus_mode = Control.FOCUS_NONE
+	_secondary_btn.focus_mode = Control.FOCUS_ALL
 	UITheme.style_button(_secondary_btn, Color(0.38, 0.84, 0.94, 1.0))
 	_secondary_btn.pressed.connect(_on_secondary_btn_pressed)
 	_action_bar.add_child(_secondary_btn)
@@ -842,17 +844,19 @@ func _build_ui() -> void:
 	_log_summary_lbl = UITheme.make_label("", 15, UITheme.TEXT_GOLD)
 	_log_view.add_child(_log_summary_lbl)
 
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(900, 450)
-	_log_view.add_child(scroll)
+	_log_scroll = ScrollContainer.new()
+	_log_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log_scroll.custom_minimum_size = Vector2(900, 450)
+	_log_view.add_child(_log_scroll)
 
 	_log_grid = GridContainer.new()
 	_log_grid.columns = 2
 	_log_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log_grid.add_theme_constant_override("h_separation", 12)
 	_log_grid.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(_log_grid)
+	_log_scroll.add_child(_log_grid)
+
+	_wire_fishing_focus_neighbors()
 
 
 func _build_result_card(parent_stack: Control) -> void:
@@ -970,6 +974,11 @@ func _switch_tab(tab_name: String) -> void:
 	_active_tab = tab_name
 	AudioManager.play_sfx("sfx_page_turn")
 	_refresh_tabs()
+	if visible:
+		if _active_tab == "fish":
+			call_deferred("_focus_primary_action")
+		else:
+			call_deferred("_focus_log_tab_header")
 
 
 func _refresh_tabs() -> void:
@@ -983,6 +992,7 @@ func _refresh_tabs() -> void:
 	if on_log:
 		_rebuild_anglers_log()
 	_refresh_header()
+	_wire_fishing_focus_neighbors()
 
 
 func _rebuild_anglers_log() -> void:
@@ -1097,6 +1107,8 @@ func _reset_to_idle(msg: String) -> void:
 	if _result_panel != null:
 		_result_panel.visible = false
 	_refresh_controls()
+	if visible and _active_tab == "fish":
+		call_deferred("_focus_primary_action")
 
 
 func _begin_cast() -> void:
@@ -1118,6 +1130,8 @@ func _begin_cast() -> void:
 	AudioManager.play_sfx("sfx_magic_water", -4.0)
 	_spawn_splash(Vector2(455.0 * 0.92, 195.0), 46.0, Color(0.66, 0.96, 1.0, 0.85))
 	_refresh_controls()
+	if visible:
+		call_deferred("_focus_primary_action")
 
 
 func _trigger_bite() -> void:
@@ -1154,6 +1168,8 @@ func _begin_reeling() -> void:
 	_status_message = "Hooked! Hold [SPACE] or Click to reel—keep tension in the glowing sweet zone!"
 	AudioManager.play_sfx("sfx_crit_hit", -3.0)
 	_refresh_controls()
+	if visible:
+		call_deferred("_focus_primary_action")
 
 
 func _show_result_card(res: Dictionary) -> void:
@@ -1207,6 +1223,8 @@ func _show_result_card(res: Dictionary) -> void:
 
 	_refresh_header()
 	_refresh_controls()
+	if visible and _active_tab == "fish":
+		call_deferred("_focus_primary_action")
 
 
 func _refresh_controls() -> void:
@@ -1390,45 +1408,252 @@ func _handle_action_press(from_mouse: bool) -> void:
 			_begin_cast()
 
 
+func _wire_fishing_focus_neighbors() -> void:
+	if not _ui_built:
+		return
+	var header_btns: Array[Button] = [_tab_fish_btn, _tab_log_btn, _close_btn]
+	var hcount: int = header_btns.size()
+	var on_log: bool = (_active_tab == "log")
+	for i in range(hcount):
+		var cur: Button = header_btns[i]
+		if cur == null or not is_instance_valid(cur):
+			continue
+		var prev_b: Button = header_btns[(i - 1 + hcount) % hcount]
+		var next_b: Button = header_btns[(i + 1) % hcount]
+		cur.focus_neighbor_left = cur.get_path_to(prev_b)
+		cur.focus_neighbor_right = cur.get_path_to(next_b)
+		if on_log:
+			cur.focus_neighbor_top = cur.get_path_to(cur)
+			cur.focus_neighbor_bottom = cur.get_path_to(cur)
+		elif _primary_btn != null and is_instance_valid(_primary_btn):
+			cur.focus_neighbor_top = cur.get_path_to(_primary_btn)
+			cur.focus_neighbor_bottom = cur.get_path_to(_primary_btn)
+
+	if _primary_btn != null and is_instance_valid(_primary_btn) and _secondary_btn != null and is_instance_valid(_secondary_btn):
+		_primary_btn.focus_neighbor_left = _primary_btn.get_path_to(_secondary_btn)
+		_primary_btn.focus_neighbor_right = _primary_btn.get_path_to(_secondary_btn)
+		_primary_btn.focus_neighbor_top = _primary_btn.get_path_to(_tab_fish_btn)
+		_primary_btn.focus_neighbor_bottom = _primary_btn.get_path_to(_primary_btn)
+
+		_secondary_btn.focus_neighbor_left = _secondary_btn.get_path_to(_primary_btn)
+		_secondary_btn.focus_neighbor_right = _secondary_btn.get_path_to(_primary_btn)
+		_secondary_btn.focus_neighbor_top = _secondary_btn.get_path_to(_tab_log_btn)
+		_secondary_btn.focus_neighbor_bottom = _secondary_btn.get_path_to(_secondary_btn)
+
+
+func _focus_primary_action() -> void:
+	if not is_inside_tree() or not visible or _active_tab != "fish":
+		return
+	if _primary_btn != null and is_instance_valid(_primary_btn) and _primary_btn.is_inside_tree() and _primary_btn.is_visible_in_tree():
+		_primary_btn.grab_focus()
+
+
+func _focus_log_tab_header() -> void:
+	if not is_inside_tree() or not visible or _active_tab != "log":
+		return
+	if _tab_log_btn != null and is_instance_valid(_tab_log_btn) and _tab_log_btn.is_inside_tree() and _tab_log_btn.is_visible_in_tree():
+		_tab_log_btn.grab_focus()
+
+
+func _mark_input_handled() -> void:
+	if is_inside_tree() and get_viewport() != null:
+		get_viewport().set_input_as_handled()
+
+
+func _get_focus_owner_safe() -> Control:
+	if not is_inside_tree() or get_viewport() == null:
+		return null
+	var owner_ctrl: Control = get_viewport().gui_get_focus_owner()
+	if owner_ctrl != null and is_instance_valid(owner_ctrl):
+		return owner_ctrl
+	return null
+
+
+func _is_key_pressed(event: InputEvent, key_code: Key, allow_modifiers: bool = false) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var ke: InputEventKey = event as InputEventKey
+	if not ke.pressed:
+		return false
+	if not allow_modifiers and (ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed):
+		return false
+	return ke.keycode == key_code or ke.physical_keycode == key_code
+
+
+func _is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
+	if not (event is InputEventJoypadButton):
+		return false
+	var jb: InputEventJoypadButton = event as InputEventJoypadButton
+	return jb.pressed and jb.button_index == btn
+
+
+func _scroll_log_by(delta_y: int) -> void:
+	if _log_scroll == null or not is_instance_valid(_log_scroll):
+		return
+	_log_scroll.scroll_vertical = maxi(0, _log_scroll.scroll_vertical + delta_y)
+
+
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or not is_inside_tree():
 		return
 
+	# 1. Primary Accept / Cast / Hook / Hold-to-Reel (Keyboard + Gamepad A + ui_accept)
+	var is_accept_event: bool = false
+	var is_accept_pressed: bool = false
+	var is_accept_released: bool = false
 	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
-		var is_reel_key: bool = (ke.keycode == KEY_SPACE or ke.physical_keycode == KEY_SPACE or ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_Z)
-		if is_reel_key:
-			if ke.pressed and not ke.echo:
-				if _active_tab == "log":
+		if (
+			ke.keycode == KEY_SPACE
+			or ke.physical_keycode == KEY_SPACE
+			or ke.keycode == KEY_ENTER
+			or ke.physical_keycode == KEY_ENTER
+			or ke.keycode == KEY_KP_ENTER
+			or ke.physical_keycode == KEY_KP_ENTER
+			or ke.keycode == KEY_Z
+			or ke.physical_keycode == KEY_Z
+		):
+			is_accept_event = true
+			is_accept_pressed = ke.pressed
+			is_accept_released = not ke.pressed
+	elif event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.button_index == JOY_BUTTON_A:
+			is_accept_event = true
+			is_accept_pressed = jb.pressed
+			is_accept_released = not jb.pressed
+	if not is_accept_event:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
+			is_accept_event = true
+			is_accept_pressed = true
+		elif event.is_action_released("ui_accept") or event.is_action_released("interact"):
+			is_accept_event = true
+			is_accept_released = true
+
+	if is_accept_event:
+		if is_accept_released:
+			_holding_reel_key = false
+		elif is_accept_pressed and not event.is_echo():
+			var focus_owner: Control = _get_focus_owner_safe()
+			if _active_tab == "log":
+				if focus_owner == _close_btn:
+					close_fishing()
+				else:
 					_switch_tab("fish")
+			elif current_state == State.WAITING or current_state == State.REELING:
+				# Never focus-trap active bite/reel timing!
+				_handle_action_press(false)
+			else:
+				if focus_owner == _secondary_btn:
+					_on_secondary_btn_pressed()
+				elif focus_owner == _tab_log_btn:
+					_switch_tab("log")
+				elif focus_owner == _close_btn:
+					close_fishing()
 				else:
 					_handle_action_press(false)
-			elif not ke.pressed:
-				_holding_reel_key = false
-			get_viewport().set_input_as_handled()
+		_mark_input_handled()
+		return
+
+	# 2. Cancel / Pull Line / Leave Dock (Esc / Backspace / X / ui_cancel / Gamepad B)
+	var is_cancel: bool = (
+		not event.is_echo()
+		and (
+			event.is_action_pressed("ui_cancel")
+			or event.is_action_pressed("cancel")
+			or _is_key_pressed(event, KEY_ESCAPE, true)
+			or _is_key_pressed(event, KEY_BACKSPACE, true)
+			or _is_key_pressed(event, KEY_X, false)
+			or _is_joy_pressed(event, JOY_BUTTON_B)
+		)
+	)
+	if is_cancel:
+		if current_state == State.WAITING or current_state == State.REELING:
+			AudioManager.play_sfx("sfx_cancel")
+			_reset_to_idle("Reeled the line back in.")
+		elif _active_tab == "log":
+			_switch_tab("fish")
+		else:
+			close_fishing()
+		_mark_input_handled()
+		return
+
+	# 3. Toggle Cast & Reel <-> Angler's Log (L / Tab / Gamepad Y / LB / RB)
+	if (
+		not event.is_echo()
+		and (
+			_is_key_pressed(event, KEY_L, false)
+			or _is_key_pressed(event, KEY_TAB, true)
+			or _is_joy_pressed(event, JOY_BUTTON_Y)
+			or _is_joy_pressed(event, JOY_BUTTON_LEFT_SHOULDER)
+			or _is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
+		)
+	):
+		_switch_tab("log" if _active_tab == "fish" else "fish")
+		_mark_input_handled()
+		return
+
+	# 4. Angler's Log keyboard & gamepad scrolling
+	if _active_tab == "log":
+		if _is_key_pressed(event, KEY_UP, true) or _is_key_pressed(event, KEY_W, false) or _is_joy_pressed(event, JOY_BUTTON_DPAD_UP) or event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+			_scroll_log_by(-64)
+			_mark_input_handled()
+			return
+		if _is_key_pressed(event, KEY_DOWN, true) or _is_key_pressed(event, KEY_S, false) or _is_joy_pressed(event, JOY_BUTTON_DPAD_DOWN) or event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
+			_scroll_log_by(64)
+			_mark_input_handled()
+			return
+		if _is_key_pressed(event, KEY_PAGEUP, true):
+			_scroll_log_by(-240)
+			_mark_input_handled()
+			return
+		if _is_key_pressed(event, KEY_PAGEDOWN, true):
+			_scroll_log_by(240)
+			_mark_input_handled()
 			return
 
-		if ke.pressed and not ke.echo:
-			if ke.keycode == KEY_ESCAPE or ke.physical_keycode == KEY_ESCAPE or ke.keycode == KEY_X:
-				if current_state == State.WAITING or current_state == State.REELING:
-					AudioManager.play_sfx("sfx_cancel")
-					_reset_to_idle("Reeled the line back in.")
-				elif _active_tab == "log":
-					_switch_tab("fish")
-				else:
-					close_fishing()
-				get_viewport().set_input_as_handled()
-				return
-			if ke.keycode == KEY_L or ke.physical_keycode == KEY_L or ke.keycode == KEY_TAB:
-				_switch_tab("log" if _active_tab == "fish" else "fish")
-				get_viewport().set_input_as_handled()
-				return
-			# Swallow movement/map hotkeys while fishing modal is open
-			if ke.keycode in [KEY_F, KEY_M, KEY_H, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
-				get_viewport().set_input_as_handled()
+	# 5. Prevent focus wandering during active waiting/reeling & recover lost focus when idle
+	if (
+		event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+	):
+		if _active_tab == "fish" and (current_state == State.WAITING or current_state == State.REELING):
+			_mark_input_handled()
+			return
+		var cur_focus: Control = _get_focus_owner_safe()
+		if cur_focus == null or not cur_focus.is_visible_in_tree() or not is_ancestor_of(cur_focus):
+			if _active_tab == "fish":
+				_focus_primary_action()
+			else:
+				_focus_log_tab_header()
+			_mark_input_handled()
+			return
+
+	if event is InputEventKey:
+		var ke_map: InputEventKey = event as InputEventKey
+		if ke_map.pressed and not ke_map.echo:
+			if ke_map.keycode in [KEY_F, KEY_M, KEY_H]:
+				_mark_input_handled()
 				return
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 			_holding_reel_mouse = false
 			_holding_reel_btn = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree():
+		return
+	# Swallow remaining overworld movement/menu/map actions while the dock modal is open
+	if (
+		event.is_action_pressed("move_up")
+		or event.is_action_pressed("move_down")
+		or event.is_action_pressed("move_left")
+		or event.is_action_pressed("move_right")
+		or event.is_action_pressed("menu")
+		or event.is_action_pressed("map_toggle")
+	):
+		_mark_input_handled()
