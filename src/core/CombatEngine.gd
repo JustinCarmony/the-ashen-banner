@@ -6,6 +6,13 @@ extends RefCounted
 signal boss_phase_changed(boss_name: String, phase: int, bark: String)
 signal boss_telegraph_started(boss_name: String, skill_name: String, warning_text: String)
 
+const AUTO_TACTIC_NAMES: Array[String] = ["Balanced", "All-Out", "Conserve MP", "Heal First"]
+const AUTO_TACTIC_BALANCED: int = 0
+const AUTO_TACTIC_ALL_OUT: int = 1
+const AUTO_TACTIC_CONSERVE_MP: int = 2
+const AUTO_TACTIC_HEAL_FIRST: int = 3
+const AUTO_TACTIC_FLAG: String = "auto_tactic_mode"
+
 var allies: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var turn_number: int = 0
@@ -444,60 +451,548 @@ func get_available_spells(ally: Dictionary) -> Array[Dictionary]:
 	return out
 
 
-func build_auto_commands(mode: String = "smart") -> Array[Dictionary]:
+static func get_auto_tactic_mode() -> int:
+	var raw_v: Variant = GameState.flags.get(AUTO_TACTIC_FLAG, AUTO_TACTIC_BALANCED)
+	if typeof(raw_v) == TYPE_INT or typeof(raw_v) == TYPE_FLOAT:
+		return clampi(int(raw_v), 0, AUTO_TACTIC_NAMES.size() - 1)
+	return AUTO_TACTIC_BALANCED
+
+
+static func set_auto_tactic_mode(mode: int) -> int:
+	var clamped: int = clampi(mode, 0, AUTO_TACTIC_NAMES.size() - 1)
+	GameState.flags[AUTO_TACTIC_FLAG] = clamped
+	return clamped
+
+
+static func cycle_auto_tactic_mode() -> int:
+	var next_mode: int = (get_auto_tactic_mode() + 1) % AUTO_TACTIC_NAMES.size()
+	return set_auto_tactic_mode(next_mode)
+
+
+static func get_auto_tactic_label(mode: int = -1) -> String:
+	var resolved: int = get_auto_tactic_mode() if mode < 0 else clampi(mode, 0, AUTO_TACTIC_NAMES.size() - 1)
+	return AUTO_TACTIC_NAMES[resolved]
+
+
+func _resolve_auto_tactic(mode: String, tactic_override: int) -> int:
+	if tactic_override >= 0:
+		return clampi(tactic_override, 0, AUTO_TACTIC_NAMES.size() - 1)
+	match mode:
+		"balanced":
+			return AUTO_TACTIC_BALANCED
+		"all_out":
+			return AUTO_TACTIC_ALL_OUT
+		"conserve_mp":
+			return AUTO_TACTIC_CONSERVE_MP
+		"heal_first":
+			return AUTO_TACTIC_HEAL_FIRST
+		_:
+			return get_auto_tactic_mode()
+
+
+func build_auto_commands(mode: String = "smart", tactic_override: int = -1) -> Array[Dictionary]:
 	var cmds: Array[Dictionary] = []
-	var alive_enemies := _get_alive(enemies)
+	var alive_enemies: Array[Dictionary] = _get_alive(enemies)
 	if alive_enemies.is_empty():
 		return cmds
-	var low_ally: Dictionary = {}
-	for a in allies:
-		if a.get("alive", false) and float(a.get("hp", 0)) / maxf(1.0, float(a.get("max_hp", 1))) < 0.45:
-			low_ally = a
-			break
-	var boss_charging: bool = false
+
+	# Pure physical rush fallback when caller explicitly requests legacy "attack" mode
+	if mode == "attack" and tactic_override < 0:
+		for a in allies:
+			if not bool(a.get("alive", false)):
+				continue
+			var melee_target: Dictionary = _pick_first_melee_target(a, alive_enemies)
+			if not melee_target.is_empty():
+				cmds.append({"actor_uid": str(a["uid"]), "type": "attack", "target_uid": str(melee_target["uid"])})
+			else:
+				cmds.append({"actor_uid": str(a["uid"]), "type": "defend"})
+		return cmds
+
+	var tactic: int = _resolve_auto_tactic(mode, tactic_override)
+	match tactic:
+		AUTO_TACTIC_ALL_OUT:
+			return _build_all_out_commands(alive_enemies)
+		AUTO_TACTIC_CONSERVE_MP:
+			return _build_conserve_mp_commands(alive_enemies)
+		AUTO_TACTIC_HEAL_FIRST:
+			return _build_heal_first_commands(alive_enemies)
+		_:
+			return _build_balanced_commands(alive_enemies)
+
+
+func _is_any_boss_charging(alive_enemies: Array[Dictionary]) -> bool:
 	for e_chk in alive_enemies:
 		if bool(e_chk.get("charging_ultimate", false)):
-			boss_charging = true
-			break
+			return true
+	return false
+
+
+func _pick_first_melee_target(ally: Dictionary, alive_enemies: Array[Dictionary]) -> Dictionary:
+	for e in alive_enemies:
+		if can_target_melee(ally, e):
+			return e
+	return {}
+
+
+func _pick_best_melee_target(ally: Dictionary, alive_enemies: Array[Dictionary]) -> Dictionary:
+	var best: Dictionary = {}
+	var best_score: float = -1.0
+	for e in alive_enemies:
+		if not can_target_melee(ally, e):
+			continue
+		var is_boss_e: float = 250.0 if bool(e.get("is_boss", false)) else 0.0
+		var def_pen: float = float(int(e.get("def", 8)))
+		var score: float = 1000.0 + is_boss_e - def_pen
+		if score > best_score:
+			best_score = score
+			best = e
+	return best
+
+
+func _build_balanced_commands(alive_enemies: Array[Dictionary]) -> Array[Dictionary]:
+	var cmds: Array[Dictionary] = []
+	var low_ally: Dictionary = {}
 	for a in allies:
-		if not a["alive"]:
+		if bool(a.get("alive", false)) and float(int(a.get("hp", 0))) / maxf(1.0, float(int(a.get("max_hp", 1)))) < 0.45:
+			low_ally = a
+			break
+	var boss_charging: bool = _is_any_boss_charging(alive_enemies)
+	for a in allies:
+		if not bool(a.get("alive", false)):
 			continue
-		if mode == "smart" and not low_ally.is_empty():
-			var heal_sp := _find_heal_spell(a)
+		if not low_ally.is_empty():
+			var heal_sp: Dictionary = _find_heal_spell(a)
 			if not heal_sp.is_empty():
-				cmds.append({"actor_uid": a["uid"], "type": "rune", "spell": heal_sp, "target_uid": low_ally["uid"]})
+				cmds.append({"actor_uid": str(a["uid"]), "type": "rune", "spell": heal_sp, "target_uid": str(low_ally["uid"])})
 				continue
-		if mode == "smart" and boss_charging:
-			cmds.append({"actor_uid": a["uid"], "type": "defend"})
+		if boss_charging:
+			cmds.append({"actor_uid": str(a["uid"]), "type": "defend"})
 			continue
-		var target := alive_enemies[0]
-		for e in alive_enemies:
-			if can_target_melee(a, e):
-				target = e
-				break
-		if can_target_melee(a, target):
-			cmds.append({"actor_uid": a["uid"], "type": "attack", "target_uid": target["uid"]})
+		var target: Dictionary = _pick_first_melee_target(a, alive_enemies)
+		if not target.is_empty():
+			cmds.append({"actor_uid": str(a["uid"]), "type": "attack", "target_uid": str(target["uid"])})
 		else:
-			var dmg_sp := _find_damage_spell(a)
-			if mode == "smart" and not dmg_sp.is_empty():
-				cmds.append({"actor_uid": a["uid"], "type": "rune", "spell": dmg_sp, "target_uid": alive_enemies[0]["uid"]})
+			var dmg_sp: Dictionary = _find_damage_spell(a)
+			if not dmg_sp.is_empty():
+				cmds.append({"actor_uid": str(a["uid"]), "type": "rune", "spell": dmg_sp, "target_uid": str(alive_enemies[0]["uid"])})
 			else:
-				cmds.append({"actor_uid": a["uid"], "type": "defend"})
+				cmds.append({"actor_uid": str(a["uid"]), "type": "defend"})
 	return cmds
+
+
+func _build_all_out_commands(alive_enemies: Array[Dictionary]) -> Array[Dictionary]:
+	var cmds: Array[Dictionary] = []
+	var booked_star_ids: Dictionary = {}
+	var booked_uids: Dictionary = {}
+
+	# 1. Prioritize available Unite Attacks first (marking participants cleanly so no double-booking)
+	var avail_unites: Array[Dictionary] = get_available_unites()
+	var multi_enemy: bool = alive_enemies.size() >= 2
+	avail_unites.sort_custom(func(u_a: Dictionary, u_b: Dictionary) -> bool:
+		var mult_a: float = float(u_a.get("damage_multiplier", u_a.get("multiplier", 1.8)))
+		var mult_b: float = float(u_b.get("damage_multiplier", u_b.get("multiplier", 1.8)))
+		var tmode_a: String = str(u_a.get("target_mode", u_a.get("target", "single")))
+		var tmode_b: String = str(u_b.get("target_mode", u_b.get("target", "single")))
+		var score_a: float = mult_a * (1.35 if multi_enemy and tmode_a in ["all", "all_enemies"] else 1.0)
+		var score_b: float = mult_b * (1.35 if multi_enemy and tmode_b in ["all", "all_enemies"] else 1.0)
+		return score_a > score_b
+	)
+
+	var primary_enemy: Dictionary = alive_enemies[0]
+	for e in alive_enemies:
+		if bool(e.get("is_boss", false)) or int(e.get("hp", 0)) > int(primary_enemy.get("hp", 0)):
+			primary_enemy = e
+
+	for u in avail_unites:
+		var reqs_v: Variant = u.get("required_stars", [])
+		if typeof(reqs_v) != TYPE_ARRAY:
+			continue
+		var reqs: Array = reqs_v as Array
+		if reqs.is_empty():
+			continue
+		var participants: Array[Dictionary] = []
+		var can_book: bool = true
+		for req_v in reqs:
+			var req_id: String = str(req_v)
+			if booked_star_ids.has(req_id):
+				can_book = false
+				break
+			var found_ally: Dictionary = {}
+			for a in allies:
+				if str(a.get("id", "")) == req_id and bool(a.get("alive", false)):
+					var st_v: Variant = a.get("statuses", {})
+					var st: Dictionary = st_v as Dictionary if typeof(st_v) == TYPE_DICTIONARY else {}
+					if not st.has("stun") and not st.has("unbalanced") and not st.has("sleep"):
+						found_ally = a
+						break
+			if found_ally.is_empty():
+				can_book = false
+				break
+			participants.append(found_ally)
+		if can_book and participants.size() == reqs.size():
+			for p_ally in participants:
+				booked_star_ids[str(p_ally["id"])] = true
+				booked_uids[str(p_ally["uid"])] = true
+			var u_mode: String = str(u.get("target_mode", u.get("target", "single")))
+			var u_target_uid: String = "" if u_mode in ["all", "all_enemies"] else str(primary_enemy["uid"])
+			cmds.append({
+				"actor_uid": str(participants[0]["uid"]),
+				"type": "unite",
+				"unite": u,
+				"target_uid": u_target_uid,
+			})
+
+	# 2. Remaining allies: strongest offensive Rune spells targeting weaknesses, then high-STR physical attacks
+	for a in allies:
+		if not bool(a.get("alive", false)):
+			continue
+		var uid: String = str(a["uid"])
+		if booked_uids.has(uid):
+			continue
+		var best_sp: Dictionary = _find_best_offensive_spell(a, alive_enemies)
+		var melee_target: Dictionary = _pick_best_melee_target(a, alive_enemies)
+		var can_melee: bool = not melee_target.is_empty()
+
+		if not best_sp.is_empty() and bool(best_sp.get("hits_weakness", false)):
+			cmds.append({
+				"actor_uid": uid,
+				"type": "rune",
+				"spell": best_sp["spell"] as Dictionary,
+				"target_uid": str(best_sp["target_uid"]),
+			})
+			continue
+
+		var phys_est: float = 0.0
+		if can_melee:
+			phys_est = _estimate_physical_attack_damage(a, melee_target)
+
+		if not best_sp.is_empty() and (not can_melee or float(best_sp.get("est_damage", 0.0)) > phys_est * 1.15):
+			cmds.append({
+				"actor_uid": uid,
+				"type": "rune",
+				"spell": best_sp["spell"] as Dictionary,
+				"target_uid": str(best_sp["target_uid"]),
+			})
+		elif can_melee:
+			cmds.append({"actor_uid": uid, "type": "attack", "target_uid": str(melee_target["uid"])})
+		else:
+			cmds.append({"actor_uid": uid, "type": "defend"})
+
+	return cmds
+
+
+func _build_conserve_mp_commands(alive_enemies: Array[Dictionary]) -> Array[Dictionary]:
+	var cmds: Array[Dictionary] = []
+	var boss_charging: bool = _is_any_boss_charging(alive_enemies)
+	for a in allies:
+		if not bool(a.get("alive", false)):
+			continue
+		var uid: String = str(a["uid"])
+		if boss_charging:
+			cmds.append({"actor_uid": uid, "type": "defend"})
+			continue
+		var target: Dictionary = _pick_first_melee_target(a, alive_enemies)
+		if not target.is_empty():
+			cmds.append({"actor_uid": uid, "type": "attack", "target_uid": str(target["uid"])})
+		else:
+			cmds.append({"actor_uid": uid, "type": "defend"})
+	return cmds
+
+
+func _build_heal_first_commands(alive_enemies: Array[Dictionary]) -> Array[Dictionary]:
+	var cmds: Array[Dictionary] = []
+	var boss_charging: bool = _is_any_boss_charging(alive_enemies)
+
+	var downed_allies: Array[Dictionary] = []
+	var most_wounded: Dictionary = {}
+	var lowest_ratio: float = 0.75
+	var wounded_count: int = 0
+	var ailment_ally: Dictionary = {}
+
+	for a in allies:
+		if not bool(a.get("alive", false)):
+			downed_allies.append(a)
+			continue
+		var ratio: float = float(int(a.get("hp", 0))) / maxf(1.0, float(int(a.get("max_hp", 1))))
+		if ratio < 0.75:
+			wounded_count += 1
+			if ratio < lowest_ratio:
+				lowest_ratio = ratio
+				most_wounded = a
+		if ailment_ally.is_empty() and _has_negative_ailment(a):
+			ailment_ally = a
+
+	var revive_idx: int = 0
+	for a in allies:
+		if not bool(a.get("alive", false)):
+			continue
+		var uid: String = str(a["uid"])
+
+		# 1. Revive downed allies first
+		if revive_idx < downed_allies.size():
+			var rev_sp: Dictionary = _find_revive_spell(a)
+			if not rev_sp.is_empty():
+				var downed_tgt: Dictionary = downed_allies[revive_idx]
+				var rev_tmode: String = str(rev_sp.get("target", ""))
+				var rev_uid: String = "" if rev_tmode == "all_allies" else str(downed_tgt["uid"])
+				cmds.append({"actor_uid": uid, "type": "rune", "spell": rev_sp, "target_uid": rev_uid})
+				revive_idx += 1
+				continue
+
+		# 2. Aggressively heal / cleanse / shield / regen whenever ANY living ally is < 75% HP or afflicted
+		if not most_wounded.is_empty() or not ailment_ally.is_empty():
+			var sup_sp: Dictionary = _find_heal_first_support_spell(a, wounded_count, not ailment_ally.is_empty(), most_wounded)
+			if not sup_sp.is_empty():
+				var sup_tmode: String = str(sup_sp.get("target", ""))
+				var sup_uid: String = ""
+				if sup_tmode == "self":
+					sup_uid = uid
+				elif sup_tmode == "all_allies":
+					sup_uid = ""
+				elif sup_tmode in ["all_enemies", "all", "row_enemy", "single_enemy"]:
+					sup_uid = str(alive_enemies[0]["uid"])
+				elif not most_wounded.is_empty():
+					sup_uid = str(most_wounded["uid"])
+				else:
+					sup_uid = str(ailment_ally["uid"])
+				cmds.append({"actor_uid": uid, "type": "rune", "spell": sup_sp, "target_uid": sup_uid})
+				continue
+
+		# 3. Guard telegraphed boss ultimates
+		if boss_charging:
+			cmds.append({"actor_uid": uid, "type": "defend"})
+			continue
+
+		var own_ratio: float = float(int(a.get("hp", 0))) / maxf(1.0, float(int(a.get("max_hp", 1))))
+		var row_name: String = str(a.get("row", "front"))
+
+		# 4. Defend wounded back-row casters (< 50% HP)
+		if row_name == "back" and own_ratio < 0.50:
+			cmds.append({"actor_uid": uid, "type": "defend"})
+			continue
+
+		# 5. Front-row fighters guard & counter when wounded, equipped to counter, or shielding wounded allies
+		if row_name == "front":
+			var p_v: Variant = a.get("passives", {})
+			var p: Dictionary = p_v as Dictionary if typeof(p_v) == TYPE_DICTIONARY else {}
+			var has_counter: bool = float(p.get("counter_rate_mult", 1.0)) > 1.0
+			if own_ratio < 0.55 or has_counter or not most_wounded.is_empty():
+				cmds.append({"actor_uid": uid, "type": "defend"})
+				continue
+
+		var target: Dictionary = _pick_first_melee_target(a, alive_enemies)
+		if not target.is_empty():
+			cmds.append({"actor_uid": uid, "type": "attack", "target_uid": str(target["uid"])})
+		else:
+			cmds.append({"actor_uid": uid, "type": "defend"})
+
+	return cmds
+
+
+func _has_negative_ailment(unit: Dictionary) -> bool:
+	var st_v: Variant = unit.get("statuses", {})
+	if typeof(st_v) != TYPE_DICTIONARY:
+		return false
+	var st: Dictionary = st_v as Dictionary
+	for k in ["poison", "burn", "stun", "unbalanced", "silence", "sleep", "atk_down", "def_down"]:
+		if st.has(k):
+			return true
+	return false
+
+
+func _estimate_physical_attack_damage(actor: Dictionary, target: Dictionary) -> float:
+	var p_v: Variant = actor.get("passives", {})
+	var p: Dictionary = p_v as Dictionary if typeof(p_v) == TYPE_DICTIONARY else {}
+	var hits: int = 1 + int(p.get("extra_attacks", 0))
+	var runes_v: Variant = actor.get("runes", [])
+	if typeof(runes_v) == TYPE_ARRAY:
+		var r_arr: Array = runes_v as Array
+		if r_arr.has("rune_double_beat") and hits < 2:
+			hits = 2
+	var fury_mult: float = 1.45 if (bool(p.get("permanent_berserk", false)) or (typeof(runes_v) == TYPE_ARRAY and (runes_v as Array).has("rune_fury"))) else 1.0
+	fury_mult *= (1.0 + float(actor.get("ramp_bonus", 0.0)))
+	var per_hit: float = maxf(1.0, (float(int(actor.get("str", 10))) * 1.65 - float(int(target.get("def", 8))) * 0.72) * fury_mult)
+	return per_hit * float(hits)
+
+
+func _is_offensive_spell(sp: Dictionary) -> bool:
+	if not bool(sp.get("can_cast", false)):
+		return false
+	var eff: String = str(sp.get("effect", "damage"))
+	var tmode: String = str(sp.get("target", ""))
+	if tmode in ["self", "single_ally", "all_allies"]:
+		return false
+	if eff.contains("shield") or eff.contains("barrier") or eff.begins_with("buff") or eff.begins_with("party_") or eff == "invulnerable_one_hit" or eff == "taunt_and_def_up":
+		return false
+	return eff.contains("damage") or eff.contains("physical") or eff == "multi_hit_3"
+
+
+func _find_best_offensive_spell(ally: Dictionary, alive_enemies: Array[Dictionary]) -> Dictionary:
+	var best: Dictionary = {}
+	var best_score: float = -1.0
+	var p_v: Variant = ally.get("passives", {})
+	var p: Dictionary = p_v as Dictionary if typeof(p_v) == TYPE_DICTIONARY else {}
+	var elem_pow_v: Variant = p.get("elem_power", {})
+	var elem_pow: Dictionary = elem_pow_v as Dictionary if typeof(elem_pow_v) == TYPE_DICTIONARY else {}
+
+	for sp in get_available_spells(ally):
+		if not _is_offensive_spell(sp):
+			continue
+		var eff: String = str(sp.get("effect", "damage"))
+		var tmode: String = str(sp.get("target", "single_enemy"))
+		var elem: String = str(sp.get("element", "neutral")).to_lower()
+		var power: float = float(sp.get("power", 40))
+		var tier: int = int(sp.get("tier", 1))
+		var is_phys: bool = eff.begins_with("physical") or elem == "physical"
+		var atk_stat: float = float(int(ally.get("str", 10))) if is_phys else float(int(ally.get("mag", 10)))
+		var hit_mult: float = 1.35 if eff == "multi_hit_3" else 1.0
+		var base_elem_mult: float = 1.0 + float(elem_pow.get(elem, 0.0))
+
+		var chosen_uid: String = str(alive_enemies[0]["uid"])
+		var est_dmg: float = 0.0
+		var hits_weak: bool = false
+
+		if tmode in ["all_enemies", "all"] or eff == "damage_all":
+			for e in alive_enemies:
+				var e_mult: float = base_elem_mult
+				var w_v: Variant = e.get("weaknesses", [])
+				var r_v: Variant = e.get("resistances", [])
+				if typeof(w_v) == TYPE_ARRAY and (w_v as Array).has(elem):
+					e_mult *= 1.45
+					hits_weak = true
+				elif typeof(r_v) == TYPE_ARRAY and (r_v as Array).has(elem):
+					e_mult *= 0.6
+				var def_stat: float = 0.0 if eff == "damage_ignore_def" else (float(int(e.get("def", 8))) * 0.55 if is_phys else float(int(e.get("mdef", 8))) * 0.5)
+				est_dmg += maxf(1.0, (power * 0.38 + atk_stat * 1.55 - def_stat) * e_mult * hit_mult)
+		elif tmode in ["row_enemy", "row"] or eff == "damage_row":
+			var best_row_dmg: float = -1.0
+			for rname in ["front", "back"]:
+				var row_dmg: float = 0.0
+				var row_weak: bool = false
+				var row_uid: String = ""
+				for e in alive_enemies:
+					if str(e.get("row", "front")) != rname:
+						continue
+					if row_uid == "":
+						row_uid = str(e["uid"])
+					var e_mult: float = base_elem_mult
+					var w_v: Variant = e.get("weaknesses", [])
+					var r_v: Variant = e.get("resistances", [])
+					if typeof(w_v) == TYPE_ARRAY and (w_v as Array).has(elem):
+						e_mult *= 1.45
+						row_weak = true
+					elif typeof(r_v) == TYPE_ARRAY and (r_v as Array).has(elem):
+						e_mult *= 0.6
+					var def_stat: float = 0.0 if eff == "damage_ignore_def" else (float(int(e.get("def", 8))) * 0.55 if is_phys else float(int(e.get("mdef", 8))) * 0.5)
+					row_dmg += maxf(1.0, (power * 0.38 + atk_stat * 1.55 - def_stat) * e_mult * hit_mult)
+				if row_uid != "" and row_dmg > best_row_dmg:
+					best_row_dmg = row_dmg
+					est_dmg = row_dmg
+					hits_weak = row_weak
+					chosen_uid = row_uid
+		else:
+			var best_single_score: float = -1.0
+			for e in alive_enemies:
+				var e_mult: float = base_elem_mult
+				var e_weak: bool = false
+				var w_v: Variant = e.get("weaknesses", [])
+				var r_v: Variant = e.get("resistances", [])
+				if typeof(w_v) == TYPE_ARRAY and (w_v as Array).has(elem):
+					e_mult *= 1.45
+					e_weak = true
+				elif typeof(r_v) == TYPE_ARRAY and (r_v as Array).has(elem):
+					e_mult *= 0.6
+				var def_stat: float = 0.0 if eff == "damage_ignore_def" else (float(int(e.get("def", 8))) * 0.55 if is_phys else float(int(e.get("mdef", 8))) * 0.5)
+				var e_dmg: float = maxf(1.0, (power * 0.38 + atk_stat * 1.55 - def_stat) * e_mult * hit_mult)
+				var e_score: float = e_dmg + (400.0 if e_weak else 0.0)
+				if e_score > best_single_score:
+					best_single_score = e_score
+					est_dmg = e_dmg
+					hits_weak = e_weak
+					chosen_uid = str(e["uid"])
+
+		var score: float = est_dmg + (500.0 if hits_weak else 0.0) + float(tier) * 20.0
+		if score > best_score:
+			best_score = score
+			best = {
+				"spell": sp,
+				"target_uid": chosen_uid,
+				"est_damage": est_dmg,
+				"hits_weakness": hits_weak,
+				"score": score,
+			}
+
+	return best
+
+
+func _find_revive_spell(ally: Dictionary) -> Dictionary:
+	for sp in get_available_spells(ally):
+		var eff: String = str(sp.get("effect", ""))
+		if bool(sp.get("can_cast", false)) and eff.contains("revive"):
+			return sp
+	return {}
+
+
+func _find_heal_first_support_spell(ally: Dictionary, wounded_count: int, needs_cleanse: bool, target_ally: Dictionary) -> Dictionary:
+	var best_sp: Dictionary = {}
+	var best_score: float = -1.0
+	var tgt_st_v: Variant = target_ally.get("statuses", {}) if not target_ally.is_empty() else {}
+	var tgt_st: Dictionary = tgt_st_v as Dictionary if typeof(tgt_st_v) == TYPE_DICTIONARY else {}
+
+	for sp in get_available_spells(ally):
+		if not bool(sp.get("can_cast", false)):
+			continue
+		var eff: String = str(sp.get("effect", ""))
+		var tmode: String = str(sp.get("target", ""))
+		if eff.contains("self_heal"):
+			continue
+		var is_heal: bool = eff.contains("heal") or eff.contains("full_heal")
+		var is_cleanse: bool = eff.contains("cleanse")
+		var is_regen: bool = eff.contains("regen")
+		var is_shield: bool = (
+			eff.contains("shield")
+			or eff.contains("barrier")
+			or eff == "invulnerable_one_hit"
+			or eff == "buff_def"
+			or eff == "taunt_and_def_up"
+		)
+		if not (is_heal or is_cleanse or is_regen or is_shield):
+			continue
+		var score: float = 0.0
+		if is_heal and wounded_count > 0:
+			score += 300.0
+			if tmode == "all_allies" or eff in ["heal_all", "damage_and_party_heal", "damage_and_heal_party", "full_heal_and_revive_all"]:
+				score += 120.0 if wounded_count >= 2 else 25.0
+			if eff.contains("full_heal"):
+				score += 50.0
+		if is_cleanse and needs_cleanse:
+			score += 220.0
+		if is_regen and wounded_count > 0 and not tgt_st.has("regen"):
+			score += 140.0
+		if is_shield and wounded_count > 0 and not tgt_st.has("shield") and not tgt_st.has("aegis"):
+			score += 130.0
+			if tmode == "all_allies" or eff.begins_with("party_"):
+				score += 40.0
+		if score <= 0.0:
+			continue
+		score += float(sp.get("power", 0)) * 0.1
+		if score > best_score:
+			best_score = score
+			best_sp = sp
+	return best_sp
 
 
 func _find_heal_spell(ally: Dictionary) -> Dictionary:
 	for sp in get_available_spells(ally):
 		var eff: String = str(sp.get("effect", ""))
-		if sp["can_cast"] and (eff.contains("heal") or eff.contains("revive")):
+		if bool(sp.get("can_cast", false)) and not eff.contains("self_heal") and (eff.contains("heal") or eff.contains("revive")):
 			return sp
 	return {}
 
 
 func _find_damage_spell(ally: Dictionary) -> Dictionary:
 	for sp in get_available_spells(ally):
-		var eff: String = str(sp.get("effect", "damage"))
-		if sp["can_cast"] and (eff.contains("damage") or eff.contains("physical") or eff == "multi_hit_3"):
+		if _is_offensive_spell(sp):
 			return sp
 	return {}
 

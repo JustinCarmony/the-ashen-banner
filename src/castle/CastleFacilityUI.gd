@@ -184,6 +184,7 @@ var _unite_codex_feedback_color: Color = UITheme.HP_GREEN
 var _unite_codex_return_to: String = "" # "" | arena | library
 var _card_game_ui: TabletopCardGameScript = null
 var _card_game_return_to: String = "" # "" | dice | inn
+var _atlas_return_to: String = "" # "" | war_room | library
 
 
 func _ready() -> void:
@@ -338,6 +339,9 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"shop": _open_shop(str(meta.get("shop_id", "")))
 		"tablet": _open_tablet()
 		"war_room": _open_war_room()
+		"atlas", "region_atlas":
+			_atlas_return_to = str(meta.get("return_to", ""))
+			_open_region_atlas()
 		"arena": _open_arena()
 		"unite_codex", "unites", "synergy":
 			var req_u_filter: String = str(meta.get("filter", "all"))
@@ -2126,6 +2130,7 @@ func _open_gallery(tab: String = "") -> void:
 	)
 	_body.add_child(b_lib_sbox)
 	_body.add_child(_build_unite_codex_quick_card("library"))
+	_body.add_child(_build_region_atlas_quick_card("library"))
 	if _is_fortress_theater_available():
 		_body.add_child(_build_theater_quick_card())
 
@@ -4072,6 +4077,7 @@ func _open_war_room() -> void:
 		_open_suggestion_box()
 	)
 	_body.add_child(b_wr_sbox)
+	_body.add_child(_build_region_atlas_quick_card("war_room"))
 	_body.add_child(_build_bounty_board_quick_card())
 	_body.add_child(_build_dispatches_quick_card())
 
@@ -10162,5 +10168,507 @@ func _open_unite_codex() -> void:
 			var qlbl: Label = UITheme.make_label("\"%s\"" % callout_txt, 12, Color(0.92, 0.85, 0.66, 0.94))
 			qlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			cvb.add_child(qlbl)
+
+		_body.add_child(card)
+
+
+# =============================================================================
+# CLARA MERIDIAN'S 7-REGION POLITICAL & STRATEGIC ATLAS
+# =============================================================================
+
+func _is_atlas_hub_unlocked(target_id: String) -> bool:
+	if target_id == "" or not DataRegistry.maps.has(target_id):
+		return false
+	if target_id == "world_overworld":
+		return true
+	if GameState.discovered_maps.has(target_id):
+		return true
+	if target_id == "fortress_courtyard" and (GameState.castle_tier >= 1 or GameState.has_flag("flag_fortress_claimed") or GameState.has_flag("flag_fortress_alabaster_claimed")):
+		return true
+	var ow_meta_v: Variant = DataRegistry.maps.get("world_overworld", {})
+	if typeof(ow_meta_v) == TYPE_DICTIONARY:
+		var ow_meta: Dictionary = ow_meta_v as Dictionary
+		var conns_v: Variant = ow_meta.get("connections", [])
+		if typeof(conns_v) == TYPE_ARRAY:
+			for c_v in (conns_v as Array):
+				if typeof(c_v) != TYPE_DICTIONARY:
+					continue
+				var c: Dictionary = c_v as Dictionary
+				if str(c.get("target_map", "")) == target_id:
+					var uflag_v: Variant = c.get("unlock_flag", null)
+					if uflag_v == null or str(uflag_v) == "" or GameState.has_flag(str(uflag_v)):
+						return true
+	return false
+
+
+func get_region_atlas_metrics(dossier: Dictionary) -> Dictionary:
+	var map_ids: Array[String] = []
+	var map_set: Dictionary = {}
+	var mids_v: Variant = dossier.get("map_ids", [])
+	if typeof(mids_v) == TYPE_ARRAY:
+		for mid_v in (mids_v as Array):
+			var mid: String = str(mid_v)
+			if mid != "" and not map_set.has(mid):
+				map_set[mid] = true
+				map_ids.append(mid)
+
+	var stars_recruited: int = 0
+	var stars_total: int = 0
+	for sid_v in DataRegistry.star_recruitment.keys():
+		var sid: String = str(sid_v)
+		var node_v: Variant = DataRegistry.star_recruitment.get(sid, {})
+		if typeof(node_v) != TYPE_DICTIONARY:
+			continue
+		var node: Dictionary = node_v as Dictionary
+		if map_set.has(str(node.get("map_id", ""))):
+			stars_total += 1
+			if GameState.recruited_stars.has(sid):
+				stars_recruited += 1
+
+	var quests_cleared: int = 0
+	var quests_total: int = 0
+	for q_v in DataRegistry.side_quests:
+		if typeof(q_v) != TYPE_DICTIONARY:
+			continue
+		var q: Dictionary = q_v as Dictionary
+		var qid: String = str(q.get("id", ""))
+		if qid == "":
+			continue
+		var q_map: String = str(q.get("giver_map", ""))
+		var stages_v: Variant = q.get("stages", [])
+		if typeof(stages_v) == TYPE_ARRAY and not (stages_v as Array).is_empty():
+			var st0_v: Variant = (stages_v as Array)[0]
+			if typeof(st0_v) == TYPE_DICTIONARY:
+				var s0_map: String = str((st0_v as Dictionary).get("map_id", ""))
+				if s0_map != "":
+					q_map = s0_map
+		if map_set.has(q_map):
+			quests_total += 1
+			if SideQuestEngine.get_quest_status(qid) == "completed":
+				quests_cleared += 1
+
+	var puzzles_solved: int = 0
+	var puzzles_total: int = 0
+	var all_hubs: Array[String] = []
+	var unlocked_hubs: Array[String] = []
+	for mid in map_ids:
+		var m_v: Variant = DataRegistry.maps.get(mid, {})
+		if typeof(m_v) == TYPE_DICTIONARY:
+			var m_meta: Dictionary = m_v as Dictionary
+			if bool(m_meta.get("fast_travel", false)):
+				all_hubs.append(mid)
+				if _is_atlas_hub_unlocked(mid):
+					unlocked_hubs.append(mid)
+		var bp_v: Variant = DataRegistry.map_blueprints.get(mid, {})
+		if typeof(bp_v) == TYPE_DICTIONARY:
+			var bp: Dictionary = bp_v as Dictionary
+			var pzs_v: Variant = bp.get("puzzles", [])
+			if typeof(pzs_v) == TYPE_ARRAY:
+				for pz_v in (pzs_v as Array):
+					if typeof(pz_v) != TYPE_DICTIONARY:
+						continue
+					var pz: Dictionary = pz_v as Dictionary
+					var pz_id: String = str(pz.get("id", "puzzle_" + mid))
+					var pz_flag: String = str(pz.get("flag", "flag_" + pz_id + "_solved"))
+					puzzles_total += 1
+					if GameState.has_flag(pz_flag):
+						puzzles_solved += 1
+
+	# Match live trade routes touching this region
+	var trade_exports: Array[String] = []
+	var trade_imports: Array[String] = []
+	for tr_v in DataRegistry.trade_routes:
+		if typeof(tr_v) != TYPE_DICTIONARY:
+			continue
+		var tr: Dictionary = tr_v as Dictionary
+		var gid: String = str(tr.get("good_id", ""))
+		var buy_at: String = str(tr.get("buy_low_at", ""))
+		var sell_at: String = str(tr.get("sell_high_at", ""))
+		var mult: float = float(tr.get("profit_mult", 1.5))
+		var g_item_v: Variant = DataRegistry.items.get(gid, {})
+		var g_name: String = str((g_item_v as Dictionary).get("name", gid)) if typeof(g_item_v) == TYPE_DICTIONARY else gid
+		var buy_m_v: Variant = DataRegistry.maps.get(buy_at, {})
+		var buy_name: String = str((buy_m_v as Dictionary).get("name", buy_at)) if typeof(buy_m_v) == TYPE_DICTIONARY else buy_at
+		var sell_m_v: Variant = DataRegistry.maps.get(sell_at, {})
+		var sell_name: String = str((sell_m_v as Dictionary).get("name", sell_at)) if typeof(sell_m_v) == TYPE_DICTIONARY else sell_at
+		if map_set.has(buy_at):
+			trade_exports.append("Buy %s -> Sell at %s (%.2fx)" % [g_name, sell_name, mult])
+		if map_set.has(sell_at):
+			trade_imports.append("Sell %s from %s Here (%.2fx)" % [g_name, buy_name, mult])
+
+	return {
+		"map_count": map_ids.size(),
+		"stars_recruited": stars_recruited,
+		"stars_total": stars_total,
+		"quests_cleared": quests_cleared,
+		"quests_total": quests_total,
+		"puzzles_solved": puzzles_solved,
+		"puzzles_total": puzzles_total,
+		"all_hubs": all_hubs,
+		"unlocked_hubs": unlocked_hubs,
+		"trade_exports": trade_exports,
+		"trade_imports": trade_imports,
+	}
+
+
+func _make_atlas_progress_bar(label_txt: String, done: int, total: int, fill_col: Color) -> VBoxContainer:
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 3)
+
+	var is_complete: bool = (total > 0 and done >= total)
+	var status_str: String = "%s: %d / %d%s" % [label_txt, done, total, " ✓" if is_complete else ""]
+	if total == 0:
+		status_str = "%s: Sanctuary (0)" % label_txt
+	var lbl: Label = UITheme.make_label(status_str, 11, UITheme.HP_GREEN if is_complete else UITheme.TEXT_CREAM)
+	vb.add_child(lbl)
+
+	var bar: ProgressBar = ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.show_percentage = false
+	bar.min_value = 0.0
+	bar.max_value = float(maxi(1, total))
+	bar.value = float(total) if total == 0 else float(clampi(done, 0, total))
+
+	var bg_sb: StyleBoxFlat = StyleBoxFlat.new()
+	bg_sb.bg_color = Color(0.06, 0.05, 0.10, 0.94)
+	bg_sb.border_color = Color(0.32, 0.30, 0.42, 0.85)
+	bg_sb.set_border_width_all(1)
+	bg_sb.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("background", bg_sb)
+
+	var fill_sb: StyleBoxFlat = StyleBoxFlat.new()
+	fill_sb.bg_color = UITheme.HP_GREEN if is_complete else (Color(0.36, 0.44, 0.56, 0.65) if total == 0 else fill_col)
+	fill_sb.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill", fill_sb)
+	vb.add_child(bar)
+	return vb
+
+
+func _build_region_atlas_quick_card(return_to: String = "") -> PanelContainer:
+	var total_regions: int = DataRegistry.region_atlas.size()
+	var total_stars_rec: int = 0
+	var total_stars_all: int = 0
+	var total_quests_clr: int = 0
+	var total_quests_all: int = 0
+	var total_puzzles_slv: int = 0
+	var total_puzzles_all: int = 0
+
+	for reg_v in DataRegistry.region_atlas:
+		if typeof(reg_v) != TYPE_DICTIONARY:
+			continue
+		var m: Dictionary = get_region_atlas_metrics(reg_v as Dictionary)
+		total_stars_rec += int(m.get("stars_recruited", 0))
+		total_stars_all += int(m.get("stars_total", 0))
+		total_quests_clr += int(m.get("quests_cleared", 0))
+		total_quests_all += int(m.get("quests_total", 0))
+		total_puzzles_slv += int(m.get("puzzles_solved", 0))
+		total_puzzles_all += int(m.get("puzzles_total", 0))
+
+	var accent_col: Color = Color(0.45, 0.86, 0.96, 1.0)
+	var card: PanelContainer = PanelContainer.new()
+	card.name = "CartographerAtlasQuickCard"
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.12, 0.18, 0.97), accent_col, 8, 2))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.custom_minimum_size = Vector2(64, 64)
+	pt_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.98), accent_col, 6, 2))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(56, 56)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture("clara_chart")
+	pt_frame.add_child(pt)
+	hb.add_child(pt_frame)
+
+	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hb.add_child(info_vb)
+
+	info_vb.add_child(UITheme.make_label(
+		"🗺️ Cartographer's Atlas — Clara Meridian's %d-Region Political & Strategic Dossiers" % total_regions,
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var sub_lbl: Label = UITheme.make_label(
+		"★ Stars: %d/%d  •  ! Side Quests: %d/%d  •  ◆ Puzzles: %d/%d — Inspect faction control, Trade Arbitrage tips & 1-click regional fast-travel!" % [
+			total_stars_rec, total_stars_all, total_quests_clr, total_quests_all, total_puzzles_slv, total_puzzles_all
+		],
+		12,
+		UITheme.TEXT_CREAM
+	)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_vb.add_child(sub_lbl)
+
+	var open_b: Button = Button.new()
+	open_b.name = "OpenCartographerAtlasBtn"
+	open_b.text = "🗺️ Cartographer's Atlas"
+	open_b.custom_minimum_size = Vector2(204, 46)
+	UITheme.style_button(open_b, UITheme.BORDER_GOLD)
+	open_b.add_theme_font_size_override("font_size", 13)
+	var cap_ret: String = return_to
+	open_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_atlas_return_to = cap_ret
+		_open_region_atlas()
+	)
+	hb.add_child(open_b)
+	return card
+
+
+func _open_region_atlas() -> void:
+	_clear()
+	var regions: Array = DataRegistry.region_atlas
+	_title.text = "🗺️ Cartographer's Atlas — Clara Meridian's %d-Region Political Survey" % regions.size()
+
+	if _atlas_return_to == "war_room":
+		var back_wr: Button = Button.new()
+		back_wr.text = "← Back to Elena's War Council"
+		UITheme.style_button(back_wr, UITheme.BORDER_GOLD)
+		back_wr.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			_open_war_room()
+		)
+		_body.add_child(back_wr)
+	elif _atlas_return_to == "library":
+		var back_lib: Button = Button.new()
+		back_lib.text = "← Back to Fortress Library"
+		UITheme.style_button(back_lib, UITheme.BORDER_GOLD)
+		back_lib.pressed.connect(func() -> void:
+			AudioManager.play_sfx("sfx_page_turn")
+			_open_gallery(_library_tab)
+		)
+		_body.add_child(back_lib)
+
+	# Compute basin-wide totals
+	var sum_maps: int = 0
+	var sum_stars_rec: int = 0
+	var sum_stars_all: int = 0
+	var sum_quests_clr: int = 0
+	var sum_quests_all: int = 0
+	var sum_puzzles_slv: int = 0
+	var sum_puzzles_all: int = 0
+	var metrics_list: Array[Dictionary] = []
+
+	for reg_v in regions:
+		if typeof(reg_v) != TYPE_DICTIONARY:
+			metrics_list.append({})
+			continue
+		var m: Dictionary = get_region_atlas_metrics(reg_v as Dictionary)
+		metrics_list.append(m)
+		sum_maps += int(m.get("map_count", 0))
+		sum_stars_rec += int(m.get("stars_recruited", 0))
+		sum_stars_all += int(m.get("stars_total", 0))
+		sum_quests_clr += int(m.get("quests_cleared", 0))
+		sum_quests_all += int(m.get("quests_total", 0))
+		sum_puzzles_slv += int(m.get("puzzles_solved", 0))
+		sum_puzzles_all += int(m.get("puzzles_total", 0))
+
+	# Clara Meridian Header Card
+	var head_card: PanelContainer = PanelContainer.new()
+	head_card.name = "CartographerAtlasHeader"
+	head_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.11, 0.17, 0.97), UITheme.BORDER_GOLD, 8, 2))
+	var head_hb: HBoxContainer = HBoxContainer.new()
+	head_hb.add_theme_constant_override("separation", 14)
+	head_card.add_child(head_hb)
+
+	var clara_frame: PanelContainer = PanelContainer.new()
+	clara_frame.custom_minimum_size = Vector2(78, 78)
+	clara_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.98), UITheme.BORDER_GOLD, 6, 2))
+	var clara_pt: TextureRect = TextureRect.new()
+	clara_pt.name = "ClaraAtlasPortrait"
+	clara_pt.custom_minimum_size = Vector2(70, 70)
+	clara_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clara_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	clara_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	clara_pt.texture = DataRegistry.get_portrait_texture("clara_chart")
+	clara_frame.add_child(clara_pt)
+	head_hb.add_child(clara_frame)
+
+	var head_vb: VBoxContainer = VBoxContainer.new()
+	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_theme_constant_override("separation", 5)
+	head_hb.add_child(head_vb)
+
+	head_vb.add_child(UITheme.make_label(
+		"Clara Meridian (#60 — Earthly Compass Star)  •  Grand Atlas of the Two Realms",
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var clara_quote: Label = UITheme.make_label(
+		"Clara Meridian: \"Senate maps leave half the Silver-Weir blank and guess at the rest. Every pass, trade ledger, and ruin vault across all seven regions is charted right here—pick any unlocked hub to march at once!\"",
+		13,
+		UITheme.TEXT_CREAM
+	)
+	clara_quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_vb.add_child(clara_quote)
+
+	var summary_strip: HBoxContainer = HBoxContainer.new()
+	summary_strip.add_theme_constant_override("separation", 8)
+	summary_strip.add_child(_make_unite_pill("🗺️ %d Regions (%d Maps)" % [regions.size(), sum_maps], Color(0.55, 0.88, 0.98, 1.0), Color(0.08, 0.16, 0.24, 0.94)))
+	summary_strip.add_child(_make_unite_pill("★ Stars: %d / %d" % [sum_stars_rec, sum_stars_all], UITheme.TEXT_GOLD, Color(0.20, 0.15, 0.06, 0.94)))
+	summary_strip.add_child(_make_unite_pill("! Side Quests: %d / %d" % [sum_quests_clr, sum_quests_all], Color(0.45, 0.94, 1.0, 1.0), Color(0.07, 0.18, 0.24, 0.94)))
+	summary_strip.add_child(_make_unite_pill("◆ Puzzles: %d / %d" % [sum_puzzles_slv, sum_puzzles_all], UITheme.HP_GREEN, Color(0.08, 0.18, 0.12, 0.94)))
+	head_vb.add_child(summary_strip)
+	_body.add_child(head_card)
+
+	var eff_cur_map: String = "fortress_courtyard" if GameState.current_map.begins_with("fortress_") else GameState.current_map
+
+	# Render all 7 regional dossiers
+	for idx in range(regions.size()):
+		var reg_v: Variant = regions[idx]
+		if typeof(reg_v) != TYPE_DICTIONARY:
+			continue
+		var reg: Dictionary = reg_v as Dictionary
+		var metrics: Dictionary = metrics_list[idx]
+		var rid: String = str(reg.get("id", "region_%d" % idx))
+		var rname: String = str(reg.get("name", rid))
+		var rfaction: String = str(reg.get("faction_control", ""))
+		var rclimate: String = str(reg.get("climate", ""))
+		var rtrade: String = str(reg.get("trade_specialty", ""))
+		var rsummary: String = str(reg.get("strategic_summary", ""))
+		var rnote: String = str(reg.get("traveler_note", ""))
+		var rlandmarks_v: Variant = reg.get("notable_landmarks", [])
+		var rlandmarks: Array[String] = []
+		if typeof(rlandmarks_v) == TYPE_ARRAY:
+			for lm_v in (rlandmarks_v as Array):
+				rlandmarks.append(str(lm_v))
+
+		var sr: int = int(metrics.get("stars_recruited", 0))
+		var st: int = int(metrics.get("stars_total", 0))
+		var qc: int = int(metrics.get("quests_cleared", 0))
+		var qt: int = int(metrics.get("quests_total", 0))
+		var ps: int = int(metrics.get("puzzles_solved", 0))
+		var pt_cnt: int = int(metrics.get("puzzles_total", 0))
+		var m_cnt: int = int(metrics.get("map_count", 0))
+		var all_done: bool = (sr >= st and qc >= qt and ps >= pt_cnt)
+
+		var card: PanelContainer = PanelContainer.new()
+		card.name = "AtlasRegionCard_" + rid
+		var c_border: Color = UITheme.HP_GREEN if all_done else UITheme.BORDER_GOLD
+		var c_bg: Color = Color(0.09, 0.15, 0.12, 0.96) if all_done else Color(0.11, 0.09, 0.15, 0.96)
+		var card_sb: StyleBoxFlat = UITheme.make_panel_style(c_bg, c_border, 8, 2)
+		card_sb.content_margin_left = 14
+		card_sb.content_margin_right = 14
+		card_sb.content_margin_top = 10
+		card_sb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", card_sb)
+
+		var cvb: VBoxContainer = VBoxContainer.new()
+		cvb.add_theme_constant_override("separation", 7)
+		card.add_child(cvb)
+
+		# Row 1: Region Title & Political Control
+		var title_hb: HBoxContainer = HBoxContainer.new()
+		title_hb.add_theme_constant_override("separation", 8)
+		var name_lbl: Label = UITheme.make_label("%d. %s" % [idx + 1, rname], 16, UITheme.TEXT_GOLD)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_hb.add_child(name_lbl)
+		title_hb.add_child(_make_unite_pill("%d Maps" % m_cnt, Color(0.68, 0.88, 0.98, 1.0), Color(0.08, 0.14, 0.22, 0.92)))
+		if all_done:
+			title_hb.add_child(_make_unite_pill("✓ REGION MASTERED", UITheme.HP_GREEN, Color(0.08, 0.22, 0.12, 0.96)))
+		cvb.add_child(title_hb)
+
+		var meta_lbl: Label = UITheme.make_label("⚑ %s   •   ☁ %s" % [rfaction, rclimate], 12, Color(0.74, 0.88, 0.96, 1.0))
+		meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cvb.add_child(meta_lbl)
+
+		# Row 2: Live Per-Region Completion Bars (Stars, Side Quests, Dungeon Puzzles)
+		var bars_hb: HBoxContainer = HBoxContainer.new()
+		bars_hb.add_theme_constant_override("separation", 12)
+		bars_hb.add_child(_make_atlas_progress_bar("★ Stars Recruited", sr, st, Color(0.95, 0.78, 0.28, 1.0)))
+		bars_hb.add_child(_make_atlas_progress_bar("! Side Quests", qc, qt, Color(0.32, 0.86, 0.96, 1.0)))
+		bars_hb.add_child(_make_atlas_progress_bar("◆ Dungeon Puzzles", ps, pt_cnt, Color(0.42, 0.84, 0.52, 1.0)))
+		cvb.add_child(bars_hb)
+
+		# Row 3: Strategic Summary & Clara's Margin Note
+		var sum_rtl: RichTextLabel = RichTextLabel.new()
+		sum_rtl.bbcode_enabled = true
+		sum_rtl.fit_content = true
+		sum_rtl.scroll_active = false
+		sum_rtl.add_theme_font_size_override("normal_font_size", 12)
+		sum_rtl.add_theme_font_size_override("italics_font_size", 12)
+		sum_rtl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
+		sum_rtl.text = "%s\n%s" % [rsummary, rnote]
+		cvb.add_child(sum_rtl)
+
+		if not rlandmarks.is_empty():
+			var lm_lbl: Label = UITheme.make_label("🏛 Notable Landmarks: %s" % "  •  ".join(rlandmarks), 11, UITheme.TEXT_MUTED)
+			lm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cvb.add_child(lm_lbl)
+
+		# Row 4: Trade Arbitrage Box
+		var trade_box: PanelContainer = PanelContainer.new()
+		var trade_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.07, 0.11, 0.94), Color(0.76, 0.62, 0.28, 0.82), 5, 1)
+		trade_sb.content_margin_left = 10
+		trade_sb.content_margin_right = 10
+		trade_sb.content_margin_top = 6
+		trade_sb.content_margin_bottom = 6
+		trade_box.add_theme_stylebox_override("panel", trade_sb)
+		var trade_vb: VBoxContainer = VBoxContainer.new()
+		trade_vb.add_theme_constant_override("separation", 3)
+		trade_box.add_child(trade_vb)
+
+		var spec_lbl: Label = UITheme.make_label("⚖ Trade Arbitrage & Specialty: %s" % rtrade, 12, Color(0.98, 0.86, 0.50, 1.0))
+		spec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		trade_vb.add_child(spec_lbl)
+
+		var exports_v: Variant = metrics.get("trade_exports", [])
+		var imports_v: Variant = metrics.get("trade_imports", [])
+		var tip_parts: Array[String] = []
+		if typeof(exports_v) == TYPE_ARRAY:
+			for ex_v in (exports_v as Array):
+				tip_parts.append("Export: %s" % str(ex_v))
+		if typeof(imports_v) == TYPE_ARRAY:
+			for im_v in (imports_v as Array):
+				tip_parts.append("Import: %s" % str(im_v))
+		if not tip_parts.is_empty():
+			var tips_lbl: Label = UITheme.make_label(" • ".join(tip_parts), 11, Color(0.80, 0.94, 0.82, 1.0))
+			tips_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			trade_vb.add_child(tips_lbl)
+		cvb.add_child(trade_box)
+
+		# Row 5: 1-Click "Travel to Region" Fast-Travel Buttons for Unlocked Hubs
+		var travel_hb: HBoxContainer = HBoxContainer.new()
+		travel_hb.add_theme_constant_override("separation", 8)
+		var unlocked_hubs_v: Variant = metrics.get("unlocked_hubs", [])
+		var unlocked_hubs: Array[String] = []
+		if typeof(unlocked_hubs_v) == TYPE_ARRAY:
+			for uh_v in (unlocked_hubs_v as Array):
+				unlocked_hubs.append(str(uh_v))
+
+		if unlocked_hubs.is_empty():
+			var lock_btn: Button = Button.new()
+			lock_btn.text = "🔒 Travel to Region (Explore Hub on Foot or via Overworld to Unlock)"
+			lock_btn.disabled = true
+			UITheme.style_button(lock_btn, UITheme.BORDER_CRIMSON)
+			lock_btn.add_theme_font_size_override("font_size", 12)
+			travel_hb.add_child(lock_btn)
+		else:
+			for hub_id in unlocked_hubs:
+				var hm_v: Variant = DataRegistry.maps.get(hub_id, {})
+				var hname: String = str((hm_v as Dictionary).get("name", hub_id)) if typeof(hm_v) == TYPE_DICTIONARY else hub_id
+				hname = hname.replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
+				var t_btn: Button = Button.new()
+				t_btn.name = "AtlasTravelBtn_" + hub_id
+				var is_here: bool = (hub_id == eff_cur_map)
+				t_btn.text = ("● Currently at %s" % hname) if is_here else ("✦ Travel to %s" % hname)
+				t_btn.disabled = is_here
+				UITheme.style_button(t_btn, UITheme.BORDER_GOLD if not is_here else Color(0.45, 0.72, 0.82, 0.9))
+				t_btn.add_theme_font_size_override("font_size", 12)
+				var cap_hub: String = hub_id
+				t_btn.pressed.connect(func() -> void:
+					AudioManager.play_sfx("sfx_door_open")
+					_close()
+					SceneRouter.goto_map(cap_hub, "default")
+				)
+				travel_hb.add_child(t_btn)
+		cvb.add_child(travel_hb)
 
 		_body.add_child(card)

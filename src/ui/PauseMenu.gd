@@ -2955,6 +2955,63 @@ func _show_settings() -> void:
 		dhb.add_child(db)
 	_content.add_child(diff_card)
 
+	# Auto-Battle Tactic Selector Card
+	var cur_tactic: int = CombatEngine.get_auto_tactic_mode()
+	var tactic_card: PanelContainer = PanelContainer.new()
+	tactic_card.name = "AutoBattleTacticCard"
+	UITheme.style_panel(tactic_card)
+	var tact_vb: VBoxContainer = VBoxContainer.new()
+	tact_vb.add_theme_constant_override("separation", 8)
+	tactic_card.add_child(tact_vb)
+	tact_vb.add_child(UITheme.make_label(
+		"🤖 Auto-Battle Tactic (Current: %s)" % CombatEngine.get_auto_tactic_label(cur_tactic),
+		16,
+		UITheme.TEXT_GOLD
+	))
+	var tactic_descs: Array[String] = [
+		"Guards telegraphed boss ultimates, heals critically wounded allies (<45% HP), and mixes attacks & runes sensibly.",
+		"Unleashes available Unite Attacks first, targets enemy elemental weaknesses with strongest Runes, then high-STR strikes.",
+		"Spends 0 Rune MP — purely physical attacks plus Defend against telegraphed boss ultimates to save MP for bosses.",
+		"Prioritizes revives and healing/cleanse/shield/regen whenever any ally is <75% HP; wounded casters defend while vanguard guards.",
+	]
+	var tactic_accents: Array[Color] = [
+		Color(1.0, 0.90, 0.45, 1.0),
+		Color(1.0, 0.44, 0.34, 1.0),
+		Color(0.46, 0.84, 1.0, 1.0),
+		Color(0.38, 0.94, 0.56, 1.0),
+	]
+	var tact_hb: HBoxContainer = HBoxContainer.new()
+	tact_hb.add_theme_constant_override("separation", 8)
+	tact_vb.add_child(tact_hb)
+	for t_idx in range(CombatEngine.AUTO_TACTIC_NAMES.size()):
+		var t_name: String = CombatEngine.AUTO_TACTIC_NAMES[t_idx]
+		var t_desc: String = tactic_descs[t_idx]
+		var t_accent: Color = tactic_accents[t_idx]
+		var t_active: bool = (cur_tactic == t_idx)
+		var tb: Button = Button.new()
+		tb.name = "AutoTacticBtn_%d" % t_idx
+		tb.text = ("✓ " if t_active else "") + t_name
+		tb.tooltip_text = t_desc
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.style_button(tb, t_accent if t_active else UITheme.BORDER_GOLD)
+		if t_active:
+			tb.add_theme_color_override("font_color", t_accent.lightened(0.22))
+		var cap_tactic: int = t_idx
+		tb.pressed.connect(func() -> void:
+			CombatEngine.set_auto_tactic_mode(cap_tactic)
+			AudioManager.play_sfx("sfx_confirm")
+			_show_settings()
+		)
+		tact_hb.add_child(tb)
+	var tact_desc_lbl: Label = UITheme.make_label(
+		"%s  •  Also cycle live in battle via [T] or top-bar button." % tactic_descs[cur_tactic],
+		12,
+		UITheme.TEXT_MUTED
+	)
+	tact_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tact_vb.add_child(tact_desc_lbl)
+	_content.add_child(tactic_card)
+
 	# Text Speed Card
 	var txt_card := PanelContainer.new()
 	UITheme.style_panel(txt_card)

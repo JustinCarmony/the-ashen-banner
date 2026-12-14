@@ -1,0 +1,167 @@
+{
+  "version": "1.0",
+  "title": "Clara Meridian's Political & Strategic Atlas of the Silver-Weir Basin",
+  "author": "Clara Meridian",
+  "author_id": "clara_chart",
+  "author_star_number": 60,
+  "regions": [
+    {
+      "id": "greenhollow_borderlands",
+      "name": "Greenhollow Borderlands",
+      "map_ids": [
+        "red_lantern_camp",
+        "willow_shrine",
+        "greenhollow_village",
+        "border_watch_road",
+        "sunken_reliquary"
+      ],
+      "faction_control": "Contested Borderland (Local Militia & Ashen Banner Vanguard)",
+      "climate": "Temperate River Valley — Autumn Mists & Orchard Breezes",
+      "trade_specialty": "Orchard Wheat, Silver-Weir Trout & Borderland Apothecary Herbs",
+      "strategic_summary": "The fertile southern approach along the lower Silver-Weir where Orenthian farming hamlets meet cobbled military highways. Control of Border Watch Road and Red Lantern Gorge determines whether northern raiders can flank Sunhaven or whether allied scouts can slip undetected toward the Sunken Reliquary.",
+      "traveler_note": "[i]Surveyor's Margin Note — Clara Meridian:[/i] Never trust an old Senate map south of Border Watch Road; the gorge footpaths shift every spring flood. Pause at Willow Shrine before descending into the Sunken Reliquary, and keep extra antidotes ready for the damp ruin cisterns.",
+      "notable_landmarks": [
+        "Red Lantern Gorge Bridge",
+        "Weeping Willow Shrine",
+        "Greenhollow Watermills",
+        "Border Watch Stone Towers",
+        "Sunken Reliquary Twin Monoliths"
+      ]
+    },
+    {
+      "id": "sunhaven_coast",
+      "name": "Sunhaven Coast",
+      "map_ids": [
+        "sunhaven_port",
+        "sunhaven_docks",
+        "silverweir_ferry_crossing",
+        "corsair_cove",
+        "sunken_aqueduct"
+      ],
+      "faction_control": "Free League Harbor Council & River Corsair Republic",
+      "climate": "Warm Maritime Estuary — Salt Breezes & Sunlit Shoals",
+      "trade_specialty": "Sunhaven Spices & Starlight Pearls (Export to Brassgate & Orenthia Senate City; Prime High-Price Market for Frostwatch Pelts, Mirefen Peat-Dye & Cinderpeak Raw Ore)",
+      "strategic_summary": "Orenthia's maritime jugular where the Silver-Weir meets the southern sea. While Sunhaven's merchant factors debate harbor tariffs, Calista Solano's Corsair Cove armada and Vesper Vane's river clippers dictate who sails upriver past Silver-Weir Ferry Crossing—making this coast indispensable for supply lines to Fortress Alabaster.",
+      "traveler_note": "[i]Surveyor's Margin Note — Clara Meridian:[/i] The terraced quays look peaceful at noon, yet half the harbor's real traffic moves beneath your boots through the Sunken Aqueduct. Buy Spices and Starlight Pearls while caravels are unloading, and watch the Tide-Watcher lantern at Corsair Cove before charting any reef approach.",
+      "notable_landmarks": [
+        "Sunhaven Harbor Exchange",
+        "Tideglass Rune Parlor",
+        "Silver-Weir Timber Ferry Crossing",
+        "Corsair Cove Tide-Watcher Arch",
+        "Sunken Aqueduct Cisterns"
+      ]
+    },
+    {
+      "id": "fortress_alabaster_basin",
+      "name": "Fortress Alabaster & Silver-Weir Basin",
+      "map_ids": [
+        "world_overworld",
+        "fortress_courtyard",
+        "fortress_great_hall",
+        "fortress_market_wing",
+        "fortress_docks_garden"
+      ],
+      "faction_control": "The Ashen Banner — Neutral Island Stronghold of the 108 Stars",
+      "climate": "Breezy River-Island Limestone — Mild Currents & Clear Dawn Skies",
+      "trade_specialty": "Celadon Porcelain Vases (Crafted in Fortress Alabaster's Market Wing -> High-Margin Export to Frostwatch Village at 1.90x)",
+      "strategic_summary": "Anchored squarely where the Silver-Weir splits around white quarry cliffs, Fortress Alabaster commands interior lines to every theater of the war. From its central crossroads on the Basin Overworld, allied barges reach Sunhaven in a day while scouts strike west to Orenthia Senate City, east to Mirefen, or north toward Iron Pass.",
+      "traveler_note": "[i]Surveyor's Margin Note — Clara Meridian:[/i] I spent two years filling in blank hills along the Silver-Weir crossroads before Kaelen and Elena raised the Ashen Banner here. Keep Torin Ironbrow's forge roaring in the Market Wing, check Elena Maris's sand-table before every campaign, and never skip Orlov's cedar springs after a long march.",
+      "notable_landmarks": [
+        "Stone Tablet of Embers",
+        "Elena Maris's War Council Sand-Table",
+        "Torin Ironbrow's Masterwork Forge",
+        "Grand Alabaster Cedar Bathhouse",
+        "Silver-Weir Basin Crossroads"
+      ]
+    },
+    {
+      "id": "orenthian_heartland",
+      "name": "Orenthian Heartland",
+      "map_ids": [
+        "cedarvale_town",
+        "whispering_woods",
+        "orenthia_senate_city",
+        "senate_undercroft",
+        "emerald_bridge"
+      ],
+      "faction_control": "Free League of Orenthia (Fractured Senate & Reformist River Guilds)",
+      "climate": "Verdant Timberland & Marble Uplands — Crisp Autumn Canopies",
+      "trade_specialty": "Orenthian Silk & Whispering Amber (Haul Silk North to Frostwatch Village for 1.85x; Carry Cedarvale Amber to Orenthia Senate City for 1.65x)",
+      "strategic_summary": "The political and financial core of the Six Free Cities. Cedarvale's timber yards and the dense green canopy of Whispering Woods shield Orenthia Senate City from overland assault, while Emerald Bridge's colossal river-locks remain the continent's sharpest historical scar—and the vital chokepoint guarding the highway north.",
+      "traveler_note": "[i]Surveyor's Margin Note — Clara Meridian:[/i] Every official road into Orenthia Senate City passes a toll-collector, yet the ranger trails through Whispering Woods bypass three checkpoints cleanly. Keep your lantern low if you enter the Senate Undercroft—Lord Corvus's tax vaults hide far more than silver coin.",
+      "notable_landmarks": [
+        "Orenthia Senate Rotunda",
+        "Senate Undercroft Tax Vaults",
+        "Emerald Bridge River-Locks",
+        "Heart-Cedar Glade of Whispering Woods",
+        "Cedarvale Lumber & Cider Guilds"
+      ]
+    },
+    {
+      "id": "mirefen_highspire",
+      "name": "Mirefen Wetlands & Highspire Highlands",
+      "map_ids": [
+        "mirefen_outpost",
+        "mist_marsh_ruins",
+        "highspire_abbey",
+        "plague_catacombs"
+      ],
+      "faction_control": "Mirefen Frontier Wardens & Neutral Highspire Sanctuary Abbey",
+      "climate": "Fog-Draped Cypress Marshes Rising to Cloud-Wreathed Granite Peaks",
+      "trade_specialty": "Mirefen Peat-Dye & Highspire Vintage (Ship Peat-Dye to Sunhaven Port at 1.70x; Haul Abbey Vintage to Brassgate Citadel at 1.80x)",
+      "strategic_summary": "Orenthia's rugged eastern flank climbs abruptly from drowned cypress boardwalks into razor-edged monastery cliffs. Mirefen's mist-choked causeways bog down heavy imperial cavalry, while Highspire Abbey's mountain ridge road forms the sole high-altitude corridor linking the river wetlands to Brassgate Citadel.",
+      "traveler_note": "[i]Surveyor's Margin Note — Clara Meridian:[/i] In Mist Marsh Ruins, step only where cypress pilings show two axe-notches—everything else is bottomless peat. Once you clear the ridge fog to Highspire Abbey, stock up on Sister Magdalena's remedies and purifying wards before descending into the Plague Catacombs.",
+      "notable_landmarks": [
+        "Mirefen Stilt-Pier Signal Beacons",
+        "Mist Marsh Drowned Covenant Causeways",
+        "Highspire Abbey Rose-Window Belfry",
+        "Plague Catacombs Ossuary Vaults"
+      ]
+    },
+    {
+      "id": "brassgate_forge_marches",
+      "name": "Brassgate Forge-Marches",
+      "map_ids": [
+        "brassgate_citadel",
+        "cinderpeak_mines",
+        "ember_foundry_depths"
+      ],
+      "faction_control": "Free Forge-Clans of Cinderpeak & Allied Brassgate Garrison",
+      "climate": "Highland Basalt Crags — Ash-Hazed Ridges & Volcanic Geothermal Shafts",
+      "trade_specialty": "Cinderpeak Raw Ore & Brassgate Steel (Export Ore to Sunhaven Port at 1.75x & Steel to Orenthia Senate City at 1.65x; High-Demand Buyer for Sunhaven Spices & Highspire Vintage)",
+      "strategic_summary": "The bronze-armored eastern bastion guarding the mountain passes and the continent's richest ember-ore seams. Whoever holds Brassgate Citadel and Cinderpeak Mines controls masterwork weapon steel, siege-engine iron, and the high mountain bypass that outflanks Iron Pass Fort from the east.",
+      "traveler_note": "[i]Surveyor's Margin Note — Clara Meridian:[/i] My brass compass needle spins wild once you drop past the third ore-lift in Cinderpeak Mines, so navigate by the air-drift whistles instead. Respect the basalt catwalks in Ember Foundry Depths, and bring southern spices or abbey wine—the dwarven syndicates pay top Potch for both.",
+      "notable_landmarks": [
+        "Brassgate Bronze Drawbridge & Water-Pumps",
+        "Cinderpeak Ember-Crystal Galleries",
+        "Ember Foundry Magma Bridges",
+        "First Forge-Master's Deep Hearth Anvil"
+      ]
+    },
+    {
+      "id": "vaelorian_north",
+      "name": "Vaelorian North",
+      "map_ids": [
+        "iron_pass_fort",
+        "frostwatch_village",
+        "wolf_ridge_trail",
+        "glacier_sanctum",
+        "ironcrown_outskirts",
+        "ironcrown_palace",
+        "vault_of_covenants"
+      ],
+      "faction_control": "Vaelorian Hegemony & Independent Silverfang Wolf-Clans",
+      "climate": "Sub-Arctic Alpine Tundra — Glacial Winds, Boreal Auroras & Deep Snow",
+      "trade_specialty": "Frostwatch Pelts (Lucrative 2.10x Haul South to Sunhaven Port; Top Northern Buyer for Orenthian Silk & Celadon Porcelain Vases)",
+      "strategic_summary": "Beyond the glacial canyon jaws of Iron Pass Fort stretches the austere heartland of the Vaelorian Hegemony. State granaries at Frostwatch Village feed imperial columns, the Silverfang Wolf-Clans patrol the aurora-lit crags of Wolf Ridge Trail and Glacier Sanctum, and all frozen siege roads converge beneath the obsidian bastions of Ironcrown Palace and the Vault of Covenants.",
+      "traveler_note": "[i]Surveyor's Margin Note — Clara Meridian:[/i] Northern maps end at Wolf Ridge not because nothing lies beyond, but because blizzard whiteouts swallow careless survey stakes. Honor the Silverfang trail-cairns, trade southern silk and porcelain at Frostwatch for prime winter pelts, and brace your full six-hero banner before crossing Ironcrown's trenches.",
+      "notable_landmarks": [
+        "Iron Pass Glacial Canyon Gate",
+        "Frostwatch Great Winter Memorial Granary",
+        "Wolf Ridge Aurora Pass",
+        "Glacier Sanctum First Schism Archives",
+        "Ironcrown Palace & Vault of Covenants"
+      ]
+    }
+  ]
+}

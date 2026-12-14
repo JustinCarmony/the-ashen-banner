@@ -319,6 +319,12 @@ var _world_map_info_title: Label
 var _world_map_info_region: Label
 var _world_map_info_desc: Label
 var _world_map_info_intel: Label
+var _world_map_atlas_card: PanelContainer
+var _world_map_atlas_region: Label
+var _world_map_atlas_faction: Label
+var _world_map_atlas_trade: Label
+var _world_map_atlas_progress: Label
+var _world_map_atlas_note: RichTextLabel
 var _world_map_travel_btn: Button
 var _world_map_overworld_btn: Button
 
@@ -4995,7 +5001,7 @@ func _build_world_map_overlay() -> void:
 
 	# Inspector Sidebar
 	var side: PanelContainer = PanelContainer.new()
-	side.custom_minimum_size = Vector2(315, 0)
+	side.custom_minimum_size = Vector2(368, 0)
 	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var side_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.08, 0.10, 0.96), UITheme.BORDER_GOLD, 6, 2)
 	side_sb.content_margin_left = 14
@@ -5013,18 +5019,98 @@ func _build_world_map_overlay() -> void:
 	_world_map_info_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	svb.add_child(_world_map_info_title)
 
-	_world_map_info_region = UITheme.make_label("", 13, Color(0.68, 0.88, 0.98, 1.0))
+	_world_map_info_region = UITheme.make_label("", 12, Color(0.68, 0.88, 0.98, 1.0))
 	_world_map_info_region.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	svb.add_child(_world_map_info_region)
 
-	_world_map_info_desc = UITheme.make_label("", 14, UITheme.TEXT_CREAM)
-	_world_map_info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_world_map_info_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	svb.add_child(_world_map_info_desc)
+	var side_scroll: ScrollContainer = ScrollContainer.new()
+	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	svb.add_child(side_scroll)
 
-	_world_map_info_intel = UITheme.make_label("", 13, UITheme.TEXT_GOLD)
+	var side_content: VBoxContainer = VBoxContainer.new()
+	side_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_content.add_theme_constant_override("separation", 8)
+	side_scroll.add_child(side_content)
+
+	_world_map_info_desc = UITheme.make_label("", 13, UITheme.TEXT_CREAM)
+	_world_map_info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_content.add_child(_world_map_info_desc)
+
+	_world_map_info_intel = UITheme.make_label("", 12, UITheme.TEXT_GOLD)
 	_world_map_info_intel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	svb.add_child(_world_map_info_intel)
+	side_content.add_child(_world_map_info_intel)
+
+	# Clara Meridian's Live Regional Intelligence Card
+	_world_map_atlas_card = PanelContainer.new()
+	_world_map_atlas_card.name = "WorldMapRegionalAtlasCard"
+	var atlas_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.08, 0.07, 0.12, 0.95), UITheme.BORDER_GOLD, 6, 1)
+	atlas_sb.content_margin_left = 10
+	atlas_sb.content_margin_right = 10
+	atlas_sb.content_margin_top = 8
+	atlas_sb.content_margin_bottom = 8
+	_world_map_atlas_card.add_theme_stylebox_override("panel", atlas_sb)
+	side_content.add_child(_world_map_atlas_card)
+
+	var atlas_vb: VBoxContainer = VBoxContainer.new()
+	atlas_vb.add_theme_constant_override("separation", 5)
+	_world_map_atlas_card.add_child(atlas_vb)
+
+	var atlas_hdr: HBoxContainer = HBoxContainer.new()
+	atlas_hdr.add_theme_constant_override("separation", 8)
+	atlas_vb.add_child(atlas_hdr)
+
+	var clara_frame: PanelContainer = PanelContainer.new()
+	clara_frame.custom_minimum_size = Vector2(44, 44)
+	clara_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.05, 0.09, 0.98), UITheme.BORDER_GOLD, 4, 1))
+	var clara_pt: TextureRect = TextureRect.new()
+	clara_pt.custom_minimum_size = Vector2(38, 38)
+	clara_pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clara_pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	clara_pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	clara_pt.texture = DataRegistry.get_portrait_texture("clara_chart")
+	clara_frame.add_child(clara_pt)
+	atlas_hdr.add_child(clara_frame)
+
+	var atlas_hdr_vb: VBoxContainer = VBoxContainer.new()
+	atlas_hdr_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	atlas_hdr_vb.add_theme_constant_override("separation", 1)
+	atlas_hdr.add_child(atlas_hdr_vb)
+	atlas_hdr_vb.add_child(UITheme.make_label("🗺️ CLARA MERIDIAN'S REGIONAL INTEL", 10, Color(0.68, 0.88, 0.98, 1.0)))
+	_world_map_atlas_region = UITheme.make_label("", 14, UITheme.TEXT_GOLD)
+	_world_map_atlas_region.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	atlas_hdr_vb.add_child(_world_map_atlas_region)
+
+	_world_map_atlas_faction = UITheme.make_label("", 11, UITheme.TEXT_CREAM)
+	_world_map_atlas_faction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	atlas_vb.add_child(_world_map_atlas_faction)
+
+	_world_map_atlas_trade = UITheme.make_label("", 11, Color(0.96, 0.86, 0.56, 1.0))
+	_world_map_atlas_trade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	atlas_vb.add_child(_world_map_atlas_trade)
+
+	var prog_box: PanelContainer = PanelContainer.new()
+	var prog_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.05, 0.06, 0.10, 0.92), Color(0.42, 0.58, 0.72, 0.82), 5, 1)
+	prog_sb.content_margin_left = 8
+	prog_sb.content_margin_right = 8
+	prog_sb.content_margin_top = 5
+	prog_sb.content_margin_bottom = 5
+	prog_box.add_theme_stylebox_override("panel", prog_sb)
+	atlas_vb.add_child(prog_box)
+
+	_world_map_atlas_progress = UITheme.make_label("", 12, Color(0.76, 0.95, 0.82, 1.0))
+	_world_map_atlas_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prog_box.add_child(_world_map_atlas_progress)
+
+	_world_map_atlas_note = RichTextLabel.new()
+	_world_map_atlas_note.bbcode_enabled = true
+	_world_map_atlas_note.fit_content = true
+	_world_map_atlas_note.scroll_active = false
+	_world_map_atlas_note.add_theme_font_size_override("normal_font_size", 11)
+	_world_map_atlas_note.add_theme_font_size_override("italics_font_size", 11)
+	_world_map_atlas_note.add_theme_color_override("default_color", UITheme.TEXT_MUTED)
+	atlas_vb.add_child(_world_map_atlas_note)
 
 	_world_map_travel_btn = Button.new()
 	_world_map_travel_btn.text = "✦ Fast Travel"
@@ -5167,6 +5253,13 @@ func _populate_world_map_pins() -> void:
 			AudioManager.play_sfx("sfx_cursor")
 			_select_world_map_pin(cap_pid)
 		)
+		btn.mouse_entered.connect(func() -> void:
+			_update_world_map_inspector(cap_pid, false)
+		)
+		btn.mouse_exited.connect(func() -> void:
+			if _world_map_selected_id != "" and _world_map_selected_id != cap_pid:
+				_update_world_map_inspector(_world_map_selected_id, false)
+		)
 		_world_map_pin_layer.add_child(btn)
 		_world_map_pin_buttons[pid] = btn
 
@@ -5189,9 +5282,87 @@ func _cycle_world_map_pin(step: int) -> void:
 	_select_world_map_pin(_world_map_pin_ids[idx])
 
 
-func _select_world_map_pin(target_id: String) -> void:
-	_world_map_selected_id = target_id
-	var m: Dictionary = DataRegistry.maps.get(target_id, {})
+func get_world_map_region_progress(target_map_id: String) -> Dictionary:
+	var dossier: Dictionary = DataRegistry.get_region_dossier_for_map(target_map_id)
+	var map_set: Dictionary = {}
+	var mids_v: Variant = dossier.get("map_ids", [])
+	if typeof(mids_v) == TYPE_ARRAY:
+		for mid_v in (mids_v as Array):
+			map_set[str(mid_v)] = true
+	if map_set.is_empty() and target_map_id != "":
+		map_set[target_map_id] = true
+
+	var stars_recruited: int = 0
+	var stars_total: int = 0
+	for sid_v in DataRegistry.star_recruitment.keys():
+		var sid: String = str(sid_v)
+		var node_v: Variant = DataRegistry.star_recruitment.get(sid, {})
+		if typeof(node_v) != TYPE_DICTIONARY:
+			continue
+		var node: Dictionary = node_v as Dictionary
+		var nmap: String = str(node.get("map_id", ""))
+		if map_set.has(nmap):
+			stars_total += 1
+			if GameState.recruited_stars.has(sid):
+				stars_recruited += 1
+
+	var quests_cleared: int = 0
+	var quests_total: int = 0
+	for q_v in DataRegistry.side_quests:
+		if typeof(q_v) != TYPE_DICTIONARY:
+			continue
+		var q: Dictionary = q_v as Dictionary
+		var qid: String = str(q.get("id", ""))
+		if qid == "":
+			continue
+		var q_map: String = str(q.get("giver_map", ""))
+		var stages_v: Variant = q.get("stages", [])
+		if typeof(stages_v) == TYPE_ARRAY and not (stages_v as Array).is_empty():
+			var st0_v: Variant = (stages_v as Array)[0]
+			if typeof(st0_v) == TYPE_DICTIONARY:
+				var s0_map: String = str((st0_v as Dictionary).get("map_id", ""))
+				if s0_map != "":
+					q_map = s0_map
+		if map_set.has(q_map):
+			quests_total += 1
+			if SideQuestEngine.get_quest_status(qid) == "completed":
+				quests_cleared += 1
+
+	var puzzles_solved: int = 0
+	var puzzles_total: int = 0
+	for mid_k_v in map_set.keys():
+		var mid_k: String = str(mid_k_v)
+		var bp_v: Variant = DataRegistry.map_blueprints.get(mid_k, {})
+		if typeof(bp_v) != TYPE_DICTIONARY:
+			continue
+		var bp: Dictionary = bp_v as Dictionary
+		var pzs_v: Variant = bp.get("puzzles", [])
+		if typeof(pzs_v) != TYPE_ARRAY:
+			continue
+		for pz_v in (pzs_v as Array):
+			if typeof(pz_v) != TYPE_DICTIONARY:
+				continue
+			var pz: Dictionary = pz_v as Dictionary
+			var pz_id: String = str(pz.get("id", "puzzle_" + mid_k))
+			var pz_flag: String = str(pz.get("flag", "flag_" + pz_id + "_solved"))
+			puzzles_total += 1
+			if GameState.has_flag(pz_flag):
+				puzzles_solved += 1
+
+	return {
+		"dossier": dossier,
+		"stars_recruited": stars_recruited,
+		"stars_total": stars_total,
+		"quests_cleared": quests_cleared,
+		"quests_total": quests_total,
+		"puzzles_solved": puzzles_solved,
+		"puzzles_total": puzzles_total,
+	}
+
+
+func _update_world_map_inspector(target_id: String, update_travel_target: bool = true) -> void:
+	var m_v: Variant = DataRegistry.maps.get(target_id, {})
+	var m: Dictionary = m_v as Dictionary if typeof(m_v) == TYPE_DICTIONARY else {}
 	var eff_cur: String = _world_map_effective_current_id()
 	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
 	var obj_map: String = str(ch.get("primary_map", ch.get("location_map", "")))
@@ -5225,17 +5396,53 @@ func _select_world_map_pin(target_id: String) -> void:
 	_world_map_info_intel.text = "\n".join(intel_lines)
 	_world_map_info_intel.visible = not intel_lines.is_empty()
 
-	var can_travel: bool = _can_fast_travel_to(target_id)
-	if target_id == eff_cur:
-		_world_map_travel_btn.text = "● Currently At This Location"
-		_world_map_travel_btn.disabled = true
-	elif can_travel:
-		_world_map_travel_btn.text = "✦ Fast Travel to %s" % mname.replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
-		_world_map_travel_btn.disabled = false
-	else:
-		_world_map_travel_btn.text = "🔒 Undiscovered (Visit on Foot or via Overworld)"
-		_world_map_travel_btn.disabled = true
+	# Populate Clara Meridian's Live Regional Intelligence Card
+	var reg_prog: Dictionary = get_world_map_region_progress(target_id)
+	var dossier_v: Variant = reg_prog.get("dossier", {})
+	var dossier: Dictionary = dossier_v as Dictionary if typeof(dossier_v) == TYPE_DICTIONARY else {}
+	if _world_map_atlas_card != null:
+		if dossier.is_empty():
+			_world_map_atlas_card.visible = false
+		else:
+			_world_map_atlas_card.visible = true
+			var d_name: String = str(dossier.get("name", region))
+			var d_faction: String = str(dossier.get("faction_control", ""))
+			var d_trade: String = str(dossier.get("trade_specialty", ""))
+			var d_summary: String = str(dossier.get("strategic_summary", ""))
+			var d_note: String = str(dossier.get("traveler_note", ""))
+			_world_map_atlas_region.text = d_name
+			_world_map_atlas_faction.text = "⚑ Control: %s" % d_faction
+			_world_map_atlas_trade.text = "⚖ Trade: %s" % d_trade
+			var sr: int = int(reg_prog.get("stars_recruited", 0))
+			var st: int = int(reg_prog.get("stars_total", 0))
+			var qc: int = int(reg_prog.get("quests_cleared", 0))
+			var qt: int = int(reg_prog.get("quests_total", 0))
+			var ps: int = int(reg_prog.get("puzzles_solved", 0))
+			var pt: int = int(reg_prog.get("puzzles_total", 0))
+			_world_map_atlas_progress.text = "★ Stars in Region: %d / %d Recruited\n! Side Quests: %d / %d Cleared\n◆ Dungeon Puzzles: %d / %d Solved" % [
+				sr, st, qc, qt, ps, pt
+			]
+			var note_bb: String = d_note if d_note != "" else d_summary
+			if d_summary != "" and d_note != "":
+				note_bb = "%s\n%s" % [d_summary, d_note]
+			_world_map_atlas_note.text = note_bb
 
+	if update_travel_target:
+		var can_travel: bool = _can_fast_travel_to(target_id)
+		if target_id == eff_cur:
+			_world_map_travel_btn.text = "● Currently At This Location"
+			_world_map_travel_btn.disabled = true
+		elif can_travel:
+			_world_map_travel_btn.text = "✦ Fast Travel to %s" % mname.replace("Fortress Alabaster — Courtyard", "Fortress Alabaster")
+			_world_map_travel_btn.disabled = false
+		else:
+			_world_map_travel_btn.text = "🔒 Undiscovered (Visit on Foot or via Overworld)"
+			_world_map_travel_btn.disabled = true
+
+
+func _select_world_map_pin(target_id: String) -> void:
+	_world_map_selected_id = target_id
+	_update_world_map_inspector(target_id, true)
 	if _world_map_pin_buttons.has(target_id):
 		var pbtn: Button = _world_map_pin_buttons[target_id] as Button
 		if is_instance_valid(pbtn):

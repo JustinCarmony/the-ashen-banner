@@ -26,6 +26,7 @@ var cooking_judges: Array = []          # judge dicts
 var cooking_rivals: Array = []          # 6 escalating Iron Skillet rivals
 var world_codex: Array = []             # 12 historical lore essays
 var old_books: Array = []               # 12 collectible Old Books volumes
+var region_atlas: Array = []            # Clara Meridian's 7-region political & strategic atlas
 var suggestion_box: Array = []          # 48 Fortress Alabaster Suggestion Box letters
 var theater_plays: Array = []           # 4 Fortress Alabaster Theater plays
 var crafting_recipes: Array = []        # 18 Fortress Alabaster Workshop alchemy, armory & rune recipes
@@ -67,6 +68,7 @@ func load_all() -> void:
 	cooking_rivals.clear()
 	world_codex.clear()
 	old_books.clear()
+	region_atlas.clear()
 	suggestion_box.clear()
 	theater_plays.clear()
 	crafting_recipes.clear()
@@ -134,6 +136,9 @@ func load_all() -> void:
 	var old_books_v: Variant = _read_json("res://data/lore/old_books.json").get("books", [])
 	if typeof(old_books_v) == TYPE_ARRAY:
 		old_books = old_books_v as Array
+	var atlas_v: Variant = _read_json("res://data/lore/region_atlas.json").get("regions", [])
+	if typeof(atlas_v) == TYPE_ARRAY:
+		region_atlas = atlas_v as Array
 	suggestion_box = _read_json("res://data/castle/suggestion_box.json").get("letters", [])
 	theater_plays = _read_json("res://data/castle/theater_plays.json").get("plays", [])
 	var craft_v: Variant = _read_json("res://data/castle/crafting_recipes.json").get("recipes", [])
@@ -216,6 +221,22 @@ func _load_maps_dir(dir_path: String) -> void:
 
 func get_star(star_id: String) -> Dictionary:
 	return stars.get(star_id, {})
+
+
+func get_region_dossier_for_map(map_id: String) -> Dictionary:
+	if map_id == "":
+		return {}
+	for reg_v in region_atlas:
+		if typeof(reg_v) != TYPE_DICTIONARY:
+			continue
+		var reg: Dictionary = reg_v as Dictionary
+		var mids_v: Variant = reg.get("map_ids", [])
+		if typeof(mids_v) == TYPE_ARRAY:
+			var mids: Array = mids_v as Array
+			for mid_v in mids:
+				if str(mid_v) == map_id:
+					return reg
+	return {}
 
 
 func _extract_bark_line(entry: Dictionary, kind: String) -> String:

@@ -27,6 +27,7 @@ var _boss_phase_lbl: Label
 var _boss_badge_holder: CenterContainer
 var _boss_bar: ProgressBar
 var _boss_hp_lbl: Label
+var _tactic_btn: Button
 var _speed_btn: Button
 
 var _squad_tabs_row: HBoxContainer
@@ -618,6 +619,44 @@ func _refresh_speed_button() -> void:
 	_speed_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.72, 1.0))
 
 
+func cycle_auto_tactic() -> int:
+	var next_mode: int = CombatEngine.cycle_auto_tactic_mode()
+	_refresh_tactic_button()
+	AudioManager.play_sfx("sfx_cursor")
+	return next_mode
+
+
+func _get_tactic_accent_color(mode: int) -> Color:
+	match mode:
+		CombatEngine.AUTO_TACTIC_ALL_OUT:
+			return Color(1.0, 0.44, 0.34, 1.0)
+		CombatEngine.AUTO_TACTIC_CONSERVE_MP:
+			return Color(0.46, 0.84, 1.0, 1.0)
+		CombatEngine.AUTO_TACTIC_HEAL_FIRST:
+			return Color(0.38, 0.94, 0.56, 1.0)
+		_:
+			return UITheme.BORDER_GOLD
+
+
+func _refresh_tactic_button() -> void:
+	if _tactic_btn == null or not is_instance_valid(_tactic_btn):
+		return
+	var mode: int = CombatEngine.get_auto_tactic_mode()
+	var lbl: String = CombatEngine.get_auto_tactic_label(mode)
+	_tactic_btn.text = "🤖 Tactic: %s" % lbl
+	var bdr: Color = _get_tactic_accent_color(mode)
+	var is_non_default: bool = (mode != CombatEngine.AUTO_TACTIC_BALANCED)
+	var bg: Color = bdr.darkened(0.76) if is_non_default else Color(0.12, 0.10, 0.18, 0.94)
+	bg.a = 0.96
+	var hover_bg: Color = bdr.darkened(0.64) if is_non_default else Color(0.20, 0.16, 0.28, 0.96)
+	hover_bg.a = 0.98
+	_tactic_btn.add_theme_stylebox_override("normal", _make_compact_style(bg, bdr, 5, 2 if is_non_default else 1, 10, 3))
+	_tactic_btn.add_theme_stylebox_override("hover", _make_compact_style(hover_bg, bdr, 5, 2, 10, 3))
+	_tactic_btn.add_theme_stylebox_override("pressed", _make_compact_style(hover_bg.darkened(0.15), bdr, 5, 2, 10, 3))
+	_tactic_btn.add_theme_color_override("font_color", bdr.lightened(0.32) if is_non_default else UITheme.TEXT_CREAM)
+	_tactic_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.80, 1.0))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _in_end_screen:
 		return
@@ -626,6 +665,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if kev.pressed and not kev.echo:
 			if kev.keycode == KEY_TAB:
 				toggle_battle_speed()
+				get_viewport().set_input_as_handled()
+				return
+			if kev.keycode == KEY_T:
+				cycle_auto_tactic()
 				get_viewport().set_input_as_handled()
 				return
 			if _busy:
@@ -698,6 +741,15 @@ func _build_ui() -> void:
 
 	_boss_hp_lbl = _make_outlined_label("HP 0 / 0", 17, Color(1.0, 0.72, 0.70, 1.0), 3)
 	header_hb.add_child(_boss_hp_lbl)
+
+	_tactic_btn = Button.new()
+	_tactic_btn.focus_mode = Control.FOCUS_NONE
+	_tactic_btn.custom_minimum_size = Vector2(166, 26)
+	_tactic_btn.add_theme_font_size_override("font_size", 12)
+	_tactic_btn.tooltip_text = "Cycle Auto-Battle Tactic: Balanced / All-Out / Conserve MP / Heal First [T]"
+	_tactic_btn.pressed.connect(func() -> void: cycle_auto_tactic())
+	header_hb.add_child(_tactic_btn)
+	_refresh_tactic_button()
 
 	_speed_btn = Button.new()
 	_speed_btn.focus_mode = Control.FOCUS_NONE
@@ -1081,6 +1133,7 @@ func _show_main_actions() -> void:
 
 	var b_smart: Button = Button.new()
 	b_smart.text = "Smart Volley (Auto-Guard)" if boss_charging else "Smart Tactical Volley"
+	b_smart.tooltip_text = "Execute round using active Auto-Battle Tactic (%s) [T to cycle]" % CombatEngine.get_auto_tactic_label()
 	b_smart.size_flags_horizontal = SIZE_EXPAND_FILL
 	UITheme.style_button(b_smart, UITheme.BORDER_GOLD)
 	b_smart.pressed.connect(func() -> void:
