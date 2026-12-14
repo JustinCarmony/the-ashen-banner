@@ -5,10 +5,12 @@ const NG_PLUS_META_PATH: String = "user://ng_plus_meta.json"
 
 var _load_panel: PanelContainer
 var _sound_panel: PanelContainer
+var _controls_overlay: Control = null
 var _btn_new: Button
 var _btn_diff: Button
 var _btn_cont: Button
 var _btn_sound: Button
+var _btn_guide: Button
 var _diff_sub_lbl: Label
 var _ng_plus_banner: PanelContainer
 
@@ -20,7 +22,20 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo and (ke.keycode == KEY_F1 or ke.physical_keycode == KEY_F1):
+			if is_controls_panel_open():
+				close_controls_panel()
+			elif (_load_panel == null or not is_instance_valid(_load_panel)) and (_sound_panel == null or not is_instance_valid(_sound_panel)):
+				open_controls_panel()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+		if is_controls_panel_open():
+			close_controls_panel()
+			get_viewport().set_input_as_handled()
+			return
 		if _load_panel != null and is_instance_valid(_load_panel):
 			_close_load_panel()
 			get_viewport().set_input_as_handled()
@@ -136,12 +151,12 @@ func _build_ui() -> void:
 	card.set_anchors_preset(PRESET_BOTTOM_WIDE)
 	card.offset_left = 410
 	card.offset_right = -410
-	card.offset_top = -304
+	card.offset_top = -348
 	card.offset_bottom = -38
 	add_child(card)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 6)
 	card.add_child(vb)
 
 	_btn_new = Button.new()
@@ -181,13 +196,19 @@ func _build_ui() -> void:
 	_btn_sound.pressed.connect(_open_sound_panel)
 	vb.add_child(_btn_sound)
 
+	_btn_guide = Button.new()
+	_btn_guide.text = "Controls & Guide [F1]"
+	UITheme.style_button(_btn_guide, UITheme.BORDER_GOLD)
+	_btn_guide.pressed.connect(open_controls_panel)
+	vb.add_child(_btn_guide)
+
 	var btn_quit := Button.new()
 	btn_quit.text = "Quit to Desktop"
 	UITheme.style_button(btn_quit, UITheme.BORDER_CRIMSON)
 	btn_quit.pressed.connect(func() -> void: get_tree().quit())
 	vb.add_child(btn_quit)
 
-	var ver := UITheme.make_label("v1.0.0  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows/D-Pad Move • Space/Enter/A Confirm • Esc/M/Start Menu", 13, Color(0.88, 0.84, 0.76, 0.88))
+	var ver := UITheme.make_label("v1.0.0  •  Godot 4.7.2  •  108 Stars of Destiny  •  WASD/Arrows/D-Pad Move • Space/Enter/A Confirm • Esc/M/Start Menu • F1 Guide", 13, Color(0.88, 0.84, 0.76, 0.88))
 	ver.set_anchors_preset(PRESET_BOTTOM_WIDE)
 	ver.offset_top = -28
 	ver.offset_bottom = -6
@@ -386,3 +407,166 @@ func _open_sound_panel() -> void:
 		first_track_btn.call_deferred("grab_focus")
 	else:
 		close_btn.call_deferred("grab_focus")
+
+
+func is_controls_panel_open() -> bool:
+	return _controls_overlay != null and is_instance_valid(_controls_overlay) and _controls_overlay.visible
+
+
+func close_controls_panel() -> void:
+	if not is_controls_panel_open():
+		return
+	AudioManager.play_sfx("sfx_cancel")
+	if _controls_overlay != null and is_instance_valid(_controls_overlay):
+		_controls_overlay.queue_free()
+	_controls_overlay = null
+	if _btn_guide != null and is_instance_valid(_btn_guide):
+		_btn_guide.call_deferred("grab_focus")
+
+
+func _add_controls_row(parent: VBoxContainer, key_text: String, desc_text: String) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+
+	var pill: PanelContainer = PanelContainer.new()
+	var pill_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.13, 0.21, 0.96), UITheme.BORDER_GOLD, 5, 1)
+	pill_sb.content_margin_left = 8
+	pill_sb.content_margin_right = 8
+	pill_sb.content_margin_top = 3
+	pill_sb.content_margin_bottom = 3
+	pill.add_theme_stylebox_override("panel", pill_sb)
+	pill.custom_minimum_size = Vector2(168, 0)
+	row.add_child(pill)
+
+	var klbl: Label = UITheme.make_label(key_text, 12, UITheme.TEXT_GOLD)
+	klbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.add_child(klbl)
+
+	var dlbl: Label = UITheme.make_label(desc_text, 13, UITheme.TEXT_CREAM)
+	dlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dlbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(dlbl)
+
+
+func open_controls_panel() -> void:
+	AudioManager.play_sfx("sfx_menu_open")
+	if _controls_overlay != null and is_instance_valid(_controls_overlay):
+		_controls_overlay.queue_free()
+
+	_controls_overlay = Control.new()
+	_controls_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_controls_overlay)
+
+	var dimmer: ColorRect = ColorRect.new()
+	dimmer.set_anchors_preset(PRESET_FULL_RECT)
+	dimmer.color = Color(0.03, 0.02, 0.05, 0.80)
+	_controls_overlay.add_child(dimmer)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(PRESET_FULL_RECT)
+	_controls_overlay.add_child(center)
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(880, 520)
+	var card_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.10, 0.08, 0.13, 0.98), UITheme.BORDER_GOLD, 10, 3)
+	card_sb.content_margin_left = 26
+	card_sb.content_margin_right = 26
+	card_sb.content_margin_top = 18
+	card_sb.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", card_sb)
+	center.add_child(panel)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	panel.add_child(root_vb)
+
+	var title_lbl: Label = UITheme.make_label("❖  CONTROLS & ADVENTURER'S GUIDE  ❖", 22, UITheme.TEXT_GOLD)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_vb.add_child(title_lbl)
+
+	var sub_lbl: Label = UITheme.make_label("Keyboard, Mouse & Gamepad Reference  •  The Ashen Banner", 12, UITheme.TEXT_MUTED)
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_vb.add_child(sub_lbl)
+
+	var top_rule: ColorRect = ColorRect.new()
+	top_rule.custom_minimum_size = Vector2(0, 2)
+	top_rule.color = Color(0.85, 0.70, 0.34, 0.72)
+	root_vb.add_child(top_rule)
+
+	var cols_hb: HBoxContainer = HBoxContainer.new()
+	cols_hb.size_flags_vertical = SIZE_EXPAND_FILL
+	cols_hb.add_theme_constant_override("separation", 14)
+	root_vb.add_child(cols_hb)
+
+	var left_card: PanelContainer = PanelContainer.new()
+	left_card.size_flags_horizontal = SIZE_EXPAND_FILL
+	var col_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.13, 0.11, 0.18, 0.94), Color(0.68, 0.55, 0.28, 0.85), 8, 1)
+	col_sb.content_margin_left = 14
+	col_sb.content_margin_right = 14
+	col_sb.content_margin_top = 12
+	col_sb.content_margin_bottom = 12
+	left_card.add_theme_stylebox_override("panel", col_sb)
+	cols_hb.add_child(left_card)
+
+	var lvb: VBoxContainer = VBoxContainer.new()
+	lvb.add_theme_constant_override("separation", 7)
+	left_card.add_child(lvb)
+	lvb.add_child(UITheme.make_label("EXPLORATION & WORLD", 14, Color(0.98, 0.86, 0.48, 1.0)))
+
+	_add_controls_row(lvb, "WASD / Arrows / D-Pad", "Move (Hold Shift to Sprint)")
+	_add_controls_row(lvb, "Space / Enter / A", "Interact, Talk & Confirm")
+	_add_controls_row(lvb, "Esc / B", "Pause Menu & Cancel / Back")
+	_add_controls_row(lvb, "M", "Illustrated World Map & Fast Travel")
+	_add_controls_row(lvb, "H", "Chapter Hearthside Campfire Talk")
+	_add_controls_row(lvb, "F", "Silver-Weir Fishing at Docks")
+	_add_controls_row(lvb, "F1", "Toggle Controls & Guide")
+
+	var right_card: PanelContainer = PanelContainer.new()
+	right_card.size_flags_horizontal = SIZE_EXPAND_FILL
+	right_card.add_theme_stylebox_override("panel", col_sb.duplicate())
+	cols_hb.add_child(right_card)
+
+	var rvb: VBoxContainer = VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 7)
+	right_card.add_child(rvb)
+	rvb.add_child(UITheme.make_label("MENUS, DIALOGUE & BATTLE", 14, Color(0.56, 0.94, 1.0, 1.0)))
+
+	_add_controls_row(rvb, "L", "Dialogue Backlog (In Cutscenes)")
+	_add_controls_row(rvb, "Q / E / L1 / R1", "Switch Menu & Facility Tabs")
+	_add_controls_row(rvb, "Tab", "Battle 2× Speed Toggle")
+	_add_controls_row(rvb, "R", "Battle Repeat Previous Turn")
+	_add_controls_row(rvb, "Mouse Click", "Select Pins, Tabs, Targets & Menus")
+	_add_controls_row(rvb, "Start / Select", "Gamepad Pause & Quick Navigation")
+
+	var tip_panel: PanelContainer = PanelContainer.new()
+	var tip_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.18, 0.14, 0.08, 0.96), UITheme.BORDER_GOLD, 8, 2)
+	tip_sb.content_margin_left = 16
+	tip_sb.content_margin_right = 16
+	tip_sb.content_margin_top = 10
+	tip_sb.content_margin_bottom = 10
+	tip_panel.add_theme_stylebox_override("panel", tip_sb)
+	root_vb.add_child(tip_panel)
+
+	var tip_vb: VBoxContainer = VBoxContainer.new()
+	tip_vb.add_theme_constant_override("separation", 3)
+	tip_panel.add_child(tip_vb)
+	tip_vb.add_child(UITheme.make_label("★  ADVENTURER'S CHRONICLE TIP — THE 108 STARS OF DESTINY", 13, Color(1.0, 0.90, 0.48, 1.0)))
+	var tip_body: Label = UITheme.make_label(
+		"Recruit all 108 Stars of Destiny before Chapter 16 begins to unlock the True Ending! Check Cedric's Stone Tablet in Fortress Alabaster or open the Illustrated World Map [M] to spot towns, shrines, and side quests with allies awaiting your banner.",
+		13,
+		Color(0.96, 0.92, 0.82, 0.98)
+	)
+	tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip_vb.add_child(tip_body)
+
+	var btn_center: CenterContainer = CenterContainer.new()
+	root_vb.add_child(btn_center)
+	var close_btn: Button = Button.new()
+	close_btn.text = "Close Guide [F1 / Esc]"
+	close_btn.custom_minimum_size = Vector2(240, 0)
+	UITheme.style_button(close_btn, UITheme.BORDER_GOLD)
+	close_btn.pressed.connect(close_controls_panel)
+	btn_center.add_child(close_btn)
+	close_btn.call_deferred("grab_focus")

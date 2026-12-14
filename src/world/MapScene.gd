@@ -69,6 +69,55 @@ const FISHING_MAPS: Array[String] = [
 	"silverweir_ferry_crossing",
 	"corsair_cove",
 ]
+const WILDLIFE_GULL_MAPS: Array[String] = [
+	"sunhaven_port",
+	"sunhaven_docks",
+	"fortress_courtyard",
+	"fortress_docks_garden",
+	"corsair_cove",
+	"silverweir_ferry_crossing",
+]
+const WILDLIFE_FIREFLY_MAPS: Array[String] = [
+	"willow_shrine",
+	"whispering_woods",
+	"mist_marsh_ruins",
+]
+const WILDLIFE_LEAF_MAPS: Array[String] = [
+	"greenhollow_village",
+	"cedarvale_town",
+	"border_watch_road",
+]
+const NPC_STROLL_MAP_TYPES: Array[String] = [
+	"town",
+	"village",
+	"city",
+	"port",
+	"outpost",
+	"camp",
+	"castle",
+	"fortress",
+	"palace",
+	"shrine",
+]
+const NPC_STATIONARY_ROLES: Array[String] = [
+	"guard",
+	"sentry",
+	"warden",
+	"lore",
+	"echo",
+	"dockmaster",
+	"teleporter",
+	"ferryman",
+	"quartermaster",
+	"archivist",
+	"caretaker",
+	"lockkeeper",
+	"clerk",
+	"cook",
+	"smith",
+	"watcher",
+	"recruiter",
+]
 const FishingMiniGameScript = preload("res://src/castle/FishingMiniGame.gd")
 
 const MAX_FOLLOWERS: int = 3
@@ -135,6 +184,8 @@ var _depth_overlay: MapDepthOverlay = null
 var _fortress_decor_layer: Node2D
 var _entity_layer: Node2D
 var _ambient_glow_layer: AmbientGlowLayer = null
+var _ambient_wildlife_layer: AmbientWildlifeLayer = null
+var _npc_breath_t: float = 0.0
 var _fortress_lantern_tiles: Array[Vector2i] = []
 var _current_biome: String = "meadow"
 var _tileset_texture: Texture2D = null
@@ -212,6 +263,13 @@ var _particles_node: CPUParticles2D
 var _hearth_btn: Button
 var _fish_btn: Button = null
 var _map_btn: Button
+var _help_btn: Button = null
+
+# Quick Controls & Adventurer's Guide Modal ([F1] / "? [F1]")
+var _controls_modal_layer: CanvasLayer = null
+var _controls_modal_panel: PanelContainer = null
+var _controls_close_btn: Button = null
+var _controls_modal_visible: bool = false
 
 # Cinematic Chapter Title Card
 var _title_card_layer: CanvasLayer
@@ -1164,6 +1222,220 @@ class MapDepthOverlay extends Node2D:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+class AmbientWildlifeLayer extends Node2D:
+	## Lightweight procedural regional wildlife overlay (z_index = 12, above buildings & trees):
+	## Gliding White River-Gulls on coastal/harbor/island maps, Warm Golden Fireflies on shrine/woods/marsh maps,
+	## and Drifting Autumn Cedar Leaves on Greenhollow, Cedarvale & Border Watch Road.
+	var wildlife_mode: String = ""
+	var map_pixel_size: Vector2 = Vector2(1152.0, 864.0)
+	var actors: Array[Dictionary] = []
+	var anim_t: float = 0.0
+	var animate: bool = true
+
+	func get_wildlife_mode() -> String:
+		return wildlife_mode
+
+	func get_actor_count() -> int:
+		return actors.size()
+
+	func configure(mode: String, mw: int, mh: int) -> void:
+		wildlife_mode = mode
+		map_pixel_size = Vector2(float(maxi(1, mw) * TILE_SIZE), float(maxi(1, mh) * TILE_SIZE))
+		actors.clear()
+		anim_t = 0.0
+		if mode == "":
+			visible = false
+			queue_redraw()
+			return
+		visible = true
+		var px_w: float = map_pixel_size.x
+		var px_h: float = map_pixel_size.y
+
+		if mode == "gulls":
+			var gull_count: int = clampi(int(px_w / 240.0) + 2, 5, 8)
+			for i in range(gull_count):
+				var fx: float = fmod(float(i * 211 + 85), maxf(240.0, px_w))
+				var fy: float = fmod(float(i * 157 + 60), maxf(180.0, px_h))
+				var dir_x: float = 1.0 if (i % 3 != 0) else -1.0
+				var speed: float = 34.0 + float((i * 11) % 19)
+				var vy: float = -10.0 + float((i * 7) % 21)
+				actors.append({
+					"pos": Vector2(fx, fy),
+					"vel": Vector2(dir_x * speed, vy),
+					"phase": float(i) * 1.15,
+					"wing_speed": 3.2 + float(i % 4) * 0.45,
+					"scale": 0.88 + float(i % 4) * 0.11,
+				})
+		elif mode == "fireflies":
+			var ff_count: int = clampi(int((px_w * px_h) / 48000.0) + 12, 16, 26)
+			for i in range(ff_count):
+				var hx: float = 48.0 + fmod(float(i * 193 + 47), maxf(120.0, px_w - 96.0))
+				var hy: float = 48.0 + fmod(float(i * 139 + 31), maxf(120.0, px_h - 96.0))
+				actors.append({
+					"home": Vector2(hx, hy),
+					"pos": Vector2(hx, hy),
+					"phase": float(i) * 0.83,
+					"drift_rx": 20.0 + float((i * 13) % 34),
+					"drift_ry": 14.0 + float((i * 17) % 26),
+					"speed_x": 0.42 + float(i % 5) * 0.11,
+					"speed_y": 0.58 + float((i + 2) % 4) * 0.13,
+					"blink_speed": 1.6 + float(i % 5) * 0.32,
+					"size": 2.0 + float(i % 3) * 0.45,
+				})
+		elif mode == "leaves":
+			var leaf_palette: Array[Color] = [
+				Color(0.80, 0.30, 0.16, 0.94),
+				Color(0.88, 0.48, 0.18, 0.94),
+				Color(0.92, 0.70, 0.22, 0.92),
+				Color(0.68, 0.20, 0.18, 0.92),
+			]
+			var leaf_count: int = clampi(int((px_w * px_h) / 52000.0) + 10, 14, 24)
+			for i in range(leaf_count):
+				var lx: float = fmod(float(i * 173 + 35), maxf(160.0, px_w))
+				var ly: float = fmod(float(i * 127 + 25), maxf(160.0, px_h))
+				actors.append({
+					"pos": Vector2(lx, ly),
+					"vx": 18.0 + float((i * 9) % 16),
+					"vy": 14.0 + float((i * 7) % 12),
+					"sway_amp": 12.0 + float((i * 5) % 16),
+					"sway_speed": 1.8 + float(i % 4) * 0.35,
+					"rot_speed": 1.9 + float(i % 5) * 0.42,
+					"phase": float(i) * 0.95,
+					"color": leaf_palette[i % leaf_palette.size()],
+					"size": 3.4 + float(i % 3) * 0.65,
+				})
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not animate or wildlife_mode == "":
+			return
+		anim_t += delta
+		var margin: float = 84.0
+		var max_x: float = map_pixel_size.x + margin
+		var max_y: float = map_pixel_size.y + margin
+
+		if wildlife_mode == "gulls":
+			for a in actors:
+				var p: Vector2 = a.get("pos", Vector2.ZERO) as Vector2
+				var v: Vector2 = a.get("vel", Vector2(36.0, 0.0)) as Vector2
+				var ph: float = float(a.get("phase", 0.0))
+				p += v * delta
+				p.y += sin(anim_t * 1.1 + ph) * 6.0 * delta
+				if p.x > max_x:
+					p.x = -margin
+				elif p.x < -margin:
+					p.x = max_x
+				if p.y > max_y:
+					p.y = -margin
+				elif p.y < -margin:
+					p.y = max_y
+				a["pos"] = p
+		elif wildlife_mode == "fireflies":
+			for a in actors:
+				var home: Vector2 = a.get("home", Vector2.ZERO) as Vector2
+				var ph: float = float(a.get("phase", 0.0))
+				var rx: float = float(a.get("drift_rx", 24.0))
+				var ry: float = float(a.get("drift_ry", 18.0))
+				var sx: float = float(a.get("speed_x", 0.5))
+				var sy: float = float(a.get("speed_y", 0.7))
+				var nx: float = home.x + sin(anim_t * sx + ph) * rx
+				var ny: float = home.y + cos(anim_t * sy + ph * 1.3) * ry
+				a["pos"] = Vector2(nx, ny)
+		elif wildlife_mode == "leaves":
+			for a in actors:
+				var p: Vector2 = a.get("pos", Vector2.ZERO) as Vector2
+				var vx: float = float(a.get("vx", 22.0))
+				var vy: float = float(a.get("vy", 18.0))
+				var sway_s: float = float(a.get("sway_speed", 2.0))
+				var sway_a: float = float(a.get("sway_amp", 14.0))
+				var ph: float = float(a.get("phase", 0.0))
+				p.x += (vx + cos(anim_t * sway_s + ph) * sway_a) * delta
+				p.y += vy * delta
+				if p.x > max_x:
+					p.x = -margin * 0.5
+				if p.y > max_y:
+					p.y = -margin * 0.5
+				a["pos"] = p
+
+		queue_redraw()
+
+	func _draw() -> void:
+		if wildlife_mode == "" or actors.is_empty():
+			return
+
+		if wildlife_mode == "gulls":
+			var shadow_col: Color = Color(0.04, 0.06, 0.12, 0.16)
+			var wing_tip_col: Color = Color(0.56, 0.65, 0.76, 0.92)
+			var body_col: Color = Color(0.97, 0.97, 0.95, 0.96)
+			var beak_col: Color = Color(0.95, 0.74, 0.28, 0.96)
+			for a in actors:
+				var p: Vector2 = a.get("pos", Vector2.ZERO) as Vector2
+				var v: Vector2 = a.get("vel", Vector2(36.0, 0.0)) as Vector2
+				var ph: float = float(a.get("phase", 0.0))
+				var ws: float = float(a.get("wing_speed", 3.6))
+				var sc: float = float(a.get("scale", 1.0))
+				var flap_raw: float = sin(anim_t * ws + ph)
+				var flap: float = clampf(flap_raw * 1.25, -0.85, 0.95)
+				var wing_lift: float = flap * 5.2 * sc
+				var facing_x: float = 1.0 if v.x >= 0.0 else -1.0
+
+				# Soft altitude ground shadow
+				var sh_pos: Vector2 = p + Vector2(14.0 * sc, 30.0 * sc)
+				draw_set_transform(sh_pos, 0.0, Vector2(1.0, 0.45))
+				draw_circle(Vector2.ZERO, 8.5 * sc, shadow_col)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+				# 32-bit pixel gliding river-gull silhouette (swept M/V wings + crisp body)
+				var nose: Vector2 = p + Vector2(facing_x * 7.0 * sc, 0.0)
+				var tail: Vector2 = p + Vector2(-facing_x * 6.0 * sc, 1.0 * sc)
+				var left_mid: Vector2 = p + Vector2(-facing_x * 1.0 * sc, -4.5 * sc - wing_lift * 0.45)
+				var left_tip: Vector2 = p + Vector2(-facing_x * 9.5 * sc, -7.5 * sc - wing_lift)
+				var right_mid: Vector2 = p + Vector2(facing_x * 1.0 * sc, 4.5 * sc - wing_lift * 0.35)
+				var right_tip: Vector2 = p + Vector2(-facing_x * 7.5 * sc, 8.0 * sc - wing_lift * 0.85)
+
+				draw_line(p, left_mid, body_col, 2.8 * sc)
+				draw_line(left_mid, left_tip, wing_tip_col, 2.2 * sc)
+				draw_line(p, right_mid, body_col, 2.8 * sc)
+				draw_line(right_mid, right_tip, wing_tip_col, 2.2 * sc)
+				draw_line(tail, nose, body_col, 3.0 * sc)
+				draw_rect(Rect2(nose.x - 1.2 * sc, nose.y - 1.2 * sc, 2.6 * sc, 2.4 * sc), beak_col, true)
+		elif wildlife_mode == "fireflies":
+			for a in actors:
+				var p: Vector2 = a.get("pos", Vector2.ZERO) as Vector2
+				var ph: float = float(a.get("phase", 0.0))
+				var bs: float = float(a.get("blink_speed", 2.0))
+				var sz: float = float(a.get("size", 2.4))
+				var glow: float = pow(0.5 + 0.5 * sin(anim_t * bs + ph), 1.6)
+				draw_circle(p, sz * 3.8, Color(1.0, 0.80, 0.22, 0.09 + 0.16 * glow))
+				draw_circle(p, sz * 1.9, Color(1.0, 0.92, 0.42, 0.22 + 0.38 * glow))
+				draw_rect(Rect2(p.x - 1.5, p.y - 1.5, 3.0, 3.0), Color(1.0, 0.99, 0.78, 0.52 + 0.48 * glow), true)
+		elif wildlife_mode == "leaves":
+			var leaf_shadow: Color = Color(0.06, 0.04, 0.05, 0.12)
+			for a in actors:
+				var p: Vector2 = a.get("pos", Vector2.ZERO) as Vector2
+				var ph: float = float(a.get("phase", 0.0))
+				var rs: float = float(a.get("rot_speed", 2.4))
+				var sz: float = float(a.get("size", 4.0))
+				var col: Color = a.get("color", Color(0.86, 0.45, 0.18, 0.94)) as Color
+				var tumble: float = cos(anim_t * rs + ph)
+				var ang: float = sin(anim_t * rs * 0.65 + ph) * 0.9
+				var sx: float = maxf(0.28, absf(tumble))
+
+				# Subtle ground shadow below drifting leaf
+				draw_circle(p + Vector2(6.0, 14.0), sz * 0.55, leaf_shadow)
+
+				draw_set_transform(p, ang, Vector2(sx, 1.0))
+				var pts: PackedVector2Array = PackedVector2Array([
+					Vector2(0.0, -sz),
+					Vector2(sz * 0.72, -sz * 0.1),
+					Vector2(0.0, sz),
+					Vector2(-sz * 0.72, sz * 0.1),
+				])
+				draw_colored_polygon(pts, col)
+				draw_line(Vector2(0.0, -sz * 0.75), Vector2(0.0, sz * 0.75), Color(1.0, 0.88, 0.52, 0.55), 1.0)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _ready() -> void:
 	var ctx: Dictionary = SceneRouter.pending_context
 	map_id = str(ctx.get("map_id", GameState.current_map))
@@ -1188,6 +1460,10 @@ func _ready() -> void:
 	_ambient_glow_layer.z_index = 6
 	_ambient_glow_layer.animate = DisplayServer.get_name() != "headless"
 	add_child(_ambient_glow_layer)
+	_ambient_wildlife_layer = AmbientWildlifeLayer.new()
+	_ambient_wildlife_layer.z_index = 12
+	_ambient_wildlife_layer.animate = DisplayServer.get_name() != "headless"
+	add_child(_ambient_wildlife_layer)
 
 	_load_map_world(map_id, spawn_id)
 	_build_hud()
@@ -1252,6 +1528,7 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	_talk_counts.clear()
 	_step_counter = 0.0
 	_footstep_timer = 0.0
+	_npc_breath_t = 0.0
 
 	_build_map_visuals()
 	_spawn_player(spawn_id)
@@ -1260,6 +1537,7 @@ func _load_map_world(target_map_id: String, spawn_id: String = "default") -> voi
 	if _depth_overlay != null and is_instance_valid(_depth_overlay):
 		_depth_overlay.queue_redraw()
 	_rebuild_ambient_glow_layer()
+	_rebuild_ambient_wildlife_layer()
 	_spawn_biome_particles()
 	_build_biome_atmosphere()
 
@@ -1298,7 +1576,7 @@ func _has_blocking_overlay_open() -> bool:
 		return true
 	if _pause_menu != null and is_instance_valid(_pause_menu) and _pause_menu.visible:
 		return true
-	if _world_map_visible or _plaque_modal_visible or _sq_modal_visible:
+	if _world_map_visible or _plaque_modal_visible or _sq_modal_visible or _controls_modal_visible:
 		return true
 	if _chatter_panel != null and is_instance_valid(_chatter_panel) and _chatter_panel.visible:
 		return true
@@ -1416,6 +1694,28 @@ func _rebuild_ambient_glow_layer() -> void:
 
 	_ambient_glow_layer.glow_sources = sources
 	_ambient_glow_layer.queue_redraw()
+
+
+func _resolve_wildlife_mode(target_map_id: String = "") -> String:
+	var mid: String = target_map_id if target_map_id != "" else map_id
+	if mid in WILDLIFE_GULL_MAPS:
+		return "gulls"
+	if mid in WILDLIFE_FIREFLY_MAPS:
+		return "fireflies"
+	if mid in WILDLIFE_LEAF_MAPS:
+		return "leaves"
+	return ""
+
+
+func _rebuild_ambient_wildlife_layer() -> void:
+	if _ambient_wildlife_layer == null or not is_instance_valid(_ambient_wildlife_layer):
+		return
+	var mode: String = _resolve_wildlife_mode(map_id)
+	_ambient_wildlife_layer.configure(mode, width, height)
+
+
+func get_ambient_wildlife_layer() -> Node2D:
+	return _ambient_wildlife_layer
 
 
 func _exit_tree() -> void:
@@ -2275,6 +2575,347 @@ func _spawn_entities() -> void:
 
 	_base_occupied_tiles = occupied_tiles.duplicate()
 	_spawn_side_quest_markers()
+	_init_living_npcs()
+
+
+func _find_node_sprite(node_v: Variant) -> Sprite2D:
+	if not (node_v is Node2D) or not is_instance_valid(node_v):
+		return null
+	var n: Node2D = node_v as Node2D
+	for child in n.get_children():
+		if child is Sprite2D:
+			return child as Sprite2D
+	return null
+
+
+func _is_tile_near_portal_or_facility(tx: int, ty: int, radius: int = 1) -> bool:
+	for p in _portals:
+		var px: int = int(p.get("x", -10))
+		var py: int = int(p.get("y", -10))
+		if absi(px - tx) <= radius and absi(py - ty) <= radius:
+			return true
+	for fac in _facilities:
+		var fx: int = int(fac.get("x", -10))
+		var fy: int = int(fac.get("y", -10))
+		if absi(fx - tx) <= radius and absi(fy - ty) <= radius:
+			return true
+	return false
+
+
+func _is_chokepoint_tile(tx: int, ty: int) -> bool:
+	var blocked_w: bool = _is_blocked_tile(tx - 1, ty)
+	var blocked_e: bool = _is_blocked_tile(tx + 1, ty)
+	var blocked_n: bool = _is_blocked_tile(tx, ty - 1)
+	var blocked_s: bool = _is_blocked_tile(tx, ty + 1)
+	if blocked_w and blocked_e:
+		return true
+	if blocked_n and blocked_s:
+		return true
+	var open_neighbors: int = 0
+	if not blocked_w:
+		open_neighbors += 1
+	if not blocked_e:
+		open_neighbors += 1
+	if not blocked_n:
+		open_neighbors += 1
+	if not blocked_s:
+		open_neighbors += 1
+	return open_neighbors < 2
+
+
+func _init_living_npcs() -> void:
+	var mtype: String = str(map_meta.get("map_type", "")).to_lower()
+	var map_allows_stroll: bool = (map_id in FORTRESS_WINGS) or (mtype in NPC_STROLL_MAP_TYPES)
+	for i in range(_npcs.size()):
+		var nd: Dictionary = _npcs[i]
+		_init_entity_living_state(nd, i, false, map_allows_stroll)
+	for j in range(_facilities.size()):
+		var fd: Dictionary = _facilities[j]
+		_init_entity_living_state(fd, j + 100, true, false)
+
+
+func _init_entity_living_state(nd: Dictionary, idx: int, is_facility: bool, map_allows_stroll: bool) -> void:
+	var nx: int = int(nd.get("x", 0))
+	var ny: int = int(nd.get("y", 0))
+	var sp: Sprite2D = _find_node_sprite(nd.get("node", null))
+	var role_l: String = str(nd.get("role", "")).to_lower()
+	var is_living: bool = not (role_l in ["lore", "echo"])
+	var seed_val: int = absi(str(nd.get("name", nd.get("label", "npc"))).hash() + idx * 37 + nx * 13 + ny * 29)
+	var default_facing: int = [0, 0, 1, 2][seed_val % 4]
+	if is_facility:
+		default_facing = 0
+	var init_facing: int = int(nd.get("facing", default_facing))
+	if sp != null and is_instance_valid(sp):
+		_set_character_sprite_frame(sp, init_facing, 0)
+
+	var can_stroll: bool = false
+	if map_allows_stroll and not is_facility and is_living:
+		var is_rec_star: bool = bool(nd.get("is_recruitable_star", false))
+		var stationary_role: bool = role_l in NPC_STATIONARY_ROLES
+		if not is_rec_star and not stationary_role:
+			if not _is_tile_near_portal_or_facility(nx, ny, 1) and not _is_chokepoint_tile(nx, ny):
+				can_stroll = true
+
+	var tile_center: Vector2 = Vector2(float(nx * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(ny * TILE_SIZE) + float(TILE_SIZE) * 0.5)
+	nd["sprite"] = sp
+	nd["base_scale"] = sp.scale if (sp != null and is_instance_valid(sp)) else Vector2.ONE
+	nd["is_living"] = is_living
+	nd["home_x"] = nx
+	nd["home_y"] = ny
+	nd["prev_x"] = nx
+	nd["prev_y"] = ny
+	nd["facing"] = init_facing
+	nd["breath_phase"] = float(seed_val % 37) * 0.17
+	nd["look_timer"] = 2.4 + float((seed_val * 7) % 31) * 0.11
+	nd["look_seq"] = seed_val % 6
+	nd["can_stroll"] = can_stroll
+	nd["stroll_timer"] = 4.0 + float((seed_val * 11) % 31) * 0.1
+	nd["stroll_seq"] = seed_val % 16
+	nd["moving"] = false
+	nd["move_from"] = tile_center
+	nd["move_to"] = tile_center
+	nd["move_t"] = 0.0
+	nd["walk_anim_t"] = 0.0
+
+
+func is_safe_stroll_tile(tx: int, ty: int, npc_idx: int) -> bool:
+	if tx < 1 or ty < 1 or tx > width - 2 or ty > height - 2:
+		return false
+	if _is_blocked_tile(tx, ty):
+		return false
+	if ty < ground_grid.size():
+		var grow: Array = ground_grid[ty]
+		if tx < grow.size():
+			var g_idx: int = int(grow[tx])
+			if (g_idx in SOLID_TILES) or g_idx == 11:
+				return false
+	if ty < prop_grid.size():
+		var prow: Array = prop_grid[ty]
+		if tx < prow.size():
+			var p_idx: int = int(prow[tx])
+			if p_idx >= 0:
+				return false
+	if _is_chokepoint_tile(tx, ty):
+		return false
+	if _is_tile_near_portal_or_facility(tx, ty, 1):
+		return false
+
+	if npc_idx >= 0 and npc_idx < _npcs.size():
+		var self_npc: Dictionary = _npcs[npc_idx]
+		var hx: int = int(self_npc.get("home_x", tx))
+		var hy: int = int(self_npc.get("home_y", ty))
+		if absi(tx - hx) + absi(ty - hy) > 2:
+			return false
+
+	for ch in _chests:
+		if int(ch.get("x", -1)) == tx and int(ch.get("y", -1)) == ty:
+			return false
+	for sc in _secret_chests:
+		if int(sc.get("x", -1)) == tx and int(sc.get("y", -1)) == ty:
+			return false
+	for sw in _puzzle_switches:
+		if int(sw.get("x", -1)) == tx and int(sw.get("y", -1)) == ty:
+			return false
+	for pl in _plaques:
+		if int(pl.get("x", -1)) == tx and int(pl.get("y", -1)) == ty:
+			return false
+	for qm in _quest_markers:
+		if int(qm.get("x", -1)) == tx and int(qm.get("y", -1)) == ty:
+			return false
+
+	var tv: Vector2i = Vector2i(tx, ty)
+	if tv in _fortress_lantern_tiles:
+		return false
+
+	var ptx: int = int(_player_pos.x / float(TILE_SIZE))
+	var pty: int = int(_player_pos.y / float(TILE_SIZE))
+	if tx == ptx and ty == pty:
+		return false
+	for f in _followers:
+		var fpos: Vector2 = f.get("pos", Vector2.ZERO) as Vector2
+		if int(fpos.x / float(TILE_SIZE)) == tx and int(fpos.y / float(TILE_SIZE)) == ty:
+			return false
+
+	for j in range(_npcs.size()):
+		if j == npc_idx:
+			continue
+		var other: Dictionary = _npcs[j]
+		if int(other.get("x", -1)) == tx and int(other.get("y", -1)) == ty:
+			return false
+		if bool(other.get("moving", false)):
+			if int(other.get("prev_x", -1)) == tx and int(other.get("prev_y", -1)) == ty:
+				return false
+	return true
+
+
+func turn_entity_to_face_player(entity: Dictionary) -> void:
+	var nnode_v: Variant = entity.get("node", null)
+	if not (nnode_v is Node2D) or not is_instance_valid(nnode_v):
+		return
+	var nnode: Node2D = nnode_v as Node2D
+	var diff: Vector2 = _player_pos - nnode.position
+	var new_facing: int = 0
+	if absf(diff.x) > absf(diff.y):
+		new_facing = 1 if diff.x < 0.0 else 2
+	else:
+		new_facing = 3 if diff.y < 0.0 else 0
+	entity["facing"] = new_facing
+	entity["look_timer"] = 4.2
+	if bool(entity.get("can_stroll", false)):
+		entity["stroll_timer"] = 5.5
+	var sp_v: Variant = entity.get("sprite", null)
+	if sp_v is Sprite2D and is_instance_valid(sp_v):
+		var sp: Sprite2D = sp_v as Sprite2D
+		var base_sc: Vector2 = entity.get("base_scale", sp.scale) as Vector2
+		sp.scale = base_sc
+		_set_character_sprite_frame(sp, new_facing, 0)
+
+
+func step_npc_living_world(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_npc_breath_t += delta
+	var is_headless: bool = DisplayServer.get_name() == "headless"
+	var glance_cycle: Array[int] = [0, 1, 0, 2, 0, 1]
+	var dirs: Array[Vector2i] = [
+		Vector2i(0, 1),
+		Vector2i(-1, 0),
+		Vector2i(1, 0),
+		Vector2i(0, -1),
+	]
+	var dir_facings: Array[int] = [0, 1, 2, 3]
+
+	# 1. Update NPCs (gentle plaza strolling + idle breathing & looking cadence)
+	for i in range(_npcs.size()):
+		var nd: Dictionary = _npcs[i]
+		if not bool(nd.get("is_living", true)):
+			continue
+		var nnode_v: Variant = nd.get("node", null)
+		if not (nnode_v is Node2D) or not is_instance_valid(nnode_v):
+			continue
+		var nnode: Node2D = nnode_v as Node2D
+		var sp_v: Variant = nd.get("sprite", null)
+		var sp: Sprite2D = sp_v as Sprite2D if (sp_v is Sprite2D and is_instance_valid(sp_v)) else null
+		var base_sc: Vector2 = nd.get("base_scale", Vector2.ONE) as Vector2
+
+		if bool(nd.get("moving", false)):
+			var step_dur: float = 0.52
+			var mt: float = float(nd.get("move_t", 0.0)) + delta / step_dur
+			var from_p: Vector2 = nd.get("move_from", nnode.position) as Vector2
+			var to_p: Vector2 = nd.get("move_to", nnode.position) as Vector2
+			if mt >= 1.0:
+				nd["moving"] = false
+				nd["move_t"] = 0.0
+				nd["prev_x"] = int(nd.get("x", 0))
+				nd["prev_y"] = int(nd.get("y", 0))
+				nnode.position = to_p
+				if sp != null:
+					sp.scale = base_sc
+					_set_character_sprite_frame(sp, int(nd.get("facing", 0)), 0)
+			else:
+				nd["move_t"] = mt
+				nnode.position = from_p.lerp(to_p, mt)
+				var wat: float = float(nd.get("walk_anim_t", 0.0)) + delta * 6.5
+				nd["walk_anim_t"] = wat
+				if sp != null:
+					_set_character_sprite_frame(sp, int(nd.get("facing", 0)), int(wat))
+			continue
+
+		# Subtle idle breathing motion on living character sprites
+		if sp != null and not is_headless:
+			var b_wave: float = sin(_npc_breath_t * 2.3 + float(nd.get("breath_phase", 0.0)))
+			sp.scale = Vector2(base_sc.x * (1.0 - 0.008 * b_wave), base_sc.y * (1.0 + 0.016 * b_wave))
+
+		# Periodic idle looking cadence (glancing left/right/down)
+		var lt: float = float(nd.get("look_timer", 3.0)) - delta
+		if lt <= 0.0:
+			var lseq: int = (int(nd.get("look_seq", 0)) + 1) % glance_cycle.size()
+			nd["look_seq"] = lseq
+			var next_f: int = glance_cycle[lseq]
+			nd["facing"] = next_f
+			nd["look_timer"] = 2.8 + float((lseq * 7 + int(nd.get("home_x", 0)) * 3 + i * 5) % 28) * 0.1
+			if sp != null:
+				_set_character_sprite_frame(sp, next_f, 0)
+		else:
+			nd["look_timer"] = lt
+
+		# Gentle 1-tile plaza strolling every 4-7 seconds for eligible ambient NPCs
+		if bool(nd.get("can_stroll", false)):
+			var st: float = float(nd.get("stroll_timer", 5.0)) - delta
+			if st <= 0.0:
+				var cur_x: int = int(nd.get("x", 0))
+				var cur_y: int = int(nd.get("y", 0))
+				var hx: int = int(nd.get("home_x", cur_x))
+				var hy: int = int(nd.get("home_y", cur_y))
+				var sseq: int = int(nd.get("stroll_seq", 0))
+				var chosen_dir_idx: int = -1
+
+				# Prefer stepping back toward home if already 2 tiles away
+				var dist_home: int = absi(cur_x - hx) + absi(cur_y - hy)
+				for attempt in range(4):
+					var d_idx: int = (sseq + attempt) % 4
+					var dvec: Vector2i = dirs[d_idx]
+					var cx: int = cur_x + dvec.x
+					var cy: int = cur_y + dvec.y
+					if dist_home >= 2 and (absi(cx - hx) + absi(cy - hy)) >= dist_home:
+						continue
+					if is_safe_stroll_tile(cx, cy, i):
+						chosen_dir_idx = d_idx
+						break
+				if chosen_dir_idx < 0:
+					for attempt in range(4):
+						var d_idx: int = (sseq + attempt) % 4
+						var dvec: Vector2i = dirs[d_idx]
+						if is_safe_stroll_tile(cur_x + dvec.x, cur_y + dvec.y, i):
+							chosen_dir_idx = d_idx
+							break
+
+				var next_sseq: int = (sseq + 1) % 16
+				nd["stroll_seq"] = next_sseq
+				nd["stroll_timer"] = 4.0 + float((next_sseq * 9 + i * 5) % 31) * 0.1
+				if chosen_dir_idx >= 0:
+					var dv: Vector2i = dirs[chosen_dir_idx]
+					var tx: int = cur_x + dv.x
+					var ty: int = cur_y + dv.y
+					var mf: int = dir_facings[chosen_dir_idx]
+					nd["prev_x"] = cur_x
+					nd["prev_y"] = cur_y
+					nd["x"] = tx
+					nd["y"] = ty
+					nd["facing"] = mf
+					nd["moving"] = true
+					nd["move_from"] = nnode.position
+					nd["move_to"] = Vector2(float(tx * TILE_SIZE) + float(TILE_SIZE) * 0.5, float(ty * TILE_SIZE) + float(TILE_SIZE) * 0.5)
+					nd["move_t"] = 0.0
+					nd["walk_anim_t"] = 0.0
+					nd["look_timer"] = 3.6
+					if sp != null:
+						sp.scale = base_sc
+						_set_character_sprite_frame(sp, mf, 1)
+			else:
+				nd["stroll_timer"] = st
+
+	# 2. Subtle idle breathing & occasional glances for stationary facility keepers
+	for j in range(_facilities.size()):
+		var fd: Dictionary = _facilities[j]
+		var fsp_v: Variant = fd.get("sprite", null)
+		if not (fsp_v is Sprite2D) or not is_instance_valid(fsp_v):
+			continue
+		var fsp: Sprite2D = fsp_v as Sprite2D
+		var fbase: Vector2 = fd.get("base_scale", Vector2.ONE) as Vector2
+		if not is_headless:
+			var fb: float = sin(_npc_breath_t * 2.1 + float(fd.get("breath_phase", 0.0)))
+			fsp.scale = Vector2(fbase.x * (1.0 - 0.007 * fb), fbase.y * (1.0 + 0.014 * fb))
+		var flt: float = float(fd.get("look_timer", 4.0)) - delta
+		if flt <= 0.0:
+			var flseq: int = (int(fd.get("look_seq", 0)) + 1) % glance_cycle.size()
+			fd["look_seq"] = flseq
+			var fnext: int = glance_cycle[flseq]
+			fd["facing"] = fnext
+			fd["look_timer"] = 3.6 + float((flseq * 5 + j * 7) % 24) * 0.1
+			_set_character_sprite_frame(fsp, fnext, 0)
+		else:
+			fd["look_timer"] = flt
 
 
 func _spawn_side_quest_markers() -> void:
@@ -2734,6 +3375,12 @@ func _build_hud() -> void:
 	_map_btn.pressed.connect(_toggle_world_map)
 	hb.add_child(_map_btn)
 
+	_help_btn = Button.new()
+	_help_btn.text = "? [F1]"
+	UITheme.style_button(_help_btn)
+	_help_btn.pressed.connect(_toggle_controls_modal)
+	hb.add_child(_help_btn)
+
 	var menu_btn: Button = Button.new()
 	menu_btn.text = "Menu [Esc]"
 	UITheme.style_button(menu_btn)
@@ -2792,6 +3439,7 @@ func _build_hud() -> void:
 	_build_world_map_overlay()
 	_build_plaque_modal()
 	_build_side_quest_modal()
+	_build_controls_modal()
 	_build_gold_flash_overlay()
 
 	_refresh_hud()
@@ -3092,6 +3740,8 @@ func _physics_process(delta: float) -> void:
 		_update_player_frame(0)
 
 	_update_followers(delta, moved)
+	if DisplayServer.get_name() != "headless":
+		step_npc_living_world(delta)
 	_update_interact_hint()
 
 
@@ -3145,6 +3795,19 @@ func _check_step_portal_and_encounters(dist: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _controls_modal_visible:
+		if event is InputEventKey:
+			var ke_cm: InputEventKey = event as InputEventKey
+			if ke_cm.pressed and not ke_cm.echo:
+				if ke_cm.keycode == KEY_F1 or ke_cm.physical_keycode == KEY_F1 or ke_cm.keycode == KEY_ESCAPE or ke_cm.physical_keycode == KEY_ESCAPE or ke_cm.keycode == KEY_SPACE or ke_cm.keycode == KEY_ENTER or ke_cm.keycode == KEY_KP_ENTER:
+					close_controls_modal()
+					get_viewport().set_input_as_handled()
+					return
+		elif event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu"):
+			close_controls_modal()
+			get_viewport().set_input_as_handled()
+		return
+
 	if _world_map_visible:
 		if event is InputEventKey:
 			var ke_wm: InputEventKey = event as InputEventKey
@@ -3192,10 +3855,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	# Check [M] for Illustrated World Map, [H] for Hearthside Campfire Talk, and [F] for Dock Fishing
+	# Check [F1] for Controls Guide, [M] for Illustrated World Map, [H] for Hearthside Campfire Talk, and [F] for Dock Fishing
 	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_F1 or ke.physical_keycode == KEY_F1:
+				if not _has_blocking_overlay_open():
+					open_controls_modal()
+					get_viewport().set_input_as_handled()
+					return
 			if ke.keycode == KEY_M or ke.physical_keycode == KEY_M:
 				if not _dialogue_box.visible and not _facility_ui.visible and not _pause_menu.visible and not is_fishing_open():
 					_toggle_world_map()
@@ -3348,7 +4016,7 @@ func _update_interact_hint() -> void:
 	var fish_hint: String = "  •  🎣 [F] Fish" if is_fishing_map() else ""
 	var hearth_hint: String = "  •  🔥 [H] Hearthside Talk!" if _has_unplayed_chapter_campfire() else ""
 	if near.is_empty():
-		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M: World Map  •  Esc: Menu" + fish_hint + hearth_hint
+		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M: World Map  •  Esc: Menu  •  F1: Help" + fish_hint + hearth_hint
 	else:
 		var kind: String = str(near.get("kind", ""))
 		var d: Dictionary = near["data"]
@@ -3414,6 +4082,7 @@ func _try_interact() -> void:
 			_open_plaque_modal(pl)
 		"facility":
 			var fac: Dictionary = near["data"]
+			turn_entity_to_face_player(fac)
 			_ui_locked = true
 			_facility_ui.open_facility(str(fac.get("facility_type", "inn")), fac)
 		"fishing_spot":
@@ -3430,6 +4099,7 @@ func _try_interact() -> void:
 				_open_side_quest_modal(res, qm)
 		"npc":
 			var npc: Dictionary = near["data"]
+			turn_entity_to_face_player(npc)
 			var dlg_id: String = str(npc.get("dialogue_id", ""))
 			if bool(npc.get("is_recruitable_star", false)) and npc.has("star_id"):
 				var sid: String = str(npc["star_id"])
@@ -4811,3 +5481,192 @@ func _close_side_quest_modal() -> void:
 	if _sq_modal_layer != null:
 		_sq_modal_layer.visible = false
 	_refresh_hud()
+
+
+# =============================================================================
+# QUICK CONTROLS & ADVENTURER'S GUIDE MODAL ([F1] / "? [F1]")
+# =============================================================================
+
+func is_controls_modal_open() -> bool:
+	return _controls_modal_visible
+
+
+func _toggle_controls_modal() -> void:
+	if _controls_modal_visible:
+		close_controls_modal()
+	else:
+		open_controls_modal()
+
+
+func open_controls_modal() -> void:
+	if _controls_modal_layer == null or not is_instance_valid(_controls_modal_layer):
+		return
+	AudioManager.play_sfx("sfx_menu_open")
+	_controls_modal_visible = true
+	_ui_locked = true
+	_controls_modal_layer.visible = true
+	if _controls_close_btn != null and is_instance_valid(_controls_close_btn):
+		_controls_close_btn.call_deferred("grab_focus")
+
+
+func close_controls_modal() -> void:
+	if not _controls_modal_visible:
+		return
+	AudioManager.play_sfx("sfx_cancel")
+	_controls_modal_visible = false
+	if _controls_modal_layer != null and is_instance_valid(_controls_modal_layer):
+		_controls_modal_layer.visible = false
+	if not _has_blocking_overlay_open():
+		_ui_locked = false
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var fo: Control = vp.gui_get_focus_owner()
+		if fo != null:
+			fo.release_focus()
+
+
+func _add_controls_row(parent: VBoxContainer, key_text: String, desc_text: String) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+
+	var pill: PanelContainer = PanelContainer.new()
+	var pill_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.16, 0.13, 0.21, 0.96), UITheme.BORDER_GOLD, 5, 1)
+	pill_sb.content_margin_left = 8
+	pill_sb.content_margin_right = 8
+	pill_sb.content_margin_top = 3
+	pill_sb.content_margin_bottom = 3
+	pill.add_theme_stylebox_override("panel", pill_sb)
+	pill.custom_minimum_size = Vector2(168, 0)
+	row.add_child(pill)
+
+	var klbl: Label = UITheme.make_label(key_text, 12, UITheme.TEXT_GOLD)
+	klbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.add_child(klbl)
+
+	var dlbl: Label = UITheme.make_label(desc_text, 13, UITheme.TEXT_CREAM)
+	dlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dlbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(dlbl)
+
+
+func _build_controls_modal() -> void:
+	_controls_modal_layer = CanvasLayer.new()
+	_controls_modal_layer.layer = 48
+	_controls_modal_layer.visible = false
+	add_child(_controls_modal_layer)
+
+	var dimmer: ColorRect = ColorRect.new()
+	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dimmer.color = Color(0.03, 0.02, 0.05, 0.80)
+	_controls_modal_layer.add_child(dimmer)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_controls_modal_layer.add_child(center)
+
+	_controls_modal_panel = PanelContainer.new()
+	_controls_modal_panel.custom_minimum_size = Vector2(880, 520)
+	var card_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.10, 0.08, 0.13, 0.98), UITheme.BORDER_GOLD, 10, 3)
+	card_sb.content_margin_left = 26
+	card_sb.content_margin_right = 26
+	card_sb.content_margin_top = 18
+	card_sb.content_margin_bottom = 16
+	_controls_modal_panel.add_theme_stylebox_override("panel", card_sb)
+	center.add_child(_controls_modal_panel)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	_controls_modal_panel.add_child(root_vb)
+
+	var title_lbl: Label = UITheme.make_label("❖  CONTROLS & ADVENTURER'S GUIDE  ❖", 22, UITheme.TEXT_GOLD)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_vb.add_child(title_lbl)
+
+	var sub_lbl: Label = UITheme.make_label("Keyboard, Mouse & Gamepad Reference  •  The Ashen Banner", 12, UITheme.TEXT_MUTED)
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_vb.add_child(sub_lbl)
+
+	var top_rule: ColorRect = ColorRect.new()
+	top_rule.custom_minimum_size = Vector2(0, 2)
+	top_rule.color = Color(0.85, 0.70, 0.34, 0.72)
+	root_vb.add_child(top_rule)
+
+	var cols_hb: HBoxContainer = HBoxContainer.new()
+	cols_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols_hb.add_theme_constant_override("separation", 14)
+	root_vb.add_child(cols_hb)
+
+	# Left Column: Exploration & World
+	var left_card: PanelContainer = PanelContainer.new()
+	left_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.13, 0.11, 0.18, 0.94), Color(0.68, 0.55, 0.28, 0.85), 8, 1)
+	col_sb.content_margin_left = 14
+	col_sb.content_margin_right = 14
+	col_sb.content_margin_top = 12
+	col_sb.content_margin_bottom = 12
+	left_card.add_theme_stylebox_override("panel", col_sb)
+	cols_hb.add_child(left_card)
+
+	var lvb: VBoxContainer = VBoxContainer.new()
+	lvb.add_theme_constant_override("separation", 7)
+	left_card.add_child(lvb)
+	lvb.add_child(UITheme.make_label("EXPLORATION & WORLD", 14, Color(0.98, 0.86, 0.48, 1.0)))
+
+	_add_controls_row(lvb, "WASD / Arrows / D-Pad", "Move (Hold Shift to Sprint)")
+	_add_controls_row(lvb, "Space / Enter / A", "Interact, Talk & Confirm")
+	_add_controls_row(lvb, "Esc / B", "Pause Menu & Cancel / Back")
+	_add_controls_row(lvb, "M", "Illustrated World Map & Fast Travel")
+	_add_controls_row(lvb, "H", "Chapter Hearthside Campfire Talk")
+	_add_controls_row(lvb, "F", "Silver-Weir Fishing at Docks")
+	_add_controls_row(lvb, "F1", "Toggle Controls & Guide")
+
+	# Right Column: Menus, Dialogue & Combat
+	var right_card: PanelContainer = PanelContainer.new()
+	right_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_card.add_theme_stylebox_override("panel", col_sb.duplicate())
+	cols_hb.add_child(right_card)
+
+	var rvb: VBoxContainer = VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 7)
+	right_card.add_child(rvb)
+	rvb.add_child(UITheme.make_label("MENUS, DIALOGUE & BATTLE", 14, Color(0.56, 0.94, 1.0, 1.0)))
+
+	_add_controls_row(rvb, "L", "Dialogue Backlog (In Cutscenes)")
+	_add_controls_row(rvb, "Q / E / L1 / R1", "Switch Menu & Facility Tabs")
+	_add_controls_row(rvb, "Tab", "Battle 2× Speed Toggle")
+	_add_controls_row(rvb, "R", "Battle Repeat Previous Turn")
+	_add_controls_row(rvb, "Mouse Click", "Select Pins, Tabs, Targets & Menus")
+	_add_controls_row(rvb, "Start / Select", "Gamepad Pause & Quick Navigation")
+
+	# Spoiler-Free 108 Stars Tip Banner
+	var tip_panel: PanelContainer = PanelContainer.new()
+	var tip_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.18, 0.14, 0.08, 0.96), UITheme.BORDER_GOLD, 8, 2)
+	tip_sb.content_margin_left = 16
+	tip_sb.content_margin_right = 16
+	tip_sb.content_margin_top = 10
+	tip_sb.content_margin_bottom = 10
+	tip_panel.add_theme_stylebox_override("panel", tip_sb)
+	root_vb.add_child(tip_panel)
+
+	var tip_vb: VBoxContainer = VBoxContainer.new()
+	tip_vb.add_theme_constant_override("separation", 3)
+	tip_panel.add_child(tip_vb)
+	tip_vb.add_child(UITheme.make_label("★  ADVENTURER'S CHRONICLE TIP — THE 108 STARS OF DESTINY", 13, Color(1.0, 0.90, 0.48, 1.0)))
+	var tip_body: Label = UITheme.make_label(
+		"Recruit all 108 Stars of Destiny before Chapter 16 begins to unlock the True Ending! Check Cedric's Stone Tablet in Fortress Alabaster or open the Illustrated World Map [M] to spot towns, shrines, and side quests with allies awaiting your banner.",
+		13,
+		Color(0.96, 0.92, 0.82, 0.98)
+	)
+	tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip_vb.add_child(tip_body)
+
+	var btn_center: CenterContainer = CenterContainer.new()
+	root_vb.add_child(btn_center)
+	_controls_close_btn = Button.new()
+	_controls_close_btn.text = "Close Guide [F1 / Esc]"
+	_controls_close_btn.custom_minimum_size = Vector2(240, 0)
+	UITheme.style_button(_controls_close_btn, UITheme.BORDER_GOLD)
+	_controls_close_btn.pressed.connect(close_controls_modal)
+	btn_center.add_child(_controls_close_btn)

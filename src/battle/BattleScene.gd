@@ -9,6 +9,7 @@ var _on_victory_flag: String = ""
 var _on_victory_chapter_advance: bool = false
 var _selected_ally_idx: int = 0
 var _queued_commands: Array[Dictionary] = []
+var _last_round_commands: Dictionary = {} # star_id -> {type, rune_id, spell_id, unite_id, item_id, target_uid}
 var _busy: bool = false
 var _in_end_screen: bool = false
 var _headless: bool = false
@@ -25,11 +26,19 @@ var _popup_offsets: Dictionary = {}    # uid -> int (stagger multiple popups per
 var _log_lbl: RichTextLabel
 var _turn_order_title: Label
 var _turn_order_row: HBoxContainer
+var _speed_btn: Button
 var _cmd_panel: PanelContainer
 var _cmd_title: Label
 var _cmd_list: VBoxContainer
 var _party_hud: GridContainer
-var _party_cards: Dictionary = {}      # uid -> PanelContainer
+var _party_cards: Dictionary = {}      # uid -> {card, hp_bar, hp_lbl, max_hp}
+
+var _intel_strip: PanelContainer
+var _intel_name_lbl: Label
+var _intel_hp_lbl: Label
+var _intel_weak_lbl: Label
+var _intel_resist_lbl: Label
+var _intel_status_box: HBoxContainer
 
 var _unite_overlay: Control
 var _unite_strip: PanelContainer
@@ -66,11 +75,12 @@ class ElementalSpellVFX extends Control:
 		_rng.randomize()
 		mouse_filter = MOUSE_FILTER_IGNORE
 
-	func spawn_spell_vfx(center: Vector2, raw_element: String, scale_mult: float = 1.0) -> void:
+	func spawn_spell_vfx(center: Vector2, raw_element: String, scale_mult: float = 1.0, speed_scale: float = 1.0) -> void:
 		if _headless_mode:
 			return
 		var elem: String = _normalize_element(raw_element)
 		var duration: float = 0.56 if scale_mult <= 1.1 else 0.78
+		var playback_rate: float = 1.0 / clampf(speed_scale, 0.25, 2.0)
 		var particles: Array = []
 		var bolts: Array = []
 		var seed_rot: float = _rng.randf_range(0.0, TAU)
@@ -165,6 +175,7 @@ class ElementalSpellVFX extends Control:
 			"scale": scale_mult,
 			"age": 0.0,
 			"life": duration,
+			"rate": playback_rate,
 			"rot": seed_rot,
 			"particles": particles,
 			"bolts": bolts,
@@ -195,7 +206,7 @@ class ElementalSpellVFX extends Control:
 		var next_fx: Array = []
 		for fx_var in _effects:
 			var fx: Dictionary = fx_var
-			var age: float = float(fx["age"]) + delta
+			var age: float = float(fx["age"]) + delta * float(fx.get("rate", 1.0))
 			if age < float(fx["life"]):
 				fx["age"] = age
 				next_fx.append(fx)
@@ -406,12 +417,59 @@ func _apply_difficulty_scaling() -> void:
 	pass
 
 
+func _is_fast_mode() -> bool:
+	return bool(GameState.flags.get("battle_fast_mode", false))
+
+
+func _speed_scale() -> float:
+	return 0.5 if _is_fast_mode() else 1.0
+
+
+func _t(base_sec: float) -> float:
+	return base_sec * _speed_scale()
+
+
+func toggle_battle_speed() -> bool:
+	var next_fast: bool = not _is_fast_mode()
+	GameState.flags["battle_fast_mode"] = next_fast
+	_refresh_speed_button()
+	AudioManager.play_sfx("sfx_cursor")
+	return next_fast
+
+
+func _refresh_speed_button() -> void:
+	if _speed_btn == null or not is_instance_valid(_speed_btn):
+		return
+	var fast: bool = _is_fast_mode()
+	_speed_btn.text = "⚡ Speed: 2×" if fast else "⚡ Speed: 1×"
+	var bdr: Color = Color(1.0, 0.88, 0.34, 1.0) if fast else UITheme.BORDER_GOLD
+	var bg: Color = Color(0.32, 0.22, 0.08, 0.96) if fast else Color(0.12, 0.10, 0.18, 0.94)
+	var hover_bg: Color = Color(0.42, 0.30, 0.10, 0.98) if fast else Color(0.20, 0.16, 0.28, 0.96)
+	_speed_btn.add_theme_stylebox_override("normal", _make_compact_style(bg, bdr, 5, 2 if fast else 1, 8, 2))
+	_speed_btn.add_theme_stylebox_override("hover", _make_compact_style(hover_bg, bdr, 5, 2, 8, 2))
+	_speed_btn.add_theme_stylebox_override("pressed", _make_compact_style(hover_bg.darkened(0.15), bdr, 5, 2, 8, 2))
+	_speed_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.52, 1.0) if fast else UITheme.TEXT_CREAM)
+	_speed_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.72, 1.0))
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _busy or _in_end_screen:
+	if _in_end_screen:
 		return
 	if event is InputEventKey:
 		var kev: InputEventKey = event
 		if kev.pressed and not kev.echo:
+			if kev.keycode == KEY_TAB:
+				toggle_battle_speed()
+				get_viewport().set_input_as_handled()
+				return
+			if _busy:
+				return
+			if kev.keycode == KEY_R:
+				if not _last_round_commands.is_empty():
+					AudioManager.play_sfx("sfx_confirm")
+					trigger_repeat_last_turn()
+					get_viewport().set_input_as_handled()
+				return
 			if kev.keycode == KEY_ESCAPE or kev.is_action_pressed("cancel"):
 				if _back_action.is_valid():
 					AudioManager.play_sfx("sfx_cancel")
@@ -483,8 +541,22 @@ func _build_ui(backdrop: String) -> void:
 	turn_vb.add_theme_constant_override("separation", 4)
 	turn_panel.add_child(turn_vb)
 
+	var turn_hdr: HBoxContainer = HBoxContainer.new()
+	turn_hdr.add_theme_constant_override("separation", 8)
+	turn_vb.add_child(turn_hdr)
+
 	_turn_order_title = UITheme.make_label("TURN ORDER  •  ROUND 1", 12, UITheme.TEXT_GOLD)
-	turn_vb.add_child(_turn_order_title)
+	_turn_order_title.size_flags_horizontal = SIZE_EXPAND_FILL
+	turn_hdr.add_child(_turn_order_title)
+
+	_speed_btn = Button.new()
+	_speed_btn.focus_mode = Control.FOCUS_NONE
+	_speed_btn.custom_minimum_size = Vector2(108, 22)
+	_speed_btn.add_theme_font_size_override("font_size", 11)
+	_speed_btn.tooltip_text = "Toggle Battle Speed 1× / 2× [Tab]"
+	_speed_btn.pressed.connect(func() -> void: toggle_battle_speed())
+	turn_hdr.add_child(_speed_btn)
+	_refresh_speed_button()
 
 	_turn_order_row = HBoxContainer.new()
 	_turn_order_row.add_theme_constant_override("separation", 4)
@@ -520,7 +592,7 @@ func _build_ui(backdrop: String) -> void:
 	_cmd_list.add_theme_constant_override("separation", 5)
 	cmd_scroll.add_child(_cmd_list)
 
-	var key_hint: Label = UITheme.make_label("Arrows / Click: Select   •   Enter: Confirm   •   Esc: Back", 11, UITheme.TEXT_MUTED)
+	var key_hint: Label = UITheme.make_label("Arrows/Click: Select  •  Enter: Confirm  •  [R]: Repeat  •  [Tab]: Speed  •  Esc: Back", 11, UITheme.TEXT_MUTED)
 	key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cmd_vb.add_child(key_hint)
 
@@ -535,10 +607,100 @@ func _build_ui(backdrop: String) -> void:
 	_party_hud.add_theme_constant_override("v_separation", 8)
 	party_panel.add_child(_party_hud)
 
+	_build_intel_strip()
 	_build_telegraph_banner()
 	_build_unite_overlay()
 	_build_boss_phase_overlay()
 	_build_victory_overlay()
+
+
+func _build_intel_strip() -> void:
+	_intel_strip = PanelContainer.new()
+	_intel_strip.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.13, 0.96), UITheme.BORDER_GOLD, 6, 2, 14, 6))
+	_intel_strip.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	_intel_strip.offset_left = 20
+	_intel_strip.offset_right = -20
+	_intel_strip.offset_top = -284
+	_intel_strip.offset_bottom = -244
+	_intel_strip.mouse_filter = MOUSE_FILTER_IGNORE
+	_intel_strip.visible = false
+	add_child(_intel_strip)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	_intel_strip.add_child(row)
+
+	_intel_name_lbl = _make_outlined_label("", 14, UITheme.TEXT_GOLD, 3)
+	_intel_name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(_intel_name_lbl)
+
+	_intel_hp_lbl = _make_outlined_label("", 13, UITheme.HP_GREEN, 3)
+	_intel_hp_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(_intel_hp_lbl)
+
+	_intel_weak_lbl = _make_outlined_label("", 13, Color(1.0, 0.62, 0.28, 1.0), 3)
+	_intel_weak_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(_intel_weak_lbl)
+
+	_intel_resist_lbl = _make_outlined_label("", 13, Color(0.54, 0.84, 1.0, 1.0), 3)
+	_intel_resist_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(_intel_resist_lbl)
+
+	_intel_status_box = HBoxContainer.new()
+	_intel_status_box.add_theme_constant_override("separation", 4)
+	_intel_status_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_intel_status_box.size_flags_horizontal = SIZE_EXPAND_FILL
+	_intel_status_box.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(_intel_status_box)
+
+
+func show_enemy_intel(enemy: Dictionary) -> void:
+	if _intel_strip == null or not is_instance_valid(_intel_strip):
+		return
+	if enemy.is_empty():
+		_hide_enemy_intel()
+		return
+	var ename: String = str(enemy.get("name", "Enemy"))
+	var elv: int = int(enemy.get("level", 1))
+	var ehp: int = int(enemy.get("hp", 0))
+	var emax: int = maxi(1, int(enemy.get("max_hp", 1)))
+	var hp_ratio: float = float(ehp) / float(emax)
+	var hp_col: Color = UITheme.HP_GREEN if hp_ratio > 0.45 else (UITheme.HP_WARN if hp_ratio > 0.22 else UITheme.HP_DANGER)
+
+	_intel_name_lbl.text = "🎯 %s  Lv.%d" % [ename, elv]
+	_intel_hp_lbl.text = "HP %d / %d" % [ehp, emax]
+	_intel_hp_lbl.add_theme_color_override("font_color", hp_col)
+
+	var weak_list: String = _format_element_list(enemy.get("weaknesses", []))
+	if weak_list != "":
+		_intel_weak_lbl.text = "🔥 WEAK: %s" % weak_list
+		_intel_weak_lbl.visible = true
+	else:
+		_intel_weak_lbl.text = ""
+		_intel_weak_lbl.visible = false
+
+	var resist_list: String = _format_element_list(enemy.get("resistances", []))
+	if resist_list != "":
+		_intel_resist_lbl.text = "🛡 RESIST: %s" % resist_list
+		_intel_resist_lbl.visible = true
+	else:
+		_intel_resist_lbl.text = ""
+		_intel_resist_lbl.visible = false
+
+	for c in _intel_status_box.get_children():
+		c.queue_free()
+	var badges: Array = engine.get_unit_status_badges(enemy)
+	_intel_status_box.visible = not badges.is_empty()
+	_populate_status_badges(_intel_status_box, badges)
+
+	_intel_strip.visible = true
+
+
+func _hide_enemy_intel() -> void:
+	if _intel_strip != null and is_instance_valid(_intel_strip):
+		_intel_strip.visible = false
 
 
 func _build_telegraph_banner() -> void:
@@ -904,12 +1066,7 @@ func _refresh_telegraph_banner() -> void:
 			_boss_charge_tweens.append(glow_tw)
 
 
-func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 3)
-	var badges: Array = engine.get_unit_status_badges(unit)
-	row.visible = not badges.is_empty()
+func _populate_status_badges(row: HBoxContainer, badges: Array) -> void:
 	for b_var in badges:
 		var b: Dictionary = b_var
 		var lbl_text: String = str(b.get("label", ""))
@@ -924,6 +1081,15 @@ func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
 		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pill.add_child(plbl)
 		row.add_child(pill)
+
+
+func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 3)
+	var badges: Array = engine.get_unit_status_badges(unit)
+	row.visible = not badges.is_empty()
+	_populate_status_badges(row, badges)
 	return row
 
 
@@ -963,21 +1129,27 @@ func _load_hero_battle_texture(star_id: String) -> Texture2D:
 	return atlas
 
 
-func _format_weaknesses(enemy: Dictionary) -> String:
-	var raw_w: Variant = enemy.get("weaknesses", [])
-	if typeof(raw_w) != TYPE_ARRAY:
+func _format_element_list(raw_list: Variant) -> String:
+	if typeof(raw_list) != TYPE_ARRAY:
 		return ""
-	var arr: Array = raw_w
+	var arr: Array = raw_list
 	if arr.is_empty():
 		return ""
 	var names: Array[String] = []
-	for w_var in arr:
-		var w_str: String = str(w_var).strip_edges()
-		if w_str != "":
-			names.append(w_str.capitalize())
+	for item_var in arr:
+		var s: String = str(item_var).strip_edges()
+		if s != "":
+			names.append(s.capitalize())
 	if names.is_empty():
 		return ""
-	return "Weak: %s" % ", ".join(names)
+	return ", ".join(names)
+
+
+func _format_weaknesses(enemy: Dictionary) -> String:
+	var elem_text: String = _format_element_list(enemy.get("weaknesses", []))
+	if elem_text == "":
+		return ""
+	return "Weak: %s" % elem_text
 
 
 func _refresh_party_hud() -> void:
@@ -1027,7 +1199,8 @@ func _refresh_party_hud() -> void:
 		vb.add_child(hp_bar)
 
 		var hp_col: Color = UITheme.HP_GREEN if hp_ratio > 0.45 else (UITheme.HP_WARN if hp_ratio > 0.22 else UITheme.HP_DANGER)
-		vb.add_child(UITheme.make_label("HP %d/%d" % [hp_val, max_hp_val], 12, hp_col))
+		var hp_lbl: Label = UITheme.make_label("HP %d/%d" % [hp_val, max_hp_val], 12, hp_col)
+		vb.add_child(hp_lbl)
 
 		var mp_arr: Array = a["mp"]
 		vb.add_child(UITheme.make_label("MP %d/%d/%d/%d" % [int(mp_arr[0]), int(mp_arr[1]), int(mp_arr[2]), int(mp_arr[3])], 11, Color(0.68, 0.85, 1.0)))
@@ -1038,7 +1211,12 @@ func _refresh_party_hud() -> void:
 			vb.add_child(card_badges)
 
 		_party_hud.add_child(card)
-		_party_cards[uid] = card
+		_party_cards[uid] = {
+			"card": card,
+			"hp_bar": hp_bar,
+			"hp_lbl": hp_lbl,
+			"max_hp": max_hp_val,
+		}
 
 
 func _refresh_turn_order() -> void:
@@ -1172,6 +1350,7 @@ func _focus_first_enabled(buttons: Array[Button]) -> void:
 
 
 func _show_main_commands(ally: Dictionary) -> void:
+	_hide_enemy_intel()
 	_clear_cmd_list()
 	_cmd_title.text = "Order for %s (%s Row, %s-Range)" % [str(ally["name"]), str(ally["row"]).capitalize(), str(ally["range"])]
 	if _queued_commands.size() > 0:
@@ -1212,11 +1391,18 @@ func _show_main_commands(ally: Dictionary) -> void:
 	var row3: HBoxContainer = HBoxContainer.new()
 	row3.add_theme_constant_override("separation", 6)
 	_cmd_list.add_child(row3)
-	btns.append(_add_cmd_btn(row3, "Smart Auto (Round)", func() -> void:
+	btns.append(_add_cmd_btn(row3, "Auto", func() -> void:
 		_queued_commands = engine.build_auto_commands("smart")
 		_run_round()
 	))
-	btns.append(_add_cmd_btn(row3, "All-Out Attack", func() -> void:
+	var repeat_btn: Button = _add_cmd_btn(row3, "↻ Repeat [R]", func() -> void:
+		trigger_repeat_last_turn()
+	)
+	repeat_btn.disabled = _last_round_commands.is_empty()
+	if not repeat_btn.disabled:
+		UITheme.style_button(repeat_btn, Color(0.46, 0.86, 1.0, 1.0))
+	btns.append(repeat_btn)
+	btns.append(_add_cmd_btn(row3, "All-Out", func() -> void:
 		_queued_commands = engine.build_auto_commands("attack")
 		_run_round()
 	))
@@ -1224,6 +1410,219 @@ func _show_main_commands(ally: Dictionary) -> void:
 		btns.append(_add_cmd_btn(row3, "← Undo", func() -> void: _step_back_to_prev_ally()))
 
 	_focus_first_enabled(btns)
+
+
+func _find_ally_by_uid(uid: String) -> Dictionary:
+	for a in engine.allies:
+		if str(a.get("uid", "")) == uid:
+			return a
+	return {}
+
+
+func _find_enemy_by_uid(uid: String) -> Dictionary:
+	for e in engine.enemies:
+		if str(e.get("uid", "")) == uid:
+			return e
+	return {}
+
+
+func _pick_living_enemy_uid(ally: Dictionary, preferred_uid: String, check_melee: bool) -> String:
+	if preferred_uid != "":
+		var pref: Dictionary = _find_enemy_by_uid(preferred_uid)
+		if not pref.is_empty() and bool(pref.get("alive", false)):
+			if not check_melee or engine.can_target_melee(ally, pref):
+				return preferred_uid
+	var first_alive_uid: String = ""
+	for e in engine.enemies:
+		if not bool(e.get("alive", false)):
+			continue
+		var e_uid: String = str(e.get("uid", ""))
+		if first_alive_uid == "":
+			first_alive_uid = e_uid
+		if not check_melee or engine.can_target_melee(ally, e):
+			return e_uid
+	return first_alive_uid
+
+
+func _pick_living_ally_uid(preferred_uid: String, revive_mode: bool) -> String:
+	if preferred_uid != "":
+		var pref: Dictionary = _find_ally_by_uid(preferred_uid)
+		if not pref.is_empty():
+			var pref_alive: bool = bool(pref.get("alive", false))
+			if (revive_mode and not pref_alive) or (not revive_mode and pref_alive):
+				return preferred_uid
+	if revive_mode:
+		for a in engine.allies:
+			if not bool(a.get("alive", false)):
+				return str(a.get("uid", ""))
+	var lowest_uid: String = ""
+	var lowest_ratio: float = 2.0
+	for a in engine.allies:
+		if not bool(a.get("alive", false)):
+			continue
+		var ratio: float = float(int(a.get("hp", 0))) / float(maxi(1, int(a.get("max_hp", 1))))
+		if ratio < lowest_ratio:
+			lowest_ratio = ratio
+			lowest_uid = str(a.get("uid", ""))
+	return lowest_uid
+
+
+func _record_last_round_commands(cmds: Array[Dictionary]) -> void:
+	if cmds.is_empty():
+		return
+	if cmds.size() == 1 and str(cmds[0].get("type", "")) == "flee":
+		return
+	var recorded: Dictionary = {}
+	for cmd in cmds:
+		var actor_uid: String = str(cmd.get("actor_uid", ""))
+		var actor: Dictionary = _find_ally_by_uid(actor_uid)
+		if actor.is_empty():
+			continue
+		var star_id: String = str(actor.get("id", ""))
+		if star_id == "":
+			continue
+		var ctype: String = str(cmd.get("type", "attack"))
+		if ctype == "flee":
+			continue
+		var rune_id: String = ""
+		var spell_id: String = ""
+		var unite_id: String = ""
+		var item_id: String = str(cmd.get("item_id", ""))
+		if ctype == "rune":
+			var sp_v: Variant = cmd.get("spell", {})
+			if typeof(sp_v) == TYPE_DICTIONARY:
+				var sp: Dictionary = sp_v
+				rune_id = str(sp.get("rune_id", ""))
+				spell_id = str(sp.get("id", sp.get("name", "")))
+		elif ctype == "unite":
+			var u_v: Variant = cmd.get("unite", {})
+			if typeof(u_v) == TYPE_DICTIONARY:
+				var u: Dictionary = u_v
+				unite_id = str(u.get("id", u.get("name", "")))
+		recorded[star_id] = {
+			"type": ctype,
+			"rune_id": rune_id,
+			"spell_id": spell_id,
+			"unite_id": unite_id,
+			"item_id": item_id,
+			"target_uid": str(cmd.get("target_uid", "")),
+		}
+	if not recorded.is_empty():
+		_last_round_commands = recorded
+
+
+func build_repeat_commands() -> Array[Dictionary]:
+	var cmds: Array[Dictionary] = []
+	if _last_round_commands.is_empty():
+		return cmds
+	var avail_unites: Array[Dictionary] = engine.get_available_unites()
+	var used_unite_stars: Dictionary = {}
+	var reserved_items: Dictionary = {}
+
+	for ally in engine.allies:
+		if not bool(ally.get("alive", false)):
+			continue
+		var actor_uid: String = str(ally.get("uid", ""))
+		var star_id: String = str(ally.get("id", ""))
+		var prev_v: Variant = _last_round_commands.get(star_id, {})
+		var prev: Dictionary = prev_v if typeof(prev_v) == TYPE_DICTIONARY else {}
+		var ctype: String = str(prev.get("type", "attack"))
+		var prev_tgt: String = str(prev.get("target_uid", ""))
+
+		match ctype:
+			"defend":
+				cmds.append({"actor_uid": actor_uid, "type": "defend"})
+			"attack":
+				var tgt_uid: String = _pick_living_enemy_uid(ally, prev_tgt, true)
+				cmds.append({"actor_uid": actor_uid, "type": "attack", "target_uid": tgt_uid})
+			"rune":
+				var wanted_rune: String = str(prev.get("rune_id", ""))
+				var wanted_spell: String = str(prev.get("spell_id", ""))
+				var found_sp: Dictionary = {}
+				for sp in engine.get_available_spells(ally):
+					var sp_rune: String = str(sp.get("rune_id", ""))
+					var sp_id: String = str(sp.get("id", ""))
+					var sp_name: String = str(sp.get("name", ""))
+					var rune_ok: bool = wanted_rune == "" or sp_rune == wanted_rune
+					var spell_ok: bool = (wanted_spell != "" and (sp_id == wanted_spell or sp_name == wanted_spell))
+					if rune_ok and spell_ok:
+						found_sp = sp
+						break
+				if not found_sp.is_empty() and bool(found_sp.get("can_cast", false)):
+					var eff: String = str(found_sp.get("effect", ""))
+					var tmode: String = str(found_sp.get("target", ""))
+					var resolved_uid: String = ""
+					if tmode in ["all_allies", "all_enemies", "all", "self"] or eff in ["heal_all", "damage_all", "buff_all", "full_heal_and_revive_all", "party_damage_shield", "party_magic_barrier"]:
+						resolved_uid = ""
+					elif tmode == "single_ally" or eff in ["heal", "revive", "revive_and_heal", "heal_and_cleanse", "full_heal_and_regen"]:
+						resolved_uid = _pick_living_ally_uid(prev_tgt, eff.contains("revive"))
+					else:
+						resolved_uid = _pick_living_enemy_uid(ally, prev_tgt, false)
+					cmds.append({"actor_uid": actor_uid, "type": "rune", "spell": found_sp, "target_uid": resolved_uid})
+				else:
+					var fallback_uid: String = _pick_living_enemy_uid(ally, prev_tgt, true)
+					cmds.append({"actor_uid": actor_uid, "type": "attack", "target_uid": fallback_uid})
+			"unite":
+				var wanted_unite: String = str(prev.get("unite_id", ""))
+				var found_u: Dictionary = {}
+				for u in avail_unites:
+					var u_id: String = str(u.get("id", ""))
+					var u_name: String = str(u.get("name", ""))
+					if wanted_unite != "" and (u_id == wanted_unite or u_name == wanted_unite):
+						var reqs_v: Variant = u.get("required_stars", [])
+						var conflict: bool = false
+						if typeof(reqs_v) == TYPE_ARRAY:
+							for req_v in (reqs_v as Array):
+								if used_unite_stars.has(str(req_v)):
+									conflict = true
+									break
+						if not conflict:
+							found_u = u
+							break
+				if not found_u.is_empty():
+					var reqs_v2: Variant = found_u.get("required_stars", [])
+					if typeof(reqs_v2) == TYPE_ARRAY:
+						for req_v2 in (reqs_v2 as Array):
+							used_unite_stars[str(req_v2)] = true
+					var u_mode: String = str(found_u.get("target_mode", found_u.get("target", "single")))
+					var u_tgt: String = "" if u_mode in ["all", "all_enemies"] else _pick_living_enemy_uid(ally, prev_tgt, false)
+					cmds.append({"actor_uid": actor_uid, "type": "unite", "unite": found_u, "target_uid": u_tgt})
+				else:
+					var fallback_uid: String = _pick_living_enemy_uid(ally, prev_tgt, true)
+					cmds.append({"actor_uid": actor_uid, "type": "attack", "target_uid": fallback_uid})
+			"item":
+				var iid: String = str(prev.get("item_id", ""))
+				var inv_qty: int = int(GameState.inventory.get(iid, 0))
+				var used_qty: int = int(reserved_items.get(iid, 0))
+				if iid != "" and inv_qty - used_qty > 0:
+					reserved_items[iid] = used_qty + 1
+					var it_v: Variant = DataRegistry.items.get(iid, {})
+					var it: Dictionary = it_v if typeof(it_v) == TYPE_DICTIONARY else {}
+					var eff_v: Variant = it.get("effect", {})
+					var eff_d: Dictionary = eff_v if typeof(eff_v) == TYPE_DICTIONARY else {}
+					var is_revive: bool = bool(it.get("revive", false)) or str(eff_d.get("type", "")).contains("revive")
+					var ally_tgt: String = _pick_living_ally_uid(prev_tgt, is_revive)
+					if ally_tgt == "":
+						ally_tgt = actor_uid
+					cmds.append({"actor_uid": actor_uid, "type": "item", "item_id": iid, "target_uid": ally_tgt})
+				else:
+					var fallback_uid: String = _pick_living_enemy_uid(ally, "", true)
+					cmds.append({"actor_uid": actor_uid, "type": "attack", "target_uid": fallback_uid})
+			_:
+				var fallback_uid: String = _pick_living_enemy_uid(ally, prev_tgt, true)
+				cmds.append({"actor_uid": actor_uid, "type": "attack", "target_uid": fallback_uid})
+	return cmds
+
+
+func trigger_repeat_last_turn() -> bool:
+	if _busy or _in_end_screen or _last_round_commands.is_empty():
+		return false
+	var cmds: Array[Dictionary] = build_repeat_commands()
+	if cmds.is_empty():
+		return false
+	_queued_commands = cmds
+	_run_round()
+	return true
 
 
 func _add_cmd_btn(parent: Container, text: String, cb: Callable) -> Button:
@@ -1247,20 +1646,27 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 
 	var btns: Array[Button] = []
 	var effect_str: String = str(payload.get("effect", ""))
-	var is_ally_target: bool = action_type == "item" or (action_type == "rune" and effect_str in ["heal", "revive"])
+	var target_mode_str: String = str(payload.get("target", ""))
+	var is_ally_target: bool = action_type == "item" or (action_type == "rune" and (target_mode_str == "single_ally" or effect_str in ["heal", "revive", "revive_and_heal", "heal_and_cleanse", "full_heal_and_regen"]))
+	if is_ally_target:
+		_hide_enemy_intel()
 	var pool: Array[Dictionary] = engine.allies if is_ally_target else engine.enemies
 	var valid_count: int = 0
+	var first_enemy_target: Dictionary = {}
 	for t in pool:
-		if not bool(t["alive"]) and effect_str != "revive":
+		if not bool(t["alive"]) and not effect_str.contains("revive"):
 			continue
 		if action_type == "attack" and not engine.can_target_melee(ally, t):
 			continue
 		valid_count += 1
+		var tgt_dict: Dictionary = t
 		var tgt_uid: String = str(t["uid"])
 		var row_tag: String = str(t["row"]).left(1).to_upper()
 		var btn_label: String = "[%s] %s  (HP %d/%d)" % [row_tag, str(t["name"]), int(t["hp"]), int(t["max_hp"])]
 		var is_weak_match: bool = false
 		if not is_ally_target:
+			if first_enemy_target.is_empty():
+				first_enemy_target = tgt_dict
 			var weak_text: String = _format_weaknesses(t)
 			if weak_text != "":
 				btn_label += "  •  %s" % weak_text
@@ -1272,6 +1678,7 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 					if w_arr.has(spell_elem):
 						is_weak_match = true
 		var tgt_btn: Button = _add_cmd_btn(_cmd_list, btn_label, func() -> void:
+			_hide_enemy_intel()
 			var cmd: Dictionary = {"actor_uid": str(ally["uid"]), "type": action_type, "target_uid": tgt_uid}
 			if action_type == "rune":
 				cmd["spell"] = payload
@@ -1283,16 +1690,23 @@ func _show_target_picker(ally: Dictionary, action_type: String, payload: Diction
 			_selected_ally_idx += 1
 			_advance_to_next_ally()
 		)
+		if not is_ally_target:
+			tgt_btn.focus_entered.connect(func() -> void: show_enemy_intel(tgt_dict))
+			tgt_btn.mouse_entered.connect(func() -> void: show_enemy_intel(tgt_dict))
 		if is_weak_match:
 			UITheme.style_button(tgt_btn, Color(1.0, 0.78, 0.32, 1.0))
 		btns.append(tgt_btn)
 	if valid_count == 0:
+		_hide_enemy_intel()
 		_cmd_list.add_child(UITheme.make_label("No targets in melee range from Back Row (use Rune or Defend).", 13, UITheme.TEXT_MUTED))
+	elif not is_ally_target and not first_enemy_target.is_empty():
+		show_enemy_intel(first_enemy_target)
 	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
 	_focus_first_enabled(btns)
 
 
 func _show_rune_picker(ally: Dictionary) -> void:
+	_hide_enemy_intel()
 	_clear_cmd_list()
 	_cmd_title.text = "%s — Rune Spells" % str(ally["name"])
 	var back_cb: Callable = func() -> void: _show_main_commands(ally)
@@ -1319,6 +1733,7 @@ func _show_rune_picker(ally: Dictionary) -> void:
 
 
 func _show_unite_picker(ally: Dictionary) -> void:
+	_hide_enemy_intel()
 	_clear_cmd_list()
 	_cmd_title.text = "Available Unite Attacks"
 	var back_cb: Callable = func() -> void: _show_main_commands(ally)
@@ -1347,6 +1762,7 @@ func _show_unite_picker(ally: Dictionary) -> void:
 
 
 func _show_item_picker(ally: Dictionary) -> void:
+	_hide_enemy_intel()
 	_clear_cmd_list()
 	_cmd_title.text = "Use Item from Convoy"
 	var back_cb: Callable = func() -> void: _show_main_commands(ally)
@@ -1376,11 +1792,14 @@ func _run_round() -> void:
 	if _busy:
 		return
 	_busy = true
+	_hide_enemy_intel()
 	_back_action = Callable()
 	_highlight_active_ally()
 	_refresh_party_hud()
 	_clear_cmd_list()
 	_cmd_title.text = "Resolving Round %d..." % (engine.turn_number + 1)
+
+	_record_last_round_commands(_queued_commands)
 
 	# Snapshot pre-round HP so animations decrement live over existing sprites
 	for a in engine.allies:
@@ -1457,7 +1876,7 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_spawn_floating_popup(actor_node, "CHARGING!", Color(1.0, 0.56, 0.18, 1.0), 24, true)
 				_refresh_telegraph_banner()
 				if not _headless:
-					await get_tree().create_timer(0.32).timeout
+					await get_tree().create_timer(_t(0.32)).timeout
 			"boss_ultimate_banner":
 				_kill_telegraph_tweens()
 				if _telegraph_banner != null:
@@ -1468,8 +1887,8 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				if _spell_vfx_layer != null:
 					var ult_elem: String = _infer_ultimate_element(str(ev.get("skill_name", "")), str(ev.get("actor", "")))
 					if not actor_node.is_empty():
-						_spell_vfx_layer.spawn_spell_vfx(_get_node_center(actor_node), ult_elem, 1.25)
-					_spell_vfx_layer.spawn_spell_vfx(Vector2(870.0, 355.0), ult_elem, 1.70)
+						_spell_vfx_layer.spawn_spell_vfx(_get_node_center(actor_node), ult_elem, 1.25, _speed_scale())
+					_spell_vfx_layer.spawn_spell_vfx(Vector2(870.0, 355.0), ult_elem, 1.70, _speed_scale())
 				if not _headless:
 					await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
 			"boss_ultimate_hit":
@@ -1485,7 +1904,7 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 					_spawn_floating_popup(target_node, "-%d!" % amount, Color(1.0, 0.36, 0.22, 1.0), 27, true)
 				_apply_visual_hp_delta(target_node, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.18).timeout
+					await get_tree().create_timer(_t(0.18)).timeout
 			"crit":
 				AudioManager.play_sfx("sfx_crit_hit")
 				_animate_lunge(actor_node)
@@ -1494,7 +1913,7 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_spawn_floating_popup(target_node, "CRIT! -%d" % amount, Color(1.0, 0.86, 0.22, 1.0), 28, true)
 				_apply_visual_hp_delta(target_node, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.26).timeout
+					await get_tree().create_timer(_t(0.26)).timeout
 			"attack":
 				AudioManager.play_sfx("sfx_sword_slash")
 				_animate_lunge(actor_node)
@@ -1506,20 +1925,20 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_spawn_floating_popup(target_node, "-%d" % amount, dmg_col, 23, false)
 				_apply_visual_hp_delta(target_node, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.20).timeout
+					await get_tree().create_timer(_t(0.20)).timeout
 			"magic":
 				var elem: String = str(ev.get("element", "neutral"))
 				var elem_col: Color = _get_element_accent_color(elem)
 				_play_magic_sfx(elem)
 				_animate_lunge(actor_node)
 				if _spell_vfx_layer != null and not target_node.is_empty():
-					_spell_vfx_layer.spawn_spell_vfx(_get_node_center(target_node), elem, 1.0)
+					_spell_vfx_layer.spawn_spell_vfx(_get_node_center(target_node), elem, 1.0, _speed_scale())
 				_animate_hit_recoil(target_node, elem_col * 1.9, elem_col)
 				_shake_arena(7.5, 0.22)
 				_spawn_floating_popup(target_node, "-%d" % amount, elem_col.lightened(0.22), 24, false)
 				_apply_visual_hp_delta(target_node, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.22).timeout
+					await get_tree().create_timer(_t(0.22)).timeout
 			"unite_hit":
 				AudioManager.play_sfx("sfx_heavy_strike")
 				_animate_hit_recoil(target_node, Color(2.5, 2.0, 0.9, 1.0), Color(1.8, 0.28, 0.28, 1.0))
@@ -1527,47 +1946,47 @@ func _play_round_events(events: Array[Dictionary]) -> void:
 				_spawn_floating_popup(target_node, "-%d!" % amount, Color(1.0, 0.78, 0.26, 1.0), 27, true)
 				_apply_visual_hp_delta(target_node, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.18).timeout
+					await get_tree().create_timer(_t(0.18)).timeout
 			"heal":
 				AudioManager.play_sfx("sfx_magic_heal")
 				_animate_heal_flash(target_node)
 				_spawn_floating_popup(target_node, "+%d" % amount, Color(0.32, 0.96, 0.48, 1.0), 23, false)
 				_apply_visual_hp_delta(target_node, amount)
 				if not _headless:
-					await get_tree().create_timer(0.18).timeout
+					await get_tree().create_timer(_t(0.18)).timeout
 			"miss":
 				AudioManager.play_sfx("sfx_miss_whoosh")
 				_animate_lunge(actor_node)
 				_spawn_floating_popup(target_node, "MISS", Color(0.74, 0.74, 0.78, 0.95), 19, false)
 				if not _headless:
-					await get_tree().create_timer(0.16).timeout
+					await get_tree().create_timer(_t(0.16)).timeout
 			"dot":
 				_animate_hit_recoil(target_node, Color(1.4, 0.6, 1.8, 1.0), Color(1.1, 0.4, 1.4, 1.0))
 				_spawn_floating_popup(target_node, "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 20, false)
 				_apply_visual_hp_delta(target_node, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.14).timeout
+					await get_tree().create_timer(_t(0.14)).timeout
 			"defend":
 				AudioManager.play_sfx("sfx_block_clang")
 				_spawn_floating_popup(actor_node, "GUARD", Color(0.95, 0.85, 0.46, 1.0), 18, false)
 				if not _headless:
-					await get_tree().create_timer(0.12).timeout
+					await get_tree().create_timer(_t(0.12)).timeout
 			"buff":
 				AudioManager.play_sfx("sfx_buff_up")
 				_animate_heal_flash(target_node)
 				_spawn_floating_popup(target_node, "BUFF!", Color(0.98, 0.88, 0.44, 1.0), 19, false)
 				if not _headless:
-					await get_tree().create_timer(0.12).timeout
+					await get_tree().create_timer(_t(0.12)).timeout
 			"flee_ok":
 				AudioManager.play_sfx("sfx_flee")
 				if not _headless:
-					await get_tree().create_timer(0.25).timeout
+					await get_tree().create_timer(_t(0.25)).timeout
 			_:
 				if not _headless:
-					await get_tree().create_timer(0.10).timeout
+					await get_tree().create_timer(_t(0.10)).timeout
 
 	if not _headless:
-		await get_tree().create_timer(0.28).timeout
+		await get_tree().create_timer(_t(0.28)).timeout
 
 
 func _play_unite_cutin(unite_name: String, fallback_text: String) -> void:
@@ -1603,13 +2022,13 @@ func _play_unite_cutin(unite_name: String, fallback_text: String) -> void:
 	_unite_strip.position = Vector2(-1280.0, 224.0)
 
 	var tw_in: Tween = create_tween()
-	tw_in.tween_property(_unite_strip, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw_in.tween_property(_unite_strip, "position:x", 0.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
 	_shake_arena(8.0, 0.20)
-	await get_tree().create_timer(0.95).timeout
+	await get_tree().create_timer(_t(0.95)).timeout
 
 	var tw_out: Tween = create_tween()
-	tw_out.tween_property(_unite_strip, "position:x", 1280.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw_out.tween_property(_unite_strip, "position:x", 1280.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw_out.finished
 	_unite_overlay.visible = false
 
@@ -1624,14 +2043,14 @@ func _play_boss_phase_cutin(actor_name: String, taunt_text: String) -> void:
 
 	var tw_in: Tween = create_tween()
 	tw_in.set_parallel(true)
-	tw_in.tween_property(_boss_overlay, "modulate:a", 1.0, 0.20)
-	tw_in.tween_property(_boss_panel, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw_in.tween_property(_boss_overlay, "modulate:a", 1.0, _t(0.20))
+	tw_in.tween_property(_boss_panel, "scale", Vector2(1.0, 1.0), _t(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
 
-	await get_tree().create_timer(1.15).timeout
+	await get_tree().create_timer(_t(1.15)).timeout
 
 	var tw_out: Tween = create_tween()
-	tw_out.tween_property(_boss_overlay, "modulate:a", 0.0, 0.22)
+	tw_out.tween_property(_boss_overlay, "modulate:a", 0.0, _t(0.22))
 	await tw_out.finished
 	_boss_overlay.visible = false
 
@@ -1665,10 +2084,10 @@ func _spawn_floating_popup(node_info: Dictionary, text: String, col: Color, font
 	var tw: Tween = create_tween()
 	if is_big:
 		lbl.scale = Vector2(1.48, 1.48)
-		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), _t(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.set_parallel(true)
-	tw.tween_property(lbl, "position:y", start_pos.y - (62.0 if is_big else 48.0), 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.35).set_delay(0.50)
+	tw.tween_property(lbl, "position:y", start_pos.y - (62.0 if is_big else 48.0), _t(0.85)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, _t(0.35)).set_delay(_t(0.50))
 	tw.chain().tween_callback(lbl.queue_free)
 
 
@@ -1681,8 +2100,8 @@ func _animate_lunge(node_info: Dictionary) -> void:
 	var base_pos: Vector2 = node_info["base_pos"]
 	var dir: float = -44.0 if str(node_info.get("side", "ally")) == "ally" else 44.0
 	var tw: Tween = create_tween()
-	tw.tween_property(box, "position", base_pos + Vector2(dir, 0.0), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(box, "position", base_pos, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(box, "position", base_pos + Vector2(dir, 0.0), _t(0.09)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(box, "position", base_pos, _t(0.14)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _animate_hit_recoil(node_info: Dictionary, flash_col: Color, tint_col: Color) -> void:
@@ -1696,12 +2115,12 @@ func _animate_hit_recoil(node_info: Dictionary, flash_col: Color, tint_col: Colo
 	var recoil_x: float = 20.0 if str(node_info.get("side", "enemy")) == "ally" else -20.0
 	var tw: Tween = create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(box, "position", base_pos + Vector2(recoil_x, -4.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(sp, "modulate", flash_col, 0.05)
+	tw.tween_property(box, "position", base_pos + Vector2(recoil_x, -4.0), _t(0.06)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sp, "modulate", flash_col, _t(0.05))
 	tw.chain().set_parallel(true)
-	tw.tween_property(box, "position", base_pos, 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(sp, "modulate", tint_col, 0.08)
-	tw.chain().tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.10)
+	tw.tween_property(box, "position", base_pos, _t(0.14)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sp, "modulate", tint_col, _t(0.08))
+	tw.chain().tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.10))
 
 
 func _animate_heal_flash(node_info: Dictionary) -> void:
@@ -1711,8 +2130,8 @@ func _animate_heal_flash(node_info: Dictionary) -> void:
 	if sp == null or not is_instance_valid(sp):
 		return
 	var tw: Tween = create_tween()
-	tw.tween_property(sp, "modulate", Color(0.55, 1.9, 0.75, 1.0), 0.10)
-	tw.tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.20)
+	tw.tween_property(sp, "modulate", Color(0.55, 1.9, 0.75, 1.0), _t(0.10))
+	tw.tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.20))
 
 
 func _shake_arena(magnitude: float, duration: float) -> void:
@@ -1723,7 +2142,7 @@ func _shake_arena(magnitude: float, duration: float) -> void:
 	_arena.position = Vector2.ZERO
 	_arena_shake_tween = create_tween()
 	var steps: int = 6
-	var step_t: float = duration / float(steps)
+	var step_t: float = _t(duration) / float(steps)
 	for i in range(steps):
 		var decay: float = 1.0 - float(i) / float(steps)
 		var sx: float = (magnitude if (i % 2 == 0) else -magnitude) * decay
@@ -1802,10 +2221,25 @@ func _apply_visual_hp_delta(node_info: Dictionary, delta: int) -> void:
 
 	if node_info.has("hp_bar") and is_instance_valid(node_info["hp_bar"]):
 		var bar: ProgressBar = node_info["hp_bar"]
-		bar.value = cur_hp
+		_set_hp_bar_value(bar, cur_hp, max_hp_val, true)
 	if node_info.has("hp_lbl") and is_instance_valid(node_info["hp_lbl"]):
 		var lbl: Label = node_info["hp_lbl"]
 		lbl.text = "%s (%d/%d)" % [str(node_info["name"]), cur_hp, max_hp_val]
+
+	if _party_cards.has(target_uid):
+		var pinfo_v: Variant = _party_cards[target_uid]
+		if typeof(pinfo_v) == TYPE_DICTIONARY:
+			var pinfo: Dictionary = pinfo_v
+			var p_bar_v: Variant = pinfo.get("hp_bar", null)
+			if p_bar_v is ProgressBar and is_instance_valid(p_bar_v):
+				_set_hp_bar_value(p_bar_v as ProgressBar, cur_hp, max_hp_val, true)
+			var p_lbl_v: Variant = pinfo.get("hp_lbl", null)
+			if p_lbl_v is Label and is_instance_valid(p_lbl_v):
+				var p_lbl: Label = p_lbl_v
+				var p_ratio: float = float(cur_hp) / float(max_hp_val)
+				var p_col: Color = UITheme.HP_GREEN if p_ratio > 0.45 else (UITheme.HP_WARN if p_ratio > 0.22 else UITheme.HP_DANGER)
+				p_lbl.text = "HP %d/%d" % [cur_hp, max_hp_val]
+				p_lbl.add_theme_color_override("font_color", p_col)
 
 	if cur_hp <= 0:
 		var sp: CanvasItem = node_info.get("sprite", null)
@@ -1815,7 +2249,7 @@ func _apply_visual_hp_delta(node_info: Dictionary, delta: int) -> void:
 				if not _headless:
 					var box: Control = node_info["box"]
 					var tw: Tween = create_tween()
-					tw.tween_property(box, "modulate:a", 0.0, 0.28)
+					tw.tween_property(box, "modulate:a", 0.0, _t(0.28))
 			else:
 				sp.modulate = Color(0.4, 0.35, 0.4, 0.50)
 
@@ -1909,26 +2343,87 @@ func _make_outlined_label(text: String, size: int, col: Color, outline: int = 4)
 	return lbl
 
 
+func _get_hp_bar_fill_color(cur_val: int, max_val: int, is_boss: bool) -> Color:
+	if is_boss:
+		return Color(0.84, 0.18, 0.22, 1.0)
+	var pct: float = float(cur_val) / float(maxi(1, max_val))
+	return UITheme.HP_GREEN if pct > 0.45 else (UITheme.HP_WARN if pct > 0.22 else UITheme.HP_DANGER)
+
+
 func _make_hp_bar(max_val: int, cur_val: int, is_boss: bool) -> ProgressBar:
-	var bar: ProgressBar = ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = maxi(1, max_val)
-	bar.value = clampi(cur_val, 0, maxi(1, max_val))
+	var safe_max: int = maxi(1, max_val)
+	var safe_cur: int = clampi(cur_val, 0, safe_max)
+
+	var trail_bar: ProgressBar = ProgressBar.new()
+	trail_bar.show_percentage = false
+	trail_bar.max_value = safe_max
+	trail_bar.value = safe_cur
+	trail_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
 	bg.bg_color = Color(0.08, 0.06, 0.11, 0.92)
 	bg.border_color = UITheme.BORDER_GOLD if is_boss else Color(0.45, 0.38, 0.25, 0.85)
 	bg.set_border_width_all(1)
 	bg.set_corner_radius_all(3)
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	var pct: float = float(cur_val) / float(maxi(1, max_val))
-	if is_boss:
-		fill.bg_color = Color(0.84, 0.18, 0.22, 1.0)
-	else:
-		fill.bg_color = UITheme.HP_GREEN if pct > 0.45 else (UITheme.HP_WARN if pct > 0.22 else UITheme.HP_DANGER)
-	fill.set_corner_radius_all(2)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
+	var trail_fill: StyleBoxFlat = StyleBoxFlat.new()
+	trail_fill.bg_color = Color(1.0, 0.80, 0.28, 0.95)
+	trail_fill.set_corner_radius_all(2)
+	trail_bar.add_theme_stylebox_override("background", bg)
+	trail_bar.add_theme_stylebox_override("fill", trail_fill)
+
+	var fg_bar: ProgressBar = ProgressBar.new()
+	fg_bar.name = "FgHpBar"
+	fg_bar.show_percentage = false
+	fg_bar.max_value = safe_max
+	fg_bar.value = safe_cur
+	fg_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	fg_bar.set_anchors_preset(PRESET_FULL_RECT)
+	var fg_bg: StyleBoxEmpty = StyleBoxEmpty.new()
+	var fg_fill: StyleBoxFlat = StyleBoxFlat.new()
+	fg_fill.bg_color = _get_hp_bar_fill_color(safe_cur, safe_max, is_boss)
+	fg_fill.set_corner_radius_all(2)
+	fg_bar.add_theme_stylebox_override("background", fg_bg)
+	fg_bar.add_theme_stylebox_override("fill", fg_fill)
+	trail_bar.add_child(fg_bar)
+
+	trail_bar.set_meta("fg_bar", fg_bar)
+	trail_bar.set_meta("fg_fill", fg_fill)
+	trail_bar.set_meta("is_boss_bar", is_boss)
+	return trail_bar
+
+
+func _set_hp_bar_value(bar: ProgressBar, new_val: int, max_val: int, animate: bool = true) -> void:
+	if bar == null or not is_instance_valid(bar):
+		return
+	var safe_max: int = maxi(1, max_val)
+	var safe_cur: int = clampi(new_val, 0, safe_max)
+	var is_boss: bool = bool(bar.get_meta("is_boss_bar")) if bar.has_meta("is_boss_bar") else false
+	var fg_v: Variant = bar.get_meta("fg_bar") if bar.has_meta("fg_bar") else null
+	var fg_bar: ProgressBar = fg_v if fg_v is ProgressBar else null
+	var fg_fill_v: Variant = bar.get_meta("fg_fill") if bar.has_meta("fg_fill") else null
+	var fg_fill: StyleBoxFlat = fg_fill_v if fg_fill_v is StyleBoxFlat else null
+
+	bar.max_value = safe_max
+	if fg_bar != null and is_instance_valid(fg_bar):
+		fg_bar.max_value = safe_max
+		fg_bar.value = float(safe_cur)
+	if fg_fill != null:
+		fg_fill.bg_color = _get_hp_bar_fill_color(safe_cur, safe_max, is_boss)
+
+	if bar.has_meta("trail_tween"):
+		var prev_tw_v: Variant = bar.get_meta("trail_tween")
+		if prev_tw_v is Tween:
+			var prev_tw: Tween = prev_tw_v
+			if prev_tw.is_valid():
+				prev_tw.kill()
+		bar.remove_meta("trail_tween")
+
+	if _headless or not animate or float(safe_cur) >= bar.value:
+		bar.value = float(safe_cur)
+		return
+
+	var tw: Tween = create_tween()
+	tw.tween_property(bar, "value", float(safe_cur), _t(0.38)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	bar.set_meta("trail_tween", tw)
 
 
 func _make_ground_shadow(w: float, h: float) -> Panel:
@@ -1957,6 +2452,7 @@ func _make_compact_style(bg: Color, border: Color, radius: int, border_w: int, p
 
 
 func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
+	_hide_enemy_intel()
 	var potch_gained: int = int(rewards.get("potch", 0))
 	var xp_gained: int = int(rewards.get("xp", 0))
 	var raw_drops: Array = rewards.get("drops", [])
@@ -2109,6 +2605,7 @@ func _show_victory_summary(rewards: Dictionary, cb: Callable) -> void:
 
 
 func _show_end_panel(title: String, desc: String, cb: Callable) -> void:
+	_hide_enemy_intel()
 	_clear_cmd_list()
 	_cmd_title.text = title
 	_log_lbl.text = desc

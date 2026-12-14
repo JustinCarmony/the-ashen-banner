@@ -1613,6 +1613,17 @@ func _count_arena_boss_trials() -> int:
 	return cnt
 
 
+func _count_fortress_theater_plays(max_total: int = 4) -> int:
+	var cleared_ids: Dictionary = {}
+	for fk_v in GameState.flags.keys():
+		var fk: String = str(fk_v)
+		if fk.begins_with("flag_theater_cleared_") and _is_truthy_flag_value(GameState.flags.get(fk, false)):
+			var pid: String = fk.trim_prefix("flag_theater_cleared_")
+			if pid != "":
+				cleared_ids[pid] = true
+	return mini(max_total, cleared_ids.size())
+
+
 func _format_difficulty_display() -> String:
 	match GameState.difficulty:
 		"story": return "Story"
@@ -1642,14 +1653,20 @@ func get_campaign_mastery_summary() -> Dictionary:
 	var fish_done: int = _count_anglers_log_caught()
 	var arena_tot: int = 4
 	var arena_done: int = _count_arena_boss_trials()
+	var theater_tot: int = 4 if DataRegistry.theater_plays.is_empty() else DataRegistry.theater_plays.size()
+	var theater_done: int = _count_fortress_theater_plays(theater_tot)
+	var books_tot: int = CastleFacilityUI.get_old_books_total()
+	var books_done: int = mini(books_tot, CastleFacilityUI.count_unlocked_old_books())
 
 	var total_pts: int = (
 		stars_done + sq_done + puzzles_done + plaques_done + cooking_done
 		+ bonds_done + bestiary_done + letters_done + fish_done + arena_done
+		+ theater_done + books_done
 	)
 	var max_pts: int = (
 		stars_tot + sq_tot + puzzles_tot + plaques_tot + cooking_tot
 		+ bonds_tot + bestiary_tot + letters_tot + fish_tot + arena_tot
+		+ theater_tot + books_tot
 	)
 	var pct: float = (float(total_pts) / float(maxi(1, max_pts))) * 100.0
 
@@ -1664,6 +1681,8 @@ func get_campaign_mastery_summary() -> Dictionary:
 	if letters_done >= letters_tot: pillars_done += 1
 	if fish_done >= fish_tot: pillars_done += 1
 	if arena_done >= arena_tot: pillars_done += 1
+	if theater_done >= theater_tot: pillars_done += 1
+	if books_done >= books_tot: pillars_done += 1
 
 	return {
 		"stars_done": stars_done, "stars_tot": stars_tot,
@@ -1676,11 +1695,13 @@ func get_campaign_mastery_summary() -> Dictionary:
 		"letters_done": letters_done, "letters_tot": letters_tot,
 		"fish_done": fish_done, "fish_tot": fish_tot,
 		"arena_done": arena_done, "arena_tot": arena_tot,
+		"theater_done": theater_done, "theater_tot": theater_tot,
+		"books_done": books_done, "books_tot": books_tot,
 		"total_pts": total_pts,
 		"max_pts": max_pts,
 		"percent": pct,
 		"pillars_done": pillars_done,
-		"pillars_tot": 10,
+		"pillars_tot": 12,
 	}
 
 
@@ -1706,6 +1727,10 @@ func _build_campaign_mastery_card() -> PanelContainer:
 	var fish_tot: int = int(summary["fish_tot"])
 	var arena_done: int = int(summary["arena_done"])
 	var arena_tot: int = int(summary["arena_tot"])
+	var theater_done: int = int(summary["theater_done"])
+	var theater_tot: int = int(summary["theater_tot"])
+	var books_done: int = int(summary["books_done"])
+	var books_tot: int = int(summary["books_tot"])
 	var pillars_done: int = int(summary["pillars_done"])
 	var pillars_tot: int = int(summary["pillars_tot"])
 	var pct: float = float(summary["percent"])
@@ -1719,7 +1744,7 @@ func _build_campaign_mastery_card() -> PanelContainer:
 
 	var head_hb: HBoxContainer = HBoxContainer.new()
 	head_hb.add_theme_constant_override("separation", 10)
-	var h_lbl: Label = UITheme.make_label("★ CAMPAIGN MASTERY & 100% TRACKER (10 PILLARS)", 17, UITheme.TEXT_GOLD)
+	var h_lbl: Label = UITheme.make_label("★ CAMPAIGN MASTERY & 100% TRACKER (12 PILLARS)", 17, UITheme.TEXT_GOLD)
 	h_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_hb.add_child(h_lbl)
 	head_hb.add_child(UITheme.make_label("Overall Mastery: %.1f%%" % pct, 15, UITheme.HP_GREEN if pct >= 99.9 else UITheme.TEXT_GOLD))
@@ -1750,6 +1775,8 @@ func _build_campaign_mastery_card() -> PanelContainer:
 		{"label": "Suggestion Box Read: %d / %d" % [letters_done, letters_tot], "complete": letters_done >= letters_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Angler's Log Caught: %d / %d" % [fish_done, fish_tot], "complete": fish_done >= fish_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Arena Boss Trials: %d / %d" % [arena_done, arena_tot], "complete": arena_done >= arena_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Fortress Theater Plays: %d / %d" % [theater_done, theater_tot], "complete": theater_done >= theater_tot, "color": UITheme.TEXT_CREAM},
+		{"label": "Old Books Collected: %d / %d" % [books_done, books_tot], "complete": books_done >= books_tot, "color": UITheme.TEXT_CREAM},
 		{"label": "Mastery Pillars Cleared: %d / %d" % [pillars_done, pillars_tot], "complete": pillars_done >= pillars_tot, "color": UITheme.TEXT_GOLD},
 		{"label": "Difficulty: %s" % diff_txt, "complete": false, "color": diff_col},
 	]

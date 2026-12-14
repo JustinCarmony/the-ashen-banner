@@ -229,6 +229,16 @@
       "findings": 5,
       "fixed": 5,
       "summary": "Wave 16 complete: implemented MapDepthOverlay in MapScene.gd & render_previews.py (animated shoreline foam & bank rims, layered architectural drop shadows & sunlit roof eaves, bridge railings, antique-gold crimson carpet trim, path/plaza bevels, grounded character elliptical shadows \u2014 visually verified on map_fortress_courtyard, map_sunhaven_port, map_red_lantern_camp); added 4 Party Formation Synergy Auras (Iron Phalanx, Silver Volley, Twin-Seal Resonance, Balanced Banner) & One-Click Optimize Gear / Unequip All (+ fixed atk/luck equipment stat keys); upgraded EpilogueScene to double-spread 108-Star Portrait Roll Call with \u2605 BONDED FOREVER seals & 13-stat Campaign Chronicle Ledger; expanded DeepRunner Suite 21 to 25,555 assertions (31,067 total across all Godot test runners, 0 failed, 0 engine bugs, 13/13 verify.py gates PASS)"
+    },
+    {
+      "cycle": 24,
+      "ts": 1797214993,
+      "domain": "remaster_qol_living_world",
+      "reviewer": "director_critic",
+      "score": 9.9,
+      "findings": 4,
+      "fixed": 4,
+      "summary": "Wave 17 complete: authored 12 Collectible Old Books (old_books.json) with 6th Fortress Library shelf + multi-page Book Reader & upgraded PauseMenu to 12-Pillar 100% Campaign Mastery Tracker; shipped Modern Remaster Battle QoL (1x/2x Speed Toggle [Tab], Repeat Last Turn [R] with smart MP/target fallback, Target Enemy Tactical Intel Strip, smooth trailing damage HP bars across Battle/Raid/Duel); shipped Living World polish (obstruction-free NPC idle/plaza strolling, gliding river-gulls/fireflies/autumn leaves, and [F1] Controls & Adventurer's Guide Modal on Map & Title scenes); 13/13 verify.py gates PASS"
     }
   ]
 }

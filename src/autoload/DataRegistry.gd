@@ -23,6 +23,7 @@ var cooking_recipes: Array = []         # recipe dicts
 var cooking_judges: Array = []          # judge dicts
 var cooking_rivals: Array = []          # 6 escalating Iron Skillet rivals
 var world_codex: Array = []             # 12 historical lore essays
+var old_books: Array = []               # 12 collectible Old Books volumes
 var suggestion_box: Array = []          # 48 Fortress Alabaster Suggestion Box letters
 var theater_plays: Array = []           # 4 Fortress Alabaster Theater plays
 var shops: Dictionary = {}              # shop_id -> dict
@@ -57,6 +58,7 @@ func load_all() -> void:
 	cooking_judges.clear()
 	cooking_rivals.clear()
 	world_codex.clear()
+	old_books.clear()
 	suggestion_box.clear()
 	theater_plays.clear()
 	shops.clear()
@@ -113,6 +115,9 @@ func load_all() -> void:
 	cooking_judges = cook_doc.get("judges", [])
 	cooking_rivals = _read_json("res://data/castle/cooking_rivals.json").get("rivals", [])
 	world_codex = _read_json("res://data/lore/world_codex.json").get("entries", [])
+	var old_books_v: Variant = _read_json("res://data/lore/old_books.json").get("books", [])
+	if typeof(old_books_v) == TYPE_ARRAY:
+		old_books = old_books_v as Array
 	suggestion_box = _read_json("res://data/castle/suggestion_box.json").get("letters", [])
 	theater_plays = _read_json("res://data/castle/theater_plays.json").get("plays", [])
 	var shops_doc = _read_json("res://data/castle/shops.json")

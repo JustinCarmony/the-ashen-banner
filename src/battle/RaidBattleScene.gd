@@ -26,6 +26,7 @@ var _boss_phase_lbl: Label
 var _boss_badge_holder: CenterContainer
 var _boss_bar: ProgressBar
 var _boss_hp_lbl: Label
+var _speed_btn: Button
 
 var _squad_tabs_row: HBoxContainer
 var _hero_grid: GridContainer
@@ -107,12 +108,53 @@ func _on_boss_phase_changed(_boss_name: String, phase: int, _bark: String) -> vo
 	_triggered_phases[ph_idx] = true
 
 
+func _is_fast_mode() -> bool:
+	return bool(GameState.flags.get("battle_fast_mode", false))
+
+
+func _speed_scale() -> float:
+	return 0.5 if _is_fast_mode() else 1.0
+
+
+func _t(base_sec: float) -> float:
+	return base_sec * _speed_scale()
+
+
+func toggle_battle_speed() -> bool:
+	var next_fast: bool = not _is_fast_mode()
+	GameState.flags["battle_fast_mode"] = next_fast
+	_refresh_speed_button()
+	AudioManager.play_sfx("sfx_cursor")
+	return next_fast
+
+
+func _refresh_speed_button() -> void:
+	if _speed_btn == null or not is_instance_valid(_speed_btn):
+		return
+	var fast: bool = _is_fast_mode()
+	_speed_btn.text = "⚡ Speed: 2×" if fast else "⚡ Speed: 1×"
+	var bdr: Color = Color(1.0, 0.88, 0.34, 1.0) if fast else UITheme.BORDER_GOLD
+	var bg: Color = Color(0.32, 0.22, 0.08, 0.96) if fast else Color(0.12, 0.10, 0.18, 0.94)
+	var hover_bg: Color = Color(0.42, 0.30, 0.10, 0.98) if fast else Color(0.20, 0.16, 0.28, 0.96)
+	_speed_btn.add_theme_stylebox_override("normal", _make_compact_style(bg, bdr, 5, 2 if fast else 1, 10, 3))
+	_speed_btn.add_theme_stylebox_override("hover", _make_compact_style(hover_bg, bdr, 5, 2, 10, 3))
+	_speed_btn.add_theme_stylebox_override("pressed", _make_compact_style(hover_bg.darkened(0.15), bdr, 5, 2, 10, 3))
+	_speed_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.52, 1.0) if fast else UITheme.TEXT_CREAM)
+	_speed_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.72, 1.0))
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _busy or _in_end_screen:
+	if _in_end_screen:
 		return
 	if event is InputEventKey:
 		var kev: InputEventKey = event
 		if kev.pressed and not kev.echo:
+			if kev.keycode == KEY_TAB:
+				toggle_battle_speed()
+				get_viewport().set_input_as_handled()
+				return
+			if _busy:
+				return
 			if _in_unite_menu and (kev.keycode == KEY_ESCAPE or kev.is_action_pressed("cancel")):
 				AudioManager.play_sfx("sfx_cancel")
 				_show_main_actions()
@@ -181,6 +223,15 @@ func _build_ui() -> void:
 
 	_boss_hp_lbl = _make_outlined_label("HP 0 / 0", 17, Color(1.0, 0.72, 0.70, 1.0), 3)
 	header_hb.add_child(_boss_hp_lbl)
+
+	_speed_btn = Button.new()
+	_speed_btn.focus_mode = Control.FOCUS_NONE
+	_speed_btn.custom_minimum_size = Vector2(118, 26)
+	_speed_btn.add_theme_font_size_override("font_size", 12)
+	_speed_btn.tooltip_text = "Toggle Battle Speed 1× / 2× [Tab]"
+	_speed_btn.pressed.connect(func() -> void: toggle_battle_speed())
+	header_hb.add_child(_speed_btn)
+	_refresh_speed_button()
 
 	_boss_bar = _make_hp_bar(100, 100, true)
 	_boss_bar.custom_minimum_size = Vector2(0, 20)
@@ -741,7 +792,7 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				_refresh_telegraph_banner()
 				_refresh_boss_badges()
 				if not _headless:
-					await get_tree().create_timer(0.32).timeout
+					await get_tree().create_timer(_t(0.32)).timeout
 			"boss_ultimate_banner":
 				_kill_telegraph_tweens()
 				if _telegraph_banner != null:
@@ -762,8 +813,9 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 					_animate_hero_hit(hero_card_info, Color(2.2, 0.45, 0.30, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "-%d!" % amount, Color(1.0, 0.34, 0.22, 1.0), 25, true)
 					_shake_arena(10.0, 0.22)
+				_update_visual_hero_hp(hero_card_info, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.16).timeout
+					await get_tree().create_timer(_t(0.16)).timeout
 			"raid_rotate":
 				_refresh_squad_tabs()
 				_refresh_hero_cards()
@@ -781,9 +833,10 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				else:
 					_animate_hero_hit(hero_card_info, Color(1.8, 0.35, 0.35, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "CRIT! -%d" % amount, Color(1.0, 0.36, 0.28, 1.0), 24, true)
+					_update_visual_hero_hp(hero_card_info, -amount)
 				_shake_arena(12.0, 0.26)
 				if not _headless:
-					await get_tree().create_timer(0.18).timeout
+					await get_tree().create_timer(_t(0.18)).timeout
 			"unite_hit":
 				AudioManager.play_sfx("sfx_heavy_strike")
 				_animate_boss_hit(Color(2.5, 2.0, 0.8, 1.0))
@@ -791,7 +844,7 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				_update_visual_boss_hp(-amount)
 				_shake_arena(14.0, 0.30)
 				if not _headless:
-					await get_tree().create_timer(0.24).timeout
+					await get_tree().create_timer(_t(0.24)).timeout
 			"attack":
 				AudioManager.play_sfx("sfx_sword_slash")
 				_animate_raid_lunge(actor_name == boss_name, actor_card_info)
@@ -802,9 +855,10 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				else:
 					_animate_hero_hit(hero_card_info, Color(1.6, 0.35, 0.35, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(1.0, 0.40, 0.36, 1.0), 21, false)
+					_update_visual_hero_hp(hero_card_info, -amount)
 					_shake_arena(5.5, 0.16)
 				if not _headless:
-					await get_tree().create_timer(0.14).timeout
+					await get_tree().create_timer(_t(0.14)).timeout
 			"magic":
 				AudioManager.play_sfx("sfx_rune_cast")
 				_animate_raid_lunge(actor_name == boss_name, actor_card_info)
@@ -815,15 +869,17 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				else:
 					_animate_hero_hit(hero_card_info, Color(0.6, 1.6, 2.2, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(0.45, 0.90, 1.0, 1.0), 21, false)
+					_update_visual_hero_hp(hero_card_info, -amount)
 					_shake_arena(7.0, 0.18)
 				if not _headless:
-					await get_tree().create_timer(0.14).timeout
+					await get_tree().create_timer(_t(0.14)).timeout
 			"heal":
 				AudioManager.play_sfx("sfx_magic_heal")
 				_animate_hero_hit(hero_card_info, Color(0.55, 1.8, 0.75, 1.0))
 				_spawn_popup_over_hero(hero_card_info, "+%d" % amount, Color(0.32, 0.96, 0.48, 1.0), 21, false)
+				_update_visual_hero_hp(hero_card_info, amount)
 				if not _headless:
-					await get_tree().create_timer(0.12).timeout
+					await get_tree().create_timer(_t(0.12)).timeout
 			"miss":
 				AudioManager.play_sfx("sfx_miss_whoosh")
 				if hits_boss:
@@ -831,19 +887,19 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				else:
 					_spawn_popup_over_hero(hero_card_info, "MISS", Color(0.76, 0.76, 0.80, 0.95), 18, false)
 				if not _headless:
-					await get_tree().create_timer(0.10).timeout
+					await get_tree().create_timer(_t(0.10)).timeout
 			"defend":
 				AudioManager.play_sfx("sfx_block_clang")
 				if not actor_card_info.is_empty():
 					_spawn_popup_over_hero(actor_card_info, "GUARD", Color(0.50, 0.92, 1.0, 1.0), 18, false)
 				if not _headless:
-					await get_tree().create_timer(0.08).timeout
+					await get_tree().create_timer(_t(0.08)).timeout
 			"buff":
 				AudioManager.play_sfx("sfx_buff_up")
 				_animate_hero_hit(hero_card_info, Color(0.85, 1.6, 0.85, 1.0))
 				_spawn_popup_over_hero(hero_card_info, "BUFF!", Color(0.98, 0.88, 0.44, 1.0), 18, false)
 				if not _headless:
-					await get_tree().create_timer(0.08).timeout
+					await get_tree().create_timer(_t(0.08)).timeout
 			"dot":
 				if hits_boss:
 					_animate_boss_hit(Color(1.4, 0.6, 1.8, 1.0))
@@ -852,11 +908,12 @@ func _play_raid_events(events: Array[Dictionary]) -> void:
 				else:
 					_animate_hero_hit(hero_card_info, Color(1.4, 0.6, 1.8, 1.0))
 					_spawn_popup_over_hero(hero_card_info, "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 19, false)
+					_update_visual_hero_hp(hero_card_info, -amount)
 				if not _headless:
-					await get_tree().create_timer(0.10).timeout
+					await get_tree().create_timer(_t(0.10)).timeout
 
 	if not _headless:
-		await get_tree().create_timer(0.22).timeout
+		await get_tree().create_timer(_t(0.22)).timeout
 
 
 func _check_and_play_boss_phase_banners() -> void:
@@ -915,12 +972,12 @@ func _play_unite_cutin(unite_name: String, fallback_text: String) -> void:
 	_unite_overlay.visible = true
 	_unite_strip.position = Vector2(-1280.0, 232.0)
 	var tw_in: Tween = create_tween()
-	tw_in.tween_property(_unite_strip, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw_in.tween_property(_unite_strip, "position:x", 0.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
 	_shake_arena(9.0, 0.22)
-	await get_tree().create_timer(0.95).timeout
+	await get_tree().create_timer(_t(0.95)).timeout
 	var tw_out: Tween = create_tween()
-	tw_out.tween_property(_unite_strip, "position:x", 1280.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw_out.tween_property(_unite_strip, "position:x", 1280.0, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw_out.finished
 	_unite_overlay.visible = false
 
@@ -935,12 +992,12 @@ func _play_phase_banner(title_text: String, body_text: String) -> void:
 
 	var tw_in: Tween = create_tween()
 	tw_in.set_parallel(true)
-	tw_in.tween_property(_phase_overlay, "modulate:a", 1.0, 0.20)
-	tw_in.tween_property(_phase_panel, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw_in.tween_property(_phase_overlay, "modulate:a", 1.0, _t(0.20))
+	tw_in.tween_property(_phase_panel, "scale", Vector2(1.0, 1.0), _t(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
-	await get_tree().create_timer(1.10).timeout
+	await get_tree().create_timer(_t(1.10)).timeout
 	var tw_out: Tween = create_tween()
-	tw_out.tween_property(_phase_overlay, "modulate:a", 0.0, 0.22)
+	tw_out.tween_property(_phase_overlay, "modulate:a", 0.0, _t(0.22))
 	await tw_out.finished
 	_phase_overlay.visible = false
 
@@ -951,8 +1008,7 @@ func _refresh_all() -> void:
 	var b_max: int = maxi(1, int(boss.get("max_hp", 1)))
 	_boss_name_lbl.text = "NIGHT RAID — %s" % str(boss.get("name", "Boss")).to_upper()
 	_boss_hp_lbl.text = "HP  %d / %d" % [b_hp, b_max]
-	_boss_bar.max_value = b_max
-	_boss_bar.value = b_hp
+	_set_hp_bar_value(_boss_bar, b_hp, b_max, false)
 
 	# Update phase subtitle
 	var phases: Array = boss.get("phases", [])
@@ -1117,12 +1173,12 @@ func _play_squad_rotation_cutin(squad_idx: int) -> void:
 	_squad_cutin_overlay.visible = true
 	_squad_cutin_strip.position = Vector2(1280.0, 232.0)
 	var tw_in: Tween = create_tween()
-	tw_in.tween_property(_squad_cutin_strip, "position:x", 0.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw_in.tween_property(_squad_cutin_strip, "position:x", 0.0, _t(0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_in.finished
 	_shake_arena(9.0, 0.24)
-	await get_tree().create_timer(1.10).timeout
+	await get_tree().create_timer(_t(1.10)).timeout
 	var tw_out: Tween = create_tween()
-	tw_out.tween_property(_squad_cutin_strip, "position:x", -1280.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw_out.tween_property(_squad_cutin_strip, "position:x", -1280.0, _t(0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw_out.finished
 	_squad_cutin_overlay.visible = false
 
@@ -1277,6 +1333,7 @@ func _refresh_hero_cards() -> void:
 
 		_hero_grid.add_child(card)
 		_hero_cards[uid] = {
+			"uid": uid,
 			"card": card,
 			"portrait": sp_rect,
 			"sprite": sp_rect,
@@ -1286,6 +1343,7 @@ func _refresh_hero_cards() -> void:
 			"name": str(a["name"]),
 			"id": str(a["id"]),
 			"max_hp": max_hp_val,
+			"mp": (a["mp"] as Array).duplicate(),
 		}
 
 
@@ -1302,8 +1360,32 @@ func _update_visual_boss_hp(delta: int) -> void:
 	var max_hp_val: int = maxi(1, int(boss["max_hp"]))
 	var cur: int = clampi(int(_visual_hp.get(uid, max_hp_val)) + delta, 0, max_hp_val)
 	_visual_hp[uid] = cur
-	_boss_bar.value = cur
+	_set_hp_bar_value(_boss_bar, cur, max_hp_val, true)
 	_boss_hp_lbl.text = "HP  %d / %d" % [cur, max_hp_val]
+
+
+func _update_visual_hero_hp(hero_info: Dictionary, delta: int) -> void:
+	if hero_info.is_empty():
+		return
+	var uid: String = str(hero_info.get("uid", ""))
+	if uid == "":
+		return
+	var max_hp_val: int = maxi(1, int(hero_info.get("max_hp", 1)))
+	var cur: int = clampi(int(_visual_hp.get(uid, max_hp_val)) + delta, 0, max_hp_val)
+	_visual_hp[uid] = cur
+	var bar_v: Variant = hero_info.get("hp_bar", null)
+	if bar_v is ProgressBar and is_instance_valid(bar_v):
+		_set_hp_bar_value(bar_v as ProgressBar, cur, max_hp_val, true)
+	var lbl_v: Variant = hero_info.get("hp_lbl", null)
+	if lbl_v is Label and is_instance_valid(lbl_v):
+		var hp_lbl: Label = lbl_v
+		var mp_arr: Array = hero_info.get("mp", [0, 0, 0, 0])
+		var hp_ratio: float = float(cur) / float(max_hp_val)
+		var hp_col: Color = UITheme.HP_GREEN if hp_ratio > 0.45 else (UITheme.HP_WARN if hp_ratio > 0.22 else UITheme.HP_DANGER)
+		hp_lbl.text = "HP %d/%d   MP %d/%d/%d/%d" % [
+			cur, max_hp_val, int(mp_arr[0]), int(mp_arr[1]), int(mp_arr[2]), int(mp_arr[3])
+		]
+		hp_lbl.add_theme_color_override("font_color", hp_col if cur > 0 else UITheme.HP_DANGER)
 
 
 func _animate_raid_lunge(is_boss_actor: bool, hero_info: Dictionary) -> void:
@@ -1311,14 +1393,14 @@ func _animate_raid_lunge(is_boss_actor: bool, hero_info: Dictionary) -> void:
 		return
 	if is_boss_actor and _boss_box != null:
 		var tw: Tween = create_tween()
-		tw.tween_property(_boss_box, "position:x", _boss_base_pos.x + 48.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(_boss_box, "position:x", _boss_base_pos.x, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_boss_box, "position:x", _boss_base_pos.x + 48.0, _t(0.09)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_boss_box, "position:x", _boss_base_pos.x, _t(0.14)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	elif not hero_info.is_empty():
 		var pt: Control = hero_info["portrait"]
 		if is_instance_valid(pt):
 			var tw: Tween = create_tween()
-			tw.tween_property(pt, "modulate", Color(1.5, 1.4, 0.9, 1.0), 0.08)
-			tw.tween_property(pt, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.12)
+			tw.tween_property(pt, "modulate", Color(1.5, 1.4, 0.9, 1.0), _t(0.08))
+			tw.tween_property(pt, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.12))
 
 
 func _animate_boss_hit(flash_col: Color) -> void:
@@ -1326,12 +1408,12 @@ func _animate_boss_hit(flash_col: Color) -> void:
 		return
 	var tw: Tween = create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(_boss_box, "position:x", _boss_base_pos.x - 22.0, 0.06)
-	tw.tween_property(_boss_sprite, "modulate", flash_col, 0.06)
+	tw.tween_property(_boss_box, "position:x", _boss_base_pos.x - 22.0, _t(0.06))
+	tw.tween_property(_boss_sprite, "modulate", flash_col, _t(0.06))
 	tw.chain().set_parallel(true)
-	tw.tween_property(_boss_box, "position:x", _boss_base_pos.x, 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_boss_sprite, "modulate", Color(1.6, 0.35, 0.35, 1.0), 0.08)
-	tw.chain().tween_property(_boss_sprite, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.10)
+	tw.tween_property(_boss_box, "position:x", _boss_base_pos.x, _t(0.14)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_boss_sprite, "modulate", Color(1.6, 0.35, 0.35, 1.0), _t(0.08))
+	tw.chain().tween_property(_boss_sprite, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.10))
 
 
 func _animate_hero_hit(hero_info: Dictionary, flash_col: Color) -> void:
@@ -1341,8 +1423,8 @@ func _animate_hero_hit(hero_info: Dictionary, flash_col: Color) -> void:
 	if not is_instance_valid(card):
 		return
 	var tw: Tween = create_tween()
-	tw.tween_property(card, "modulate", flash_col, 0.07)
-	tw.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.16)
+	tw.tween_property(card, "modulate", flash_col, _t(0.07))
+	tw.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), _t(0.16))
 
 
 func _spawn_popup_over_hero(hero_info: Dictionary, text: String, col: Color, font_size: int, is_big: bool) -> void:
@@ -1375,10 +1457,10 @@ func _spawn_popup_at(base_pos: Vector2, text: String, col: Color, font_size: int
 	var tw: Tween = create_tween()
 	if is_big:
 		lbl.scale = Vector2(1.45, 1.45)
-		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), _t(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.set_parallel(true)
-	tw.tween_property(lbl, "position:y", start_pos.y - (64.0 if is_big else 46.0), 0.82).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.34).set_delay(0.48)
+	tw.tween_property(lbl, "position:y", start_pos.y - (64.0 if is_big else 46.0), _t(0.82)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, _t(0.34)).set_delay(_t(0.48))
 	tw.chain().tween_callback(lbl.queue_free)
 
 
@@ -1390,7 +1472,7 @@ func _shake_arena(magnitude: float, duration: float) -> void:
 	_arena.position = Vector2.ZERO
 	_arena_shake_tween = create_tween()
 	var steps: int = 6
-	var step_t: float = duration / float(steps)
+	var step_t: float = _t(duration) / float(steps)
 	for i in range(steps):
 		var decay: float = 1.0 - float(i) / float(steps)
 		var sx: float = (magnitude if (i % 2 == 0) else -magnitude) * decay
@@ -1434,26 +1516,87 @@ func _make_outlined_label(text: String, size: int, col: Color, outline: int = 4)
 	return lbl
 
 
+func _get_hp_bar_fill_color(cur_val: int, max_val: int, is_boss: bool) -> Color:
+	if is_boss:
+		return Color(0.86, 0.16, 0.22, 1.0)
+	var pct: float = float(cur_val) / float(maxi(1, max_val))
+	return UITheme.HP_GREEN if pct > 0.45 else (UITheme.HP_WARN if pct > 0.22 else UITheme.HP_DANGER)
+
+
 func _make_hp_bar(max_val: int, cur_val: int, is_boss: bool) -> ProgressBar:
-	var bar: ProgressBar = ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = maxi(1, max_val)
-	bar.value = clampi(cur_val, 0, maxi(1, max_val))
+	var safe_max: int = maxi(1, max_val)
+	var safe_cur: int = clampi(cur_val, 0, safe_max)
+
+	var trail_bar: ProgressBar = ProgressBar.new()
+	trail_bar.show_percentage = false
+	trail_bar.max_value = safe_max
+	trail_bar.value = safe_cur
+	trail_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
 	bg.bg_color = Color(0.08, 0.06, 0.11, 0.94)
 	bg.border_color = UITheme.BORDER_GOLD if is_boss else Color(0.45, 0.38, 0.25, 0.85)
 	bg.set_border_width_all(1)
 	bg.set_corner_radius_all(3)
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	var pct: float = float(cur_val) / float(maxi(1, max_val))
-	if is_boss:
-		fill.bg_color = Color(0.86, 0.16, 0.22, 1.0)
-	else:
-		fill.bg_color = UITheme.HP_GREEN if pct > 0.45 else (UITheme.HP_WARN if pct > 0.22 else UITheme.HP_DANGER)
-	fill.set_corner_radius_all(2)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
+	var trail_fill: StyleBoxFlat = StyleBoxFlat.new()
+	trail_fill.bg_color = Color(1.0, 0.80, 0.28, 0.95)
+	trail_fill.set_corner_radius_all(2)
+	trail_bar.add_theme_stylebox_override("background", bg)
+	trail_bar.add_theme_stylebox_override("fill", trail_fill)
+
+	var fg_bar: ProgressBar = ProgressBar.new()
+	fg_bar.name = "FgHpBar"
+	fg_bar.show_percentage = false
+	fg_bar.max_value = safe_max
+	fg_bar.value = safe_cur
+	fg_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	fg_bar.set_anchors_preset(PRESET_FULL_RECT)
+	var fg_bg: StyleBoxEmpty = StyleBoxEmpty.new()
+	var fg_fill: StyleBoxFlat = StyleBoxFlat.new()
+	fg_fill.bg_color = _get_hp_bar_fill_color(safe_cur, safe_max, is_boss)
+	fg_fill.set_corner_radius_all(2)
+	fg_bar.add_theme_stylebox_override("background", fg_bg)
+	fg_bar.add_theme_stylebox_override("fill", fg_fill)
+	trail_bar.add_child(fg_bar)
+
+	trail_bar.set_meta("fg_bar", fg_bar)
+	trail_bar.set_meta("fg_fill", fg_fill)
+	trail_bar.set_meta("is_boss_bar", is_boss)
+	return trail_bar
+
+
+func _set_hp_bar_value(bar: ProgressBar, new_val: int, max_val: int, animate: bool = true) -> void:
+	if bar == null or not is_instance_valid(bar):
+		return
+	var safe_max: int = maxi(1, max_val)
+	var safe_cur: int = clampi(new_val, 0, safe_max)
+	var is_boss: bool = bool(bar.get_meta("is_boss_bar")) if bar.has_meta("is_boss_bar") else false
+	var fg_v: Variant = bar.get_meta("fg_bar") if bar.has_meta("fg_bar") else null
+	var fg_bar: ProgressBar = fg_v if fg_v is ProgressBar else null
+	var fg_fill_v: Variant = bar.get_meta("fg_fill") if bar.has_meta("fg_fill") else null
+	var fg_fill: StyleBoxFlat = fg_fill_v if fg_fill_v is StyleBoxFlat else null
+
+	bar.max_value = safe_max
+	if fg_bar != null and is_instance_valid(fg_bar):
+		fg_bar.max_value = safe_max
+		fg_bar.value = float(safe_cur)
+	if fg_fill != null:
+		fg_fill.bg_color = _get_hp_bar_fill_color(safe_cur, safe_max, is_boss)
+
+	if bar.has_meta("trail_tween"):
+		var prev_tw_v: Variant = bar.get_meta("trail_tween")
+		if prev_tw_v is Tween:
+			var prev_tw: Tween = prev_tw_v
+			if prev_tw.is_valid():
+				prev_tw.kill()
+		bar.remove_meta("trail_tween")
+
+	if _headless or not animate or float(safe_cur) >= bar.value:
+		bar.value = float(safe_cur)
+		return
+
+	var tw: Tween = create_tween()
+	tw.tween_property(bar, "value", float(safe_cur), _t(0.38)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	bar.set_meta("trail_tween", tw)
 
 
 func _make_compact_style(bg: Color, border: Color, radius: int, border_w: int, pad_x: int, pad_y: int) -> StyleBoxFlat:

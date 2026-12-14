@@ -1,7 +1,7 @@
 class_name CastleFacilityUI
 extends CanvasLayer
 ## Interactive Overlays for Fortress Alabaster & Town Facilities:
-## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
+## Inn, Shop, Regional Trade Post, Blacksmith Lv 1-16, Rune Master, Detective Nyx, Cooking Showdown, Crown-Dice, Bathhouse, Fortress Theater, Castle Library (CG Gallery, 78-Entry Bestiary, World Codex, 12 Old Books, 36 Heaven Star Bonds, 40-Track Music Hall), War Room, 4-Tier Boss Rush Arena, Tablet of 108 Stars.
 
 signal closed()
 signal campfire_scene_requested(scene_id: String)
@@ -144,6 +144,8 @@ var _cook_skip_reveal: bool = false
 var _detective_status_filter: String = "unrecruited" # unrecruited | recruited | all
 var _detective_region_filter: String = "ALL"
 var _library_tab: String = "cg"
+var _selected_book_id: String = ""
+var _book_page_idx: int = 0
 var _bestiary_filter: String = "all"
 var _music_filter: String = "all"
 var _letter_filter: String = "all" # all | unread | comedy | hearth | tactics | clue | heartbreak
@@ -275,9 +277,16 @@ func open_facility(ftype: String, meta: Dictionary = {}) -> void:
 		"dice": _open_dice()
 		"bathhouse": _open_bathhouse()
 		"orchard", "garden": _open_orchard()
-		"gallery": _open_gallery()
+		"gallery":
+			_selected_book_id = ""
+			_book_page_idx = 0
+			_open_gallery()
 		"bestiary": _open_gallery("bestiary")
 		"music_hall": _open_gallery("music")
+		"old_books", "books":
+			_selected_book_id = ""
+			_book_page_idx = 0
+			_open_gallery("books")
 		"trade", "trade_post": _open_trade_post()
 		"shop": _open_shop(str(meta.get("shop_id", "")))
 		"tablet": _open_tablet()
@@ -355,7 +364,7 @@ func _open_inn() -> void:
 		var bond_cnt: int = _load_companion_bond_scenes().size()
 		var bond_lbl_n: int = bond_cnt if bond_cnt > 0 else 36
 		var b_gal: Button = Button.new()
-		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, %d Bonds & Music Hall" % bond_lbl_n
+		b_gal.text = "Visit Castle Library — CG Gallery, Bestiary (78), Codex, Old Books (%d/%d), %d Bonds & Music Hall" % [count_unlocked_old_books(), get_old_books_total(), bond_lbl_n]
 		UITheme.style_button(b_gal)
 		b_gal.pressed.connect(func() -> void: _open_gallery("cg"))
 		_body.add_child(b_gal)
@@ -1837,9 +1846,12 @@ func _count_forged_bonds(bond_scenes: Array[Dictionary]) -> int:
 
 func _open_gallery(tab: String = "") -> void:
 	if tab != "":
+		if tab != "books":
+			_selected_book_id = ""
+			_book_page_idx = 0
 		_library_tab = tab
 	_clear()
-	_title.text = "Fortress Alabaster Library — Archives, Bestiary & Music Hall"
+	_title.text = "Fortress Alabaster Library — Archives, Old Books, Bestiary & Music Hall"
 
 	var bond_scenes: Array[Dictionary] = _load_companion_bond_scenes()
 	var tracks: Array[Dictionary] = _get_audio_manifest_tracks()
@@ -1850,17 +1862,20 @@ func _open_gallery(tab: String = "") -> void:
 	var enemy_total: int = maxi(78, DataRegistry.enemies.size()) if DataRegistry.enemies.is_empty() else DataRegistry.enemies.size()
 	var codex_unlocked: int = _count_unlocked_codex()
 	var codex_total: int = maxi(12, DataRegistry.world_codex.size()) if DataRegistry.world_codex.is_empty() else DataRegistry.world_codex.size()
+	var books_unlocked: int = count_unlocked_old_books()
+	var books_total: int = get_old_books_total()
 	var bond_forged: int = _count_forged_bonds(bond_scenes)
 	var bond_total: int = maxi(36, bond_scenes.size()) if bond_scenes.is_empty() else bond_scenes.size()
 	var track_count: int = maxi(40, tracks.size()) if tracks.is_empty() else tracks.size()
 
 	var tab_bar: HBoxContainer = HBoxContainer.new()
-	tab_bar.add_theme_constant_override("separation", 6)
+	tab_bar.add_theme_constant_override("separation", 5)
 	var tabs: Array[Dictionary] = [
 		{"id": "cg", "label": "CG Gallery (%d/%d)" % [cg_unlocked, cg_total]},
 		{"id": "bestiary", "label": "Bestiary (%d/%d)" % [enemy_logged, enemy_total]},
 		{"id": "codex", "label": "World Codex (%d/%d)" % [codex_unlocked, codex_total]},
-		{"id": "bonds", "label": "Companion Bonds (%d/%d)" % [bond_forged, bond_total]},
+		{"id": "books", "label": "📚 Old Books (%d/%d)" % [books_unlocked, books_total]},
+		{"id": "bonds", "label": "Bonds (%d/%d)" % [bond_forged, bond_total]},
 		{"id": "music", "label": "Music Hall (%d)" % track_count},
 	]
 	for t_info in tabs:
@@ -1870,10 +1885,13 @@ func _open_gallery(tab: String = "") -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var is_active: bool = (_library_tab == tid)
 		UITheme.style_button(btn, UITheme.BORDER_GOLD if is_active else UITheme.BORDER_CRIMSON)
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.add_theme_font_size_override("font_size", 12)
 		var pick_tid: String = tid
 		btn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("sfx_page_turn")
+			if pick_tid == "books":
+				_selected_book_id = ""
+				_book_page_idx = 0
 			_open_gallery(pick_tid)
 		)
 		tab_bar.add_child(btn)
@@ -1899,6 +1917,8 @@ func _open_gallery(tab: String = "") -> void:
 			_render_library_bestiary_tab()
 		"codex":
 			_render_library_codex_tab()
+		"books":
+			_render_library_books_tab()
 		"bonds":
 			_render_library_bonds_tab(bond_scenes)
 		"music":
@@ -2187,6 +2207,392 @@ func _render_library_codex_tab() -> void:
 		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(body_lbl)
 		_body.add_child(card)
+
+
+static func _get_chapter_order_index(chapter_id: String) -> int:
+	if chapter_id == "":
+		return -1
+	var ch_list_v: Variant = DataRegistry.story_graph.get("chapters", [])
+	if typeof(ch_list_v) == TYPE_ARRAY:
+		var ch_list: Array = ch_list_v as Array
+		for i in range(ch_list.size()):
+			var entry_v: Variant = ch_list[i]
+			if typeof(entry_v) == TYPE_DICTIONARY:
+				var entry: Dictionary = entry_v as Dictionary
+				if str(entry.get("id", "")) == chapter_id:
+					return i
+	if chapter_id.begins_with("ch"):
+		var parts: PackedStringArray = chapter_id.split("_")
+		if parts.size() > 0:
+			var digits: String = parts[0].trim_prefix("ch")
+			if digits.is_valid_int():
+				return int(digits)
+	return -1
+
+
+static func _format_volume_roman(vol: int) -> String:
+	const ROMANS: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+	if vol >= 1 and vol <= ROMANS.size():
+		return ROMANS[vol - 1]
+	return str(vol)
+
+
+static func get_old_books_total() -> int:
+	return 12 if DataRegistry.old_books.is_empty() else DataRegistry.old_books.size()
+
+
+static func get_old_book_by_id(book_id: String) -> Dictionary:
+	for b_v in DataRegistry.old_books:
+		if typeof(b_v) == TYPE_DICTIONARY:
+			var b: Dictionary = b_v as Dictionary
+			if str(b.get("id", "")) == book_id:
+				return b
+	return {}
+
+
+static func is_old_book_unlocked(book: Dictionary) -> bool:
+	if book.is_empty():
+		return false
+	if GameState.has_flag("ng_plus_unlocked"):
+		return true
+	var bid: String = str(book.get("id", ""))
+	if bid != "" and GameState.has_flag("flag_old_book_" + bid):
+		return true
+	var cond_v: Variant = book.get("unlock_condition", {})
+	if typeof(cond_v) != TYPE_DICTIONARY:
+		return false
+	var cond: Dictionary = cond_v as Dictionary
+	var ctype: String = str(cond.get("type", "")).to_lower()
+	var cval: Variant = cond.get("value", "")
+	match ctype:
+		"visited_map":
+			var mid: String = str(cval)
+			return mid != "" and (GameState.discovered_maps.has(mid) or GameState.current_map == mid)
+		"chapter_reached":
+			var req_ch: String = str(cval)
+			var req_idx: int = _get_chapter_order_index(req_ch)
+			var cur_idx: int = _get_chapter_order_index(GameState.current_chapter)
+			return req_idx >= 0 and cur_idx >= req_idx
+		"boss_defeated":
+			var boss_id: String = str(cval)
+			return boss_id != "" and (
+				GameState.defeated_bosses.has(boss_id)
+				or GameState.has_flag("defeated_enemy_" + boss_id)
+				or GameState.has_flag("bestiary_" + boss_id)
+			)
+		"puzzle_solved":
+			var pflag: String = str(cval)
+			if pflag == "":
+				return false
+			if GameState.has_flag(pflag):
+				return true
+			if not pflag.begins_with("flag_puzzle_"):
+				return GameState.has_flag("flag_puzzle_" + pflag + "_solved")
+			return false
+		"stars_count":
+			return GameState.get_star_count() >= int(cval)
+		"plaque_read":
+			var pl_id: String = str(cval)
+			return pl_id != "" and (GameState.has_flag("read_plaque_" + pl_id) or GameState.has_flag("flag_plaque_" + pl_id))
+		"flag":
+			var fl_id: String = str(cval)
+			return fl_id != "" and GameState.has_flag(fl_id)
+		"always":
+			return true
+		_:
+			return false
+
+
+static func count_unlocked_old_books() -> int:
+	var cnt: int = 0
+	for b_v in DataRegistry.old_books:
+		if typeof(b_v) == TYPE_DICTIONARY and is_old_book_unlocked(b_v as Dictionary):
+			cnt += 1
+	return cnt
+
+
+func open_old_book_reader(book_id: String, page_idx: int = 0) -> bool:
+	var book: Dictionary = get_old_book_by_id(book_id)
+	if book.is_empty() or not is_old_book_unlocked(book):
+		return false
+	var pages_v: Variant = book.get("pages", [])
+	var page_count: int = (pages_v as Array).size() if typeof(pages_v) == TYPE_ARRAY else 0
+	_selected_book_id = book_id
+	_book_page_idx = clampi(page_idx, 0, maxi(0, page_count - 1))
+	GameState.set_flag("flag_old_book_read_" + book_id, true)
+	AudioManager.play_sfx("sfx_page_turn")
+	_open_gallery("books")
+	return true
+
+
+func turn_old_book_page(delta: int) -> int:
+	if _selected_book_id == "":
+		return -1
+	var book: Dictionary = get_old_book_by_id(_selected_book_id)
+	if book.is_empty():
+		return -1
+	var pages_v: Variant = book.get("pages", [])
+	var page_count: int = (pages_v as Array).size() if typeof(pages_v) == TYPE_ARRAY else 0
+	if page_count <= 0:
+		return -1
+	var next_idx: int = clampi(_book_page_idx + delta, 0, page_count - 1)
+	if next_idx != _book_page_idx:
+		_book_page_idx = next_idx
+		AudioManager.play_sfx("sfx_page_turn")
+		_open_gallery("books")
+	return _book_page_idx
+
+
+func _render_library_books_tab() -> void:
+	if _selected_book_id != "":
+		var sel_book: Dictionary = get_old_book_by_id(_selected_book_id)
+		if not sel_book.is_empty() and is_old_book_unlocked(sel_book):
+			_render_old_book_reader(sel_book)
+			return
+		_selected_book_id = ""
+		_book_page_idx = 0
+
+	var books: Array = DataRegistry.old_books
+	var unlocked_cnt: int = count_unlocked_old_books()
+	var total_cnt: int = get_old_books_total()
+
+	var hdr_card: PanelContainer = PanelContainer.new()
+	hdr_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.14, 0.09, 0.11, 0.96), UITheme.BORDER_GOLD, 6, 2))
+	var hdr_vb: VBoxContainer = VBoxContainer.new()
+	hdr_vb.add_theme_constant_override("separation", 4)
+	hdr_card.add_child(hdr_vb)
+	hdr_vb.add_child(UITheme.make_label(
+		"📚 Old Books Shelf (%d / %d Volumes Collected)  •  Curated by Historian Julian Quill & Brother Yves Bellringer" % [unlocked_cnt, total_cnt],
+		15,
+		UITheme.TEXT_GOLD
+	))
+	var sub_lbl: Label = UITheme.make_label(
+		"Leather-bound regional chronicles, ballads, and private diaries gathered across Orenthia & Vaelor. Open any recovered volume to read its multi-page folio.",
+		13,
+		UITheme.TEXT_CREAM
+	)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr_vb.add_child(sub_lbl)
+	_body.add_child(hdr_card)
+
+	if books.is_empty():
+		_body.add_child(UITheme.make_label("Julian Quill is still unpacking the leather-bound crates.", 14, UITheme.TEXT_MUTED))
+		return
+
+	var shelf_grid: GridContainer = GridContainer.new()
+	shelf_grid.columns = 2
+	shelf_grid.add_theme_constant_override("h_separation", 10)
+	shelf_grid.add_theme_constant_override("v_separation", 10)
+	_body.add_child(shelf_grid)
+
+	for b_v in books:
+		if typeof(b_v) != TYPE_DICTIONARY:
+			continue
+		var book: Dictionary = b_v as Dictionary
+		var bid: String = str(book.get("id", ""))
+		var vol_num: int = int(book.get("volume", 0))
+		var vol_rom: String = str(book.get("volume_roman", _format_volume_roman(vol_num)))
+		var btitle: String = str(book.get("title", "Old Book"))
+		var bauthor: String = str(book.get("author", "Unknown Scribe"))
+		var bregion: String = str(book.get("region", "Orenthia"))
+		var bhint: String = str(book.get("unlock_hint", "Explore Orenthia and Vaelor to uncover this volume."))
+		var pages_v: Variant = book.get("pages", [])
+		var page_cnt: int = (pages_v as Array).size() if typeof(pages_v) == TYPE_ARRAY else 3
+		var unlocked: bool = is_old_book_unlocked(book)
+		var already_read: bool = GameState.has_flag("flag_old_book_read_" + bid)
+
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg_col: Color = Color(0.18, 0.11, 0.12, 0.96) if unlocked else Color(0.10, 0.09, 0.14, 0.90)
+		var border_col: Color = UITheme.BORDER_GOLD if unlocked else Color(0.36, 0.34, 0.44, 0.85)
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(bg_col, border_col, 6, 2 if unlocked else 1))
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+
+		# Leather-bound book spine badge
+		var spine: PanelContainer = PanelContainer.new()
+		spine.custom_minimum_size = Vector2(58, 84)
+		var spine_bg: Color = Color(0.42, 0.12, 0.16, 0.98) if unlocked else Color(0.17, 0.16, 0.22, 0.95)
+		var spine_border: Color = Color(0.96, 0.82, 0.44, 1.0) if unlocked else Color(0.38, 0.36, 0.44, 0.85)
+		spine.add_theme_stylebox_override("panel", UITheme.make_panel_style(spine_bg, spine_border, 4, 2))
+		var spine_vb: VBoxContainer = VBoxContainer.new()
+		spine_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		spine_vb.add_theme_constant_override("separation", 2)
+		spine.add_child(spine_vb)
+		var vol_lbl: Label = UITheme.make_label("VOL.", 10, UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED)
+		vol_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		spine_vb.add_child(vol_lbl)
+		var rom_lbl: Label = UITheme.make_label(vol_rom, 17, UITheme.TEXT_GOLD if unlocked else UITheme.TEXT_MUTED)
+		rom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		spine_vb.add_child(rom_lbl)
+		row.add_child(spine)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 4)
+		row.add_child(info_vb)
+
+		if unlocked:
+			var read_tag: String = "  ✓ Read" if already_read else ""
+			var t_lbl: Label = UITheme.make_label(btitle + read_tag, 14, UITheme.TEXT_GOLD)
+			t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info_vb.add_child(t_lbl)
+
+			var meta_lbl: Label = UITheme.make_label("By %s  •  %s  •  %d Pages" % [bauthor, bregion, page_cnt], 12, Color(0.72, 0.88, 0.98, 1.0))
+			meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info_vb.add_child(meta_lbl)
+
+			var read_b: Button = Button.new()
+			read_b.text = "📖 Read Volume (%d Pages)" % page_cnt
+			UITheme.style_button(read_b, UITheme.BORDER_GOLD)
+			read_b.add_theme_font_size_override("font_size", 12)
+			var cap_bid: String = bid
+			read_b.pressed.connect(func() -> void:
+				open_old_book_reader(cap_bid, 0)
+			)
+			info_vb.add_child(read_b)
+		else:
+			var lock_lbl: Label = UITheme.make_label("Old Book Vol. %s — Unrecovered Volume" % vol_rom, 14, UITheme.TEXT_MUTED)
+			lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info_vb.add_child(lock_lbl)
+
+			info_vb.add_child(UITheme.make_label("Region: %s" % bregion, 12, Color(0.62, 0.72, 0.84, 0.90)))
+
+			var hint_lbl: Label = UITheme.make_label(bhint, 12, Color(0.84, 0.79, 0.68, 0.92))
+			hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info_vb.add_child(hint_lbl)
+
+		shelf_grid.add_child(card)
+
+
+func _render_old_book_reader(book: Dictionary) -> void:
+	var bid: String = str(book.get("id", ""))
+	var vol_num: int = int(book.get("volume", 1))
+	var vol_rom: String = str(book.get("volume_roman", _format_volume_roman(vol_num)))
+	var btitle: String = str(book.get("title", "Old Book"))
+	var bauthor: String = str(book.get("author", "Unknown Scribe"))
+	var bregion: String = str(book.get("region", "Orenthia"))
+	var pages_v: Variant = book.get("pages", [])
+	var pages: Array = (pages_v as Array) if typeof(pages_v) == TYPE_ARRAY else []
+	var page_total: int = maxi(1, pages.size())
+	_book_page_idx = clampi(_book_page_idx, 0, page_total - 1)
+	var page_text: String = str(pages[_book_page_idx]) if not pages.is_empty() else ""
+	GameState.set_flag("flag_old_book_read_" + bid, true)
+
+	# Top navigation bar
+	var top_bar: HBoxContainer = HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 10)
+	var back_b: Button = Button.new()
+	back_b.text = "← Back to Old Books Shelf (%d/%d)" % [count_unlocked_old_books(), get_old_books_total()]
+	UITheme.style_button(back_b, UITheme.BORDER_GOLD)
+	back_b.add_theme_font_size_override("font_size", 13)
+	back_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_page_turn")
+		_selected_book_id = ""
+		_book_page_idx = 0
+		_open_gallery("books")
+	)
+	top_bar.add_child(back_b)
+
+	var top_spc: Control = Control.new()
+	top_spc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(top_spc)
+
+	top_bar.add_child(UITheme.make_label("Volume %s of XII  •  Page %d / %d" % [vol_rom, _book_page_idx + 1, page_total], 14, UITheme.TEXT_GOLD))
+	_body.add_child(top_bar)
+
+	# Antique leather-and-vellum Book Reader card
+	var reader_card: PanelContainer = PanelContainer.new()
+	var reader_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.15, 0.11, 0.09, 0.97), UITheme.BORDER_GOLD, 8, 2)
+	reader_sb.content_margin_left = 22
+	reader_sb.content_margin_right = 22
+	reader_sb.content_margin_top = 18
+	reader_sb.content_margin_bottom = 18
+	reader_card.add_theme_stylebox_override("panel", reader_sb)
+
+	var rvb: VBoxContainer = VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 12)
+	reader_card.add_child(rvb)
+
+	var title_hb: HBoxContainer = HBoxContainer.new()
+	title_hb.add_theme_constant_override("separation", 10)
+	var t_lbl: Label = UITheme.make_label("📖 " + btitle, 19, UITheme.TEXT_GOLD)
+	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_hb.add_child(t_lbl)
+	title_hb.add_child(UITheme.make_label("Page %d / %d" % [_book_page_idx + 1, page_total], 14, Color(0.96, 0.86, 0.56, 1.0)))
+	rvb.add_child(title_hb)
+
+	rvb.add_child(UITheme.make_label("Author: %s   •   Region: %s" % [bauthor, bregion], 13, Color(0.74, 0.88, 0.98, 1.0)))
+
+	var div_line: ColorRect = ColorRect.new()
+	div_line.custom_minimum_size = Vector2(0, 2)
+	div_line.color = Color(0.85, 0.70, 0.34, 0.55)
+	rvb.add_child(div_line)
+
+	# Folio page prose with BBCode italics ([i]...[/i])
+	var page_panel: PanelContainer = PanelContainer.new()
+	var page_sb: StyleBoxFlat = UITheme.make_panel_style(Color(0.11, 0.09, 0.08, 0.94), Color(0.62, 0.50, 0.28, 0.80), 6, 1)
+	page_sb.content_margin_left = 18
+	page_sb.content_margin_right = 18
+	page_sb.content_margin_top = 16
+	page_sb.content_margin_bottom = 16
+	page_panel.add_theme_stylebox_override("panel", page_sb)
+	page_panel.custom_minimum_size = Vector2(0, 170)
+
+	var rtb: RichTextLabel = RichTextLabel.new()
+	rtb.bbcode_enabled = true
+	rtb.fit_content = true
+	rtb.scroll_active = false
+	rtb.selection_enabled = false
+	rtb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rtb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rtb.add_theme_font_size_override("normal_font_size", 16)
+	rtb.add_theme_font_size_override("italics_font_size", 16)
+	rtb.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
+	rtb.text = page_text
+	page_panel.add_child(rtb)
+	rvb.add_child(page_panel)
+
+	# Pagination controls
+	var nav_hb: HBoxContainer = HBoxContainer.new()
+	nav_hb.add_theme_constant_override("separation", 12)
+
+	var prev_b: Button = Button.new()
+	prev_b.text = "← Previous Page"
+	prev_b.disabled = (_book_page_idx <= 0)
+	UITheme.style_button(prev_b, UITheme.BORDER_GOLD)
+	prev_b.pressed.connect(func() -> void:
+		turn_old_book_page(-1)
+	)
+	nav_hb.add_child(prev_b)
+
+	var page_mid: Label = UITheme.make_label("—  Page %d / %d  —" % [_book_page_idx + 1, page_total], 15, UITheme.TEXT_GOLD)
+	page_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page_mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nav_hb.add_child(page_mid)
+
+	var next_b: Button = Button.new()
+	next_b.text = "Next Page →"
+	next_b.disabled = (_book_page_idx >= page_total - 1)
+	UITheme.style_button(next_b, UITheme.BORDER_GOLD)
+	next_b.pressed.connect(func() -> void:
+		turn_old_book_page(1)
+	)
+	nav_hb.add_child(next_b)
+	rvb.add_child(nav_hb)
+
+	var colophon: Label = UITheme.make_label(
+		"Catalogued by Historian Julian Quill & Novice Yves Bellringer  •  Fortress Alabaster Library",
+		12,
+		UITheme.TEXT_MUTED
+	)
+	colophon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rvb.add_child(colophon)
+
+	_body.add_child(reader_card)
 
 
 func _get_bond_star_id(sc: Dictionary) -> String:

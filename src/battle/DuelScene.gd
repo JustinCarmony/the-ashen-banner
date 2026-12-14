@@ -802,8 +802,8 @@ func _choose_stance(stance: String) -> void:
 
 	if not _headless:
 		await _play_clash_animation(stance, enemy_stance, p_dmg, e_dmg, engine.outcome == "mercy_true_ending")
-
-	_refresh_bars()
+	else:
+		_refresh_bars(false)
 
 	if engine.outcome != "ongoing":
 		_show_conclusion()
@@ -823,6 +823,7 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 			_vfx_layer.spawn_mercy_burst(Vector2(640.0, 380.0))
 		_flash_screen(Color(1.0, 0.92, 0.55, 0.78), 0.55)
 		_shake_stage(9.0, 0.40)
+		_refresh_bars(true)
 		await get_tree().create_timer(0.85).timeout
 		_stance_banner.visible = false
 		return
@@ -891,6 +892,8 @@ func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg
 		_flash_sprite(_p_sprite, Color(2.4, 2.2, 2.0, 1.0), Color(1.7, 0.32, 0.32, 1.0))
 	elif p_stance == "defend" and e_stance == "attack":
 		_spawn_duel_popup(_p_base_pos + Vector2(10.0, -14.0), "PARRY!", Color(0.46, 0.92, 1.0, 1.0), 23, false)
+
+	_refresh_bars(true)
 
 	# Recoil back to stance
 	var tw_out: Tween = create_tween()
@@ -989,13 +992,11 @@ func _show_conclusion() -> void:
 	cont.call_deferred("grab_focus")
 
 
-func _refresh_bars() -> void:
-	_p_bar.max_value = maxi(1, engine.player_max_hp)
-	_p_bar.value = clampi(engine.player_hp, 0, maxi(1, engine.player_max_hp))
+func _refresh_bars(animate: bool = false) -> void:
+	_set_hp_bar_value(_p_bar, engine.player_hp, engine.player_max_hp, animate)
 	_p_hp_lbl.text = "HP  %d / %d" % [engine.player_hp, engine.player_max_hp]
 
-	_e_bar.max_value = maxi(1, engine.enemy_max_hp)
-	_e_bar.value = clampi(engine.enemy_hp, 0, maxi(1, engine.enemy_max_hp))
+	_set_hp_bar_value(_e_bar, engine.enemy_hp, engine.enemy_max_hp, animate)
 	_e_hp_lbl.text = "HP  %d / %d" % [engine.enemy_hp, engine.enemy_max_hp]
 
 
@@ -1175,22 +1176,87 @@ func _make_outlined_label(text: String, size: int, col: Color, outline: int = 4)
 	return lbl
 
 
+func _get_hp_bar_fill_color(cur_val: int, max_val: int, is_enemy: bool) -> Color:
+	if is_enemy:
+		return Color(0.86, 0.20, 0.24, 1.0)
+	var pct: float = float(cur_val) / float(maxi(1, max_val))
+	return UITheme.HP_GREEN if pct > 0.45 else (UITheme.HP_WARN if pct > 0.22 else UITheme.HP_DANGER)
+
+
 func _make_hp_bar(max_val: int, cur_val: int, is_enemy: bool) -> ProgressBar:
-	var bar: ProgressBar = ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = maxi(1, max_val)
-	bar.value = clampi(cur_val, 0, maxi(1, max_val))
+	var safe_max: int = maxi(1, max_val)
+	var safe_cur: int = clampi(cur_val, 0, safe_max)
+
+	var trail_bar: ProgressBar = ProgressBar.new()
+	trail_bar.show_percentage = false
+	trail_bar.max_value = safe_max
+	trail_bar.value = safe_cur
+	trail_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
 	bg.bg_color = Color(0.08, 0.06, 0.11, 0.94)
 	bg.border_color = UITheme.BORDER_CRIMSON if is_enemy else UITheme.BORDER_GOLD
 	bg.set_border_width_all(1)
 	bg.set_corner_radius_all(3)
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = Color(0.86, 0.20, 0.24, 1.0) if is_enemy else UITheme.HP_GREEN
-	fill.set_corner_radius_all(2)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
+	var trail_fill: StyleBoxFlat = StyleBoxFlat.new()
+	trail_fill.bg_color = Color(1.0, 0.80, 0.28, 0.95)
+	trail_fill.set_corner_radius_all(2)
+	trail_bar.add_theme_stylebox_override("background", bg)
+	trail_bar.add_theme_stylebox_override("fill", trail_fill)
+
+	var fg_bar: ProgressBar = ProgressBar.new()
+	fg_bar.name = "FgHpBar"
+	fg_bar.show_percentage = false
+	fg_bar.max_value = safe_max
+	fg_bar.value = safe_cur
+	fg_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	fg_bar.set_anchors_preset(PRESET_FULL_RECT)
+	var fg_bg: StyleBoxEmpty = StyleBoxEmpty.new()
+	var fg_fill: StyleBoxFlat = StyleBoxFlat.new()
+	fg_fill.bg_color = _get_hp_bar_fill_color(safe_cur, safe_max, is_enemy)
+	fg_fill.set_corner_radius_all(2)
+	fg_bar.add_theme_stylebox_override("background", fg_bg)
+	fg_bar.add_theme_stylebox_override("fill", fg_fill)
+	trail_bar.add_child(fg_bar)
+
+	trail_bar.set_meta("fg_bar", fg_bar)
+	trail_bar.set_meta("fg_fill", fg_fill)
+	trail_bar.set_meta("is_enemy_bar", is_enemy)
+	return trail_bar
+
+
+func _set_hp_bar_value(bar: ProgressBar, new_val: int, max_val: int, animate: bool = true) -> void:
+	if bar == null or not is_instance_valid(bar):
+		return
+	var safe_max: int = maxi(1, max_val)
+	var safe_cur: int = clampi(new_val, 0, safe_max)
+	var is_enemy: bool = bool(bar.get_meta("is_enemy_bar")) if bar.has_meta("is_enemy_bar") else false
+	var fg_v: Variant = bar.get_meta("fg_bar") if bar.has_meta("fg_bar") else null
+	var fg_bar: ProgressBar = fg_v if fg_v is ProgressBar else null
+	var fg_fill_v: Variant = bar.get_meta("fg_fill") if bar.has_meta("fg_fill") else null
+	var fg_fill: StyleBoxFlat = fg_fill_v if fg_fill_v is StyleBoxFlat else null
+
+	bar.max_value = safe_max
+	if fg_bar != null and is_instance_valid(fg_bar):
+		fg_bar.max_value = safe_max
+		fg_bar.value = float(safe_cur)
+	if fg_fill != null:
+		fg_fill.bg_color = _get_hp_bar_fill_color(safe_cur, safe_max, is_enemy)
+
+	if bar.has_meta("trail_tween"):
+		var prev_tw_v: Variant = bar.get_meta("trail_tween")
+		if prev_tw_v is Tween:
+			var prev_tw: Tween = prev_tw_v
+			if prev_tw.is_valid():
+				prev_tw.kill()
+		bar.remove_meta("trail_tween")
+
+	if _headless or not animate or float(safe_cur) >= bar.value:
+		bar.value = float(safe_cur)
+		return
+
+	var tw: Tween = create_tween()
+	tw.tween_property(bar, "value", float(safe_cur), 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	bar.set_meta("trail_tween", tw)
 
 
 func _make_ground_shadow(w: float, h: float) -> Panel:

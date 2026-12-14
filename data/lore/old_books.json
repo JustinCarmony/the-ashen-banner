@@ -1,0 +1,225 @@
+{
+  "version": "1.0",
+  "curators": [
+    "Julian Quill",
+    "Yves Bellringer"
+  ],
+  "books": [
+    {
+      "id": "book_01_first_schism",
+      "volume": 1,
+      "volume_roman": "I",
+      "title": "Old Book Vol. I: Annals of the First Schism",
+      "author": "Brother Anselm of the Sunken Reliquary",
+      "region": "Greenhollow Borderlands",
+      "unlock_hint": "Julian Quill's Note: \"Unseal the ancient rune locks inside the Sunken Reliquary north of Greenhollow to recover this soot-edged chronicle.\"",
+      "unlock_condition": {
+        "type": "puzzle_solved",
+        "value": "flag_puzzle_sunken_reliquary_solved"
+      },
+      "pages": [
+        "Before Orenthia quarried marble or Vaelor drove iron pegs into the northern passes, there was no border along the Silver-Weir—only the Single Stewardship. Three river-leagues below the glacier saddle stood the Limestone Concord, where hearth-wardens and law-speakers shared one altar beneath an undivided True Rune. The oldest rubbings in the Sunken Reliquary record neither the king's name nor the queen's; they call them simply [i]the Keeper of Bread[/i] and [i]the Keeper of Scales[/i]. For four generations their compact held the valley against flood, winter dearth, and brigand warlords.",
+        "The fracture began not in hatred, but in terror after three lean harvests. The Keeper of Scales demanded strict granary seizure and armed road-tolls so the mountain cantons would not perish; the Keeper of Bread opened the storehouses freely and refused to draw iron against starving rafters. On the night of the winter solstice, both reached for the single altar-stone at once. Witnesses swore the river boiled white from gorge to estuary as the Rune tore apart along its living grain—half flaring warm as hearth-coal, half freezing into austere sovereign light.",
+        "From that sundering were born the Seal of Ember and the Seal of Crown—and in the hollow scar between them woke a voiceless hunger the abbey chroniclers named the Shattered Covenant. Whenever twin bearers rise in one century, that remnant feeds on every unhealed grievance until mercy and order devour one another. Yet Brother Anselm closed his final leaf with a quiet postscript preserved by Seraphina Dusk: [i]A sundered ring cannot be hammered whole by a single fist. Only when a hundred and eight unforced oaths hold the ember steady will the iron bow without breaking.[/i]"
+      ]
+    },
+    {
+      "id": "book_02_silverweir_treaties",
+      "volume": 2,
+      "volume_roman": "II",
+      "title": "Old Book Vol. II: Treaties of the Silver-Weir",
+      "author": "Magistrate-Scribe Cassius Veren",
+      "region": "Orenthian Heartland",
+      "unlock_hint": "Julian Quill's Note: \"Walk the marble colonnades of Orenthia Senate City, where unredacted copies of the First Civic Charter still pass between reformist clerks.\"",
+      "unlock_condition": {
+        "type": "visited_map",
+        "value": "orenthia_senate_city"
+      },
+      "pages": [
+        "When the Six Free Cities signed the First Civic Charter at Fortress Alabaster two centuries ago, the delegates deliberately left their swords stacked outside the limestone quay. Sunhaven Port brought harbor charts; Cedarvale Town brought seasoned timber tallies; Mirefen sent eel-weir wardens; Brassgate Citadel dispatched iron factors; Highspire Abbey offered monastic witnesses; and Orenthia Senate City provided the clerk's ink. Article One was short enough for a ferryman's child to memorize: [i]No lock upon the Silver-Weir shall be chained against grain, medicine, or unarmed passage in time of frost.[/i]",
+        "Half a century later, the Treaty of Highspire extended those river guarantees northward to the highland baronies that would one day coalesce into the Vaelorian Hegemony. Under its silver seal, northern pig-iron and mountain wool traveled southward down Emerald Bridge without excise in exchange for guaranteed winter barges of lowland wheat and salt fish. For ninety peaceful years the river ran fat with two-way commerce, while Fortress Alabaster's neutral council rooms gathered harmless dust because river folk settled disputes over cider rather than drawn pikes.",
+        "Every later war grew from footnotes tucked quietly into the back margins of the Senate Rotunda's customs ledgers. Clever codicils—championed by wealthy merchant syndicates long before Senator Lord Corvus inherited their marble benches—redefined [i]time of frost[/i] as a matter of discretionary quorum vote rather than plain weather. Reformist Senator Marcus Valerius underlined that clause three times in crimson ink before smuggling this volume to Brother Yves Bellringer, writing beneath it: [i]A republic does not fall when an enemy crosses its bridge. It falls the morning its lawyers price a neighbor's hunger.[/i]"
+      ]
+    },
+    {
+      "id": "book_03_cooks_manifesto",
+      "volume": 3,
+      "volume_roman": "III",
+      "title": "Old Book Vol. III: The Cook's Manifesto of Sunhaven",
+      "author": "Rowan Emberkettle & the Quay Guild",
+      "region": "Sunhaven Coast",
+      "unlock_hint": "Julian Quill's Note: \"Visit Sunhaven Port's spice quays—every galley cook from the harbor piers to Corsair Cove quotes this grease-stained kitchen treatise.\"",
+      "unlock_condition": {
+        "type": "visited_map",
+        "value": "sunhaven_port"
+      },
+      "pages": [
+        "Rule One of the Sunhaven Skillet: never trust a general who eats separately from his pikemen, and never trust a sauce that hides stale fish behind double saffron. Down on Sunhaven Docks, where salt spray hits red-hot woks before dawn, a cook learns honesty fast. Silver-Weir trout pulled cold at first light needs only crisp willow smoke, coarse sea-salt, and a brush of aged oak soy. Overwork the delicate flesh, and even Barto of the Salt Kettle will hurl your bronze ladle straight into the morning tide.",
+        "Rule Two concerns spice-craft, regional respect, and harbor thrift. Crimson pepper off the southern coasters wakes a numbed palate after three days in wet mail, while whisper-truffles traded down from Cedarvale turn modest barley stock into velvet fit for a Senate banquet. Master Rowan Emberkettle insists every apprentice taste all four coasts before claiming an iron pan: Sunhaven's fiery harbor skewers, Mirefen's charcoal-glazed river eel, Cinderpeak's volcanic fire-salt venison, and Frostwatch's bright aurora frostberries chilled over silver-trout ribbons.",
+        "Rule Three is the only maxim Rowan ever carved into the oak handle of his own cleaver: [i]War breaks bones; supper mends morale.[/i] On the rain-lashed night refugees crowded the Fortress Alabaster docks with nothing left but soaked coats, no speech from the Great Hall steadied their hands like a steaming cauldron of Border Brigade Venison Stew and blistered Greenhollow Hearth Flatbread. [i]Feed a soldier well,[/i] Rowan scribbled beside a splash of Golden Quay Consomme on the final leaf, [i]and he remembers what peace tastes like—so he stops fighting for vengeance and starts fighting to come home.[/i]"
+      ]
+    },
+    {
+      "id": "book_04_cinderpeak_alloys",
+      "volume": 4,
+      "volume_roman": "IV",
+      "title": "Old Book Vol. IV: Cinderpeak Alloy Temper Tables",
+      "author": "Torin Ironbrow & Vorn Ashbeard",
+      "region": "Brassgate Forge-Marches",
+      "unlock_hint": "Julian Quill's Note: \"Solve the dwarven vent-seal puzzle deep inside Cinderpeak Mines to unlock the Forge Guild's fire-proof foundry folio.\"",
+      "unlock_condition": {
+        "type": "puzzle_solved",
+        "value": "flag_puzzle_cinderpeak_mines_solved"
+      },
+      "pages": [
+        "Lowland smiths judge iron by furnace color alone; Cinderpeak masters judge by ear, coal-scent, and the ring of the hammer after the third fold. Raw red-seam ore hauled from Deep-Vein Foreman Durin Basalt's lower shafts carries trace volcanic fire-salt that makes lazy billets split across the anvil face. Smelt it slow over twin leather bellows—never rush the limestone flux—and skim the glassy slag twice before pouring ingots. Vorn Ashbeard maintains that a furnace hurried by an imperial overseer's whip yields nothing but brittle spears that snap in the first mountain frost.",
+        "The Brassgate Guild's five elemental tempers require exact quenching baths recorded in brass notches along our smelting wall. [i]Ember Temper[/i] drinks hot basalt oil laced with crushed fire-salt at cherry-bright heat, granting biting edge weight for frontline blades. [i]Frost Temper[/i] cools in glacier-melt brine packed southward from Iron Pass, sharpening runic conductivity for caster-staves and battle-rods. [i]Gale Temper[/i] folds hollow spine-channels drawn by Astrid Coalhand's rapid water-driven trip-hammers, shaving a full pound off a halberd's swing without sacrificing reach or parry strength.",
+        "[i]Ironclad Temper[/i] doubles the carbon fold along the flat of the blade until enemy shields ring off it like sleet, while our rarest craft—[i]Starlight Temper[/i]—requires ember-ore heated only under a clear highland moon and quenched in springwater blessed at Highspire Abbey. Before choosing exile from Brassgate Citadel, Master Torin Ironbrow added a blunt warning in foundry charcoal across the bottom margin: [i]Never teach Starlight folding to any prince who asks for siege rams before plowshares. Good steel remembers the hand that asked for it.[/i]"
+      ]
+    },
+    {
+      "id": "book_05_108_constellations",
+      "volume": 5,
+      "volume_roman": "V",
+      "title": "Old Book Vol. V: Field Notes on the 108 Constellations",
+      "author": "Celeste Lune & Yves Bellringer",
+      "region": "Fortress Alabaster",
+      "unlock_hint": "Julian Quill's Note: \"Gather at least 36 Stars of Destiny beneath The Ashen Banner so Celeste Lune's celestial charts can be cross-referenced against the Tablet.\"",
+      "unlock_condition": {
+        "type": "stars_count",
+        "value": 36
+      },
+      "pages": [
+        "From the wind-scoured observatory atop Highspire Abbey, the autumn sky above Silver-Weir Gorge appears unchanged to casual eyes. Yet through Stargazer Celeste Lune's brass refractor, one hundred and eight faint stars pulse in quiet synchronization whenever a True Rune awakens in the basin below. Thirty-six trace a tight upper diadem known in abbey manuscripts as the Heavenly Crown; seventy-two form a broad, sturdy bowl beneath them called the Earthly Hearth. Neither figure dominates the other—rotate the brass astrolabe half a turn, and the bowl visibly upholds the crown.",
+        "After bringing her star-plates to Fortress Alabaster, Celeste spent seven sleepless nights comparing her sky measurements against the limestone Stone Tablet of Stars alongside novice Yves Bellringer. Their discovery startled even strategist Elena Maris: the stars do not flare when a warrior wins a tournament or inherits a noble crest. They kindle at the exact hour a soul chooses fellowship over private safety—whether a battle-scarred commander like Garrick Thorne laying down solitary pride, or a dockside cobbler like Ivo Stitchfoot deciding his awl belongs to a free people.",
+        "Yves recorded a striking footnote concerning the hundred-and-eighth recess carved at the very bottom rim of the limestone monolith. Even in weathered sanctuary fragments, its glyph is described as the smallest flame of all—neither general nor archmage, merely a quiet keeper of the final candle. [i]Chroniclers look up at thirty-six heroes and call it destiny,[/i] Celeste wrote in silver ink along her closing chart. [i]Look lower. Without the seventy-two ordinary stars holding the horizon level, even the brightest constellation falls straight into the river.[/i]"
+      ]
+    },
+    {
+      "id": "book_06_soren_marginalia",
+      "volume": 6,
+      "volume_roman": "VI",
+      "title": "Old Book Vol. VI: Soren Halstead's Academy Marginalia",
+      "author": "Soren Halstead (Annotated by Elena Maris)",
+      "region": "Orenthian Heartland",
+      "unlock_hint": "Julian Quill's Note: \"Defeat Grand Inquisitor Krell in the Senate Undercroft to reclaim the confiscated military academy notebooks locked inside his evidence vault.\"",
+      "unlock_condition": {
+        "type": "boss_defeated",
+        "value": "boss_undercroft_inquisitor"
+      },
+      "pages": [
+        "Recovered from a wax-sealed evidence crate in Grand Inquisitor Krell's vault beneath Orenthia Senate City, this battered tactics primer belonged to Cadet Soren Halstead two summers before the Night of Red Lanterns. His handwriting is neat, mercilessly compressed, and crowds every white margin around the printed Orenthian lectures. Beside an essay praising Senate emergency committees, young Soren wrote in iron-gall ink: [i]Seven hours to debate winter relief grain; four hours to vote blockade tolls. A fractured council is merely cruelty that signs its name in plural so no man loses sleep.[/i]",
+        "Halfway through the volume, the tone shifts from crisp academy irony to a darker, older grief. Pressed carefully between two fortification diagrams of Emerald Bridge sits a folded charcoal sketch of Greenhollow Village's timber mill—and beside it, two small figures fishing below Willow Shrine while a third leans on a wooden spear. In the margin of a treatise on imperial logistics, Soren noted: [i]Vaelor feeds its orphanages first and its palaces second. If the price of ending winter graves is a single iron hand that never hesitates, then mercy belongs only to those strong enough to enforce it.[/i]",
+        "Elena Maris added a single sheet of commentary in slate-blue ink after reading the confiscated notebook by tallow light inside Fortress Alabaster's War Room: [i]Every tactical calculation Soren wrote here is brilliant, and every moral premise is terrified. He did not embrace the Seal of Crown because he hungered for a gilded throne. He embraced it because he watched two hundred disarmed boys die at Red Lantern Gorge and swore he would never again leave Kaelen Vance, Mireille Halstead, or anyone he loved at the mercy of cowards.[/i]"
+      ]
+    },
+    {
+      "id": "book_07_cedarvale_ballads",
+      "volume": 7,
+      "volume_roman": "VII",
+      "title": "Old Book Vol. VII: Songs of the Cedarvale Archers",
+      "author": "Collected by Lysandre Lute & Talia Wren",
+      "region": "Orenthian Heartland",
+      "unlock_hint": "Julian Quill's Note: \"Visit Cedarvale Town beside the Whispering Woods, where forest wardens and bowyers still sing these marching verses around cedar fires.\"",
+      "unlock_condition": {
+        "type": "visited_map",
+        "value": "cedarvale_town"
+      },
+      "pages": [
+        "When autumn mist clings low beneath the Whispering Woods, Cedarvale bowyers insist a seasoned yew stave remembers every melody sung while it cured above the hearth rafters. First among the wardens' ballads is [i]The Three-Feather Whistle[/i], taught to sharp-eyed youngsters like Talia Wren and Tomas Reed before they ever draw a forty-pound hunting bow: [i]First shaft for the wind to measure / Second shaft to turn the boar / Third shaft kept behind the shoulder / For the wolf at neighbor's door.[/i] Every forest scout still hums its cadence to steady breath before loosing.",
+        "A merrier drinking air—[i]The Tax-Bailiff's Velvet Hat[/i]—recounts the spring an Orenthian Senate toll-collector rode into Cedarvale Town to levy a fresh stump-tax on fallen kindling. According to Warden Fiona Silverleaf's laughing chorus, three hooded archers stepped out of the hemlock shade, pinned the bailiff's plumed cap cleanly to an oak branch forty paces away without grazing a single hair, and politely escorted him back toward Emerald Bridge with a wicker basket of warm apple tarts and a stamped receipt signed [i]The Whispering Canopy[/i].",
+        "The final ballad in Lysandre Lute's weathered songbook is sung quietly, without hand-drums, whenever armored riders appear along the northern timberline: [i]Hold the hollow, bend like cedar / Break no bough that shelters kin / Ash may drift across the clearing / Green shoots climb the bark again.[/i] After Prince Malakor's raiders scorched the outer orchard fences, Cedarvale townsfolk sang that third stanza while planting fresh seedlings straight through the gray soot—proving an archer's truest aim is never hatred, only the home she guards."
+      ]
+    },
+    {
+      "id": "book_08_mirefen_lanterns",
+      "volume": 8,
+      "volume_roman": "VIII",
+      "title": "Old Book Vol. VIII: Mirefen Fen-Lantern Customs",
+      "author": "Silas Moor, Lantern-Walker of the Fen",
+      "region": "Mirefen Wetlands",
+      "unlock_hint": "Julian Quill's Note: \"Align the ancient marsh beacons in Mist Marsh Ruins east of Mirefen Outpost to locate Silas Moor's oilcloth fen-almanac.\"",
+      "unlock_condition": {
+        "type": "puzzle_solved",
+        "value": "flag_puzzle_mist_marsh_ruins_solved"
+      },
+      "pages": [
+        "Strangers dismiss Mirefen as a drowned wasteland because they enter at noon and trust dry parchment maps. Marsh folk know better: every timber causeway shifts after spring thaw, and a map without lantern-code is merely a polite invitation to sink up to your chin. Along the reed-piers of Mirefen Outpost, four colored wicks govern all night passage—warm amber for solid boardwalk, pale green for shallow punt-water, double white for eel-nets stretched across the channel, and shrouded blue for pockets of bog-gas rising near Mist Marsh Ruins.",
+        "Never follow a solitary blue flame that bobs faster than a walking pole, cautions marsh herbalist Cora Nightshade. Will-o'-wisps mimic the exact tint of a guide's glass hood to lure hasty couriers off the firm peat ridges into bottomless silt. True fen-wardens like Silas Moor always fasten a small brass reed-bell beneath the lantern bail—two clear chimes at every tenth pace—so a traveler blinded by dense white fog can steer safely by rhythm even when river-mist swallows the wick at arm's length.",
+        "On the Eve of All-Tides, every stilt-house in Mirefen sets a cedar-bark boat adrift carrying one tallow candle for kin claimed by flood, fever, or war. No family name is painted upon the prow, because marsh custom holds that the Silver-Weir knows its own without ink. When displaced families from Sunhaven Port and Greenhollow floated their candles beside Mirefen's skiffs this autumn, Silas noted in waterproofed charcoal: [i]A fen-lantern never asks which city pressed the oil. It only asks whose boots still need the path.[/i]"
+      ]
+    },
+    {
+      "id": "book_09_highspire_bells",
+      "volume": 9,
+      "volume_roman": "IX",
+      "title": "Old Book Vol. IX: Highspire Bell-Casting Ledger",
+      "author": "Brother Alaric & Sister Magdalena",
+      "region": "Highspire Highlands",
+      "unlock_hint": "Julian Quill's Note: \"Purge Arch-Alchemist Malvorn beneath Highspire Abbey so the cloister belfry ledgers can be safely unsealed.\"",
+      "unlock_condition": {
+        "type": "boss_defeated",
+        "value": "boss_catacomb_plague_lord"
+      },
+      "pages": [
+        "Every great bronze bell hanging inside Highspire Abbey's cloud-line belfry carries three careful entries in this brass-clasped ledger: the exact weights of copper and tin poured into its loam pit, the highland village that hauled timber for the firing kiln, and the tonal voice its rim carries across the gorge. [i]Mercy[/i], the eldest and deepest bell, was cast two hundred and forty winters ago with seven silver coins melted directly into the bronze—donated by three Orenthian quarrymen and four northern wool-drovers after a joint avalanche rescue.",
+        "Abbey novices memorize the five Highland Tolls long before they touch illuminated manuscripts. One slow stroke every minute guides lost mountaineers down from whiteout ridges; twin alternating chimes announce safe passage of healing caravans; three sharp strikes warn valley shepherds of rockfall; and the unbroken Midnight Peal sounds only when sanctuary itself is violated. For three centuries that fourth cadence remained nothing more than solemn ink upon vellum—until Arch-Alchemist Malvorn's black-cloaked riders dropped violet plague-censers down the ancient catacomb vents.",
+        "Sister Magdalena's steady hand resumes on the soot-smudged leaf written the dawn after the Plague of Bells was broken. [i]The bronze cracked three inches along Mercy's skirt from ringing twelve straight hours through poisoned mountain fog,[/i] she recorded. [i]Brother Alaric forged his iron warhammer from a fallen clapper, while Elara Sunweaver restored the amber rose-glass wards above the shafts. Yet we voted never to melt Mercy down. Let the scar remain in her voice, so every valley hears what sanctuary cost—and that it stood.[/i]"
+      ]
+    },
+    {
+      "id": "book_10_great_winter",
+      "volume": 10,
+      "volume_roman": "X",
+      "title": "Old Book Vol. X: Chronicles of the Great Winter Famine",
+      "author": "Elders of Frostwatch & Freya Stormcaller",
+      "region": "Vaelorian North",
+      "unlock_hint": "Julian Quill's Note: \"Cross Iron Pass into Frostwatch Village, where the famine remembrance ledger is preserved beside the great stone granary.\"",
+      "unlock_condition": {
+        "type": "visited_map",
+        "value": "frostwatch_village"
+      },
+      "pages": [
+        "This chronicle is not bound in gilt Senate calfskin; it is stitched with sinew from coarse sheep-vellum and scraped birch-bark sheets kept thirty winters past inside Frostwatch Village's stone granary vault. Each dated entry is brief because gall-ink froze solid inside the quills by mid-November. [i]Third killing frost before the harvest moon. Highland barley blackened on the stalk. Upper Silver-Weir sealed three spans thick beneath blue ice. Three village elders sent southward toward Emerald Bridge with mining deeds, timber charters, and silver promissory notes.[/i] Below that line sits a month of silent tally marks.",
+        "When the barefoot envoys returned empty-handed—their feet wrapped in oiled sacking, carrying word that the Orenthia Senate had chained the river grain locks shut by seven votes—Frostwatch did not break into panic. Mothers boiled sweet inner pine-bark with melted snow; woodcutters shared their final split cedar logs with widows; and Silverfang Wolf-Clan hunters carried frozen elk-jerky down Wolf Ridge Trail without asking a single copper coin in trade. Even so, thirty-two thousand northern souls did not live to hear the April thaw.",
+        "Blind elder Freya Stormcaller dictated the closing leaf so southern travelers who cross Iron Pass in peace might grasp the sorrow carved beneath every northern hearthstone: [i]General Cassian Falk was a ten-year-old boy when he dug a shallow trench in frozen scree for his younger sister. Remember that grave whenever you face Vaelorian banners. Never mistake a scarred people's iron armor for love of war—and never let hunger write the laws of either bank again.[/i]"
+      ]
+    },
+    {
+      "id": "book_11_ironcrown_architect",
+      "volume": 11,
+      "volume_roman": "XI",
+      "title": "Old Book Vol. XI: Diary of an Ironcrown Architect",
+      "author": "Master Mason Hendrik Vael (Trans. Willem Stone)",
+      "region": "Vaelorian North",
+      "unlock_hint": "Julian Quill's Note: \"Advance the campaign to Act 4 (Eve of Ironcrown), when captured northern blueprints and mason journals reach the Fortress Alabaster War Room.\"",
+      "unlock_condition": {
+        "type": "chapter_reached",
+        "value": "ch16_eve_of_ironcrown"
+      },
+      "pages": [
+        "Emperor Aldric commissioned Ironcrown Palace not as a gilded pleasure court, but as an unyielding winter granary crowned with a basalt fortress. My draftsmen quarried dark stone straight out of the glacier spine, setting thirty-foot curtain walls at a deliberate inward batter so avalanche snow slides harmlessly off the lower bastions. Yet when my diggers sank the central foundation piers forty yards below the great throne room, our iron picks struck dressed pale limestone far older than Vaelor itself—a circular vaulted hall already carved with twin interlocking ring-glyphs.",
+        "I begged the imperial court to wall off that lower chamber, for the stale air down there carried a faint metallic hum that made bronze plumb-bobs twitch and hardened quarrymen weep without knowing why. Palace scholars overruled my warning, naming the subterranean ring the Vault of Covenants and building the central water cisterns directly above its keystone arch. Years later, when Prince Malakor took command of the outer wards, he ordered narrow killing-galleries cut along my wide granary ramps—turning a fortress built to feed the North into an engine built to bleed it.",
+        "Masonry Master Willem Stone, who translated these cramped northern field notes for Fortress Alabaster's war council, appended a builder's postscript at the foot of the blueprint: [i]Master Hendrik left one quiet mercy hidden inside his stonework. Beneath the eastern courtyard stair runs an unmortared drainage culvert wide enough for two armored soldiers abreast, marked by three tiny chisels incised upon the lintel. Even an architect serving an iron throne knew a stronghold should always leave one door open for deliverance.[/i]"
+      ]
+    },
+    {
+      "id": "book_12_weeping_willow",
+      "volume": 12,
+      "volume_roman": "XII",
+      "title": "Old Book Vol. XII: Under the Weeping Willow (Fragment)",
+      "author": "Preserved by Mireille Halstead & Liora Vance",
+      "region": "Greenhollow Borderlands",
+      "unlock_hint": "Julian Quill's Note: \"Reach the Siege of Ironcrown (Chapter 17) as the Twin Seals draw near their reckoning—or uncover the fragment tucked beneath Willow Shrine's roots.\"",
+      "unlock_condition": {
+        "type": "chapter_reached",
+        "value": "ch17_siege_of_ironcrown"
+      },
+      "pages": [
+        "Three folded sheets, water-stained along the lower seam where someone once dropped them beside the Silver-Weir shallows and pressed them flat inside an apothecary's herb book. No grand heading stands at the top—only a rough charcoal drawing of the ancient weeping willow overhanging Willow Shrine outside Greenhollow Village, its long trailing boughs dipping into the clear current. Beneath the sketch, in a younger hand unmistakably matching Kaelen Vance's childhood slate, runs a half-erased tally of wooden-sword bouts: [i]Soren 14, Kaelen 13, Liora 19 (unfair reach with ash-spear, rematch after harvest).[/i]",
+        "The second sheet belongs to Mireille Halstead, written by lamplight on the crisp autumn eve the boys marched north to join the Youth Border Brigade: [i]Soren pretended not to care when Liora Vance tied dried willow-leaf charms to both their marching packs, yet I watched him tuck his green ribbon inside his breastplate where no drill sergeant would spot it. He promised me the border armistice would be signed before the wild geese turned south, and that all three of them would sit beneath the weeping willow again before first snow.[/i]",
+        "Only four lines survive on the torn final leaf—scrawled in hurried bridge-charcoal on the night after Red Lantern Gorge, before the Twin Seals drove brother against brother: [i]If the river carries us apart, wait beneath the weeping willow where the water still remembers our names. No crown is worth an empty hearth. Come home before the ember goes out.[/i] Brother Yves Bellringer bound the fragile sheets in pale alabaster silk and left the last leaf blank—waiting for how the oath will end."
+      ]
+    }
+  ]
+}
