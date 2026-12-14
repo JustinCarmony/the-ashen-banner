@@ -27,6 +27,17 @@ const ELEMENT_ICON_PATHS: Dictionary = {
 	"shadow": "res://assets/art/ui/icon_elem_shadow.png",
 }
 
+const STATUS_ICON_PATHS: Dictionary = {
+	"poison": "res://assets/art/ui/icon_status_poison.png",
+	"burn": "res://assets/art/ui/icon_status_burn.png",
+	"freeze": "res://assets/art/ui/icon_status_freeze.png",
+	"stun": "res://assets/art/ui/icon_status_stun.png",
+	"regen": "res://assets/art/ui/icon_status_regen.png",
+	"shield": "res://assets/art/ui/icon_status_shield.png",
+	"atk_up": "res://assets/art/ui/icon_status_atk_up.png",
+	"def_up": "res://assets/art/ui/icon_status_def_up.png",
+}
+
 const WINDOW_THEMES: Array[Dictionary] = [
 	{
 		"id": "alabaster_classic",
@@ -303,6 +314,63 @@ static func get_element_icon(raw_element: String) -> Texture2D:
 
 static func make_element_icon_rect(raw_element: String, size_px: int = 20) -> TextureRect:
 	var tex: Texture2D = get_element_icon(raw_element)
+	if tex == null:
+		return null
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = tex
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.custom_minimum_size = Vector2(float(size_px), float(size_px))
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static func normalize_status_key(raw_status: String) -> String:
+	var key: String = raw_status.strip_edges().to_lower()
+	if key == "":
+		return ""
+	match key:
+		"poison", "venom", "toxic", "bleed", "psn":
+			return "poison"
+		"burn", "scorch", "ignite", "burning", "brn":
+			return "burn"
+		"freeze", "frozen", "chill", "frz":
+			return "freeze"
+		"stun", "daze", "paralyze", "shock", "stunned":
+			return "stun"
+		"regen", "vitality", "hot", "regeneration":
+			return "regen"
+		"shield", "barrier", "ward", "aegis", "damage_shield", "party_damage_shield", "shld":
+			return "shield"
+		"atk_up", "might", "fury", "valor", "str_up", "buff_atk", "atk+", "enrage":
+			return "atk_up"
+		"def_up", "guard", "iron", "fortify", "buff_def", "def+", "defending":
+			return "def_up"
+		_:
+			return ""
+
+
+static func get_status_icon_path(raw_status: String) -> String:
+	var canonical: String = normalize_status_key(raw_status)
+	if canonical == "":
+		return ""
+	return str(STATUS_ICON_PATHS.get(canonical, ""))
+
+
+static func get_status_icon(raw_status: String) -> Texture2D:
+	var path: String = get_status_icon_path(raw_status)
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var res: Resource = load(path)
+	if res is Texture2D:
+		return res as Texture2D
+	return null
+
+
+static func make_status_icon_rect(raw_status: String, size_px: int = 18) -> TextureRect:
+	var tex: Texture2D = get_status_icon(raw_status)
 	if tex == null:
 		return null
 	var tr: TextureRect = TextureRect.new()

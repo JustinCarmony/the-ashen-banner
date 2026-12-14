@@ -1010,6 +1010,24 @@ def main() -> int:
         ssize = read_png_size(spath)
         rep_ambient.check(ssize == (64, 64), f"Elemental Seal pixel icon assets/art/ui/{seal_name} must be valid 64x64 PNG (got {ssize})")
 
+    # Validate all 8 new 64x64 Status Effect pixel badges under assets/art/ui/
+    required_status_badges = [
+        "icon_status_poison.png",
+        "icon_status_burn.png",
+        "icon_status_freeze.png",
+        "icon_status_stun.png",
+        "icon_status_regen.png",
+        "icon_status_shield.png",
+        "icon_status_atk_up.png",
+        "icon_status_def_up.png",
+    ]
+    for badge_name in required_status_badges:
+        bpath = ui_dir / badge_name
+        exists_nonempty = bpath.is_file() and bpath.stat().st_size > 0
+        rep_ambient.check(exists_nonempty, f"Status Effect pixel badge missing or empty: assets/art/ui/{badge_name}")
+        bsize = read_png_size(bpath)
+        rep_ambient.check(bsize == (64, 64), f"Status Effect pixel badge assets/art/ui/{badge_name} must be valid 64x64 PNG (got {bsize})")
+
     reports.append(rep_ambient)
 
     # Print clean summary table

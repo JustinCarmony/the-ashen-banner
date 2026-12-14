@@ -48,6 +48,38 @@ var _briefing_active: bool = false
 var _briefing_tween: Tween = null
 
 
+static func format_terrain_tactical_summary(terrain: String) -> String:
+	var raw: String = terrain.strip_edges().to_lower()
+	var key: String = raw
+	match raw:
+		"plains":
+			key = "plain"
+		"hills":
+			key = "hill"
+		"fortress":
+			key = "fort"
+		"water":
+			key = "river"
+	var td_v: Variant = ArmyEngine.TERRAIN_DATA.get(key, {})
+	var td: Dictionary = td_v as Dictionary if typeof(td_v) == TYPE_DICTIONARY else {}
+	if td.is_empty():
+		var fallback_label: String = raw.capitalize() if raw != "" else "Plains"
+		return "%s (+0%% DEF)" % fallback_label
+	var def_bonus: int = int(td.get("def_bonus", 0))
+	var def_pct: int = def_bonus * 5
+	var move_cost: int = int(td.get("move_cost", 1))
+	var display_name: String = key.capitalize()
+	if key == "plain":
+		display_name = "Plains"
+	elif key == "fort":
+		display_name = "Fortress"
+	if key == "bridge":
+		return "%s (+%d%% DEF · Chokepoint)" % [display_name, def_pct]
+	if move_cost >= 99:
+		return "%s (+%d%% DEF · Impassable)" % [display_name, def_pct]
+	return "%s (+%d%% DEF)" % [display_name, def_pct]
+
+
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
 	var ctx: Dictionary = SceneRouter.pending_context
@@ -208,24 +240,41 @@ func _build_ui() -> void:
 	# Tactical Tile & Attack Preview Box
 	_preview_panel = PanelContainer.new()
 	UITheme.style_panel(_preview_panel, UITheme.BORDER_GOLD)
-	_preview_panel.custom_minimum_size = Vector2(335, 96)
+	_preview_panel.custom_minimum_size = Vector2(345, 96)
 	bhb.add_child(_preview_panel)
 
 	var pvb: VBoxContainer = VBoxContainer.new()
+	pvb.size_flags_horizontal = SIZE_EXPAND_FILL
+	pvb.clip_contents = true
+	pvb.custom_minimum_size = Vector2(0, 0)
 	pvb.add_theme_constant_override("separation", 3)
 	_preview_panel.add_child(pvb)
 
 	_preview_title_lbl = UITheme.make_label("TACTICAL PREVIEW", 14, UITheme.TEXT_GOLD)
+	_preview_title_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	_preview_title_lbl.clip_text = true
+	_preview_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_preview_title_lbl.custom_minimum_size = Vector2(0, 0)
 	pvb.add_child(_preview_title_lbl)
 
 	_preview_terrain_lbl = UITheme.make_label("Hover any tile for terrain & DEF %.", 12, UITheme.TEXT_CREAM)
+	_preview_terrain_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	_preview_terrain_lbl.clip_text = true
+	_preview_terrain_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_preview_terrain_lbl.custom_minimum_size = Vector2(0, 0)
 	pvb.add_child(_preview_terrain_lbl)
 
 	_preview_combat_lbl = UITheme.make_label("Select an ally & hover enemy for strike preview.", 12, Color(0.75, 0.88, 1.0, 1.0))
+	_preview_combat_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	_preview_combat_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview_combat_lbl.custom_minimum_size = Vector2(0, 0)
 	pvb.add_child(_preview_combat_lbl)
 
-	_preview_flank_lbl = UITheme.make_label("★ FLANK BONUS +25%! ★", 13, Color(1.0, 0.86, 0.24, 1.0))
+	_preview_flank_lbl = UITheme.make_label("⚔ FLANKING PINCER (+25% DMG)", 13, Color(1.0, 0.86, 0.24, 1.0))
+	_preview_flank_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	_preview_flank_lbl.clip_text = true
+	_preview_flank_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_preview_flank_lbl.custom_minimum_size = Vector2(0, 0)
 	_preview_flank_lbl.visible = false
 	pvb.add_child(_preview_flank_lbl)
 
@@ -603,14 +652,14 @@ func _render_grid() -> void:
 				btn.add_theme_font_size_override("font_size", 11)
 				var flank_tip: String = ""
 				if str(u["side"]) == "enemy" and not selected_unit.is_empty() and engine.is_flanking_attack(selected_unit, u):
-					flank_tip = " | FLANK BONUS +25%!"
-				btn.tooltip_text = "%s (%s) HP %d/%d ATK %d DEF %d MOV %d | %s (+%d%% DEF)%s" % [
+					flank_tip = " | ⚔ FLANKING PINCER (+25% DMG)"
+				btn.tooltip_text = "%s (%s) HP %d/%d ATK %d DEF %d MOV %d | %s%s" % [
 					str(u["name"]), str(u["unit_type"]), int(u["hp"]), int(u["max_hp"]), int(u["atk"]), int(u["def"]), int(u["mov"]),
-					str(t_info["label"]), int(t_info["def_bonus_pct"]), flank_tip
+					format_terrain_tactical_summary(t_name), flank_tip
 				]
 			else:
 				var mv_str: String = "Impassable" if bool(t_info["impassable"]) else ("Move %d" % int(t_info["move_cost"]))
-				btn.tooltip_text = "%s (%d, %d) — DEF +%d%% | %s" % [str(t_info["label"]), x, y, int(t_info["def_bonus_pct"]), mv_str]
+				btn.tooltip_text = "%s (%d, %d) — %s" % [format_terrain_tactical_summary(t_name), x, y, mv_str]
 			btn.add_theme_stylebox_override("normal", UITheme.make_panel_style(bg_col, border_col, 3, 2))
 			btn.add_theme_stylebox_override("hover", UITheme.make_panel_style(bg_col.lightened(0.15), Color(1, 0.9, 0.5), 3, 2))
 			btn.pressed.connect(func() -> void: _on_tile_clicked(pos))
@@ -625,22 +674,49 @@ func _on_tile_hovered(pos: Vector2i) -> void:
 	_update_preview(pos)
 
 
+func _set_preview_border_accent(is_flanking: bool) -> void:
+	if _preview_panel == null or not is_instance_valid(_preview_panel):
+		return
+	var sb: StyleBox = _preview_panel.get_theme_stylebox("panel")
+	if sb is StyleBoxFlat:
+		var flat: StyleBoxFlat = sb as StyleBoxFlat
+		flat.border_color = Color(1.0, 0.82, 0.24, 1.0) if is_flanking else UITheme.BORDER_GOLD
+
+
 func _update_preview(pos: Vector2i) -> void:
 	if _preview_title_lbl == null:
 		return
+	var t_name: String = engine.get_terrain_at(pos.x, pos.y)
 	var t_info: Dictionary = engine.get_terrain_info(pos.x, pos.y)
 	var t_label: String = str(t_info.get("label", "Plain"))
 	var def_pct: int = int(t_info.get("def_bonus_pct", 0))
 	var move_cost: int = int(t_info.get("move_cost", 1))
-	var move_txt: String = "Impassable" if bool(t_info.get("impassable", false)) else ("Move Cost: %d" % move_cost)
+	var is_impassable: bool = bool(t_info.get("impassable", false))
+	var t_summary: String = format_terrain_tactical_summary(t_name)
 	var cap: Vector2i = engine.get_capture_tile()
 	var cap_tag: String = "  ★ OBJECTIVE" if pos == cap else ""
 
 	_preview_title_lbl.text = "%s (%d, %d)%s" % [t_label.to_upper(), pos.x, pos.y, cap_tag]
-	_preview_terrain_lbl.text = "DEF Bonus: +%d%%   •   %s" % [def_pct, move_txt]
+	if is_impassable:
+		_preview_terrain_lbl.text = "Terrain: %s" % t_summary
+	else:
+		_preview_terrain_lbl.text = "Terrain: %s  •  Move %d" % [t_summary, move_cost]
+	var terrain_col: Color = Color(0.68, 0.96, 0.72, 1.0) if def_pct >= 15 else UITheme.TEXT_CREAM
+	_preview_terrain_lbl.add_theme_color_override("font_color", terrain_col)
 	_preview_flank_lbl.visible = false
+	_set_preview_border_accent(false)
 
 	var hovered_u: Dictionary = engine.get_unit_at(pos.x, pos.y)
+	if _selected_uid == "" and engine.outcome == "ongoing" and _unit_lbl != null:
+		if hovered_u.is_empty():
+			_unit_lbl.text = "Tile (%d, %d): %s — Select a blue allied unit to move or strike." % [pos.x, pos.y, t_summary]
+		else:
+			var side_tag: String = "Ally" if str(hovered_u["side"]) == "player" else "Enemy"
+			_unit_lbl.text = "%s: %s (%s) [%s] — HP %d/%d | ATK %d DEF %d" % [
+				side_tag, str(hovered_u["name"]), str(hovered_u["unit_type"]).capitalize(), t_summary,
+				int(hovered_u["hp"]), int(hovered_u["max_hp"]), int(hovered_u["atk"]), int(hovered_u["def"])
+			]
+
 	if hovered_u.is_empty():
 		if _selected_uid != "":
 			_preview_combat_lbl.text = "Reachable tile — click to advance." if pos in _reachable else "Hover an enemy unit to preview attack."
@@ -660,8 +736,9 @@ func _update_preview(pos: Vector2i) -> void:
 			range_tag, est_dmg, est_ctr, int(hovered_u["hp"]), int(hovered_u["max_hp"])
 		]
 		if flanked:
-			_preview_flank_lbl.text = "★ FLANK BONUS +25%! ★" if in_rng else "FLANK BONUS +25%! (Move in range)"
+			_preview_flank_lbl.text = "⚔ FLANKING PINCER (+25% DMG)" if in_rng else "⚔ FLANKING PINCER (+25% DMG) — Move in range"
 			_preview_flank_lbl.visible = true
+			_set_preview_border_accent(true)
 	else:
 		var side_lbl: String = "Ally" if str(hovered_u["side"]) == "player" else "Enemy"
 		_preview_combat_lbl.text = "%s: %s (%s) HP %d/%d | ATK %d DEF %d" % [
@@ -752,8 +829,9 @@ func undo_last_move() -> bool:
 	var orig_pos: Vector2i = Vector2i(from_x, from_y)
 	_hovered_pos = orig_pos
 	AudioManager.play_sfx("sfx_cancel")
-	_unit_lbl.text = "Move undone: %s returned to (%d, %d) — Select a tile or target." % [
-		str(u.get("name", uid)), from_x, from_y
+	var orig_terrain_txt: String = format_terrain_tactical_summary(engine.get_terrain_at(from_x, from_y))
+	_unit_lbl.text = "Move undone: %s returned to (%d, %d) [%s] — Select a tile or target." % [
+		str(u.get("name", uid)), from_x, from_y, orig_terrain_txt
 	]
 	_update_undo_button()
 	_render_grid()
@@ -793,9 +871,10 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 			_reachable.clear()
 		else:
 			_reachable = engine.get_reachable_tiles(clicked_u)
+		var tile_terrain_txt: String = format_terrain_tactical_summary(engine.get_terrain_at(pos.x, pos.y))
 		var undo_hint: String = " | [Z/Esc] Undo Move" if can_undo_move() else ""
-		_unit_lbl.text = "Selected: %s (%s) — HP %d/%d | ATK %d DEF %d | War Rune: %s (%d uses)%s" % [
-			str(clicked_u["name"]), str(clicked_u["unit_type"]), int(clicked_u["hp"]), int(clicked_u["max_hp"]),
+		_unit_lbl.text = "Selected: %s (%s) [%s] — HP %d/%d | ATK %d DEF %d | War Rune: %s (%d uses)%s" % [
+			str(clicked_u["name"]), str(clicked_u["unit_type"]), tile_terrain_txt, int(clicked_u["hp"]), int(clicked_u["max_hp"]),
 			int(clicked_u["atk"]), int(clicked_u["def"]), str(clicked_u["skill"]).replace("_", " ").capitalize(), int(clicked_u["skill_uses"]),
 			undo_hint
 		]
@@ -841,8 +920,9 @@ func _on_tile_clicked(pos: Vector2i) -> void:
 							"from_x": from_x,
 							"from_y": from_y,
 						}
-						_unit_lbl.text = "%s advanced to (%d, %d) — Attack an enemy, Cast Rally, or press [Z/Esc] to Undo Move." % [
-							str(moving_u.get("name", _selected_uid)), pos.x, pos.y
+						var dest_terrain_txt: String = format_terrain_tactical_summary(engine.get_terrain_at(pos.x, pos.y))
+						_unit_lbl.text = "%s advanced to (%d, %d) [%s] — Attack an enemy, Cast Rally, or press [Z/Esc] to Undo Move." % [
+							str(moving_u.get("name", _selected_uid)), pos.x, pos.y, dest_terrain_txt
 						]
 					else:
 						_pending_move_undo.clear()

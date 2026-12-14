@@ -1146,12 +1146,16 @@ func _build_intel_strip() -> void:
 	row.add_child(_intel_status_box)
 
 
-func _clear_hbox_immediate(box: HBoxContainer) -> void:
-	if box == null or not is_instance_valid(box):
+func _clear_container_immediate(container: Node) -> void:
+	if container == null or not is_instance_valid(container):
 		return
-	for c in box.get_children():
-		box.remove_child(c)
+	for c in container.get_children():
+		container.remove_child(c)
 		c.free()
+
+
+func _clear_hbox_immediate(box: HBoxContainer) -> void:
+	_clear_container_immediate(box)
 
 
 func _populate_intel_element_icons(box: HBoxContainer, elements: Array) -> void:
@@ -1251,7 +1255,7 @@ func show_enemy_intel(enemy: Dictionary) -> void:
 	_clear_hbox_immediate(_intel_status_box)
 	var badges: Array = engine.get_unit_status_badges(enemy)
 	_intel_status_box.visible = not badges.is_empty()
-	_populate_status_badges(_intel_status_box, badges)
+	_populate_status_badges(_intel_status_box, badges, 16, 4)
 
 	_intel_strip.visible = true
 
@@ -1566,8 +1570,7 @@ func _refresh_sprites() -> void:
 		_active_pulse_tween = null
 	_kill_telegraph_tweens()
 
-	for c in _arena.get_children():
-		c.queue_free()
+	_clear_container_immediate(_arena)
 	_enemy_nodes.clear()
 	_ally_nodes.clear()
 	_visual_hp.clear()
@@ -1621,7 +1624,7 @@ func _refresh_sprites() -> void:
 		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(hp_lbl)
 
-		var enemy_badges: HBoxContainer = _make_status_badge_row(e)
+		var enemy_badges: HBoxContainer = _make_status_badge_row(e, 16, 3)
 		box.add_child(enemy_badges)
 
 		var weak_text: String = _format_weaknesses(e)
@@ -1695,7 +1698,7 @@ func _refresh_sprites() -> void:
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(nm)
 
-		var ally_badges: HBoxContainer = _make_status_badge_row(a)
+		var ally_badges: HBoxContainer = _make_status_badge_row(a, 16, 3)
 		box.add_child(ally_badges)
 
 		_arena.add_child(box)
@@ -1773,30 +1776,51 @@ func _refresh_telegraph_banner() -> void:
 			_boss_charge_tweens.append(glow_tw)
 
 
-func _populate_status_badges(row: HBoxContainer, badges: Array) -> void:
+func _populate_status_badges(row: HBoxContainer, badges: Array, icon_px: int = 16, max_badges: int = 4) -> void:
+	_clear_container_immediate(row)
+	if row == null or not is_instance_valid(row):
+		return
+	var shown: int = 0
 	for b_var in badges:
+		if max_badges > 0 and shown >= max_badges:
+			break
 		var b: Dictionary = b_var
 		var lbl_text: String = str(b.get("label", ""))
+		var status_id: String = str(b.get("id", b.get("status", lbl_text)))
 		var turns: int = int(b.get("turns", 0))
 		var col: Color = b.get("color", Color(0.8, 0.8, 0.9, 1.0))
 		var pill_text: String = lbl_text
 		if turns > 0 and turns < 50 and lbl_text != "CHARGE!":
 			pill_text = "%s:%d" % [lbl_text, turns]
 		var pill: PanelContainer = PanelContainer.new()
-		pill.add_theme_stylebox_override("panel", _make_compact_style(col.darkened(0.68), col, 5, 1, 5, 1))
+		pill.mouse_filter = MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", _make_compact_style(col.darkened(0.68), col, 5, 1, 4, 1))
 		var plbl: Label = _make_outlined_label(pill_text, 10, col.lightened(0.28), 2)
 		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		pill.add_child(plbl)
+		plbl.mouse_filter = MOUSE_FILTER_IGNORE
+		var icon_rect: TextureRect = UITheme.make_status_icon_rect(status_id, icon_px)
+		if icon_rect != null:
+			var hb: HBoxContainer = HBoxContainer.new()
+			hb.alignment = BoxContainer.ALIGNMENT_CENTER
+			hb.add_theme_constant_override("separation", 3)
+			hb.mouse_filter = MOUSE_FILTER_IGNORE
+			hb.add_child(icon_rect)
+			hb.add_child(plbl)
+			pill.add_child(hb)
+		else:
+			pill.add_child(plbl)
 		row.add_child(pill)
+		shown += 1
 
 
-func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
+func _make_status_badge_row(unit: Dictionary, icon_px: int = 16, max_badges: int = 4) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
 	var badges: Array = engine.get_unit_status_badges(unit)
 	row.visible = not badges.is_empty()
-	_populate_status_badges(row, badges)
+	_populate_status_badges(row, badges, icon_px, max_badges)
 	return row
 
 
@@ -1882,8 +1906,7 @@ func _format_enemy_scout_tooltip(enemy: Dictionary) -> String:
 
 
 func _refresh_party_hud() -> void:
-	for c in _party_hud.get_children():
-		c.queue_free()
+	_clear_container_immediate(_party_hud)
 	_party_cards.clear()
 
 	for i in range(engine.allies.size()):
@@ -1934,9 +1957,11 @@ func _refresh_party_hud() -> void:
 		var mp_arr: Array = a["mp"]
 		vb.add_child(UITheme.make_label("MP %d/%d/%d/%d" % [int(mp_arr[0]), int(mp_arr[1]), int(mp_arr[2]), int(mp_arr[3])], 11, Color(0.68, 0.85, 1.0)))
 
-		var card_badges: HBoxContainer = _make_status_badge_row(a)
+		var card_badges: HBoxContainer = _make_status_badge_row(a, 16, 3)
 		card_badges.alignment = BoxContainer.ALIGNMENT_BEGIN
 		if card_badges.visible:
+			card.add_theme_stylebox_override("panel", _make_compact_style(bg_col, border_col, 6, 3 if is_active else 2, 8, 4))
+			vb.add_theme_constant_override("separation", 1)
 			vb.add_child(card_badges)
 		else:
 			card_badges.free()

@@ -2028,41 +2028,73 @@ func _refresh_telegraph_banner() -> void:
 			_boss_charge_tween.tween_property(_boss_sprite, "modulate", Color(1.28, 0.86, 0.42, 1.0), 0.40)
 
 
+func _clear_container_immediate(container: Node) -> void:
+	if container == null or not is_instance_valid(container):
+		return
+	for c in container.get_children():
+		container.remove_child(c)
+		c.free()
+
+
 func _refresh_boss_badges() -> void:
 	if _boss_badge_holder == null or not is_instance_valid(_boss_badge_holder):
 		return
-	for c in _boss_badge_holder.get_children():
-		c.queue_free()
+	_clear_container_immediate(_boss_badge_holder)
 	var boss: Dictionary = _get_primary_boss()
 	if boss.is_empty() or not bool(boss.get("alive", false)):
 		return
-	var row: HBoxContainer = _make_status_badge_row(boss)
+	var row: HBoxContainer = _make_status_badge_row(boss, 16, 4)
 	if row.visible:
 		_boss_badge_holder.add_child(row)
 	else:
 		row.free()
 
 
-func _make_status_badge_row(unit: Dictionary) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 3)
-	var badges: Array = engine.get_unit_status_badges(unit)
-	row.visible = not badges.is_empty()
+func _populate_status_badges(row: HBoxContainer, badges: Array, icon_px: int = 16, max_badges: int = 4) -> void:
+	_clear_container_immediate(row)
+	if row == null or not is_instance_valid(row):
+		return
+	var shown: int = 0
 	for b_var in badges:
+		if max_badges > 0 and shown >= max_badges:
+			break
 		var b: Dictionary = b_var
 		var lbl_text: String = str(b.get("label", ""))
+		var status_id: String = str(b.get("id", b.get("status", lbl_text)))
 		var turns: int = int(b.get("turns", 0))
 		var col: Color = b.get("color", Color(0.8, 0.8, 0.9, 1.0))
 		var pill_text: String = lbl_text
 		if turns > 0 and turns < 50 and lbl_text != "CHARGE!":
 			pill_text = "%s:%d" % [lbl_text, turns]
 		var pill: PanelContainer = PanelContainer.new()
-		pill.add_theme_stylebox_override("panel", _make_compact_style(col.darkened(0.68), col, 5, 1, 5, 1))
+		pill.mouse_filter = MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", _make_compact_style(col.darkened(0.68), col, 5, 1, 4, 1))
 		var plbl: Label = _make_outlined_label(pill_text, 10, col.lightened(0.28), 2)
 		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		pill.add_child(plbl)
+		plbl.mouse_filter = MOUSE_FILTER_IGNORE
+		var icon_rect: TextureRect = UITheme.make_status_icon_rect(status_id, icon_px)
+		if icon_rect != null:
+			var hb: HBoxContainer = HBoxContainer.new()
+			hb.alignment = BoxContainer.ALIGNMENT_CENTER
+			hb.add_theme_constant_override("separation", 3)
+			hb.mouse_filter = MOUSE_FILTER_IGNORE
+			hb.add_child(icon_rect)
+			hb.add_child(plbl)
+			pill.add_child(hb)
+		else:
+			pill.add_child(plbl)
 		row.add_child(pill)
+		shown += 1
+
+
+func _make_status_badge_row(unit: Dictionary, icon_px: int = 16, max_badges: int = 4) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	var badges: Array = engine.get_unit_status_badges(unit)
+	row.visible = not badges.is_empty()
+	_populate_status_badges(row, badges, icon_px, max_badges)
 	return row
 
 
@@ -2218,8 +2250,7 @@ func _refresh_squad_tabs() -> void:
 
 
 func _refresh_hero_cards() -> void:
-	for c in _hero_grid.get_children():
-		c.queue_free()
+	_clear_container_immediate(_hero_grid)
 	_hero_cards.clear()
 
 	# Arrange 2 columns x 3 rows: Left = Front (slots 0,1,2), Right = Back (slots 3,4,5)
@@ -2287,12 +2318,13 @@ func _refresh_hero_cards() -> void:
 		], 11, hp_col if alive else UITheme.HP_DANGER)
 		vb.add_child(hp_lbl)
 
-		var badge_row: HBoxContainer = _make_status_badge_row(a)
+		var badge_row: HBoxContainer = _make_status_badge_row(a, 16, 3)
 		badge_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 		if badge_row.visible:
 			vb.add_child(badge_row)
 		else:
 			badge_row.free()
+			badge_row = null
 
 		_hero_grid.add_child(card)
 		_hero_cards[uid] = {

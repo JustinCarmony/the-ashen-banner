@@ -25,7 +25,8 @@ extends RefCounted
 ## Wave 28 Live PS1 UI Emblems (CastleFacilityUI / TabletopCardGame / FishingMiniGame), Suikoden II Chinchirorin Crown-Dice (All 6 Hand Tiers, 3 Escalating Rivals, Strict int/bool Flag Safety), 40/40 Music Hall Composer Liner Notes & Jukebox, & Fortress Alabaster Dawn/Noon/Dusk Atmosphere + Save-Crystal Restoration Pulse (0 Orphan Leaks),
 ## Wave 31 Live Weakness Scouting (4 Scout Stars, Per-Battle Affinity Discovery, 0 String Flags), 3-Phase Lv 60 Covenant Dragon & Enriched Unite Banners, 228 Fortress Alabaster Living Ambient Barks (108 Stars x 2 + 12 Act Heralds + Live MapScene Mount/Clear), & 8 Bespoke 64x64 Elemental Seal Pixel Icons (0 Orphan Leaks),
 ## Wave 32 UITheme Elemental Seal Registry & Live BattleScene / CastleFacilityUI Pixel Seals (0 Orphan Leaks),
-## Wave 33 AudioManager Dual-Deck Crossfades & Stinger Ducking, DuelScene Stance-Clash Callout Banners (All 5 Outcomes + Live duel_07 Soren Mount), & DialogueBox Text Speed / Auto-Advance + Slot 11 Save/Load Persistence (0 Orphan Leaks).
+## Wave 33 AudioManager Dual-Deck Crossfades & Stinger Ducking, DuelScene Stance-Clash Callout Banners (All 5 Outcomes + Live duel_07 Soren Mount), & DialogueBox Text Speed / Auto-Advance + Slot 11 Save/Load Persistence (0 Orphan Leaks),
+## Wave 35 Rich Save-Slot 6-Hero Metadata & Legacy Fallback (SaveManager, PauseMenu & TitleScene Load Modal), 1-Click Field Heal Party (PauseMenu.field_heal_party_smart), & 8 Bespoke 64x64 Combat Status Effect Pixel Badges (0 Orphan Leaks).
 
 var passed: int = 0
 var failures: Array[String] = []
@@ -117,6 +118,7 @@ func run_all() -> Dictionary:
 	_test_suite_33_wave31_scouting_barks_seals_dragon()
 	_test_suite_34_wave32_elemental_seals_ui()
 	_test_suite_35_wave33_audio_duel_dialogue_ux()
+	_test_suite_36_wave35_saveslots_fieldheal_statusbadges()
 
 	return {
 		"passed": passed,
@@ -11311,3 +11313,566 @@ func _test_suite_35_wave33_audio_duel_dialogue_ux() -> void:
 	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_assert(suite_orphans_end == suite_orphans_start, "Suite 35 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
 	print("  -> Verified Wave 33 AudioManager Dual-Deck Crossfades & Stinger Ducking (_bgm_fade_player, 12 canonical/alias crossfades including duel_07/war_08/bgm_boss_final, duck_bgm_briefly, volume/mute safety), DuelScene Stance-Clash Callout Banners (all 5 outcomes across 12 stance pairs + live duel_07 Soren mount & 3-Defend Mercy), and DialogueBox Text Speed (Classic/Fast/Instant, clamping, 0->1->2->0 strict TYPE_INT, Slot 11 Save/Load round-trip) & Auto-Advance (0 orphan leaks).")
+
+
+# ==============================================================================
+# 36. WAVE 35 RICH SAVE-SLOT METADATA, FIELD HEAL PARTY & 8 STATUS PIXEL BADGES
+# ==============================================================================
+func _test_suite_36_wave35_saveslots_fieldheal_statusbadges() -> void:
+	var sname: String = "36_Wave35_SaveSlots_FieldHeal_StatusBadges"
+	print("\n[Suite 36] Wave 35 Rich Save-Slot 6-Hero Metadata, 1-Click Field Heal Party & 8 Bespoke 64x64 Status Pixel Badges...")
+
+	var stree: SceneTree = Engine.get_main_loop() as SceneTree
+	var tree_root: Window = stree.root if stree != null else null
+	var prev_pending_ctx: Dictionary = SceneRouter.pending_context.duplicate(true)
+	var suite_orphans_start: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	# --------------------------------------------------------------------------
+	# 36A. Rich Save-Slot 6-Hero Metadata (SaveManager) + Legacy Resilience + Live UI
+	# --------------------------------------------------------------------------
+	# Verify format_playtime_hm() formatting & clamping across edge boundaries
+	var hm_cases: Array[Array] = [
+		[0.0, "00:00"],
+		[-42.0, "00:00"],
+		[-9999.0, "00:00"],
+		[59.9, "00:00"],
+		[60.0, "00:01"],
+		[3599.0, "00:59"],
+		[3600.0, "01:00"],
+		[3661.0, "01:01"],
+		[3900.0, "01:05"],
+		[9000.0, "02:30"],
+		[359999.0, "99:59"],
+		[360000.0, "100:00"],
+	]
+	for hmc in hm_cases:
+		var secs_in: float = float(hmc[0])
+		var exp_hm: String = str(hmc[1])
+		var got_hm: String = SaveManager.format_playtime_hm(secs_in)
+		_assert(got_hm == exp_hm, "SaveManager.format_playtime_hm(%.1f) == '%s' (got '%s')" % [secs_in, exp_hm, got_hm], sname)
+
+	# Verify format_difficulty_label() across all 3 difficulties + normalization + fallbacks
+	var diff_cases: Array[Array] = [
+		["story", "Story"],
+		["classic", "Classic"],
+		["tactician", "Tactician"],
+		["  STORY  ", "Story"],
+		["Story", "Story"],
+		["Classic", "Classic"],
+		["CLASSIC", "Classic"],
+		["TACTICIAN", "Tactician"],
+		["  tactician\t", "Tactician"],
+		["", "Classic"],
+		["unknown_mode", "Classic"],
+	]
+	for dc in diff_cases:
+		var raw_d: String = str(dc[0])
+		var exp_d: String = str(dc[1])
+		var got_d: String = SaveManager.format_difficulty_label(raw_d)
+		_assert(got_d == exp_d, "SaveManager.format_difficulty_label('%s') == '%s' (got '%s')" % [raw_d, exp_d, got_d], sname)
+
+	# Out-of-bounds slot safety
+	_assert(SaveManager.get_slot_summary(-1).is_empty(), "SaveManager.get_slot_summary(-1) returns empty dict safely", sname)
+	_assert(SaveManager.get_slot_summary(13).is_empty(), "SaveManager.get_slot_summary(13) returns empty dict safely", sname)
+	_assert(SaveManager.get_slot_summary(99).is_empty(), "SaveManager.get_slot_summary(99) returns empty dict safely", sname)
+
+	var slot_rich: int = 11
+	var slot_legacy: int = 12
+	SaveManager.delete_save(slot_rich)
+	SaveManager.delete_save(slot_legacy)
+
+	var six_party: Array[String] = ["kaelen", "garrick", "brennan", "liora", "talia", "mireille"]
+
+	# Sweep all 3 difficulty modes x NG+ cycles (0, 1, 2) & party sizes (2, 4, 6) on Slot 11
+	var matrix_cases: Array[Array] = [
+		["story", "Story", 0, 2, 1, 1800.0, "00:30", "ch01_willow_pact", "greenhollow_village"],
+		["classic", "Classic", 1, 4, 3, 7500.0, "02:05", "ch04_the_ashen_banner", "fortress_courtyard"],
+		["tactician", "Tactician", 2, 6, 4, 3900.0, "01:05", "ch17_siege_of_ironcrown", "fortress_courtyard"],
+	]
+	for mc in matrix_cases:
+		var m_diff: String = str(mc[0])
+		var m_dlabel: String = str(mc[1])
+		var m_ng: int = int(mc[2])
+		var m_psize: int = int(mc[3])
+		var m_tier: int = int(mc[4])
+		var m_sec: float = float(mc[5])
+		var m_hm: String = str(mc[6])
+		var m_ch: String = str(mc[7])
+		var m_map: String = str(mc[8])
+
+		GameState.new_game()
+		for clr_i: int in range(6):
+			GameState.set_formation_slot(clr_i, "")
+		for pi_m: int in range(m_psize):
+			var sid_m: String = six_party[pi_m]
+			GameState.recruit_star(sid_m, false)
+			GameState.set_formation_slot(pi_m, sid_m)
+		GameState.castle_tier = m_tier
+		GameState.difficulty = m_diff
+		if m_ng > 0:
+			GameState.flags["ng_plus_cycle"] = m_ng
+		GameState.playtime_seconds = m_sec
+		GameState.potch = 12345
+		GameState.current_chapter = m_ch
+		GameState.current_map = m_map
+
+		var ok_m: bool = SaveManager.save_game(slot_rich)
+		_assert(ok_m, "SaveManager.save_game(11) succeeds for %s / NG+%d / %d-hero party" % [m_dlabel, m_ng, m_psize], sname)
+		var sm: Dictionary = SaveManager.get_slot_summary(slot_rich)
+		_assert(not sm.is_empty(), "Slot 11 summary non-empty for %s / NG+%d" % [m_dlabel, m_ng], sname)
+		var sm_p_v: Variant = sm.get("party_ids", [])
+		_assert(typeof(sm_p_v) == TYPE_ARRAY and (sm_p_v as Array).size() == m_psize, "Slot 11 summary party_ids size == %d for %s (got %d)" % [m_psize, m_dlabel, (sm_p_v as Array).size() if typeof(sm_p_v) == TYPE_ARRAY else -1], sname)
+		if typeof(sm_p_v) == TYPE_ARRAY:
+			var sm_p: Array = sm_p_v as Array
+			for idx_chk: int in range(mini(m_psize, sm_p.size())):
+				_assert(str(sm_p[idx_chk]) == six_party[idx_chk], "Slot 11 (%s) party_ids[%d] == '%s'" % [m_dlabel, idx_chk, six_party[idx_chk]], sname)
+		_assert(int(sm.get("castle_tier", -1)) == m_tier, "Slot 11 (%s) castle_tier == %d" % [m_dlabel, m_tier], sname)
+		_assert(int(sm.get("stars_count", 0)) >= m_psize, "Slot 11 (%s) stars_count >= %d" % [m_dlabel, m_psize], sname)
+		_assert(int(sm.get("stars", -1)) == int(sm.get("stars_count", -2)), "Slot 11 (%s) stars == stars_count" % m_dlabel, sname)
+		_assert(str(sm.get("difficulty", "")) == m_diff, "Slot 11 (%s) difficulty == '%s'" % [m_dlabel, m_diff], sname)
+		_assert(str(sm.get("difficulty_label", "")) == m_dlabel, "Slot 11 (%s) difficulty_label == '%s'" % [m_dlabel, m_dlabel], sname)
+		_assert(int(sm.get("ng_plus_cycle", -1)) == m_ng, "Slot 11 (%s) ng_plus_cycle == %d" % [m_dlabel, m_ng], sname)
+		_assert(not str(sm.get("chapter_title", "")).strip_edges().is_empty(), "Slot 11 (%s) chapter_title non-empty" % m_dlabel, sname)
+		_assert(not str(sm.get("map_name", "")).strip_edges().is_empty(), "Slot 11 (%s) map_name non-empty" % m_dlabel, sname)
+		_assert(str(sm.get("playtime_str", "")) == m_hm, "Slot 11 (%s) playtime_str == '%s'" % [m_dlabel, m_hm], sname)
+		_assert(is_equal_approx(float(sm.get("playtime_seconds", -1.0)), m_sec), "Slot 11 (%s) playtime_seconds == %.1f" % [m_dlabel, m_sec], sname)
+		_assert(int(sm.get("potch", 0)) == 12345, "Slot 11 (%s) potch == 12345" % m_dlabel, sname)
+
+	# Confirm final Slot 11 state (6-hero active party, Tier 4 Fortress Alabaster, Tactician, NG+2, 3900.0s -> 01:05)
+	var sum_11: Dictionary = SaveManager.get_slot_summary(slot_rich)
+	_assert(int(sum_11.get("slot", -1)) == slot_rich, "Final Slot 11 summary reports slot == 11", sname)
+	_assert(int(sum_11.get("castle_tier", -1)) == 4, "Final Slot 11 summary castle_tier == 4", sname)
+	_assert(int(sum_11.get("stars_count", 0)) >= 6, "Final Slot 11 summary stars_count >= 6", sname)
+	_assert(str(sum_11.get("difficulty_label", "")) == "Tactician", "Final Slot 11 summary difficulty_label == 'Tactician'", sname)
+	_assert(int(sum_11.get("ng_plus_cycle", 0)) >= 1, "Final Slot 11 summary ng_plus_cycle >= 1", sname)
+	_assert(str(sum_11.get("playtime_str", "")) == "01:05", "Final Slot 11 summary playtime_str == '01:05'", sname)
+
+	# Full save/load round-trip on Slot 11 preserves state cleanly
+	GameState.new_game()
+	var loaded_11: bool = SaveManager.load_game(slot_rich)
+	_assert(loaded_11, "SaveManager.load_game(11) restores rich 6-hero save cleanly", sname)
+	_assert(GameState.get_active_party_ids().size() == 6, "Loaded Slot 11 restores all 6 active party heroes", sname)
+	_assert(GameState.castle_tier == 4, "Loaded Slot 11 restores castle_tier == 4", sname)
+	_assert(GameState.difficulty == "tactician", "Loaded Slot 11 restores difficulty == 'tactician'", sname)
+	_assert(is_equal_approx(GameState.playtime_seconds, 3900.0), "Loaded Slot 11 restores playtime_seconds == 3900.0", sname)
+	_assert(GameState.potch == 12345, "Loaded Slot 11 restores potch == 12345", sname)
+	var has_str_flag_s11: bool = false
+	for fk_s11 in GameState.flags.keys():
+		if typeof(GameState.flags[fk_s11]) == TYPE_STRING:
+			has_str_flag_s11 = true
+	_assert(not has_str_flag_s11, "Loaded Slot 11 preserves strict zero-String flag hygiene in GameState.flags", sname)
+
+	# Verify simulated legacy & malformed save JSON resilience on Slot 12
+	DirAccess.make_dir_recursive_absolute(SaveManager.SAVE_DIR)
+	var legacy_path: String = SaveManager.SAVE_DIR.path_join("slot_%02d.json" % slot_legacy)
+
+	# Sub-test: malformed meta fields (non-array party_ids, unknown difficulty, oversized party_ids)
+	var edge_payload: Dictionary = {
+		"current_chapter": "ch02_sunken_seals",
+		"current_map": "greenhollow_village",
+		"castle_tier": 1,
+		"potch": 777,
+		"playtime_seconds": 120.0,
+		"recruited_stars": {"kaelen": true, "liora": true, "garrick": true},
+		"meta": {
+			"party_ids": "not_an_array",
+			"difficulty": "nightmare_invalid",
+			"difficulty_label": "InvalidLabel",
+			"ng_plus_cycle": -5,
+		},
+	}
+	var ef: FileAccess = FileAccess.open(legacy_path, FileAccess.WRITE)
+	_assert(ef != null, "Edge-case legacy Slot 12 opens for write cleanly", sname)
+	if ef != null:
+		ef.store_string(JSON.stringify(edge_payload, "\t"))
+		ef.close()
+	var sum_edge: Dictionary = SaveManager.get_slot_summary(slot_legacy)
+	_assert(not sum_edge.is_empty(), "SaveManager.get_slot_summary(12) sanitizes malformed metadata without crashing", sname)
+	var edge_p_v: Variant = sum_edge.get("party_ids", ["bad"])
+	_assert(typeof(edge_p_v) == TYPE_ARRAY and (edge_p_v as Array).is_empty(), "Non-array party_ids sanitizes safely to []", sname)
+	_assert(str(sum_edge.get("difficulty", "")) == "classic" and str(sum_edge.get("difficulty_label", "")) == "Classic", "Invalid difficulty falls back safely to 'classic' / 'Classic'", sname)
+	_assert(int(sum_edge.get("ng_plus_cycle", -1)) == 0, "Negative ng_plus_cycle clamps safely to 0", sname)
+	_assert(int(sum_edge.get("stars_count", 0)) == 3, "Missing meta.stars falls back to recruited_stars.size() == 3", sname)
+	_assert(str(sum_edge.get("playtime_str", "")) == "00:02", "Missing meta.playtime_str synthesizes '00:02' from 120.0s", sname)
+
+	# Sub-test: oversized party_ids (> 6 entries) clamps strictly to MAX_PARTY_PREVIEW (6)
+	var over_payload: Dictionary = {
+		"current_chapter": "ch02_sunken_seals",
+		"current_map": "greenhollow_village",
+		"meta": {
+			"party_ids": ["kaelen", "garrick", "brennan", "liora", "talia", "mireille", "soren", "alder"],
+		},
+	}
+	var ovf: FileAccess = FileAccess.open(legacy_path, FileAccess.WRITE)
+	if ovf != null:
+		ovf.store_string(JSON.stringify(over_payload, "\t"))
+		ovf.close()
+	var sum_over: Dictionary = SaveManager.get_slot_summary(slot_legacy)
+	var over_p_v: Variant = sum_over.get("party_ids", [])
+	_assert(typeof(over_p_v) == TYPE_ARRAY and (over_p_v as Array).size() == 6, "Oversized party_ids (8 entries) clamps safely to 6", sname)
+
+	# Canonical simulated legacy save JSON (missing party_ids, difficulty_label, ng_plus_cycle) on Slot 12
+	var legacy_payload: Dictionary = {
+		"current_chapter": "ch01_willow_pact",
+		"current_map": "greenhollow_village",
+		"castle_tier": 2,
+		"potch": 4321,
+		"playtime_seconds": 9000.0,
+		"recruited_stars": {"kaelen": true, "liora": true},
+		"meta": {
+			"slot": slot_legacy,
+			"saved_at": "2026-01-15 10:30:00",
+			"chapter_title": "The Willow Pact",
+			"map_name": "Greenhollow Village",
+			"stars": 18,
+			"castle_tier": 2,
+			"playtime_seconds": 9000.0,
+			"potch": 4321,
+		},
+	}
+	var lf: FileAccess = FileAccess.open(legacy_path, FileAccess.WRITE)
+	_assert(lf != null, "Simulated legacy save Slot 12 opens for write cleanly", sname)
+	if lf != null:
+		lf.store_string(JSON.stringify(legacy_payload, "\t"))
+		lf.close()
+
+	var sum_12: Dictionary = SaveManager.get_slot_summary(slot_legacy)
+	_assert(not sum_12.is_empty(), "SaveManager.get_slot_summary(12) parses legacy save without crashing", sname)
+	_assert(int(sum_12.get("slot", -1)) == slot_legacy, "Legacy Slot 12 summary reports slot == 12", sname)
+	var p12_v: Variant = sum_12.get("party_ids", ["unexpected"])
+	_assert(typeof(p12_v) == TYPE_ARRAY and (p12_v as Array).is_empty(), "Legacy Slot 12 summary safely returns party_ids == []", sname)
+	_assert(str(sum_12.get("difficulty_label", "")) == "Classic", "Legacy Slot 12 defaults difficulty_label safely to 'Classic' (got '%s')" % str(sum_12.get("difficulty_label", "")), sname)
+	_assert(int(sum_12.get("ng_plus_cycle", -1)) == 0, "Legacy Slot 12 defaults ng_plus_cycle safely to 0", sname)
+	_assert(str(sum_12.get("playtime_str", "")) == "02:30", "Legacy Slot 12 synthesizes playtime_str == '02:30' from 9000.0s (got '%s')" % str(sum_12.get("playtime_str", "")), sname)
+	_assert(int(sum_12.get("stars_count", 0)) == 18, "Legacy Slot 12 falls back stars_count to legacy 'stars' == 18", sname)
+	_assert(int(sum_12.get("castle_tier", 0)) == 2, "Legacy Slot 12 preserves castle_tier == 2", sname)
+	_assert(str(sum_12.get("chapter_title", "")) == "The Willow Pact", "Legacy Slot 12 preserves chapter_title == 'The Willow Pact'", sname)
+
+	# Verify list_save_slots() includes both Slot 11 and Slot 12
+	var all_slots: Array[Dictionary] = SaveManager.list_save_slots()
+	var found_s11: bool = false
+	var found_s12: bool = false
+	for sl_d in all_slots:
+		var sl_i: int = int(sl_d.get("slot", -1))
+		if sl_i == slot_rich:
+			found_s11 = true
+		elif sl_i == slot_legacy:
+			found_s12 = true
+	_assert(found_s11 and found_s12, "SaveManager.list_save_slots() returns both Slot 11 (rich) and Slot 12 (legacy)", sname)
+
+	# Mount PauseMenu on "save" tab -> verify rich & legacy save cards + 6 hero portrait textures render & tear down cleanly
+	var orphans_before_pm_save: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var pm_save: PauseMenu = PauseMenu.new()
+	if tree_root != null:
+		tree_root.add_child(pm_save)
+	pm_save.open_menu()
+	pm_save._switch_tab("save", false)
+	_assert(pm_save.visible, "PauseMenu opens visibly and switches to 'save' tab", sname)
+
+	var pm_save_labels: Array[String] = []
+	var pm_save_btns: Array[String] = []
+	_collect_active_ui_texts(pm_save, pm_save_labels, pm_save_btns)
+	_assert(_labels_contain_substring(pm_save_labels, "SLOT 11"), "PauseMenu Save tab renders SLOT 11 card", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "Tactician"), "PauseMenu Save tab renders 'Tactician' difficulty pill", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "NG+2"), "PauseMenu Save tab renders 'NG+2' cycle pill", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "Fortress T4"), "PauseMenu Save tab renders 'Fortress T4' for Slot 11", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "01:05"), "PauseMenu Save tab renders '01:05' playtime for Slot 11", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "12345 Potch"), "PauseMenu Save tab renders '12345 Potch' for Slot 11", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "SLOT 12"), "PauseMenu Save tab renders legacy SLOT 12 card", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "(Legacy Save)"), "PauseMenu Save tab renders '(Legacy Save)' fallback for Slot 12", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "02:30"), "PauseMenu Save tab renders '02:30' playtime for legacy Slot 12", sname)
+	_assert(_labels_contain_substring(pm_save_labels, "AUTOSAVE"), "PauseMenu Save tab renders AUTOSAVE (Slot 0) row", sname)
+	for slot_num: int in range(1, SaveManager.MAX_SLOTS + 1):
+		var slot_tag: String = "SLOT %02d" % slot_num
+		_assert(_labels_contain_substring(pm_save_labels, slot_tag), "PauseMenu Save tab renders row for %s" % slot_tag, sname)
+
+	var strip_11: Node = pm_save.find_child("PartyPortraitStrip_11", true, false)
+	var strip_12: Node = pm_save.find_child("PartyPortraitStrip_12", true, false)
+	_assert(strip_11 != null and not strip_11.is_queued_for_deletion(), "PauseMenu Save tab mounts PartyPortraitStrip_11", sname)
+	_assert(strip_11 != null and strip_11.get_child_count() == 6, "PauseMenu PartyPortraitStrip_11 displays all 6 mini hero portraits (got %d)" % (strip_11.get_child_count() if strip_11 != null else -1), sname)
+	if strip_11 != null:
+		var pm_p_rects: Array[TextureRect] = []
+		_collect_active_texture_rects(strip_11, pm_p_rects)
+		_assert(pm_p_rects.size() == 6, "PauseMenu PartyPortraitStrip_11 mounts 6 loaded TextureRect portraits (got %d)" % pm_p_rects.size(), sname)
+		for idx_pr: int in range(pm_p_rects.size()):
+			var pr_tr: TextureRect = pm_p_rects[idx_pr]
+			_assert(pr_tr.texture != null and pr_tr.texture.get_width() > 0 and pr_tr.texture.get_height() > 0, "PauseMenu Save Slot 11 mini portrait #%d has valid Texture2D" % idx_pr, sname)
+	_assert(strip_12 != null and not strip_12.is_queued_for_deletion() and strip_12.get_child_count() == 1, "PauseMenu PartyPortraitStrip_12 mounts legacy fallback label cleanly", sname)
+
+	pm_save.close_menu()
+	if tree_root != null and pm_save.get_parent() == tree_root:
+		tree_root.remove_child(pm_save)
+	pm_save.free()
+	var orphans_after_pm_save: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_pm_save == orphans_before_pm_save, "PauseMenu Save tab rich cards free with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_pm_save, orphans_after_pm_save], sname)
+
+	# Mount TitleScene.tscn & open Load modal -> verify rich & legacy save cards + 6 portrait textures render & tear down cleanly
+	var title_packed: PackedScene = load("res://src/ui/TitleScene.tscn") as PackedScene
+	_assert(title_packed != null, "TitleScene.tscn loads cleanly for Rich Save Load modal audit", sname)
+	if title_packed != null:
+		var orphans_before_tload: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		var t_load: Control = title_packed.instantiate() as Control
+		_assert(t_load != null, "TitleScene instantiates cleanly with Slot 11 & Slot 12 present", sname)
+		if t_load != null:
+			if tree_root != null:
+				tree_root.add_child(t_load)
+			var btn_cont: Button = t_load.get("_btn_cont") as Button
+			_assert(btn_cont != null and not btn_cont.disabled, "TitleScene Continue button is enabled when saves exist", sname)
+
+			t_load.call("_open_load_panel")
+			var load_panel: PanelContainer = t_load.get("_load_panel") as PanelContainer
+			_assert(load_panel != null and is_instance_valid(load_panel), "TitleScene._open_load_panel() mounts Load Chronicle modal", sname)
+			if load_panel != null:
+				var tl_labels: Array[String] = []
+				var tl_btns: Array[String] = []
+				_collect_active_ui_texts(load_panel, tl_labels, tl_btns)
+				_assert(_labels_contain_substring(tl_labels, "SLOT 11"), "TitleScene Load modal renders SLOT 11 rich card", sname)
+				_assert(_labels_contain_substring(tl_labels, "Tactician"), "TitleScene Load modal renders 'Tactician' badge", sname)
+				_assert(_labels_contain_substring(tl_labels, "NG+2"), "TitleScene Load modal renders 'NG+2' badge", sname)
+				_assert(_labels_contain_substring(tl_labels, "Fortress T4"), "TitleScene Load modal renders 'Fortress T4' summary", sname)
+				_assert(_labels_contain_substring(tl_labels, "01:05"), "TitleScene Load modal renders '01:05' playtime", sname)
+				_assert(_labels_contain_substring(tl_labels, "SLOT 12"), "TitleScene Load modal renders SLOT 12 legacy card", sname)
+				_assert(_labels_contain_substring(tl_labels, "(Legacy Save)"), "TitleScene Load modal renders '(Legacy Save)' fallback", sname)
+				_assert(_labels_contain_substring(tl_labels, "02:30"), "TitleScene Load modal renders '02:30' legacy playtime", sname)
+
+				var tstrip_11: Node = load_panel.find_child("TitleSavePortraitStrip_11", true, false)
+				var tstrip_12: Node = load_panel.find_child("TitleSavePortraitStrip_12", true, false)
+				_assert(tstrip_11 != null and tstrip_11.get_child_count() == 6, "TitleScene Load modal TitleSavePortraitStrip_11 renders 6 mini hero portraits (got %d)" % (tstrip_11.get_child_count() if tstrip_11 != null else -1), sname)
+				if tstrip_11 != null:
+					var tl_p_rects: Array[TextureRect] = []
+					_collect_active_texture_rects(tstrip_11, tl_p_rects)
+					_assert(tl_p_rects.size() == 6, "TitleScene Load modal TitleSavePortraitStrip_11 mounts 6 loaded TextureRect portraits (got %d)" % tl_p_rects.size(), sname)
+					for idx_tpr: int in range(tl_p_rects.size()):
+						var tpr_tr: TextureRect = tl_p_rects[idx_tpr]
+						_assert(tpr_tr.texture != null and tpr_tr.texture.get_width() > 0 and tpr_tr.texture.get_height() > 0, "TitleScene Load Slot 11 mini portrait #%d has valid Texture2D" % idx_tpr, sname)
+				_assert(tstrip_12 != null and tstrip_12.get_child_count() == 1, "TitleScene Load modal TitleSavePortraitStrip_12 renders legacy fallback safely", sname)
+
+			t_load.call("_close_load_panel")
+			_assert(t_load.get("_load_panel") == null, "TitleScene._close_load_panel() closes Load modal cleanly", sname)
+			if tree_root != null and t_load.get_parent() == tree_root:
+				tree_root.remove_child(t_load)
+			t_load.free()
+		var orphans_after_tload: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		_assert(orphans_after_tload == orphans_before_tload, "TitleScene Load modal rich save cards free with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_tload, orphans_after_tload], sname)
+
+	# Cleanly delete test Slots 11 & 12
+	var del_11: bool = SaveManager.delete_save(slot_rich)
+	var del_12: bool = SaveManager.delete_save(slot_legacy)
+	_assert(del_11 and del_12, "SaveManager.delete_save() cleanly deletes test Slots 11 & 12", sname)
+	_assert(SaveManager.get_slot_summary(slot_rich).is_empty() and SaveManager.get_slot_summary(slot_legacy).is_empty(), "Test Slots 11 & 12 are completely removed after assertions", sname)
+
+	# --------------------------------------------------------------------------
+	# 36B. 1-Click Field Heal Party (PauseMenu.field_heal_party_smart())
+	# --------------------------------------------------------------------------
+	GameState.new_game()
+	for idx_h: int in range(six_party.size()):
+		var sid_h: String = six_party[idx_h]
+		GameState.recruit_star(sid_h, false)
+		GameState.set_formation_slot(idx_h, sid_h)
+		GameState.award_xp(sid_h, 25000)
+		GameState.recalculate_character_stats(sid_h, true)
+
+	var orphans_before_pm_heal: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var pm_heal: PauseMenu = PauseMenu.new()
+	if tree_root != null:
+		tree_root.add_child(pm_heal)
+	pm_heal.open_menu()
+	_assert(pm_heal.visible, "PauseMenu opens visibly for Field Heal Party audit", sname)
+
+	var heal_btn: Button = pm_heal.find_child("FieldHealPartyBtn", true, false) as Button
+	_assert(heal_btn != null and heal_btn.text == "✦ Field Heal Party", "PauseMenu Party tab mounts '✦ Field Heal Party' button (FieldHealPartyBtn)", sname)
+
+	# Case 1: Full-HP party -> items_used == 0, healed_hp == 0
+	var res_full: Dictionary = pm_heal.field_heal_party_smart()
+	_assert(int(res_full.get("items_used", -1)) == 0, "Field Heal (Full-HP party): items_used == 0 (got %d)" % int(res_full.get("items_used", -1)), sname)
+	_assert(int(res_full.get("healed_hp", -1)) == 0, "Field Heal (Full-HP party): healed_hp == 0 (got %d)" % int(res_full.get("healed_hp", -1)), sname)
+	_assert(int(res_full.get("allies_healed", -1)) == 0, "Field Heal (Full-HP party): allies_healed == 0", sname)
+	_assert(str(res_full.get("summary", "")).contains("full HP"), "Field Heal (Full-HP party): summary reports already at full HP", sname)
+
+	# Case 2: Wounded party + empty bag -> items_used == 0, healed_hp == 0
+	GameState.inventory.clear()
+	var k_st: Dictionary = GameState.roster_state["kaelen"] as Dictionary
+	var g_st: Dictionary = GameState.roster_state["garrick"] as Dictionary
+	var b_st: Dictionary = GameState.roster_state["brennan"] as Dictionary
+	var l_st: Dictionary = GameState.roster_state["liora"] as Dictionary
+	var t_st: Dictionary = GameState.roster_state["talia"] as Dictionary
+	var m_st: Dictionary = GameState.roster_state["mireille"] as Dictionary
+
+	var k_max: int = int(k_st.get("max_hp", 200))
+	var g_max: int = int(g_st.get("max_hp", 200))
+	var b_max: int = int(b_st.get("max_hp", 200))
+	var t_max: int = int(t_st.get("max_hp", 200))
+	var m_max: int = int(m_st.get("max_hp", 200))
+	_assert(k_max >= 220 and g_max >= 220 and b_max >= 220, "Leveled party heroes have max_hp >= 220 for deterministic wound math (k=%d, g=%d, b=%d)" % [k_max, g_max, b_max], sname)
+
+	k_st["hp"] = k_max - 70
+	g_st["hp"] = g_max - 130
+	b_st["hp"] = b_max - 60
+	l_st["hp"] = 0
+
+	var res_empty: Dictionary = pm_heal.field_heal_party_smart()
+	_assert(int(res_empty.get("items_used", -1)) == 0, "Field Heal (Wounded + empty bag): items_used == 0 (got %d)" % int(res_empty.get("items_used", -1)), sname)
+	_assert(int(res_empty.get("healed_hp", -1)) == 0, "Field Heal (Wounded + empty bag): healed_hp == 0 (got %d)" % int(res_empty.get("healed_hp", -1)), sname)
+	_assert(int(res_empty.get("allies_healed", -1)) == 0, "Field Heal (Wounded + empty bag): allies_healed == 0", sname)
+	_assert(str(res_empty.get("summary", "")).contains("No healing items"), "Field Heal (Wounded + empty bag): summary reports no healing items in Bag", sname)
+	_assert(int(k_st["hp"]) == k_max - 70 and int(g_st["hp"]) == g_max - 130 and int(b_st["hp"]) == b_max - 60 and int(l_st["hp"]) == 0, "Field Heal (empty bag) leaves every ally HP unchanged", sname)
+
+	# Case 3: Wounded living allies + 1 KO'd ally (hp == 0) with cheap herbs (item_herb) + high-tier elixir (item_silver_elixir)
+	GameState.add_item("item_herb", 5)
+	GameState.add_item("item_silver_elixir", 2)
+	_assert(int(GameState.inventory.get("item_herb", 0)) == 5 and int(GameState.inventory.get("item_silver_elixir", 0)) == 2, "Inventory stocked with 5 item_herb & 2 item_silver_elixir before Field Heal", sname)
+
+	var res_heal: Dictionary = pm_heal.field_heal_party_smart()
+	_assert(int(res_heal.get("items_used", -1)) == 4, "Field Heal consumes exact 4 cheap item_herb (got %d)" % int(res_heal.get("items_used", -1)), sname)
+	_assert(int(res_heal.get("healed_hp", -1)) == 260, "Field Heal restores exact 260 HP across 3 living wounded allies (got %d)" % int(res_heal.get("healed_hp", -1)), sname)
+	_assert(int(res_heal.get("allies_healed", -1)) == 3, "Field Heal heals exact 3 living wounded allies (got %d)" % int(res_heal.get("allies_healed", -1)), sname)
+	_assert(int(GameState.inventory.get("item_herb", 0)) == 1, "Field Heal decrements item_herb cleanly from 5 -> 1 (got %d)" % int(GameState.inventory.get("item_herb", 0)), sname)
+	_assert(int(GameState.inventory.get("item_silver_elixir", 0)) == 2, "Field Heal preserves high-tier item_silver_elixir untouched at 2 (got %d)" % int(GameState.inventory.get("item_silver_elixir", 0)), sname)
+	_assert(int(k_st["hp"]) == k_max, "Kaelen restored to full HP (%d/%d)" % [int(k_st["hp"]), k_max], sname)
+	_assert(int(g_st["hp"]) == g_max, "Garrick restored to full HP (%d/%d)" % [int(g_st["hp"]), g_max], sname)
+	_assert(int(b_st["hp"]) == b_max, "Brennan restored to full HP (%d/%d)" % [int(b_st["hp"]), b_max], sname)
+	_assert(int(t_st["hp"]) == t_max and int(m_st["hp"]) == m_max, "Unwounded Talia & Mireille remain at full HP", sname)
+	_assert(int(l_st["hp"]) == 0, "KO'd ally Liora (hp == 0) is NOT revived or touched by Field Heal (got %d)" % int(l_st["hp"]), sname)
+	var heal_summary: String = str(res_heal.get("summary", ""))
+	_assert(heal_summary.contains("Field Heal") and heal_summary.contains("+260 HP") and heal_summary.contains("River Herb") and not heal_summary.contains("Elixir"), "Field Heal summary reports '+260 HP' & 'River Herb' without touching Elixir (got '%s')" % heal_summary, sname)
+
+	# Follow-up idempotent check: all living allies full, 1 KO'd ally still 0 -> items_used == 0, healed_hp == 0
+	var res_after: Dictionary = pm_heal.field_heal_party_smart()
+	_assert(int(res_after.get("items_used", -1)) == 0 and int(res_after.get("healed_hp", -1)) == 0, "Follow-up Field Heal with only KO'd ally at 0 HP uses 0 items & heals 0 HP", sname)
+	_assert(int(l_st["hp"]) == 0 and int(GameState.inventory.get("item_herb", 0)) == 1 and int(GameState.inventory.get("item_silver_elixir", 0)) == 2, "Follow-up Field Heal preserves KO'd ally hp == 0 and remaining inventory", sname)
+
+	# Case 4: Heavy wound (missing 210 HP) with Medicine (180) + River Herb (80) + Silver-Weir Elixir -> consumes Medicine + Herb, still preserves Elixir!
+	GameState.inventory.clear()
+	GameState.add_item("item_herb", 3)
+	GameState.add_item("item_medicine", 2)
+	GameState.add_item("item_silver_elixir", 2)
+	k_st["hp"] = k_max - 210
+	l_st["hp"] = 0
+	var res_tier: Dictionary = pm_heal.field_heal_party_smart()
+	_assert(int(res_tier.get("items_used", -1)) == 2, "Field Heal (210 missing HP) consumes 1 Medicine + 1 River Herb == 2 items (got %d)" % int(res_tier.get("items_used", -1)), sname)
+	_assert(int(res_tier.get("healed_hp", -1)) == 210, "Field Heal (210 missing HP) restores exact 210 HP (got %d)" % int(res_tier.get("healed_hp", -1)), sname)
+	_assert(int(GameState.inventory.get("item_medicine", 0)) == 1, "Field Heal decrements item_medicine from 2 -> 1 (got %d)" % int(GameState.inventory.get("item_medicine", 0)), sname)
+	_assert(int(GameState.inventory.get("item_herb", 0)) == 2, "Field Heal decrements item_herb from 3 -> 2 (got %d)" % int(GameState.inventory.get("item_herb", 0)), sname)
+	_assert(int(GameState.inventory.get("item_silver_elixir", 0)) == 2, "Field Heal still leaves item_silver_elixir untouched at 2", sname)
+	_assert(int(k_st["hp"]) == k_max and int(l_st["hp"]) == 0, "Kaelen at full HP and KO'd Liora still at 0 HP after tiered heal", sname)
+
+	# Case 5: Last-resort Silver-Weir Elixir when ONLY elixirs remain in Bag
+	GameState.inventory.clear()
+	GameState.add_item("item_silver_elixir", 2)
+	g_st["hp"] = g_max - 150
+	l_st["hp"] = 0
+	var res_elixir: Dictionary = pm_heal.field_heal_party_smart()
+	_assert(int(res_elixir.get("items_used", -1)) == 1, "Last-resort Field Heal consumes 1 item_silver_elixir when no lower healers exist", sname)
+	_assert(int(res_elixir.get("healed_hp", -1)) == 150, "Last-resort Field Heal restores exact 150 HP (got %d)" % int(res_elixir.get("healed_hp", -1)), sname)
+	_assert(int(GameState.inventory.get("item_silver_elixir", 0)) == 1, "Last-resort Field Heal decrements item_silver_elixir from 2 -> 1", sname)
+	_assert(int(g_st["hp"]) == g_max and int(l_st["hp"]) == 0, "Last-resort Field Heal tops off Garrick and leaves KO'd Liora at 0 HP", sname)
+
+	# Case 6: Partial-bag depletion (2 River Herbs = 160 HP on 210 missing HP) -> consumes all herbs, heals exact 160 HP cleanly
+	GameState.inventory.clear()
+	GameState.add_item("item_herb", 2)
+	k_st["hp"] = k_max - 210
+	l_st["hp"] = 0
+	var res_partial: Dictionary = pm_heal.field_heal_party_smart()
+	_assert(int(res_partial.get("items_used", -1)) == 2, "Partial-bag Field Heal consumes both remaining item_herb (got %d)" % int(res_partial.get("items_used", -1)), sname)
+	_assert(int(res_partial.get("healed_hp", -1)) == 160, "Partial-bag Field Heal restores exact 160 HP (2 x 80, got %d)" % int(res_partial.get("healed_hp", -1)), sname)
+	_assert(int(res_partial.get("allies_healed", -1)) == 1, "Partial-bag Field Heal reports allies_healed == 1", sname)
+	_assert(int(GameState.inventory.get("item_herb", 0)) == 0, "Partial-bag Field Heal empties item_herb to 0", sname)
+	_assert(int(k_st["hp"]) == k_max - 50 and int(l_st["hp"]) == 0, "Partial-bag Field Heal leaves exact 50 missing HP on Kaelen & 0 HP on KO'd Liora", sname)
+
+	# Case 7: Live FieldHealPartyBtn click updates feedback & refreshes Party tab cleanly
+	GameState.inventory.clear()
+	GameState.add_item("item_herb", 2)
+	k_st["hp"] = k_max
+	b_st["hp"] = b_max - 50
+	if heal_btn != null:
+		heal_btn.pressed.emit()
+	_assert(int(b_st["hp"]) == b_max, "Pressing FieldHealPartyBtn restores Brennan to full HP", sname)
+	_assert(int(GameState.inventory.get("item_herb", 0)) == 1, "Pressing FieldHealPartyBtn decrements item_herb from 2 -> 1", sname)
+	var fb_txt: String = str(pm_heal.get("_formation_feedback_text"))
+	_assert(fb_txt.contains("Field Heal") and fb_txt.contains("+50 HP"), "Pressing FieldHealPartyBtn updates _formation_feedback_text ('%s')" % fb_txt, sname)
+
+	pm_heal.close_menu()
+	if tree_root != null and pm_heal.get_parent() == tree_root:
+		tree_root.remove_child(pm_heal)
+	pm_heal.free()
+	var orphans_after_pm_heal: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_pm_heal == orphans_before_pm_heal, "PauseMenu Field Heal Party audit frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_pm_heal, orphans_after_pm_heal], sname)
+
+	# --------------------------------------------------------------------------
+	# 36C. 8 Bespoke 64x64 Combat Status Effect Pixel Badges
+	# --------------------------------------------------------------------------
+	var status_badge_paths: Array[String] = [
+		"res://assets/art/ui/icon_status_poison.png",
+		"res://assets/art/ui/icon_status_burn.png",
+		"res://assets/art/ui/icon_status_freeze.png",
+		"res://assets/art/ui/icon_status_stun.png",
+		"res://assets/art/ui/icon_status_regen.png",
+		"res://assets/art/ui/icon_status_shield.png",
+		"res://assets/art/ui/icon_status_atk_up.png",
+		"res://assets/art/ui/icon_status_def_up.png",
+	]
+	_assert(status_badge_paths.size() == 8, "Exactly 8 bespoke Status Effect pixel badges audited", sname)
+
+	var orphans_before_badges: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var badge_rack: HBoxContainer = HBoxContainer.new()
+	if tree_root != null:
+		tree_root.add_child(badge_rack)
+
+	var badge_signatures: Dictionary = {}
+	for bpath in status_badge_paths:
+		_assert(FileAccess.file_exists(bpath), "Status badge exists on disk: %s" % bpath, sname)
+		_assert(ResourceLoader.exists(bpath), "Status badge registered in ResourceLoader: %s" % bpath, sname)
+		var raw_bytes: PackedByteArray = FileAccess.get_file_as_bytes(bpath)
+		_assert(raw_bytes.size() > 64, "Status badge PNG file is non-empty (>64B): %s (bytes=%d)" % [bpath, raw_bytes.size()], sname)
+		_assert(raw_bytes.size() >= 8 and raw_bytes[0] == 0x89 and raw_bytes[1] == 0x50 and raw_bytes[2] == 0x4E and raw_bytes[3] == 0x47, "Status badge has valid PNG magic header: %s" % bpath, sname)
+
+		var res_badge: Resource = ResourceLoader.load(bpath)
+		_assert(res_badge != null and res_badge is Texture2D, "Status badge loads as valid Texture2D: %s" % bpath, sname)
+		if res_badge is Texture2D:
+			var btex: Texture2D = res_badge as Texture2D
+			_assert(btex.get_width() == 64 and btex.get_height() == 64, "Status badge Texture2D is exactly 64x64: %s (got %dx%d)" % [bpath, btex.get_width(), btex.get_height()], sname)
+			var bimg: Image = btex.get_image()
+			_assert(bimg != null and bimg.get_width() == 64 and bimg.get_height() == 64, "Status badge Image is valid 64x64: %s" % bpath, sname)
+			var opaque_px: int = 0
+			var non_empty_colors: Dictionary = {}
+			var sig_parts: PackedStringArray = PackedStringArray()
+			if bimg != null:
+				for py: int in range(0, 64, 4):
+					for px: int in range(0, 64, 4):
+						var col: Color = bimg.get_pixel(px, py)
+						if col.a > 0.05:
+							opaque_px += 1
+							var chx: String = col.to_html(false)
+							non_empty_colors[chx] = true
+							if sig_parts.size() < 12:
+								sig_parts.append("%d,%d:%s" % [px, py, chx])
+			_assert(opaque_px >= 16, "Status badge contains substantial visible pixel artwork: %s (sampled opaque=%d)" % [bpath, opaque_px], sname)
+			_assert(non_empty_colors.size() >= 3, "Status badge contains rich multi-tone pixel artwork: %s (distinct colors=%d)" % [bpath, non_empty_colors.size()], sname)
+			badge_signatures["|".join(sig_parts)] = bpath
+
+			# Mount onto crisp nearest-filtered TextureRect
+			var btr: TextureRect = TextureRect.new()
+			btr.texture = btex
+			btr.custom_minimum_size = Vector2(20.0, 20.0)
+			btr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			btr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			btr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			badge_rack.add_child(btr)
+			_assert(btr.texture == btex and btr.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Status badge mounts crisply on nearest-filtered TextureRect: %s" % bpath, sname)
+
+	_assert(badge_signatures.size() == 8, "All 8 Status Effect pixel badges have distinct pixel artwork signatures (unique=%d)" % badge_signatures.size(), sname)
+	_assert(badge_rack.get_child_count() == 8, "Live status badge rack mounted all 8 TextureRect children cleanly", sname)
+
+	if tree_root != null and badge_rack.get_parent() == tree_root:
+		tree_root.remove_child(badge_rack)
+	badge_rack.free()
+	var orphans_after_badges: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(orphans_after_badges == orphans_before_badges, "Live Status Effect badge rack frees with 0 orphan leaks (before=%d, after=%d)" % [orphans_before_badges, orphans_after_badges], sname)
+
+	# Final Suite 36 cleanup & global 0-orphan-leak assertion
+	SceneRouter.pending_context = prev_pending_ctx
+	GameState.new_game()
+	AudioManager.stop_bgm()
+	var suite_orphans_end: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert(suite_orphans_end == suite_orphans_start, "Suite 36 ends with 0 unfreed orphan nodes (start=%d, end=%d)" % [suite_orphans_start, suite_orphans_end], sname)
+	print("  -> Verified Wave 35 Rich Save-Slot 6-Hero Metadata (format_playtime_hm, format_difficulty_label, 3-difficulty/NG+/party-size matrix on Slot 11, round-trip load, malformed/oversized/legacy Slot 12 fallback, live PauseMenu Save tab & TitleScene Load modal 0 leaks), 1-Click Field Heal Party (full-HP, empty-bag, herb-first/medicine-tiered/elixir-fallback preserving KO'd ally at 0 HP & live button press, 0 leaks), and all 8 bespoke 64x64 Status Effect pixel badges (0 orphan leaks).")
