@@ -1,0 +1,1739 @@
+extends Node2D
+## Playable 2D Tilemap Exploration Scene for all 34 maps (Overworld, Towns, Dungeons, 4-Tier Fortress Alabaster).
+
+const TILE_SIZE: int = 48
+const MOVE_SPEED: float = 220.0
+const SPRINT_MULT: float = 1.55
+
+const SOLID_TILES: Array[int] = [4, 8, 9, 10, 12, 13, 14, 16, 17, 22, 24, 25, 27]
+const PATH_TILES: Array[int] = [2, 3, 5, 6, 7, 11, 15]
+# Retro Diffusion 4x4 48x48 layout: row 0=Up, 1=Right, 2=Down, 3=Left.
+# Internal _facing encoding: 0=Down, 1=Left, 2=Right, 3=Up.
+const RD_FACING_ROWS: Array[int] = [2, 3, 1, 0]
+
+const FORTRESS_WINGS: Array[String] = [
+	"fortress_courtyard",
+	"fortress_great_hall",
+	"fortress_market_wing",
+	"fortress_docks_garden",
+]
+const SNOW_MAPS: Array[String] = [
+	"frostwatch_village",
+	"wolf_ridge_trail",
+	"glacier_sanctum",
+	"ironcrown_outskirts",
+]
+const EMBER_MAPS: Array[String] = [
+	"red_lantern_camp",
+	"cinderpeak_mines",
+	"ember_foundry_depths",
+]
+const FIREFLY_MAPS: Array[String] = [
+	"willow_shrine",
+	"whispering_woods",
+	"fortress_docks_garden",
+	"mirefen_outpost",
+	"mist_marsh_ruins",
+]
+
+const MAX_FOLLOWERS: int = 3
+const TRAIL_SAMPLE_DIST: float = 4.0
+const FOLLOWER_SAMPLE_STEP: int = 9
+const MAX_TRAIL_SAMPLES: int = 96
+
+var map_id: String = "red_lantern_camp"
+var map_meta: Dictionary = {}
+var blueprint: Dictionary = {}
+var width: int = 24
+var height: int = 18
+var collision_grid: Array = []   # [y][x] bool (true = blocked)
+var ground_grid: Array = []      # [y][x] int tile index
+
+var _tile_layer: Node2D
+var _entity_layer: Node2D
+var _player_node: Node2D
+var _player_sprite: Sprite2D
+var _camera: Camera2D
+var _player_pos: Vector2 = Vector2(480, 480)
+var _facing: int = 0   # 0=down, 1=left, 2=right, 3=up
+var _anim_t: float = 0.0
+var _step_counter: float = 0.0
+var _encounter_threshold: float = 420.0
+var _ui_locked: bool = false
+var _ending_transitioning: bool = false
+
+# Active Party Follower Train (up to 3 companions behind leader)
+var _followers: Array[Dictionary] = []
+var _trail_positions: Array[Vector2] = []
+var _trail_facings: Array[int] = []
+var _last_trail_pos: Vector2 = Vector2.ZERO
+var _last_leader_id: String = ""
+
+# Dynamic Entities
+var _npcs: Array[Dictionary] = []
+var _portals: Array[Dictionary] = []
+var _chests: Array[Dictionary] = []
+var _facilities: Array[Dictionary] = []
+var _quest_markers: Array[Dictionary] = []
+var _base_occupied_tiles: Dictionary = {}
+var _talk_counts: Dictionary = {}
+
+# HUD & Overlays
+var _hud_layer: CanvasLayer
+var _loc_lbl: Label
+var _obj_lbl: Label
+var _stats_lbl: Label
+var _interact_hint: Label
+var _toast_panel: PanelContainer
+var _toast_lbl: Label
+var _toast_serial: int = 0
+var _minimap_panel: PanelContainer
+var _minimap: MinimapCanvas
+var _chatter_panel: PanelContainer
+var _chatter_portrait: TextureRect
+var _chatter_portrait_frame: PanelContainer
+var _chatter_speaker_lbl: Label
+var _chatter_sub_lbl: Label
+var _chatter_body_lbl: RichTextLabel
+var _dialogue_box: DialogueBox
+var _pause_menu: PauseMenu
+var _facility_ui: CastleFacilityUI
+var _particles_node: CPUParticles2D
+
+
+class QuestMarkerVisual extends Node2D:
+	var pulse_t: float = 0.0
+
+	func _process(delta: float) -> void:
+		pulse_t += delta * 4.0
+		queue_redraw()
+
+	func _draw() -> void:
+		var pulse: float = 0.5 + 0.5 * sin(pulse_t)
+		var bob_y: float = -8.0 + sin(pulse_t * 1.1) * 4.0
+		var center := Vector2(0.0, bob_y)
+		# Soft ground cyan glow ring
+		draw_circle(Vector2(0.0, 10.0), 14.0 + 3.0 * pulse, Color(0.18, 0.88, 1.0, 0.16 + 0.14 * pulse))
+		draw_arc(Vector2(0.0, 10.0), 12.0 + 2.0 * pulse, 0.0, TAU, 24, Color(0.38, 0.94, 1.0, 0.55 + 0.35 * pulse), 2.0)
+		# Outer pulsing aura around beacon
+		draw_circle(center, 18.0 + 4.0 * pulse, Color(0.20, 0.90, 1.0, 0.18 + 0.16 * pulse))
+		# Cyan diamond badge
+		var r: float = 12.0
+		var pts := PackedVector2Array([
+			center + Vector2(0.0, -r),
+			center + Vector2(r, 0.0),
+			center + Vector2(0.0, r),
+			center + Vector2(-r, 0.0),
+		])
+		draw_colored_polygon(pts, Color(0.06, 0.24, 0.34, 0.94))
+		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0.45, 0.96, 1.0, 1.0), 2.2)
+		# Crisp bright '!' exclamation mark inside diamond
+		draw_line(center + Vector2(0.0, -6.5), center + Vector2(0.0, 1.5), Color(0.92, 1.0, 1.0, 1.0), 3.0)
+		draw_circle(center + Vector2(0.0, 5.2), 1.9, Color(0.92, 1.0, 1.0, 1.0))
+
+
+class MinimapCanvas extends Control:
+	var owner_map: Node = null
+	var pulse_t: float = 0.0
+
+	func _process(delta: float) -> void:
+		pulse_t += delta * 3.8
+		queue_redraw()
+
+	func _draw() -> void:
+		if owner_map == null:
+			return
+		var mw: int = int(owner_map.get("width"))
+		var mh: int = int(owner_map.get("height"))
+		if mw <= 0 or mh <= 0:
+			return
+		var cw: float = size.x
+		var ch: float = size.y
+		var cell_w: float = cw / float(mw)
+		var cell_h: float = ch / float(mh)
+
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.05, 0.09, 0.86), true)
+
+		var g_grid: Array = owner_map.get("ground_grid")
+		var c_grid: Array = owner_map.get("collision_grid")
+		var mid: String = str(owner_map.get("map_id"))
+		var is_lava_map: bool = mid in ["cinderpeak_mines", "ember_foundry_depths"]
+
+		for y in range(mh):
+			if y >= g_grid.size() or y >= c_grid.size():
+				continue
+			var grow: Array = g_grid[y]
+			var crow: Array = c_grid[y]
+			for x in range(mw):
+				if x >= grow.size() or x >= crow.size():
+					continue
+				var g_idx: int = int(grow[x])
+				var blocked: bool = bool(crow[x])
+				var col: Color
+				if g_idx == 4:
+					col = Color(0.82, 0.28, 0.14, 0.92) if is_lava_map else Color(0.16, 0.42, 0.72, 0.92)
+				elif blocked:
+					col = Color(0.13, 0.12, 0.18, 0.92)
+				elif g_idx in [2, 3, 5, 6, 7, 11, 15]:
+					col = Color(0.56, 0.50, 0.39, 0.88)
+				else:
+					col = Color(0.28, 0.36, 0.30, 0.85)
+				draw_rect(Rect2(float(x) * cell_w, float(y) * cell_h, ceilf(cell_w), ceilf(cell_h)), col, true)
+
+		var dot_r: float = clampf(minf(cell_w, cell_h) * 0.62, 2.2, 4.2)
+
+		# Facilities (soft cyan)
+		var facs: Array = owner_map.get("_facilities")
+		for fac_v in facs:
+			var fac: Dictionary = fac_v
+			var fpos := Vector2((float(int(fac.get("x", 0))) + 0.5) * cell_w, (float(int(fac.get("y", 0))) + 0.5) * cell_h)
+			draw_rect(Rect2(fpos - Vector2(dot_r * 0.8, dot_r * 0.8), Vector2(dot_r * 1.6, dot_r * 1.6)), Color(0.42, 0.86, 1.0, 0.95), true)
+
+		# Portals (gold dots)
+		var portals: Array = owner_map.get("_portals")
+		for p_v in portals:
+			var p: Dictionary = p_v
+			var ppos := Vector2((float(int(p.get("x", 0))) + 0.5) * cell_w, (float(int(p.get("y", 0))) + 0.5) * cell_h)
+			draw_circle(ppos, dot_r * 1.05, Color(1.0, 0.82, 0.22, 0.98))
+
+		# Unopened Chests (amber dots)
+		var chests: Array = owner_map.get("_chests")
+		for ch_v in chests:
+			var cd: Dictionary = ch_v
+			var cpos := Vector2((float(int(cd.get("x", 0))) + 0.5) * cell_w, (float(int(cd.get("y", 0))) + 0.5) * cell_h)
+			draw_circle(cpos, dot_r * 0.92, Color(0.98, 0.58, 0.14, 0.98))
+
+		# NPCs: Recruitable Stars (bright pulsing stars) & Fortress Stars (soft warm dots)
+		var npcs: Array = owner_map.get("_npcs")
+		var pulse: float = 0.5 + 0.5 * sin(pulse_t)
+		for npc_v in npcs:
+			var npc: Dictionary = npc_v
+			var npos := Vector2((float(int(npc.get("x", 0))) + 0.5) * cell_w, (float(int(npc.get("y", 0))) + 0.5) * cell_h)
+			if bool(npc.get("is_recruitable_star", false)):
+				var star_r: float = dot_r * (1.1 + 0.45 * pulse)
+				var glow_col := Color(1.0, 0.92, 0.36, 0.35 + 0.45 * pulse)
+				draw_circle(npos, star_r * 1.45, glow_col)
+				draw_line(npos - Vector2(star_r, 0), npos + Vector2(star_r, 0), Color(1.0, 0.95, 0.52, 1.0), 1.6)
+				draw_line(npos - Vector2(0, star_r), npos + Vector2(0, star_r), Color(1.0, 0.95, 0.52, 1.0), 1.6)
+				draw_circle(npos, dot_r * 0.55, Color(1.0, 1.0, 0.85, 1.0))
+			elif bool(npc.get("is_fortress_star", false)):
+				var has_banter: bool = bool(npc.get("has_banter", false))
+				var fcol := Color(1.0, 0.88, 0.42, 0.8 + 0.2 * pulse) if has_banter else Color(0.92, 0.88, 0.76, 0.78)
+				draw_circle(npos, dot_r * (0.95 if has_banter else 0.72), fcol)
+
+		# Side Quest Stage Markers (pulsing bright cyan diamonds)
+		var qmarkers: Array = owner_map.get("_quest_markers")
+		for qm_v in qmarkers:
+			var qm: Dictionary = qm_v
+			var qpos := Vector2((float(int(qm.get("x", 0))) + 0.5) * cell_w, (float(int(qm.get("y", 0))) + 0.5) * cell_h)
+			var qr: float = dot_r * (1.15 + 0.4 * pulse)
+			draw_circle(qpos, qr * 1.4, Color(0.22, 0.92, 1.0, 0.32 + 0.40 * pulse))
+			var dpts := PackedVector2Array([
+				qpos + Vector2(0.0, -qr),
+				qpos + Vector2(qr, 0.0),
+				qpos + Vector2(0.0, qr),
+				qpos + Vector2(-qr, 0.0),
+			])
+			draw_colored_polygon(dpts, Color(0.42, 0.96, 1.0, 1.0))
+
+		# Player dot (crisp white with dark ring)
+		var p_world: Vector2 = owner_map.get("_player_pos")
+		var pl_pos := Vector2((p_world.x / float(TILE_SIZE)) * cell_w, (p_world.y / float(TILE_SIZE)) * cell_h)
+		draw_circle(pl_pos, dot_r * 1.25, Color(0.05, 0.04, 0.08, 0.95))
+		draw_circle(pl_pos, dot_r * 0.95, Color(1.0, 1.0, 1.0, 1.0))
+
+
+func _ready() -> void:
+	var ctx: Dictionary = SceneRouter.pending_context
+	map_id = str(ctx.get("map_id", GameState.current_map))
+	var spawn_id: String = str(ctx.get("spawn_id", "default"))
+	GameState.current_map = map_id
+	GameState.discovered_maps[map_id] = true
+
+	map_meta = DataRegistry.maps.get(map_id, {"id": map_id, "name": map_id.capitalize(), "biome": "meadow", "bgm": "bgm_town_peaceful"})
+	blueprint = DataRegistry.map_blueprints.get(map_id, _build_fallback_blueprint())
+
+	# Dynamic castle tier BGM!
+	var bgm_id: String = str(map_meta.get("bgm", "bgm_town_peaceful"))
+	if map_id.begins_with("fortress_"):
+		var t: int = clampi(maxi(1, GameState.castle_tier), 1, 4)
+		bgm_id = "bgm_castle_t%d" % t
+	AudioManager.play_bgm(bgm_id, 0.5)
+
+	_tile_layer = Node2D.new()
+	add_child(_tile_layer)
+	_entity_layer = Node2D.new()
+	_entity_layer.y_sort_enabled = true
+	add_child(_entity_layer)
+
+	_build_map_visuals()
+	_spawn_player(spawn_id)
+	_rebuild_party_train()
+	_spawn_entities()
+	_spawn_biome_particles()
+	_build_hud()
+
+	_connect_global_signals()
+
+	if _check_ending_transition():
+		return
+
+	_check_chapter_auto_scene()
+
+
+func _exit_tree() -> void:
+	if EventBus.notification_banner.is_connected(_show_toast):
+		EventBus.notification_banner.disconnect(_show_toast)
+	if EventBus.party_changed.is_connected(_on_party_changed):
+		EventBus.party_changed.disconnect(_on_party_changed)
+	if EventBus.chapter_advanced.is_connected(_on_chapter_advanced):
+		EventBus.chapter_advanced.disconnect(_on_chapter_advanced)
+	if EventBus.potch_changed.is_connected(_on_potch_changed):
+		EventBus.potch_changed.disconnect(_on_potch_changed)
+	if EventBus.star_recruited.is_connected(_on_star_recruited):
+		EventBus.star_recruited.disconnect(_on_star_recruited)
+	if EventBus.castle_tier_upgraded.is_connected(_on_castle_tier_upgraded):
+		EventBus.castle_tier_upgraded.disconnect(_on_castle_tier_upgraded)
+	if EventBus.ending_triggered.is_connected(_on_ending_triggered):
+		EventBus.ending_triggered.disconnect(_on_ending_triggered)
+
+
+func _connect_global_signals() -> void:
+	EventBus.notification_banner.connect(_show_toast)
+	EventBus.party_changed.connect(_on_party_changed)
+	EventBus.chapter_advanced.connect(_on_chapter_advanced)
+	EventBus.potch_changed.connect(_on_potch_changed)
+	EventBus.star_recruited.connect(_on_star_recruited)
+	EventBus.castle_tier_upgraded.connect(_on_castle_tier_upgraded)
+	EventBus.ending_triggered.connect(_on_ending_triggered)
+
+
+func _on_party_changed() -> void:
+	_rebuild_party_train()
+	_refresh_hud()
+
+
+func _on_chapter_advanced(new_chapter_id: String) -> void:
+	_spawn_side_quest_markers()
+	_refresh_hud()
+	if new_chapter_id == "ch19_epilogue":
+		if map_id == "willow_shrine" and not GameState.has_flag("played_scene_dlg_ch19_epilogue") and DataRegistry.dialogues.has("dlg_ch19_epilogue"):
+			_check_chapter_auto_scene()
+		else:
+			_trigger_epilogue_deferred(QuestGraphEngine.resolve_ending())
+
+
+func _on_potch_changed(_new_amount: int) -> void:
+	_refresh_hud()
+
+
+func _on_star_recruited(star_id: String, _total: int) -> void:
+	# Remove recruited Star marker if currently standing as an unrecruited Star on this map
+	for i in range(_npcs.size() - 1, -1, -1):
+		var npc: Dictionary = _npcs[i]
+		if bool(npc.get("is_recruitable_star", false)) and str(npc.get("star_id", "")) == star_id:
+			if npc.has("node") and is_instance_valid(npc["node"]):
+				var old_node: Node = npc["node"]
+				old_node.queue_free()
+			_npcs.remove_at(i)
+	_refresh_hud()
+
+
+func _on_castle_tier_upgraded(new_tier: int) -> void:
+	if map_id.begins_with("fortress_"):
+		AudioManager.play_bgm("bgm_castle_t%d" % clampi(new_tier, 1, 4), 0.6)
+	_refresh_hud()
+
+
+func _on_ending_triggered(ending_id: String) -> void:
+	var target: String = ending_id if ending_id != "" else QuestGraphEngine.resolve_ending()
+	_trigger_epilogue_deferred(target)
+
+
+func _check_ending_transition() -> bool:
+	if _ending_transitioning:
+		return true
+	if GameState.has_flag("flag_fled_burden") or GameState.has_flag("flag_game_completed"):
+		_trigger_epilogue_deferred(QuestGraphEngine.resolve_ending())
+		return true
+	if GameState.current_chapter == "ch19_epilogue":
+		var epilogue_dlg: String = "dlg_ch19_epilogue"
+		if map_id == "willow_shrine" and DataRegistry.dialogues.has(epilogue_dlg) and not GameState.has_flag("played_scene_" + epilogue_dlg):
+			return false
+		_trigger_epilogue_deferred(QuestGraphEngine.resolve_ending())
+		return true
+	return false
+
+
+func _trigger_epilogue_deferred(ending_id: String) -> void:
+	if _ending_transitioning:
+		return
+	_ending_transitioning = true
+	_ui_locked = true
+	call_deferred("_goto_epilogue_now", ending_id)
+
+
+func _goto_epilogue_now(ending_id: String) -> void:
+	SceneRouter.goto_epilogue(ending_id)
+
+
+func _build_fallback_blueprint() -> Dictionary:
+	var w: int = 24
+	var h: int = 16
+	var ground: Array = []
+	var props: Array = []
+	for y in range(h):
+		var gr: Array = []
+		var pr: Array = []
+		for x in range(w):
+			if x == 0 or y == 0 or x == w - 1 or y == h - 1:
+				gr.append(8)
+				pr.append(-1)
+			elif y == int(h / 2) or x == int(w / 2):
+				gr.append(2)
+				pr.append(-1)
+			else:
+				gr.append(0 if (x + y) % 3 != 0 else 1)
+				pr.append(-1)
+		ground.append(gr)
+		props.append(pr)
+	var portals: Array = []
+	var conns: Array = map_meta.get("connections", [])
+	var spots: Array[Vector2i] = [
+		Vector2i(int(w / 2), h - 2),
+		Vector2i(int(w / 2), 1),
+		Vector2i(w - 2, int(h / 2)),
+		Vector2i(1, int(h / 2)),
+	]
+	for i in range(mini(conns.size(), spots.size())):
+		var c: Dictionary = conns[i]
+		portals.append({
+			"x": spots[i].x,
+			"y": spots[i].y,
+			"target_map": str(c.get("target_map", "world_overworld")),
+			"label": str(c.get("label", c.get("target_map", "Exit"))),
+			"spawn_id": "default",
+		})
+	return {
+		"id": map_id,
+		"width": w,
+		"height": h,
+		"ground": ground,
+		"props": props,
+		"portals": portals,
+		"npcs": [],
+		"chests": [],
+		"facilities": [],
+		"spawns": {"default": [int(w / 2), int(h / 2)]},
+	}
+
+
+func _build_map_visuals() -> void:
+	width = int(blueprint.get("width", 24))
+	height = int(blueprint.get("height", 16))
+	var biome: String = str(map_meta.get("biome", blueprint.get("biome", "meadow")))
+	var ts_path: String = "res://assets/art/tilesets/tileset_%s.png" % biome
+	var ts_tex: Texture2D = load(ts_path) as Texture2D if ResourceLoader.exists(ts_path) else null
+
+	collision_grid.clear()
+	ground_grid.clear()
+	var ground_rows: Array = blueprint.get("ground", [])
+	var prop_rows: Array = blueprint.get("props", [])
+
+	for y in range(height):
+		var col_row: Array = []
+		var g_row: Array = []
+		for x in range(width):
+			var g_idx: int = 0
+			if y < ground_rows.size():
+				var gr: Array = ground_rows[y]
+				if x < gr.size():
+					g_idx = int(gr[x])
+			var p_idx: int = -1
+			if y < prop_rows.size():
+				var pr: Array = prop_rows[y]
+				if x < pr.size():
+					p_idx = int(pr[x])
+			var blocked: bool = (g_idx in SOLID_TILES) or (p_idx in SOLID_TILES)
+			col_row.append(blocked)
+			g_row.append(g_idx)
+			if ts_tex != null:
+				_place_tile_sprite(_tile_layer, ts_tex, g_idx, x, y, 0)
+				if p_idx >= 0:
+					_place_tile_sprite(_tile_layer, ts_tex, p_idx, x, y, 1)
+		collision_grid.append(col_row)
+		ground_grid.append(g_row)
+
+
+func _place_tile_sprite(parent: Node2D, tex: Texture2D, tile_idx: int, tx: int, ty: int, z: int) -> void:
+	var cell: int = max(32, int(tex.get_width() / 8))
+	var sp := Sprite2D.new()
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2((tile_idx % 8) * cell, int(tile_idx / 8) * cell, cell, cell)
+	sp.texture = at
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sp.centered = false
+	sp.scale = Vector2(float(TILE_SIZE) / float(cell), float(TILE_SIZE) / float(cell))
+	sp.position = Vector2(tx * TILE_SIZE, ty * TILE_SIZE)
+	sp.z_index = z
+	parent.add_child(sp)
+
+
+func _setup_character_sprite(sp: Sprite2D, char_id: String, scale_48: float = 1.15, scale_32: float = 1.5) -> bool:
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if char_id == "":
+		return false
+	var sp_path: String = "res://assets/art/sprites/heroes/%s.png" % char_id
+	if not ResourceLoader.exists(sp_path):
+		return false
+	var tex: Texture2D = load(sp_path) as Texture2D
+	if tex == null:
+		return false
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	if tex.get_height() == 192:
+		at.region = Rect2(0, 96, 48, 48) # Retro Diffusion 4x4 48x48 (Row 2 = Down)
+		sp.scale = Vector2(scale_48, scale_48)
+	else:
+		at.region = Rect2(0, 0, 32, 32)
+		sp.scale = Vector2(scale_32, scale_32)
+	sp.texture = at
+	return true
+
+
+func _set_character_sprite_frame(sp: Sprite2D, facing: int, step: int) -> void:
+	if sp == null or not (sp.texture is AtlasTexture):
+		return
+	var at: AtlasTexture = sp.texture as AtlasTexture
+	if at.atlas == null:
+		return
+	var safe_facing: int = clampi(facing, 0, 3)
+	if at.atlas.get_height() == 192:
+		var rd_row: int = RD_FACING_ROWS[safe_facing]
+		at.region = Rect2((step % 4) * 48, rd_row * 48, 48, 48)
+	else:
+		at.region = Rect2((step % 3) * 32, safe_facing * 32, 32, 32)
+
+
+func _get_party_leader_id() -> String:
+	if GameState.party_formation.size() > 0 and GameState.party_formation[0] != "":
+		return GameState.party_formation[0]
+	var active: Array[String] = GameState.get_active_party_ids()
+	if active.size() > 0:
+		return active[0]
+	return "kaelen"
+
+
+func _get_active_follower_ids() -> Array[String]:
+	var leader_id: String = _get_party_leader_id()
+	var out: Array[String] = []
+	for sid in GameState.get_active_party_ids():
+		if sid != "" and sid != leader_id:
+			out.append(sid)
+			if out.size() >= MAX_FOLLOWERS:
+				break
+	return out
+
+
+func _spawn_player(spawn_id: String) -> void:
+	var spawns: Dictionary = blueprint.get("spawns", {})
+	var def_arr: Array = spawns.get("default", [int(width / 2), int(height / 2)])
+	var tile_arr: Array = spawns.get(spawn_id, def_arr)
+	var tx: int = clampi(int(tile_arr[0]), 1, width - 2)
+	var ty: int = clampi(int(tile_arr[1]), 1, height - 2)
+	if spawn_id == "load" or spawn_id == "return":
+		var saved_x: int = clampi(GameState.player_tile.x, 1, width - 2)
+		var saved_y: int = clampi(GameState.player_tile.y, 1, height - 2)
+		if not _is_blocked_tile(saved_x, saved_y):
+			tx = saved_x
+			ty = saved_y
+	if _is_blocked_tile(tx, ty):
+		var safe_t: Vector2i = _find_nearest_walkable_tile(tx, ty)
+		tx = safe_t.x
+		ty = safe_t.y
+	_player_pos = Vector2(tx * TILE_SIZE + TILE_SIZE * 0.5, ty * TILE_SIZE + TILE_SIZE * 0.5)
+	GameState.player_tile = Vector2i(tx, ty)
+
+	_player_node = Node2D.new()
+	_player_node.position = _player_pos
+	_entity_layer.add_child(_player_node)
+
+	_player_sprite = Sprite2D.new()
+	_last_leader_id = _get_party_leader_id()
+	_setup_character_sprite(_player_sprite, _last_leader_id, 1.15, 1.5)
+	_player_node.add_child(_player_sprite)
+
+	_camera = Camera2D.new()
+	_camera.limit_left = 0
+	_camera.limit_top = 0
+	_camera.limit_right = width * TILE_SIZE
+	_camera.limit_bottom = height * TILE_SIZE
+	_camera.position_smoothing_enabled = true
+	_player_node.add_child(_camera)
+
+	_reset_trail_history()
+
+
+func _reset_trail_history() -> void:
+	_trail_positions.clear()
+	_trail_facings.clear()
+	_last_trail_pos = _player_pos
+	for _i in range(MAX_TRAIL_SAMPLES):
+		_trail_positions.append(_player_pos)
+		_trail_facings.append(_facing)
+
+
+func _rebuild_party_train() -> void:
+	if _player_sprite == null or _entity_layer == null:
+		return
+	var leader_id: String = _get_party_leader_id()
+	if leader_id != _last_leader_id:
+		_last_leader_id = leader_id
+		_setup_character_sprite(_player_sprite, leader_id, 1.15, 1.5)
+		_set_character_sprite_frame(_player_sprite, _facing, 0)
+
+	# Clear previous follower nodes
+	for f in _followers:
+		if f.has("node") and is_instance_valid(f["node"]):
+			var old_n: Node = f["node"]
+			old_n.queue_free()
+	_followers.clear()
+
+	var fids: Array[String] = _get_active_follower_ids()
+	for i in range(fids.size()):
+		var fid: String = fids[i]
+		var fnode := Node2D.new()
+		var sample_idx: int = clampi((i + 1) * FOLLOWER_SAMPLE_STEP, 0, maxi(0, _trail_positions.size() - 1))
+		var start_pos: Vector2 = _trail_positions[sample_idx] if _trail_positions.size() > 0 else _player_pos
+		var start_facing: int = _trail_facings[sample_idx] if _trail_facings.size() > 0 else _facing
+		fnode.position = start_pos
+		_entity_layer.add_child(fnode)
+
+		var fsp := Sprite2D.new()
+		_setup_character_sprite(fsp, fid, 1.12, 1.45)
+		_set_character_sprite_frame(fsp, start_facing, 0)
+		fnode.add_child(fsp)
+
+		_followers.append({
+			"star_id": fid,
+			"node": fnode,
+			"sprite": fsp,
+			"pos": start_pos,
+			"facing": start_facing,
+			"anim_t": float(i) * 0.7,
+		})
+
+
+func _record_trail_sample() -> void:
+	var dist: float = _player_pos.distance_to(_last_trail_pos)
+	if dist < TRAIL_SAMPLE_DIST:
+		return
+	var steps: int = clampi(int(dist / TRAIL_SAMPLE_DIST), 1, 8)
+	for s in range(1, steps + 1):
+		var t: float = float(s) / float(steps)
+		var p: Vector2 = _last_trail_pos.lerp(_player_pos, t)
+		_trail_positions.push_front(p)
+		_trail_facings.push_front(_facing)
+		if _trail_positions.size() > MAX_TRAIL_SAMPLES:
+			_trail_positions.pop_back()
+			_trail_facings.pop_back()
+	_last_trail_pos = _player_pos
+
+
+func _update_followers(delta: float, player_moving: bool) -> void:
+	if _followers.is_empty() or _trail_positions.is_empty():
+		return
+	for i in range(_followers.size()):
+		var f: Dictionary = _followers[i]
+		var fnode: Node2D = f["node"] as Node2D
+		var fsp: Sprite2D = f["sprite"] as Sprite2D
+		if not is_instance_valid(fnode) or not is_instance_valid(fsp):
+			continue
+		var sample_idx: int = clampi((i + 1) * FOLLOWER_SAMPLE_STEP, 0, _trail_positions.size() - 1)
+		var target_pos: Vector2 = _trail_positions[sample_idx]
+		var target_facing: int = _trail_facings[sample_idx]
+		var cur_pos: Vector2 = f["pos"]
+		var diff: Vector2 = target_pos - cur_pos
+		var dist: float = diff.length()
+		if dist > 1.2:
+			var next_pos: Vector2 = cur_pos.lerp(target_pos, minf(1.0, delta * 14.0))
+			f["pos"] = next_pos
+			fnode.position = next_pos
+			var move_facing: int = target_facing
+			if absf(diff.x) > absf(diff.y):
+				move_facing = 1 if diff.x < 0.0 else 2
+			elif absf(diff.y) > 0.2:
+				move_facing = 3 if diff.y < 0.0 else 0
+			f["facing"] = move_facing
+			var fa: float = float(f["anim_t"]) + delta * (9.5 if player_moving else 7.5)
+			f["anim_t"] = fa
+			_set_character_sprite_frame(fsp, move_facing, int(fa))
+		else:
+			f["facing"] = target_facing
+			_set_character_sprite_frame(fsp, target_facing, 0)
+
+
+func _spawn_entities() -> void:
+	_portals.clear()
+	_npcs.clear()
+	_chests.clear()
+	_facilities.clear()
+
+	var occupied_tiles: Dictionary = {}
+	var p_tile := Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
+	occupied_tiles[p_tile] = true
+
+	# Portals
+	for p_v in blueprint.get("portals", []):
+		var pd: Dictionary = (p_v as Dictionary).duplicate(true)
+		_portals.append(pd)
+		var ptx: int = int(pd.get("x", 0))
+		var pty: int = int(pd.get("y", 0))
+		occupied_tiles[Vector2i(ptx, pty)] = true
+		var lbl := UITheme.make_label("▸ " + str(pd.get("label", pd.get("target_map", ""))), 12, UITheme.TEXT_GOLD)
+		lbl.position = Vector2(ptx * TILE_SIZE - 12, pty * TILE_SIZE - 18)
+		_tile_layer.add_child(lbl)
+
+	# Chests
+	for ch_v in blueprint.get("chests", []):
+		var ch: Dictionary = ch_v
+		var cid: String = "%s:%s" % [map_id, str(ch.get("id", "c"))]
+		if GameState.opened_chests.has(cid):
+			continue
+		var cd: Dictionary = ch.duplicate(true)
+		cd["uid"] = cid
+		var cx: int = int(cd.get("x", 0))
+		var cy: int = int(cd.get("y", 0))
+		occupied_tiles[Vector2i(cx, cy)] = true
+		var node := _create_marker_node(cx, cy, "Chest", Color(0.95, 0.78, 0.28), "")
+		cd["node"] = node
+		_chests.append(cd)
+
+	# Castle / Town Facilities
+	var present_sprite_ids: Dictionary = {}
+	for fac_v in blueprint.get("facilities", []):
+		var fd: Dictionary = (fac_v as Dictionary).duplicate(true)
+		var fx: int = int(fd.get("x", 0))
+		var fy: int = int(fd.get("y", 0))
+		var npc_id: String = str(fd.get("npc_id", ""))
+		if npc_id != "":
+			present_sprite_ids[npc_id] = true
+		occupied_tiles[Vector2i(fx, fy)] = true
+		var node := _create_marker_node(fx, fy, str(fd.get("label", "Facility")), Color(0.45, 0.85, 1.0), npc_id)
+		fd["node"] = node
+		_facilities.append(fd)
+
+	# Blueprint NPCs
+	var is_fortress: bool = map_id in FORTRESS_WINGS
+	for n_v in blueprint.get("npcs", []):
+		var nd: Dictionary = (n_v as Dictionary).duplicate(true)
+		var nx: int = int(nd.get("x", 0))
+		var ny: int = int(nd.get("y", 0))
+		var sp_id: String = str(nd.get("sprite_id", ""))
+		if sp_id != "":
+			present_sprite_ids[sp_id] = true
+			if is_fortress and GameState.recruited_stars.has(sp_id):
+				nd["fortress_star_id"] = sp_id
+				nd["is_fortress_star"] = true
+				nd["has_banter"] = _find_unplayed_banter_for_star(sp_id) != ""
+		occupied_tiles[Vector2i(nx, ny)] = true
+		var lbl_text: String = str(nd.get("name", "Traveler"))
+		if bool(nd.get("has_banter", false)):
+			lbl_text = "✦ " + lbl_text
+		var lbl_col: Color = UITheme.TEXT_GOLD if bool(nd.get("has_banter", false)) else UITheme.TEXT_CREAM
+		var node := _create_marker_node(nx, ny, lbl_text, lbl_col, sp_id)
+		nd["node"] = node
+		_npcs.append(nd)
+
+	# Dynamic Recruitable Stars currently located on this map!
+	var rec_stars: Array[Dictionary] = QuestGraphEngine.get_recruitable_stars_on_map(map_id)
+	for i in range(rec_stars.size()):
+		var rnode: Dictionary = rec_stars[i]
+		var sid: String = str(rnode.get("star_id", ""))
+		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+		var sx: int = clampi(4 + (i * 3) % maxi(4, width - 8), 2, width - 3)
+		var sy: int = clampi(3 + int((i * 3) / maxi(4, width - 8)) * 2, 2, height - 3)
+		if _is_blocked_tile(sx, sy) or occupied_tiles.has(Vector2i(sx, sy)):
+			var alt: Vector2i = _find_nearest_walkable_tile(sx, sy, occupied_tiles)
+			sx = alt.x
+			sy = alt.y
+		occupied_tiles[Vector2i(sx, sy)] = true
+		var star_npc: Dictionary = {
+			"x": sx,
+			"y": sy,
+			"name": "★ " + str(sdef.get("name", sid)),
+			"star_id": sid,
+			"is_recruitable_star": true,
+			"dialogue_id": "recruit_" + sid,
+		}
+		star_npc["node"] = _create_marker_node(sx, sy, str(star_npc["name"]), Color(1.0, 0.88, 0.32), sid)
+		_npcs.append(star_npc)
+
+	# Recruited Stars Physically Populate Fortress Alabaster!
+	if is_fortress:
+		_spawn_fortress_stars(occupied_tiles, present_sprite_ids)
+
+	_base_occupied_tiles = occupied_tiles.duplicate()
+	_spawn_side_quest_markers()
+
+
+func _spawn_side_quest_markers() -> void:
+	for qm in _quest_markers:
+		if qm.has("node") and is_instance_valid(qm["node"]):
+			var old_qnode: Node = qm["node"]
+			old_qnode.queue_free()
+	_quest_markers.clear()
+
+	if _entity_layer == null:
+		return
+
+	var active_stages: Array[Dictionary] = SideQuestEngine.get_active_stages_on_map(map_id)
+	if active_stages.is_empty():
+		return
+
+	var used_tiles: Dictionary = _base_occupied_tiles.duplicate()
+	var p_tile := Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
+	used_tiles[p_tile] = true
+	for npc in _npcs:
+		used_tiles[Vector2i(int(npc.get("x", 0)), int(npc.get("y", 0)))] = true
+
+	var span_x: int = maxi(4, width - 6)
+	for i in range(active_stages.size()):
+		var entry: Dictionary = active_stages[i]
+		var qid: String = str(entry.get("quest_id", ""))
+		var title: String = str(entry.get("title", qid))
+		var stage_idx: int = int(entry.get("stage_index", 0))
+		var total_stages: int = int(entry.get("total_stages", 1))
+		var objective: String = str(entry.get("objective", ""))
+		var giver_star_id: String = str(entry.get("giver_star_id", ""))
+
+		var qx: int = clampi(width - 4 - ((i * 3) % span_x), 2, width - 3)
+		var qy: int = clampi(4 + int((i * 3) / span_x) * 3 + (i % 2) * 2, 2, height - 3)
+		if _is_blocked_tile(qx, qy) or used_tiles.has(Vector2i(qx, qy)):
+			var alt: Vector2i = _find_nearest_walkable_tile(qx, qy, used_tiles)
+			qx = alt.x
+			qy = alt.y
+		used_tiles[Vector2i(qx, qy)] = true
+
+		var marker_node := _create_side_quest_marker_node(qx, qy, title, stage_idx, total_stages)
+		_quest_markers.append({
+			"x": qx,
+			"y": qy,
+			"quest_id": qid,
+			"title": title,
+			"objective": objective,
+			"stage_index": stage_idx,
+			"total_stages": total_stages,
+			"giver_star_id": giver_star_id,
+			"name": "! " + title,
+			"node": marker_node,
+		})
+
+
+func _create_side_quest_marker_node(tx: int, ty: int, title: String, stage_idx: int, total_stages: int) -> Node2D:
+	var n := Node2D.new()
+	n.position = Vector2(tx * TILE_SIZE + TILE_SIZE * 0.5, ty * TILE_SIZE + TILE_SIZE * 0.5)
+	var visual := QuestMarkerVisual.new()
+	n.add_child(visual)
+	var lbl := UITheme.make_label("! %s (%d/%d)" % [title, stage_idx + 1, total_stages], 12, Color(0.45, 0.96, 1.0, 1.0))
+	lbl.position = Vector2(-58, -42)
+	n.add_child(lbl)
+	_entity_layer.add_child(n)
+	return n
+
+
+func _spawn_fortress_stars(occupied_tiles: Dictionary, present_sprite_ids: Dictionary) -> void:
+	# Exclude leader & visible follower train so they don't appear duplicated right beside Kaelen
+	var skip_ids: Dictionary = present_sprite_ids.duplicate()
+	skip_ids[_get_party_leader_id()] = true
+	for fid in _get_active_follower_ids():
+		skip_ids[fid] = true
+
+	# Collect recruited Stars whose castle_wing matches this wing
+	var wing_stars: Array[Dictionary] = []
+	for s_v in DataRegistry.stars_ordered:
+		var sdef: Dictionary = s_v
+		var sid: String = str(sdef.get("id", ""))
+		if sid == "" or not GameState.recruited_stars.has(sid):
+			continue
+		if skip_ids.has(sid):
+			continue
+		if str(sdef.get("castle_wing", "")) == map_id:
+			wing_stars.append(sdef)
+
+	if wing_stars.is_empty():
+		return
+
+	# Collect all candidate walkable floor tiles away from portals & spawns
+	var blocked_margin: Dictionary = occupied_tiles.duplicate()
+	for p in _portals:
+		var px: int = int(p.get("x", 0))
+		var py: int = int(p.get("y", 0))
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				blocked_margin[Vector2i(px + dx, py + dy)] = true
+
+	var candidates: Array[Vector2i] = []
+	for y in range(2, height - 2):
+		for x in range(2, width - 2):
+			var tv := Vector2i(x, y)
+			if _is_blocked_tile(x, y) or blocked_margin.has(tv):
+				continue
+			candidates.append(tv)
+
+	if candidates.is_empty():
+		return
+
+	# Deterministically spread Stars across the wing with comfortable spacing
+	var chosen_spots: Array[Vector2i] = []
+	var stride: int = maxi(1, int(candidates.size() / maxi(1, wing_stars.size())))
+	var used_cand: Dictionary = {}
+
+	for idx in range(wing_stars.size()):
+		var sdef: Dictionary = wing_stars[idx]
+		var sid: String = str(sdef.get("id", ""))
+		var star_num: int = int(sdef.get("star_number", idx + 1))
+		var start_idx: int = (idx * stride + (star_num * 7)) % candidates.size()
+		var spot := Vector2i(-1, -1)
+
+		# Pass 1: prefer >= 2 tiles from other spawned Fortress Stars
+		for offset in range(candidates.size()):
+			var ci: int = (start_idx + offset) % candidates.size()
+			if used_cand.has(ci):
+				continue
+			var cand: Vector2i = candidates[ci]
+			var too_close: bool = false
+			for prev in chosen_spots:
+				if absi(prev.x - cand.x) + absi(prev.y - cand.y) < 3:
+					too_close = true
+					break
+			if not too_close:
+				spot = cand
+				used_cand[ci] = true
+				break
+
+		# Pass 2: fallback to any free walkable candidate tile
+		if spot.x < 0:
+			for offset in range(candidates.size()):
+				var ci: int = (start_idx + offset) % candidates.size()
+				if not used_cand.has(ci):
+					spot = candidates[ci]
+					used_cand[ci] = true
+					break
+
+		if spot.x < 0:
+			break
+
+		chosen_spots.append(spot)
+		var banter_id: String = _find_unplayed_banter_for_star(sid)
+		var has_banter: bool = banter_id != ""
+		var display_name: String = str(sdef.get("name", sid))
+		var lbl_text: String = ("✦ " + display_name) if has_banter else display_name
+		var lbl_col: Color = UITheme.TEXT_GOLD if has_banter else Color(0.95, 0.92, 0.82, 0.95)
+		var node := _create_marker_node(spot.x, spot.y, lbl_text, lbl_col, sid)
+		# Give natural idle facing (mostly down, some left/right)
+		var idle_facing: int = [0, 0, 1, 2][star_num % 4]
+		for child in node.get_children():
+			if child is Sprite2D:
+				_set_character_sprite_frame(child as Sprite2D, idle_facing, 0)
+
+		var castle_npc: Dictionary = {
+			"x": spot.x,
+			"y": spot.y,
+			"name": display_name,
+			"fortress_star_id": sid,
+			"is_fortress_star": true,
+			"has_banter": has_banter,
+			"node": node,
+		}
+		_npcs.append(castle_npc)
+
+
+func _find_unplayed_banter_for_star(star_id: String) -> String:
+	var cur_tier: int = maxi(1, GameState.castle_tier)
+	var fallback_banter: String = ""
+	for dlg_id_v in DataRegistry.dialogues.keys():
+		var dlg_id: String = str(dlg_id_v)
+		if not dlg_id.begins_with("banter_"):
+			continue
+		if GameState.has_flag("played_banter_" + dlg_id):
+			continue
+		var sc: Dictionary = DataRegistry.dialogues[dlg_id]
+		var req_stars: Array = sc.get("required_stars", [])
+		if not req_stars.has(star_id):
+			continue
+		if cur_tier < int(sc.get("min_castle_tier", 1)):
+			continue
+		var all_recruited: bool = true
+		for rs_v in req_stars:
+			if not GameState.recruited_stars.has(str(rs_v)):
+				all_recruited = false
+				break
+		if not all_recruited:
+			continue
+		if str(sc.get("wing", "")) == map_id:
+			return dlg_id
+		if fallback_banter == "":
+			fallback_banter = dlg_id
+	return fallback_banter
+
+
+func _refresh_fortress_banter_badges() -> void:
+	for npc in _npcs:
+		if not bool(npc.get("is_fortress_star", false)):
+			continue
+		var fsid: String = str(npc.get("fortress_star_id", ""))
+		var has_b: bool = _find_unplayed_banter_for_star(fsid) != ""
+		npc["has_banter"] = has_b
+		if npc.has("node") and is_instance_valid(npc["node"]):
+			var n: Node2D = npc["node"] as Node2D
+			for child in n.get_children():
+				if child is Label:
+					var lbl: Label = child as Label
+					var base_name: String = str(npc.get("name", fsid))
+					lbl.text = ("✦ " + base_name) if has_b else base_name
+					lbl.add_theme_color_override("font_color", UITheme.TEXT_GOLD if has_b else Color(0.95, 0.92, 0.82, 0.95))
+
+
+func _build_fortress_star_line(star_id: String) -> Dictionary:
+	var sdef: Dictionary = DataRegistry.stars.get(star_id, {})
+	var sname: String = str(sdef.get("name", star_id))
+	var title: String = str(sdef.get("title", "Star of Destiny"))
+	var constellation: String = str(sdef.get("constellation", ""))
+	var role: String = str(sdef.get("castle_role", "ally")).capitalize()
+	var bio: String = str(sdef.get("bio", ""))
+	var star_count: int = GameState.get_star_count()
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var act: int = int(ch.get("act", 1))
+	var ch_title: String = str(ch.get("title", "The War of the Silver-Weir"))
+
+	var war_lines: Array[String] = []
+	if star_count >= 108:
+		war_lines.append("\"All one hundred and eight Stars shine above Fortress Alabaster, Commander! Whatever awaits us at Ironcrown, our oaths will not break.\"")
+	elif act >= 4:
+		war_lines.append("\"The final march on Ironcrown is upon us (%s). Say the word, Commander, and I'll stand beside the Ashen Banner to the very end.\"" % ch_title)
+	elif act == 3:
+		war_lines.append("\"Fortress Alabaster grows stronger by the day—%d Stars gathered under our roof. Malakor's vanguard won't frighten us off the Silver-Weir.\"" % star_count)
+	else:
+		war_lines.append("\"Good to see you taking a breath around the castle, Commander. With %d allies now rallied at Fortress Alabaster, hope finally has a home.\"" % star_count)
+
+	if bio != "":
+		war_lines.append(bio)
+	war_lines.append("\"%s — serving Fortress Alabaster as %s. Whenever you need me in the 6-hero formation or on the war table, just call.\"" % [title, role])
+
+	var count: int = int(_talk_counts.get(star_id, 0))
+	_talk_counts[star_id] = count + 1
+	var chosen: String = war_lines[count % war_lines.size()]
+	return {
+		"speaker": sname,
+		"subtitle": "%s  •  %s" % [title, constellation],
+		"text": chosen,
+	}
+
+
+func _find_nearest_walkable_tile(start_x: int, start_y: int, occupied: Dictionary = {}) -> Vector2i:
+	for radius in range(0, maxi(width, height)):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				if absi(dx) != radius and absi(dy) != radius:
+					continue
+				var tx: int = clampi(start_x + dx, 1, width - 2)
+				var ty: int = clampi(start_y + dy, 1, height - 2)
+				if not _is_blocked_tile(tx, ty) and not occupied.has(Vector2i(tx, ty)):
+					return Vector2i(tx, ty)
+	return Vector2i(clampi(int(width / 2), 1, width - 2), clampi(int(height / 2), 1, height - 2))
+
+
+func _create_marker_node(tx: int, ty: int, label_text: String, col: Color, sprite_id: String) -> Node2D:
+	var n := Node2D.new()
+	n.position = Vector2(tx * TILE_SIZE + TILE_SIZE * 0.5, ty * TILE_SIZE + TILE_SIZE * 0.5)
+	if sprite_id != "":
+		var sp := Sprite2D.new()
+		if _setup_character_sprite(sp, sprite_id, 1.15, 1.45):
+			n.add_child(sp)
+		else:
+			sp.queue_free()
+	var lbl := UITheme.make_label(label_text, 12, col)
+	lbl.position = Vector2(-46, -38)
+	n.add_child(lbl)
+	_entity_layer.add_child(n)
+	return n
+
+
+func _spawn_biome_particles() -> void:
+	var biome: String = str(map_meta.get("biome", blueprint.get("biome", "meadow")))
+	var mode: String = ""
+	if biome == "snow" or map_id in SNOW_MAPS:
+		mode = "snow"
+	elif map_id in EMBER_MAPS:
+		mode = "embers"
+	elif biome == "marsh" or map_id in FIREFLY_MAPS:
+		mode = "fireflies"
+	if mode == "":
+		return
+
+	var p := CPUParticles2D.new()
+	p.z_index = 40
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(680.0, 400.0)
+	p.local_coords = false
+	p.preprocess = 1.5
+
+	var is_headless: bool = DisplayServer.get_name() == "headless"
+	p.emitting = not is_headless
+
+	if not is_headless:
+		p.texture = _create_soft_particle_texture(6)
+
+	var grad := Gradient.new()
+	if mode == "snow":
+		p.amount = 64
+		p.lifetime = 4.6
+		p.direction = Vector2(-0.22, 1.0)
+		p.spread = 18.0
+		p.gravity = Vector2(-10.0, 26.0)
+		p.initial_velocity_min = 24.0
+		p.initial_velocity_max = 52.0
+		p.scale_amount_min = 0.7
+		p.scale_amount_max = 1.45
+		grad.colors = PackedColorArray([
+			Color(0.94, 0.98, 1.0, 0.0),
+			Color(0.94, 0.98, 1.0, 0.85),
+			Color(0.86, 0.93, 1.0, 0.75),
+			Color(0.86, 0.93, 1.0, 0.0),
+		])
+		grad.offsets = PackedFloat32Array([0.0, 0.15, 0.82, 1.0])
+	elif mode == "embers":
+		p.amount = 42
+		p.lifetime = 3.2
+		p.direction = Vector2(0.15, -1.0)
+		p.spread = 32.0
+		p.gravity = Vector2(12.0, -28.0)
+		p.initial_velocity_min = 18.0
+		p.initial_velocity_max = 46.0
+		p.scale_amount_min = 0.65
+		p.scale_amount_max = 1.35
+		grad.colors = PackedColorArray([
+			Color(1.0, 0.84, 0.34, 0.0),
+			Color(1.0, 0.62, 0.18, 0.92),
+			Color(0.92, 0.24, 0.12, 0.78),
+			Color(0.55, 0.10, 0.08, 0.0),
+		])
+		grad.offsets = PackedFloat32Array([0.0, 0.18, 0.72, 1.0])
+	else:
+		# Soft golden fireflies
+		p.amount = 30
+		p.lifetime = 4.2
+		p.direction = Vector2(0.0, -1.0)
+		p.spread = 180.0
+		p.gravity = Vector2(0.0, -4.0)
+		p.initial_velocity_min = 6.0
+		p.initial_velocity_max = 18.0
+		p.scale_amount_min = 0.8
+		p.scale_amount_max = 1.5
+		grad.colors = PackedColorArray([
+			Color(0.98, 0.92, 0.44, 0.0),
+			Color(0.98, 0.92, 0.46, 0.90),
+			Color(0.76, 0.96, 0.42, 0.75),
+			Color(0.98, 0.92, 0.44, 0.0),
+		])
+		grad.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+
+	p.color_ramp = grad
+	_particles_node = p
+	_player_node.add_child(p)
+
+
+func _create_soft_particle_texture(sz: int) -> Texture2D:
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var half: float = float(sz - 1) * 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var dx: float = (float(x) - half) / maxf(1.0, half)
+			var dy: float = (float(y) - half) / maxf(1.0, half)
+			var d: float = sqrt(dx * dx + dy * dy)
+			var alpha: float = clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha * alpha))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_hud() -> void:
+	_hud_layer = CanvasLayer.new()
+	_hud_layer.layer = 20
+	add_child(_hud_layer)
+
+	var top_bar := PanelContainer.new()
+	UITheme.style_panel(top_bar)
+	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_left = 14
+	top_bar.offset_right = -14
+	top_bar.offset_top = 10
+	top_bar.offset_bottom = 66
+	_hud_layer.add_child(top_bar)
+
+	var hb := HBoxContainer.new()
+	top_bar.add_child(hb)
+
+	var left_vb := VBoxContainer.new()
+	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(left_vb)
+	_loc_lbl = UITheme.make_label(str(map_meta.get("name", map_id)), 18, UITheme.TEXT_GOLD)
+	left_vb.add_child(_loc_lbl)
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	_obj_lbl = UITheme.make_label("Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))], 13, UITheme.TEXT_CREAM)
+	left_vb.add_child(_obj_lbl)
+
+	_stats_lbl = UITheme.make_label("", 15, UITheme.TEXT_GOLD)
+	hb.add_child(_stats_lbl)
+
+	var menu_btn := Button.new()
+	menu_btn.text = "Menu [M]"
+	UITheme.style_button(menu_btn)
+	menu_btn.pressed.connect(_toggle_pause_menu)
+	hb.add_child(menu_btn)
+
+	# Corner Minimap Overlay (Top-Right below HUD bar)
+	_build_minimap()
+
+	# Bottom Interact Hint
+	_interact_hint = UITheme.make_label("", 15, UITheme.TEXT_GOLD)
+	_interact_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_interact_hint.offset_top = -36
+	_interact_hint.offset_bottom = -8
+	_interact_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hud_layer.add_child(_interact_hint)
+
+	# Toast Notification Banner
+	_toast_panel = PanelContainer.new()
+	UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
+	_toast_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_toast_panel.offset_left = 260
+	_toast_panel.offset_right = -260
+	_toast_panel.offset_top = 78
+	_toast_panel.offset_bottom = 146
+	_toast_panel.visible = false
+	_hud_layer.add_child(_toast_panel)
+	_toast_lbl = UITheme.make_label("", 16, UITheme.TEXT_GOLD)
+	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_panel.add_child(_toast_lbl)
+
+	# Suikoden-style Portrait Chatter Popup (for Fortress Alabaster Stars & Town NPCs)
+	_build_chatter_box()
+
+	_dialogue_box = DialogueBox.new()
+	_dialogue_box.dialogue_completed.connect(_on_dialogue_completed)
+	add_child(_dialogue_box)
+
+	_pause_menu = PauseMenu.new()
+	_pause_menu.closed.connect(_on_sub_overlay_closed)
+	_pause_menu.side_quest_advanced.connect(_on_side_quest_advanced)
+	add_child(_pause_menu)
+
+	_facility_ui = CastleFacilityUI.new()
+	_facility_ui.closed.connect(_on_sub_overlay_closed)
+	add_child(_facility_ui)
+
+	_refresh_hud()
+
+
+func _on_side_quest_advanced(_quest_id: String, _result: Dictionary) -> void:
+	_spawn_side_quest_markers()
+	_refresh_hud()
+
+
+func _on_sub_overlay_closed() -> void:
+	_ui_locked = false
+	_rebuild_party_train()
+	_spawn_side_quest_markers()
+	_refresh_hud()
+
+
+func _build_minimap() -> void:
+	_minimap_panel = PanelContainer.new()
+	var sb := UITheme.make_panel_style(Color(0.06, 0.05, 0.10, 0.78), UITheme.BORDER_GOLD, 6, 2)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	_minimap_panel.add_theme_stylebox_override("panel", sb)
+	_minimap_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var aspect: float = float(maxi(1, width)) / float(maxi(1, height))
+	var map_w: float = 176.0
+	var map_h: float = clampf(map_w / aspect, 96.0, 148.0)
+
+	_minimap_panel.anchor_left = 1.0
+	_minimap_panel.anchor_right = 1.0
+	_minimap_panel.anchor_top = 0.0
+	_minimap_panel.anchor_bottom = 0.0
+	_minimap_panel.offset_left = -(map_w + 26.0)
+	_minimap_panel.offset_right = -14.0
+	_minimap_panel.offset_top = 74.0
+	_minimap_panel.offset_bottom = 74.0 + map_h + 30.0
+	_hud_layer.add_child(_minimap_panel)
+
+	var mvb := VBoxContainer.new()
+	mvb.add_theme_constant_override("separation", 3)
+	mvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_minimap_panel.add_child(mvb)
+
+	_minimap = MinimapCanvas.new()
+	_minimap.owner_map = self
+	_minimap.custom_minimum_size = Vector2(map_w, map_h)
+	_minimap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mvb.add_child(_minimap)
+
+	var leg := UITheme.make_label("● You  ★ Star  ! Quest  ● Exit", 10, UITheme.TEXT_MUTED)
+	leg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	leg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mvb.add_child(leg)
+
+
+func _build_chatter_box() -> void:
+	_chatter_panel = PanelContainer.new()
+	UITheme.style_panel(_chatter_panel, UITheme.BORDER_GOLD)
+	_chatter_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_chatter_panel.offset_left = 56
+	_chatter_panel.offset_right = -56
+	_chatter_panel.offset_top = -204
+	_chatter_panel.offset_bottom = -20
+	_chatter_panel.visible = false
+	_hud_layer.add_child(_chatter_panel)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	_chatter_panel.add_child(hb)
+
+	_chatter_portrait_frame = PanelContainer.new()
+	UITheme.style_panel(_chatter_portrait_frame, UITheme.BORDER_GOLD)
+	_chatter_portrait_frame.custom_minimum_size = Vector2(148, 148)
+	hb.add_child(_chatter_portrait_frame)
+
+	_chatter_portrait = TextureRect.new()
+	_chatter_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_chatter_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_chatter_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_chatter_portrait_frame.add_child(_chatter_portrait)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 4)
+	hb.add_child(vb)
+
+	_chatter_speaker_lbl = UITheme.make_label("", 21, UITheme.TEXT_GOLD)
+	vb.add_child(_chatter_speaker_lbl)
+
+	_chatter_sub_lbl = UITheme.make_label("", 13, UITheme.TEXT_MUTED)
+	vb.add_child(_chatter_sub_lbl)
+
+	_chatter_body_lbl = RichTextLabel.new()
+	_chatter_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chatter_body_lbl.bbcode_enabled = true
+	_chatter_body_lbl.add_theme_font_size_override("normal_font_size", 18)
+	_chatter_body_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
+	vb.add_child(_chatter_body_lbl)
+
+	var hint := UITheme.make_label("Press SPACE / ENTER / ESC to close", 12, UITheme.TEXT_MUTED)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vb.add_child(hint)
+
+
+func _show_chatter(portrait_id: String, speaker_name: String, subtitle: String, body_text: String) -> void:
+	AudioManager.play_sfx("sfx_confirm")
+	_ui_locked = true
+	_chatter_speaker_lbl.text = speaker_name
+	_chatter_sub_lbl.text = subtitle
+	_chatter_sub_lbl.visible = subtitle != ""
+	_chatter_body_lbl.text = body_text
+	if portrait_id != "":
+		var tex: Texture2D = DataRegistry.get_portrait_texture(portrait_id)
+		_chatter_portrait.texture = tex
+		_chatter_portrait_frame.visible = tex != null
+	else:
+		_chatter_portrait_frame.visible = false
+	_chatter_panel.visible = true
+
+
+func _close_chatter() -> void:
+	if not _chatter_panel.visible:
+		return
+	AudioManager.play_sfx("sfx_cancel")
+	_chatter_panel.visible = false
+	_ui_locked = false
+
+
+func _refresh_hud() -> void:
+	if _stats_lbl == null or _obj_lbl == null:
+		return
+	_stats_lbl.text = "Stars: %d/108  •  Castle T%d  •  %d Potch   " % [GameState.get_star_count(), GameState.castle_tier, GameState.potch]
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var base_obj: String = "Chapter: %s — %s" % [str(ch.get("title", GameState.current_chapter)), str(ch.get("objective", "Explore Orenthia"))]
+	var tracked_id: String = SideQuestEngine.get_tracked_quest_id()
+	if tracked_id != "":
+		var tq: Dictionary = SideQuestEngine.get_quest(tracked_id)
+		var tst: Dictionary = SideQuestEngine.get_current_stage(tracked_id)
+		if not tq.is_empty() and not tst.is_empty():
+			var dmid: String = str(tst.get("map_id", ""))
+			var dmname: String = str(DataRegistry.maps.get(dmid, {}).get("name", dmid))
+			base_obj += "   |   ! Tracked: %s (%s)" % [str(tq.get("title", tracked_id)), dmname]
+	_obj_lbl.text = base_obj
+
+
+func _show_toast(title: String, subtitle: String, icon_type: String) -> void:
+	if icon_type == "star":
+		AudioManager.play_sfx("sfx_star_recruited")
+		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
+	elif icon_type == "castle":
+		AudioManager.play_sfx("sfx_castle_upgrade")
+		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
+	elif icon_type == "quest_complete":
+		AudioManager.play_sfx("sfx_level_up")
+		UITheme.style_panel(_toast_panel, Color(0.35, 0.94, 1.0, 1.0))
+	elif icon_type == "quest_stage":
+		AudioManager.play_sfx("sfx_save_chime")
+		UITheme.style_panel(_toast_panel, Color(0.35, 0.94, 1.0, 1.0))
+	else:
+		UITheme.style_panel(_toast_panel, UITheme.BORDER_GOLD)
+	_toast_lbl.text = "%s\n%s" % [title, subtitle]
+	_toast_panel.visible = true
+	_toast_serial += 1
+	var my_serial: int = _toast_serial
+	_refresh_hud()
+	await get_tree().create_timer(3.2).timeout
+	if is_instance_valid(_toast_panel) and _toast_serial == my_serial:
+		_toast_panel.visible = false
+
+
+func _physics_process(delta: float) -> void:
+	if _ui_locked:
+		_update_followers(delta, false)
+		return
+	var dir := Vector2.ZERO
+	if Input.is_action_pressed("move_up"):
+		dir.y -= 1.0
+	if Input.is_action_pressed("move_down"):
+		dir.y += 1.0
+	if Input.is_action_pressed("move_left"):
+		dir.x -= 1.0
+	if Input.is_action_pressed("move_right"):
+		dir.x += 1.0
+
+	var moved: bool = false
+	if dir != Vector2.ZERO:
+		dir = dir.normalized()
+		if absf(dir.x) > absf(dir.y):
+			_facing = 1 if dir.x < 0.0 else 2
+		else:
+			_facing = 3 if dir.y < 0.0 else 0
+		var spd: float = MOVE_SPEED * (SPRINT_MULT if Input.is_action_pressed("sprint") else 1.0)
+		var next_pos: Vector2 = _player_pos + dir * spd * delta
+		if not _is_blocked_pixel(next_pos):
+			_player_pos = next_pos
+			moved = true
+		else:
+			# Axis-separated sliding so corners feel buttery smooth
+			var slide_x := Vector2(next_pos.x, _player_pos.y)
+			var slide_y := Vector2(_player_pos.x, next_pos.y)
+			if not _is_blocked_pixel(slide_x):
+				_player_pos = slide_x
+				moved = true
+			elif not _is_blocked_pixel(slide_y):
+				_player_pos = slide_y
+				moved = true
+
+		if moved:
+			_player_node.position = _player_pos
+			GameState.player_tile = Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
+			_record_trail_sample()
+			_anim_t += delta * (10.5 if Input.is_action_pressed("sprint") else 8.0)
+			_update_player_frame(int(_anim_t))
+			_check_step_portal_and_encounters(spd * delta)
+		else:
+			_update_player_frame(0)
+	else:
+		_update_player_frame(0)
+
+	_update_followers(delta, moved)
+	_update_interact_hint()
+
+
+func _update_player_frame(step: int) -> void:
+	_set_character_sprite_frame(_player_sprite, _facing, step)
+
+
+func _is_blocked_tile(tx: int, ty: int) -> bool:
+	if tx < 0 or ty < 0 or tx >= width or ty >= height:
+		return true
+	return bool(collision_grid[ty][tx])
+
+
+func _is_blocked_pixel(pos: Vector2) -> bool:
+	var tx: int = int(pos.x / float(TILE_SIZE))
+	var ty: int = int(pos.y / float(TILE_SIZE))
+	return _is_blocked_tile(tx, ty)
+
+
+func _check_step_portal_and_encounters(dist: float) -> void:
+	var pt := Vector2i(int(_player_pos.x / float(TILE_SIZE)), int(_player_pos.y / float(TILE_SIZE)))
+	for p in _portals:
+		if int(p.get("x", -1)) == pt.x and int(p.get("y", -1)) == pt.y:
+			AudioManager.play_sfx("sfx_door_open")
+			SceneRouter.goto_map(str(p.get("target_map", "world_overworld")), str(p.get("spawn_id", "default")))
+			return
+
+	var zone: String = str(map_meta.get("encounter_zone", ""))
+	if zone != "" and DataRegistry.encounters.has(zone):
+		_step_counter += dist
+		if _step_counter >= _encounter_threshold:
+			_step_counter = 0.0
+			_encounter_threshold = randf_range(340.0, 620.0)
+			var zdict: Dictionary = DataRegistry.encounters[zone]
+			var groups: Array = zdict.get("groups", [])
+			if groups.size() > 0:
+				var grp: Dictionary = groups[randi() % groups.size()]
+				SceneRouter.goto_battle({
+					"enemies": grp.get("enemies", []),
+					"is_boss": false,
+					"return_map": map_id,
+					"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
+				})
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _chatter_panel != null and _chatter_panel.visible:
+		var is_click: bool = (event is InputEventMouseButton) and (event as InputEventMouseButton).pressed
+		if event.is_action_pressed("interact") or event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel") or is_click:
+			_close_chatter()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("menu"):
+		if not _dialogue_box.visible and not _facility_ui.visible:
+			_toggle_pause_menu()
+			get_viewport().set_input_as_handled()
+			return
+	if _ui_locked:
+		return
+	if event.is_action_pressed("interact"):
+		_try_interact()
+		get_viewport().set_input_as_handled()
+
+
+func _toggle_pause_menu() -> void:
+	if _pause_menu.visible:
+		_pause_menu.close_menu()
+		_ui_locked = false
+	else:
+		_ui_locked = true
+		_pause_menu.open_menu()
+
+
+func _find_nearby_interactable() -> Dictionary:
+	var pt: Vector2 = _player_pos
+	var best: Dictionary = {}
+	var best_d: float = float(TILE_SIZE) * 1.45
+	for ch in _chests:
+		var d: float = pt.distance_to(Vector2(int(ch.get("x", 0)) * TILE_SIZE + 24, int(ch.get("y", 0)) * TILE_SIZE + 24))
+		if d < best_d:
+			best_d = d
+			best = {"kind": "chest", "data": ch}
+	for fac in _facilities:
+		var d: float = pt.distance_to(Vector2(int(fac.get("x", 0)) * TILE_SIZE + 24, int(fac.get("y", 0)) * TILE_SIZE + 24))
+		if d < best_d:
+			best_d = d
+			best = {"kind": "facility", "data": fac}
+	for npc in _npcs:
+		var d: float = pt.distance_to(Vector2(int(npc.get("x", 0)) * TILE_SIZE + 24, int(npc.get("y", 0)) * TILE_SIZE + 24))
+		if d < best_d:
+			best_d = d
+			best = {"kind": "npc", "data": npc}
+	for qm in _quest_markers:
+		var d: float = pt.distance_to(Vector2(int(qm.get("x", 0)) * TILE_SIZE + 24, int(qm.get("y", 0)) * TILE_SIZE + 24))
+		if d < best_d:
+			best_d = d
+			best = {"kind": "side_quest", "data": qm}
+	return best
+
+
+func _update_interact_hint() -> void:
+	var near: Dictionary = _find_nearby_interactable()
+	if near.is_empty():
+		_interact_hint.text = "WASD/Arrows: Move  •  Shift: Sprint  •  Space/Enter: Interact  •  M/Esc: Menu"
+	else:
+		var kind: String = str(near.get("kind", ""))
+		var d: Dictionary = near["data"]
+		if kind == "side_quest":
+			var qtitle: String = str(d.get("title", "Side Quest"))
+			var s_idx: int = int(d.get("stage_index", 0)) + 1
+			var s_tot: int = int(d.get("total_stages", 1))
+			_interact_hint.text = "[SPACE / ENTER] Side Quest: %s (Stage %d/%d)" % [qtitle, s_idx, s_tot]
+			return
+		var lbl: String = str(d.get("name", d.get("label", "Treasure Chest")))
+		if bool(d.get("has_banter", false)):
+			_interact_hint.text = "[SPACE / ENTER] Talk to %s  (✦ Fortress Banter Ready!)" % lbl
+		else:
+			_interact_hint.text = "[SPACE / ENTER] Interact with %s" % lbl
+
+
+func _try_interact() -> void:
+	var near: Dictionary = _find_nearby_interactable()
+	if near.is_empty():
+		return
+	match str(near.get("kind", "")):
+		"chest":
+			var ch: Dictionary = near["data"]
+			GameState.opened_chests[str(ch["uid"])] = true
+			AudioManager.play_sfx("sfx_chest_open")
+			if ch.has("potch"):
+				var amt: int = int(ch["potch"])
+				GameState.add_potch(amt)
+				_show_toast("Treasure Found!", "+%d Potch" % amt, "item")
+			if ch.has("item_id"):
+				var iid: String = str(ch["item_id"])
+				GameState.add_item(iid, int(ch.get("qty", 1)))
+				var iname: String = str(DataRegistry.items.get(iid, {}).get("name", iid))
+				_show_toast("Treasure Found!", "Obtained %s" % iname, "item")
+			if ch.has("node") and is_instance_valid(ch["node"]):
+				var cnode: Node = ch["node"]
+				cnode.queue_free()
+			_chests.erase(ch)
+		"facility":
+			var fac: Dictionary = near["data"]
+			_ui_locked = true
+			_facility_ui.open_facility(str(fac.get("facility_type", "inn")), fac)
+		"side_quest":
+			var qm: Dictionary = near["data"]
+			var qid: String = str(qm.get("quest_id", ""))
+			var qtitle: String = str(qm.get("title", qid))
+			var stage_obj: String = str(qm.get("objective", ""))
+			var giver_id: String = str(qm.get("giver_star_id", ""))
+			var res: Dictionary = SideQuestEngine.advance_stage(qid)
+			if bool(res.get("ok", false)):
+				var portrait_id: String = giver_id if giver_id != "" else _get_party_leader_id()
+				if bool(res.get("quest_completed", false)):
+					var rew_bits: Array[String] = []
+					var r_potch: int = int(res.get("reward_potch", 0))
+					if r_potch > 0:
+						rew_bits.append("+%d Potch" % r_potch)
+					var r_inames: Array = res.get("reward_item_names", [])
+					if r_inames.size() > 0:
+						var r_inames_str: Array[String] = []
+						for nm_v in r_inames:
+							r_inames_str.append(str(nm_v))
+						rew_bits.append("Items: " + ", ".join(r_inames_str))
+					if bool(res.get("star_recruited", false)):
+						rew_bits.append("★ %s joined The Ashen Banner!" % str(res.get("reward_star_name", "")))
+					var epilogue: String = str(res.get("lore_epilogue", ""))
+					var body_txt: String = "%s\n\n[color=#f5d270]Rewards: %s[/color]" % [
+						epilogue if epilogue != "" else stage_obj,
+						"  •  ".join(rew_bits) if not rew_bits.is_empty() else "Chronicle Complete",
+					]
+					_show_chatter(portrait_id, "Side Quest Complete: %s" % qtitle, "Regional Chronicle Completed!", body_txt)
+				else:
+					var nxt: Dictionary = res.get("next_stage", {})
+					var nxt_mid: String = str(nxt.get("map_id", ""))
+					var nxt_mname: String = str(DataRegistry.maps.get(nxt_mid, {}).get("name", nxt_mid))
+					var nxt_obj: String = str(nxt.get("objective", ""))
+					var body_txt: String = "Completed: %s\n\n[color=#66f2ff]Next Destination (%s):[/color] %s" % [stage_obj, nxt_mname, nxt_obj]
+					_show_chatter(portrait_id, qtitle, "Side Quest Stage Completed!", body_txt)
+				_spawn_side_quest_markers()
+				_refresh_hud()
+		"npc":
+			var npc: Dictionary = near["data"]
+			var dlg_id: String = str(npc.get("dialogue_id", ""))
+			if bool(npc.get("is_recruitable_star", false)) and npc.has("star_id"):
+				var sid: String = str(npc["star_id"])
+				if dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
+					_ui_locked = true
+					_dialogue_box.play_scene(dlg_id)
+				elif QuestGraphEngine.is_star_recruitable_now(sid):
+					GameState.recruit_star(sid, true)
+					if npc.has("node") and is_instance_valid(npc["node"]):
+						var nnode: Node = npc["node"]
+						nnode.queue_free()
+					_npcs.erase(npc)
+				else:
+					var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+					var hint: String = str(sdef.get("recruitment_hint", "Come back later when your army grows stronger."))
+					_show_chatter(sid, str(sdef.get("name", npc["name"])), str(sdef.get("constellation", "Star of Destiny")), hint)
+			elif bool(npc.get("is_fortress_star", false)):
+				var fsid: String = str(npc.get("fortress_star_id", ""))
+				var banter_id: String = _find_unplayed_banter_for_star(fsid)
+				if banter_id != "" and DataRegistry.dialogues.has(banter_id):
+					GameState.set_flag("played_banter_" + banter_id, true)
+					_ui_locked = true
+					_dialogue_box.play_scene(banter_id)
+				else:
+					var line_info: Dictionary = _build_fortress_star_line(fsid)
+					_show_chatter(fsid, str(line_info["speaker"]), str(line_info["subtitle"]), str(line_info["text"]))
+			elif dlg_id != "" and DataRegistry.dialogues.has(dlg_id):
+				_ui_locked = true
+				_dialogue_box.play_scene(dlg_id)
+			elif str(npc.get("chatter", "")) != "":
+				var sp_id: String = str(npc.get("sprite_id", ""))
+				var role_txt: String = str(npc.get("role", "")).capitalize()
+				_show_chatter(sp_id, str(npc.get("name", "Traveler")), role_txt, str(npc.get("chatter", "")))
+
+
+func _check_chapter_auto_scene() -> void:
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	if ch.is_empty():
+		return
+	var target_map: String = str(ch.get("primary_map", ch.get("location_map", "")))
+	if target_map == map_id:
+		var dlg_id: String = str(ch.get("dialogue_scene_id", "dlg_" + str(ch.get("id", ""))))
+		var played_flag: String = "played_scene_" + dlg_id
+		if dlg_id != "" and not GameState.has_flag(played_flag) and DataRegistry.dialogues.has(dlg_id):
+			GameState.set_flag(played_flag, true)
+			_ui_locked = true
+			_dialogue_box.play_scene(dlg_id)
+
+
+func _on_dialogue_completed(scene_id: String, outcome: Dictionary) -> void:
+	_ui_locked = false
+	_refresh_fortress_banter_badges()
+	_refresh_hud()
+
+	# Clean up any recruitable star markers recruited during dialogue
+	var recruited_list: Array = outcome.get("recruited", [])
+	for rsid_v in recruited_list:
+		var rsid: String = str(rsid_v)
+		for i in range(_npcs.size() - 1, -1, -1):
+			var npc: Dictionary = _npcs[i]
+			if bool(npc.get("is_recruitable_star", false)) and str(npc.get("star_id", "")) == rsid:
+				if npc.has("node") and is_instance_valid(npc["node"]):
+					var old_n: Node = npc["node"]
+					old_n.queue_free()
+				_npcs.remove_at(i)
+
+	# Trigger battle/duel/war/raid outcomes before checking epilogue
+	if outcome.has("trigger_raid") and bool(outcome["trigger_raid"]):
+		SceneRouter.goto_raid_battle({"return_map": map_id, "boss_ids": ["boss_malakor_vanguard"]})
+		return
+	elif outcome.has("trigger_duel") and str(outcome["trigger_duel"]) != "":
+		SceneRouter.goto_duel(str(outcome["trigger_duel"]), map_id)
+		return
+	elif outcome.has("trigger_war") and str(outcome["trigger_war"]) != "":
+		SceneRouter.goto_war_battle(str(outcome["trigger_war"]), map_id)
+		return
+	elif outcome.has("trigger_boss") and str(outcome["trigger_boss"]) != "":
+		SceneRouter.goto_battle({
+			"enemies": [str(outcome["trigger_boss"])],
+			"is_boss": true,
+			"return_map": map_id,
+			"backdrop": str(map_meta.get("backdrop", "bg_meadow_border")),
+			"advance_chapter": true,
+		})
+		return
+
+	# Check seamless transition to Epilogue when campaign finishes or ch19_epilogue is reached
+	if scene_id == "dlg_ch19_epilogue" or str(outcome.get("next_chapter", "")) == "ch19_epilogue":
+		_trigger_epilogue_deferred(QuestGraphEngine.resolve_ending())
+		return
+	if _check_ending_transition():
+		return
+
+	# If chapter advanced on the same map, auto-play its scene if present
+	if str(outcome.get("next_chapter", "")) != "":
+		_check_chapter_auto_scene()

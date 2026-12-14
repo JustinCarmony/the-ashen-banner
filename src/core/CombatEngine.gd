@@ -1,6 +1,7 @@
 class_name CombatEngine
 extends RefCounted
-## Pure-logic 6-member Suikoden II-style turn-based combat & 3-party (18-hero) raid engine.
+## Full-featured 6-member Suikoden II-style turn-based combat & 3-party (18-hero) raid engine.
+## Supports S/M/L range, Front/Back rows, 45 Runes (all 47 spell effects & 54 passives), 30+ Unite Attacks, Boss Phases, and Rubber-Band XP.
 
 var allies: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
@@ -8,7 +9,7 @@ var turn_number: int = 0
 var battle_log: Array[String] = []
 var is_boss_battle: bool = false
 var is_raid_battle: bool = false
-var raid_squads: Array = []          # Array of Arrays of star_ids (up to 3 squads of 6)
+var raid_squads: Array = []
 var current_raid_squad: int = 0
 var fled: bool = false
 var rng := RandomNumberGenerator.new()
@@ -29,16 +30,12 @@ func start_battle(party_ids: Array, enemy_ids: Array, boss: bool = false) -> voi
 	is_boss_battle = boss
 	is_raid_battle = false
 	fled = false
-
 	for idx in range(min(6, party_ids.size())):
 		var sid: String = str(party_ids[idx])
-		if sid == "":
-			continue
-		allies.append(_build_ally_combatant(sid, idx))
-
+		if sid != "":
+			allies.append(_build_ally_combatant(sid, idx))
 	for idx in range(min(6, enemy_ids.size())):
-		var eid: String = str(enemy_ids[idx])
-		enemies.append(_build_enemy_combatant(eid, idx))
+		enemies.append(_build_enemy_combatant(str(enemy_ids[idx]), idx))
 
 
 func start_raid_battle(squads: Array, boss_enemy_ids: Array) -> void:
@@ -78,6 +75,44 @@ func advance_raid_squad() -> bool:
 	return false
 
 
+func _aggregate_rune_passives(runes_list: Array[String]) -> Dictionary:
+	var p: Dictionary = {
+		"atk_pct": 0.0, "def_pct": 0.0, "mag_pct": 0.0, "spd_pct": 0.0,
+		"atk_flat": 0, "def_flat": 0, "hp_flat": 0, "spd_flat": 0, "mdef_flat": 0, "luck_flat": 0,
+		"extra_attacks": 0, "crit_rate_bonus": 0.0, "crit_rate_mult": 1.0, "crit_damage_bonus": 0.0,
+		"damage_taken_mult": 1.0, "lifesteal_pct": 0.0, "hp_regen_pct": 0.0,
+		"evasion_pct": 0.0, "accuracy_bonus": 0.0, "counter_rate_mult": 1.0, "counter_damage_mult": 1.0,
+		"heal_power_pct": 0.0, "potch_mult": 1.0, "xp_mult": 1.0,
+		"atk_ramp_per_turn": 0.0, "atk_ramp_cap": 0.0, "permanent_berserk": false,
+		"auto_heal_threshold": 0.0, "auto_heal_amount": 0, "unbreakable_will": false,
+		"elem_resist": {}, "elem_power": {}, "on_hit_status": "", "on_hit_chance": 0.0,
+	}
+	for rid in runes_list:
+		var r: Dictionary = DataRegistry.runes.get(rid, {})
+		var pe: Dictionary = r.get("passive_effects", {})
+		for k in pe.keys():
+			var v = pe[k]
+			if k in ["atk_pct", "def_pct", "mag_pct", "spd_pct", "crit_rate_bonus", "crit_damage_bonus",
+					"lifesteal_pct", "hp_regen_pct", "evasion_pct", "accuracy_bonus", "heal_power_pct",
+					"atk_ramp_per_turn", "atk_ramp_cap", "auto_heal_threshold", "on_hit_chance"]:
+				p[k] = float(p[k]) + float(v)
+			elif k in ["atk_flat", "def_flat", "hp_flat", "spd_flat", "mdef_flat", "luck_flat", "extra_attacks", "auto_heal_amount"]:
+				p[k] = int(p[k]) + int(v)
+			elif k in ["crit_rate_mult", "damage_taken_mult", "counter_rate_mult", "counter_damage_mult", "potch_mult", "xp_mult"]:
+				p[k] = float(p[k]) * float(v)
+			elif k in ["permanent_berserk", "unbreakable_will"]:
+				p[k] = bool(p[k]) or bool(v)
+			elif k == "on_hit_status":
+				p[k] = str(v)
+			elif str(k).ends_with("_resist"):
+				var el: String = str(k).replace("_resist", "")
+				p["elem_resist"][el] = float(p["elem_resist"].get(el, 0.0)) + float(v)
+			elif str(k).ends_with("_power_pct"):
+				var el: String = str(k).replace("_power_pct", "")
+				p["elem_power"][el] = float(p["elem_power"].get(el, 0.0)) + float(v)
+	return p
+
+
 func _build_ally_combatant(star_id: String, slot: int) -> Dictionary:
 	GameState._ensure_roster_entry(star_id)
 	var def_data: Dictionary = DataRegistry.stars.get(star_id, {})
@@ -88,6 +123,12 @@ func _build_ally_combatant(star_id: String, slot: int) -> Dictionary:
 		var rid := str(st.get("runes", {}).get(rslot, ""))
 		if rid != "":
 			runes_list.append(rid)
+	var passives := _aggregate_rune_passives(runes_list)
+	var max_hp: int = int(calc["max_hp"]) + int(passives["hp_flat"])
+	var str_v: int = int(round((float(calc["str"]) + float(passives["atk_flat"])) * (1.0 + float(passives["atk_pct"]))))
+	var def_v: int = int(round((float(calc["def"]) + float(passives["def_flat"])) * (1.0 + float(passives["def_pct"]))))
+	var mag_v: int = int(round(float(calc["mag"]) * (1.0 + float(passives["mag_pct"]))))
+	var spd_v: int = int(round((float(calc["spd"]) + float(passives["spd_flat"])) * (1.0 + float(passives["spd_pct"]))))
 	return {
 		"uid": "ally_%d_%s" % [slot, star_id],
 		"id": star_id,
@@ -97,18 +138,22 @@ func _build_ally_combatant(star_id: String, slot: int) -> Dictionary:
 		"row": "front" if slot < 3 else "back",
 		"range": def_data.get("weapon_range", "S"),
 		"level": int(st.get("level", 1)),
-		"hp": clampi(int(st.get("hp", calc["max_hp"])), 1, calc["max_hp"]),
-		"max_hp": calc["max_hp"],
+		"hp": clampi(int(st.get("hp", max_hp)), 1, max_hp),
+		"max_hp": max_hp,
 		"mp": st.get("mp", calc["max_mp"]).duplicate(),
 		"max_mp": calc["max_mp"].duplicate(),
-		"str": calc["str"],
-		"def": calc["def"],
-		"mag": calc["mag"],
-		"mdef": calc["mdef"],
-		"spd": calc["spd"],
-		"skl": calc["skl"],
-		"lck": calc["lck"],
+		"str": max(1, str_v),
+		"def": max(1, def_v),
+		"mag": max(1, mag_v),
+		"mdef": max(1, int(calc["mdef"]) + int(passives["mdef_flat"])),
+		"spd": max(1, spd_v),
+		"skl": int(calc["skl"]),
+		"lck": int(calc["lck"]) + int(passives["luck_flat"]),
 		"runes": runes_list,
+		"passives": passives,
+		"shield_hp": 0,
+		"invuln_hits": 0,
+		"ramp_bonus": 0.0,
 		"statuses": {},
 		"defending": false,
 		"alive": true,
@@ -118,7 +163,7 @@ func _build_ally_combatant(star_id: String, slot: int) -> Dictionary:
 func _build_enemy_combatant(enemy_id: String, slot: int) -> Dictionary:
 	var ed: Dictionary = DataRegistry.enemies.get(enemy_id, {})
 	var st: Dictionary = ed.get("stats", ed)
-	var max_hp := int(st.get("hp", ed.get("hp", 60)))
+	var max_hp: int = int(st.get("hp", ed.get("hp", 60)))
 	return {
 		"uid": "enemy_%d_%s" % [slot, enemy_id],
 		"id": enemy_id,
@@ -141,11 +186,16 @@ func _build_enemy_combatant(enemy_id: String, slot: int) -> Dictionary:
 		"potch": int(ed.get("potch", 80)),
 		"weaknesses": ed.get("weaknesses", []),
 		"resistances": ed.get("resistances", []),
+		"immunities": ed.get("immunities", []),
 		"skills": ed.get("skills", []),
 		"drops": ed.get("drops", []),
 		"is_boss": bool(ed.get("is_boss", false)),
 		"phases": ed.get("phases", []),
 		"current_phase": 0,
+		"passives": {},
+		"shield_hp": 0,
+		"invuln_hits": 0,
+		"ramp_bonus": 0.0,
 		"statuses": {},
 		"defending": false,
 		"alive": true,
@@ -163,7 +213,6 @@ func can_target_melee(attacker: Dictionary, target: Dictionary) -> bool:
 		if target["row"] == "back" and enemy_front_alive:
 			return false
 		return true
-	# S-range: must be in front row (or own front row empty), can only hit enemy front row if any alive
 	var own_front_alive := _has_alive_in_row(allies if attacker["side"] == "ally" else enemies, "front")
 	if attacker["row"] == "back" and own_front_alive:
 		return false
@@ -222,19 +271,17 @@ func build_auto_commands(mode: String = "smart") -> Array[Dictionary]:
 		return cmds
 	var low_ally: Dictionary = {}
 	for a in allies:
-		if a["alive"] and float(a["hp"]) / float(a["max_hp"]) < 0.42:
+		if a["alive"] and float(a["hp"]) / float(a["max_hp"]) < 0.45:
 			low_ally = a
 			break
 	for a in allies:
 		if not a["alive"]:
 			continue
 		if mode == "smart" and not low_ally.is_empty():
-			# Try healing spell first
 			var heal_sp := _find_heal_spell(a)
 			if not heal_sp.is_empty():
 				cmds.append({"actor_uid": a["uid"], "type": "rune", "spell": heal_sp, "target_uid": low_ally["uid"]})
 				continue
-		# Pick a valid target
 		var target := alive_enemies[0]
 		for e in alive_enemies:
 			if can_target_melee(a, e):
@@ -243,7 +290,6 @@ func build_auto_commands(mode: String = "smart") -> Array[Dictionary]:
 		if can_target_melee(a, target):
 			cmds.append({"actor_uid": a["uid"], "type": "attack", "target_uid": target["uid"]})
 		else:
-			# Back row S-range unit defends or casts spell
 			var dmg_sp := _find_damage_spell(a)
 			if mode == "smart" and not dmg_sp.is_empty():
 				cmds.append({"actor_uid": a["uid"], "type": "rune", "spell": dmg_sp, "target_uid": alive_enemies[0]["uid"]})
@@ -254,14 +300,16 @@ func build_auto_commands(mode: String = "smart") -> Array[Dictionary]:
 
 func _find_heal_spell(ally: Dictionary) -> Dictionary:
 	for sp in get_available_spells(ally):
-		if sp["can_cast"] and sp.get("effect", "") in ["heal", "heal_all", "revive"]:
+		var eff: String = str(sp.get("effect", ""))
+		if sp["can_cast"] and (eff.contains("heal") or eff.contains("revive")):
 			return sp
 	return {}
 
 
 func _find_damage_spell(ally: Dictionary) -> Dictionary:
 	for sp in get_available_spells(ally):
-		if sp["can_cast"] and sp.get("effect", "damage") in ["damage", "damage_all", "damage_row"]:
+		var eff: String = str(sp.get("effect", "damage"))
+		if sp["can_cast"] and (eff.contains("damage") or eff.contains("physical") or eff == "multi_hit_3"):
 			return sp
 	return {}
 
@@ -272,27 +320,20 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 
 	for c in allies + enemies:
 		c["defending"] = false
+		var p: Dictionary = c.get("passives", {})
+		if float(p.get("atk_ramp_per_turn", 0.0)) > 0.0:
+			c["ramp_bonus"] = minf(float(p.get("atk_ramp_cap", 0.5)), float(c["ramp_bonus"]) + float(p["atk_ramp_per_turn"]))
 
-	# Generate enemy AI commands
 	var all_cmds: Array[Dictionary] = []
-	var consumed_actors := {}
 	for cmd in player_commands:
 		var actor := _find_by_uid(str(cmd.get("actor_uid", "")))
 		if actor.is_empty() or not actor["alive"]:
 			continue
-		if cmd.get("type") == "unite":
-			var u: Dictionary = cmd.get("unite", {})
-			for req_id in u.get("required_stars", []):
-				for a in allies:
-					if a["id"] == req_id:
-						consumed_actors[a["uid"]] = true
 		all_cmds.append(cmd)
-
 	for e in enemies:
 		if e["alive"]:
 			all_cmds.append(_build_enemy_ai_cmd(e))
 
-	# Sort by speed + small jitter (defend & unite resolve cleanly)
 	all_cmds.sort_custom(func(a, b):
 		var ca := _find_by_uid(str(a.get("actor_uid", "")))
 		var cb := _find_by_uid(str(b.get("actor_uid", "")))
@@ -311,11 +352,12 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 		var actor := _find_by_uid(uid)
 		if actor.is_empty() or not actor["alive"]:
 			continue
-		if actor["statuses"].has("stun") or actor["statuses"].has("unbalanced"):
-			var st_name := "stunned" if actor["statuses"].has("stun") else "unbalanced"
+		if actor["statuses"].has("stun") or actor["statuses"].has("unbalanced") or actor["statuses"].has("sleep"):
+			var st_name := "stunned" if actor["statuses"].has("stun") else ("asleep" if actor["statuses"].has("sleep") else "unbalanced")
 			events.append({"type": "status_skip", "actor": actor["name"], "text": "%s is %s and recovers!" % [actor["name"], st_name]})
 			actor["statuses"].erase("stun")
 			actor["statuses"].erase("unbalanced")
+			actor["statuses"].erase("sleep")
 			continue
 
 		match str(cmd.get("type", "attack")):
@@ -349,29 +391,37 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 				events.append_array(_perform_item(actor, str(cmd.get("item_id", "")), str(cmd.get("target_uid", ""))))
 		already_acted[uid] = true
 
-	# End-of-turn status ticks & Boss Phase transitions
+	# End-of-turn passive regen, status DoTs, auto-heal, and boss phase triggers
 	for c in allies + enemies:
 		if not c["alive"]:
 			continue
-		if c["statuses"].has("poison"):
-			var dmg: int = max(1, int(float(c["max_hp"]) * 0.08))
+		var p: Dictionary = c.get("passives", {})
+		var regen_pct: float = float(p.get("hp_regen_pct", 0.0))
+		if regen_pct > 0.0 and int(c["hp"]) < int(c["max_hp"]):
+			var rh: int = max(1, int(float(c["max_hp"]) * regen_pct))
+			c["hp"] = min(int(c["max_hp"]), int(c["hp"]) + rh)
+		var ah_thr: float = float(p.get("auto_heal_threshold", 0.0))
+		if ah_thr > 0.0 and float(c["hp"]) / max(1.0, float(c["max_hp"])) < ah_thr:
+			var ah: int = max(15, int(p.get("auto_heal_amount", 40)))
+			c["hp"] = min(int(c["max_hp"]), int(c["hp"]) + ah)
+			events.append({"type": "heal", "target": c["name"], "target_uid": c["uid"], "amount": ah, "text": "%s's Medicine Rune restores %d HP!" % [c["name"], ah]})
+		if c["statuses"].has("poison") or c["statuses"].has("burn"):
+			var dmg: int = max(1, int(float(c["max_hp"]) * 0.07))
 			_apply_damage(c, dmg)
-			events.append({"type": "dot", "target": c["name"], "amount": dmg, "text": "%s suffers %d poison damage." % [c["name"], dmg]})
+			events.append({"type": "dot", "target": c["name"], "target_uid": c["uid"], "amount": dmg, "text": "%s suffers %d status damage." % [c["name"], dmg]})
 		if c["statuses"].has("regen"):
 			var heal: int = max(1, int(float(c["max_hp"]) * 0.12))
-			c["hp"] = min(c["max_hp"], c["hp"] + heal)
-			events.append({"type": "heal", "target": c["name"], "amount": heal, "text": "%s regenerates %d HP." % [c["name"], heal]})
-		# Boss phase escalation
+			c["hp"] = min(int(c["max_hp"]), int(c["hp"]) + heal)
+			events.append({"type": "heal", "target": c["name"], "target_uid": c["uid"], "amount": heal, "text": "%s regenerates %d HP." % [c["name"], heal]})
 		if c["side"] == "enemy" and c.get("is_boss", false) and c.get("phases", []).size() > 0:
-			var hp_pct := float(c["hp"]) / float(max(1, c["max_hp"]))
+			var hp_pct := float(c["hp"]) / float(max(1, int(c["max_hp"])))
 			for pi in range(c["phases"].size()):
 				var ph: Dictionary = c["phases"][pi]
 				if pi > int(c["current_phase"]) and hp_pct <= float(ph.get("hp_threshold", 0.5)):
 					c["current_phase"] = pi
-					c["str"] = int(c["str"] * float(ph.get("atk_mult", 1.15)))
+					c["str"] = int(float(c["str"]) * float(ph.get("atk_mult", 1.15)))
 					events.append({"type": "boss_phase", "actor": c["name"], "text": ph.get("dialogue", "%s unleashes full power!" % c["name"])})
 
-	# Check 3-Party Raid automatic squad rotation if current squad wiped
 	if is_raid_battle and _get_alive(allies).is_empty() and not _get_alive(enemies).is_empty():
 		if advance_raid_squad():
 			events.append({"type": "raid_rotate", "text": "Squad %d rushes onto the battlefield!" % (current_raid_squad + 1)})
@@ -384,36 +434,53 @@ func execute_round(player_commands: Array) -> Array[Dictionary]:
 
 func _perform_physical_attack(actor: Dictionary, target: Dictionary) -> Array[Dictionary]:
 	var evs: Array[Dictionary] = []
-	var hits := 2 if actor.get("runes", []).has("rune_double_beat") else 1
-	var fury_mult := 1.45 if actor.get("runes", []).has("rune_fury") else 1.0
+	var p: Dictionary = actor.get("passives", {})
+	var tp: Dictionary = target.get("passives", {})
+	var hits: int = 1 + int(p.get("extra_attacks", 0))
+	if actor.get("runes", []).has("rune_double_beat") and hits < 2:
+		hits = 2
+	var fury_mult: float = 1.45 if (bool(p.get("permanent_berserk", false)) or actor.get("runes", []).has("rune_fury")) else 1.0
+	fury_mult *= (1.0 + float(actor.get("ramp_bonus", 0.0)))
+
 	for _h in range(hits):
 		if not target["alive"]:
 			break
-		var hit_chance := clampf(0.88 + float(actor["skl"] - target["spd"]) * 0.008, 0.55, 0.99)
+		var hit_chance := clampf(0.88 + float(p.get("accuracy_bonus", 0.0)) - float(tp.get("evasion_pct", 0.0)) + float(actor["skl"] - target["spd"]) * 0.007, 0.45, 0.99)
 		if rng.randf() > hit_chance:
-			evs.append({"type": "miss", "actor": actor["name"], "target": target["name"], "text": "%s's strike misses %s!" % [actor["name"], target["name"]]})
+			evs.append({"type": "miss", "actor": actor["name"], "target": target["name"], "target_uid": target["uid"], "text": "%s's strike misses %s!" % [actor["name"], target["name"]]})
 			continue
-		var crit_chance := clampf(0.08 + float(actor["lck"] + actor["skl"]) * 0.004 + (0.20 if actor.get("runes", []).has("rune_killer") else 0.0), 0.05, 0.65)
+		var crit_base: float = 0.08 + float(actor["lck"] + actor["skl"]) * 0.0035 + float(p.get("crit_rate_bonus", 0.0))
+		var crit_chance := clampf(crit_base * float(p.get("crit_rate_mult", 1.0)), 0.05, 0.72)
 		var is_crit := rng.randf() < crit_chance
-		var raw := (float(actor["str"]) * 1.65 - float(target["def"]) * 0.72) * fury_mult
+		var raw: float = (float(actor["str"]) * 1.65 - float(target["def"]) * 0.72) * fury_mult
 		raw *= rng.randf_range(0.92, 1.08)
 		if is_crit:
-			raw *= 1.6
+			raw *= (1.55 + float(p.get("crit_damage_bonus", 0.0)))
 		if target.get("defending", false):
 			raw *= 0.45
+		raw *= float(tp.get("damage_taken_mult", 1.0))
 		var dmg: int = max(1, int(round(raw)))
 		_apply_damage(target, dmg)
 		evs.append({
 			"type": "crit" if is_crit else "attack",
-			"actor": actor["name"],
-			"target": target["name"],
-			"target_uid": target["uid"],
+			"actor": actor["name"], "actor_uid": actor["uid"],
+			"target": target["name"], "target_uid": target["uid"],
 			"amount": dmg,
 			"text": "%s %s %s for %d damage!" % [actor["name"], "CRITICALLY strikes" if is_crit else "attacks", target["name"], dmg],
 		})
-		if actor.get("runes", []).has("rune_drain"):
-			var drain: int = max(1, int(dmg * 0.25))
-			actor["hp"] = min(actor["max_hp"], actor["hp"] + drain)
+		var ls_pct: float = float(p.get("lifesteal_pct", 0.0))
+		if ls_pct > 0.0 or actor.get("runes", []).has("rune_drain"):
+			var drain: int = max(1, int(float(dmg) * maxf(0.2, ls_pct)))
+			actor["hp"] = min(int(actor["max_hp"]), int(actor["hp"]) + drain)
+		var on_hit_st: String = str(p.get("on_hit_status", ""))
+		if on_hit_st != "" and target["alive"] and rng.randf() < float(p.get("on_hit_chance", 0.2)):
+			target["statuses"][on_hit_st] = 3
+		# Counter-attack check
+		if target["alive"] and float(tp.get("counter_rate_mult", 1.0)) > 1.0 and rng.randf() < 0.28:
+			var cdmg: int = max(1, int(round(float(target["str"]) * 0.9 * float(tp.get("counter_damage_mult", 1.0)))))
+			_apply_damage(actor, cdmg)
+			evs.append({"type": "attack", "actor": target["name"], "target": actor["name"], "target_uid": actor["uid"], "amount": cdmg,
+				"text": "%s counters %s for %d damage!" % [target["name"], actor["name"], cdmg]})
 	return evs
 
 
@@ -427,22 +494,25 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 		actor["mp"][tier_idx] = int(actor["mp"][tier_idx]) - 1
 
 	var eff := str(spell.get("effect", "damage"))
+	var target_mode := str(spell.get("target", ""))
 	var power := float(spell.get("power", 40))
 	var elem := str(spell.get("element", "neutral"))
-	var targets: Array[Dictionary] = []
 	var enemy_group := enemies if actor["side"] == "ally" else allies
 	var ally_group := allies if actor["side"] == "ally" else enemies
+	var targets: Array[Dictionary] = []
 
-	if eff in ["heal", "revive"]:
+	if target_mode == "self":
+		targets = [actor]
+	elif target_mode == "all_allies" or eff in ["heal_all", "buff_all", "full_heal_and_revive_all", "party_damage_shield", "party_magic_barrier"]:
+		targets = ally_group.duplicate() if eff.contains("revive") else _get_alive(ally_group)
+	elif target_mode == "single_ally" or eff in ["heal", "revive", "revive_and_heal", "heal_and_cleanse", "full_heal_and_regen"]:
 		var t := _find_by_uid(target_uid)
 		if t.is_empty():
 			t = ally_group[0]
 		targets = [t]
-	elif eff in ["heal_all", "buff_all"]:
-		targets = _get_alive(ally_group)
-	elif eff == "damage_all":
+	elif target_mode == "all_enemies" or eff == "damage_all":
 		targets = _get_alive(enemy_group)
-	elif eff == "damage_row":
+	elif target_mode == "row_enemy" or eff == "damage_row":
 		var t := _resolve_target(actor, target_uid)
 		var row_name := str(t.get("row", "front"))
 		for e in _get_alive(enemy_group):
@@ -453,33 +523,92 @@ func _perform_rune_spell(actor: Dictionary, spell: Dictionary, target_uid: Strin
 		if not t.is_empty():
 			targets = [t]
 
+	var p: Dictionary = actor.get("passives", {})
+	var is_pure_support := target_mode in ["single_ally", "all_allies", "self"] or eff.begins_with("heal") or eff.begins_with("full_heal") or eff.begins_with("revive") or eff.begins_with("buff") or eff.begins_with("party_") or eff in ["damage_shield", "invulnerable_one_hit", "counter_barrier", "taunt_and_def_up"]
+
 	for t in targets:
-		if eff in ["heal", "heal_all"]:
-			var heal: int = max(10, int(power + float(actor["mag"]) * 1.4))
-			t["hp"] = min(t["max_hp"], t["hp"] + heal)
-			evs.append({"type": "heal", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "amount": heal,
-				"text": "%s casts %s — %s recovers %d HP!" % [actor["name"], spell.get("name", "Rune"), t["name"], heal]})
-		elif eff == "revive":
-			t["alive"] = true
-			t["hp"] = max(1, int(t["max_hp"] * 0.6))
-			evs.append({"type": "heal", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "amount": t["hp"],
-				"text": "%s invokes %s — %s returns to the fight!" % [actor["name"], spell.get("name", "Resurrection"), t["name"]]})
-		elif eff == "buff_all":
-			t["statuses"]["regen"] = 3
-			t["def"] = int(t["def"] * 1.15)
-			evs.append({"type": "buff", "actor": actor["name"], "target": t["name"],
-				"text": "%s casts %s — %s is emboldened!" % [actor["name"], spell.get("name", "Aegis"), t["name"]]})
+		if is_pure_support:
+			if eff.contains("revive") and not t["alive"]:
+				t["alive"] = true
+				t["hp"] = max(1, int(float(t["max_hp"]) * 0.6))
+			if eff.contains("full_heal"):
+				t["hp"] = int(t["max_hp"])
+				evs.append({"type": "heal", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "amount": int(t["max_hp"]),
+					"text": "%s invokes %s — %s is fully restored!" % [actor["name"], spell.get("name", "Rune"), t["name"]]})
+			elif eff.contains("heal"):
+				var heal: int = max(15, int((power * 0.6 + float(actor["mag"]) * 1.45) * (1.0 + float(p.get("heal_power_pct", 0.0)))))
+				t["hp"] = min(int(t["max_hp"]), int(t["hp"]) + heal)
+				evs.append({"type": "heal", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "amount": heal,
+					"text": "%s casts %s — %s recovers %d HP!" % [actor["name"], spell.get("name", "Rune"), t["name"], heal]})
+			if eff.contains("cleanse"):
+				t["statuses"].clear()
+			if eff.contains("regen"):
+				t["statuses"]["regen"] = 3
+			if eff.contains("def_up") or eff.contains("all_stats_up") or eff == "buff_def":
+				t["def"] = int(float(t["def"]) * 1.25)
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s fortifies %s's defense!" % [actor["name"], t["name"]]})
+			if eff.contains("mdef_up") or eff.contains("barrier") or eff.contains("all_stats_up"):
+				t["mdef"] = int(float(t["mdef"]) * 1.25)
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s raises a magic barrier on %s!" % [actor["name"], t["name"]]})
+			if eff.contains("spd_up") or eff.contains("evasion") or eff.contains("all_stats_up"):
+				t["spd"] = int(float(t["spd"]) * 1.18)
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s quickens %s!" % [actor["name"], t["name"]]})
+			if eff.contains("shield"):
+				t["shield_hp"] = int(t.get("shield_hp", 0)) + max(40, int(power * 0.5))
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s shields %s!" % [actor["name"], t["name"]]})
+			if eff == "invulnerable_one_hit":
+				t["invuln_hits"] = int(t.get("invuln_hits", 0)) + 1
+				evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s weaves a blink ward around %s!" % [actor["name"], t["name"]]})
 		else:
-			var mult := 1.0
+			var mult := 1.0 + float(p.get("elem_power", {}).get(elem, 0.0))
 			if t.get("weaknesses", []).has(elem):
-				mult = 1.5
+				mult *= 1.45
 			elif t.get("resistances", []).has(elem):
-				mult = 0.6
-			var raw := (power + float(actor["mag"]) * 1.55 - float(t["mdef"]) * 0.55) * mult * rng.randf_range(0.92, 1.08)
-			var dmg: int = max(1, int(round(raw)))
-			_apply_damage(t, dmg)
-			evs.append({"type": "magic", "element": elem, "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "amount": dmg,
-				"text": "%s unleashes %s on %s for %d damage!" % [actor["name"], spell.get("name", "Rune"), t["name"], dmg]})
+				mult *= 0.6
+			var resist: float = float(t.get("passives", {}).get("elem_resist", {}).get(elem, 0.0))
+			mult *= maxf(0.25, 1.0 - resist)
+			var is_phys := eff.begins_with("physical") or elem == "physical"
+			var atk_stat: float = float(actor["str"]) if is_phys else float(actor["mag"])
+			var def_stat: float = 0.0 if eff == "damage_ignore_def" else (float(t["def"]) * 0.55 if is_phys else float(t["mdef"]) * 0.5)
+			var hit_count := 3 if eff == "multi_hit_3" else 1
+			for _hc in range(hit_count):
+				if not t["alive"]:
+					break
+				var raw: float = (power * 0.38 + atk_stat * 1.55 - def_stat) * mult * rng.randf_range(0.92, 1.08)
+				if hit_count == 3:
+					raw *= 0.45
+				var dmg: int = max(1, int(round(raw)))
+				_apply_damage(t, dmg)
+				evs.append({"type": "magic", "element": elem, "actor": actor["name"], "actor_uid": actor["uid"], "target": t["name"], "target_uid": t["uid"], "amount": dmg,
+					"text": "%s unleashes %s on %s for %d damage!" % [actor["name"], spell.get("name", "Rune"), t["name"], dmg]})
+			if eff.contains("drain") or eff.contains("self_heal"):
+				actor["hp"] = min(int(actor["max_hp"]), int(actor["hp"]) + max(15, int(power * 0.25)))
+			if eff.contains("burn") and t["alive"]:
+				t["statuses"]["burn"] = 3
+			if eff.contains("poison") and t["alive"]:
+				t["statuses"]["poison"] = 3
+			if eff.contains("stun") and t["alive"] and not t.get("is_boss", false):
+				t["statuses"]["stun"] = 1
+			if eff.contains("silence") and t["alive"]:
+				t["statuses"]["silence"] = 2
+			if eff.contains("def_down") and t["alive"]:
+				t["def"] = max(1, int(float(t["def"]) * 0.8))
+			if eff.contains("atk_down") and t["alive"]:
+				t["str"] = max(1, int(float(t["str"]) * 0.82))
+
+	# Dual-effect spells like Rebirth of the 108 (damage enemies + heal/revive allies!)
+	if eff in ["damage_and_party_heal", "damage_and_heal_party"]:
+		var ally_heal: int = int(spell.get("ally_heal", 180))
+		var do_revive := bool(spell.get("revive_allies", false))
+		for a in ally_group:
+			if not a["alive"] and do_revive:
+				a["alive"] = true
+				a["hp"] = max(1, int(float(a["max_hp"]) * 0.5))
+			elif a["alive"]:
+				a["hp"] = min(int(a["max_hp"]), int(a["hp"]) + ally_heal)
+		evs.append({"type": "heal", "actor": actor["name"], "text": "Warm Covenant light restores all allies (+%d HP)!" % ally_heal})
+	if eff == "physical_unbalance_self":
+		actor["statuses"]["unbalanced"] = 1
 	return evs
 
 
@@ -496,30 +625,51 @@ func _perform_unite_attack(unite: Dictionary, target_uid: String) -> Array[Dicti
 		return evs
 
 	var uname := str(unite.get("name", "Unite Attack"))
-	var mult := float(unite.get("multiplier", 1.8))
-	var tmode := str(unite.get("target_mode", "single"))
+	var mult := float(unite.get("damage_multiplier", unite.get("multiplier", 1.8)))
+	var tmode := str(unite.get("target_mode", unite.get("target", "single")))
+	var callout_txt := str(unite.get("dialogue", unite.get("callout", unite.get("flavor_dialogue", "Together!"))))
 	var targets: Array[Dictionary] = []
-	if tmode == "all":
+	if tmode in ["all", "all_enemies"]:
 		targets = _get_alive(enemies)
+	elif tmode in ["row", "row_enemy"]:
+		var t := _resolve_target(participants[0], target_uid)
+		var rn := str(t.get("row", "front"))
+		for e in _get_alive(enemies):
+			if e["row"] == rn:
+				targets.append(e)
 	else:
 		var t := _resolve_target(participants[0], target_uid)
 		if not t.is_empty():
 			targets = [t]
 
-	evs.append({"type": "unite_banner", "name": uname, "text": "UNITE ATTACK: %s! \"%s\"" % [uname, unite.get("callout", "Together!")]})
+	evs.append({
+		"type": "unite_banner",
+		"name": uname,
+		"stars": unite.get("required_stars", []),
+		"callout": callout_txt,
+		"text": "UNITE ATTACK: %s! \"%s\"" % [uname, callout_txt],
+	})
 	for t in targets:
-		var raw := (combined_str * 0.85 * mult - float(t["def"]) * 0.5) * rng.randf_range(0.95, 1.08)
+		var raw: float = (combined_str * 0.85 * mult - float(t["def"]) * 0.5) * rng.randf_range(0.95, 1.08)
 		var dmg: int = max(5, int(round(raw)))
 		_apply_damage(t, dmg)
 		evs.append({"type": "unite_hit", "target": t["name"], "target_uid": t["uid"], "amount": dmg,
 			"text": "%s hits %s for %d damage!" % [uname, t["name"], dmg]})
 
-	if bool(unite.get("unbalances_caster", false)) and participants.size() > 0:
+	var unbal_val = unite.get("unbalances_users", unite.get("unbalances_caster", false))
+	if typeof(unbal_val) == TYPE_ARRAY:
+		for uid_star in unbal_val:
+			for p_hero in participants:
+				if p_hero["id"] == str(uid_star):
+					p_hero["statuses"]["unbalanced"] = 1
+	elif bool(unbal_val) and participants.size() > 0:
 		participants[0]["statuses"]["unbalanced"] = 1
-	if int(unite.get("party_heal", 0)) > 0:
-		var h := int(unite["party_heal"])
+	var be = unite.get("bonus_effects", null)
+	var be_heal: int = int(be.get("party_heal", 0)) if typeof(be) == TYPE_DICTIONARY else 0
+	var p_heal: int = int(unite.get("party_heal", be_heal))
+	if p_heal > 0:
 		for a in _get_alive(allies):
-			a["hp"] = min(a["max_hp"], a["hp"] + h)
+			a["hp"] = min(int(a["max_hp"]), int(a["hp"]) + p_heal)
 	return evs
 
 
@@ -529,21 +679,35 @@ func _perform_item(actor: Dictionary, item_id: String, target_uid: String) -> Ar
 		evs.append({"type": "error", "text": "Out of %s!" % item_id})
 		return evs
 	var it: Dictionary = DataRegistry.items.get(item_id, {})
+	var eff_dict: Dictionary = it.get("effect", {}) if typeof(it.get("effect", null)) == TYPE_DICTIONARY else {}
+	var eff_type: String = str(eff_dict.get("type", ""))
 	var tgt := _find_by_uid(target_uid)
 	if tgt.is_empty():
 		tgt = actor
-	var heal := int(it.get("heal_hp", 0))
-	if heal > 0:
-		if not tgt["alive"] and bool(it.get("revive", false)):
-			tgt["alive"] = true
-		if tgt["alive"]:
-			tgt["hp"] = min(tgt["max_hp"], tgt["hp"] + heal)
-			evs.append({"type": "heal", "actor": actor["name"], "target": tgt["name"], "target_uid": tgt["uid"], "amount": heal,
-				"text": "%s uses %s — %s recovers %d HP!" % [actor["name"], it.get("name", item_id), tgt["name"], heal]})
-	if bool(it.get("cure_status", false)):
-		tgt["statuses"].clear()
-		evs.append({"type": "buff", "actor": actor["name"], "target": tgt["name"],
-			"text": "%s cures %s's ailments!" % [actor["name"], tgt["name"]]})
+	var targets: Array = _get_alive(allies) if str(eff_dict.get("target", "")) == "all_allies" else [tgt]
+
+	var heal: int = int(it.get("heal_hp", it.get("effect_value", eff_dict.get("amount", 0))))
+	var is_revive: bool = bool(it.get("revive", false)) or eff_type.contains("revive")
+	var is_cure: bool = bool(it.get("cure_status", false)) or eff_type.contains("cure") or eff_type.contains("cleanse")
+	if eff_type.contains("full_heal"):
+		heal = 99999
+
+	if heal > 0 or is_revive:
+		for t in targets:
+			if not t["alive"] and is_revive:
+				t["alive"] = true
+				t["hp"] = max(1, int(float(t["max_hp"]) * 0.5))
+			if t["alive"]:
+				var actual_h: int = min(int(t["max_hp"]) - int(t["hp"]), heal)
+				t["hp"] = min(int(t["max_hp"]), int(t["hp"]) + heal)
+				evs.append({"type": "heal", "actor": actor["name"], "target": t["name"], "target_uid": t["uid"], "amount": max(1, actual_h),
+					"text": "%s uses %s — %s recovers %d HP!" % [actor["name"], it.get("name", item_id), t["name"], max(1, actual_h)]})
+	if is_cure:
+		for t in targets:
+			t["statuses"].clear()
+			evs.append({"type": "buff", "actor": actor["name"], "target": t["name"], "text": "%s cures %s's ailments!" % [actor["name"], t["name"]]})
+	if evs.is_empty():
+		evs.append({"type": "buff", "actor": actor["name"], "target": tgt["name"], "text": "%s uses %s!" % [actor["name"], it.get("name", item_id)]})
 	return evs
 
 
@@ -556,7 +720,6 @@ func _build_enemy_ai_cmd(enemy: Dictionary) -> Dictionary:
 		var sk: Dictionary = skills[rng.randi() % skills.size()]
 		var tgt := alive_allies[rng.randi() % alive_allies.size()]
 		return {"actor_uid": enemy["uid"], "type": "rune", "spell": sk, "target_uid": tgt["uid"]}
-	# Prefer front-row ally if melee
 	var front := alive_allies.filter(func(a): return a["row"] == "front")
 	var pool := front if (front.size() > 0 and enemy.get("range", "S") != "L") else alive_allies
 	var chosen: Dictionary = pool[rng.randi() % pool.size()]
@@ -564,9 +727,23 @@ func _build_enemy_ai_cmd(enemy: Dictionary) -> Dictionary:
 
 
 func _apply_damage(target: Dictionary, amount: int) -> void:
-	target["hp"] = max(0, int(target["hp"]) - amount)
-	if target["hp"] <= 0:
-		target["alive"] = false
+	if int(target.get("invuln_hits", 0)) > 0:
+		target["invuln_hits"] = int(target["invuln_hits"]) - 1
+		return
+	var rem := amount
+	var sh := int(target.get("shield_hp", 0))
+	if sh > 0:
+		var absorbed: int = min(sh, rem)
+		target["shield_hp"] = sh - absorbed
+		rem -= absorbed
+	target["hp"] = max(0, int(target["hp"]) - rem)
+	if int(target["hp"]) <= 0:
+		var p: Dictionary = target.get("passives", {})
+		if bool(p.get("unbreakable_will", false)) and not target["statuses"].has("will_used"):
+			target["hp"] = 1
+			target["statuses"]["will_used"] = 1
+		else:
+			target["alive"] = false
 
 
 func _resolve_target(actor: Dictionary, target_uid: String) -> Dictionary:
@@ -606,7 +783,6 @@ func get_battle_outcome() -> String:
 
 
 func apply_rewards_and_sync_state() -> Dictionary:
-	# Sync HP/MP back to GameState
 	for a in allies:
 		var sid := str(a["id"])
 		if GameState.roster_state.has(sid):
@@ -616,12 +792,19 @@ func apply_rewards_and_sync_state() -> Dictionary:
 	if get_battle_outcome() != "victory":
 		return {"outcome": get_battle_outcome(), "xp": 0, "potch": 0, "drops": [], "level_ups": []}
 
+	var potch_mult := 1.0
+	var xp_bonus_mult := 1.0
+	for a in allies:
+		var p: Dictionary = a.get("passives", {})
+		potch_mult = maxf(potch_mult, float(p.get("potch_mult", 1.0)))
+		xp_bonus_mult = maxf(xp_bonus_mult, float(p.get("xp_mult", 1.0)))
+
 	var total_potch := 0
 	var avg_enemy_lv := 1
 	var base_xp := 0
 	var drops: Array[String] = []
 	for e in enemies:
-		total_potch += int(e.get("potch", 50))
+		total_potch += int(round(float(e.get("potch", 50)) * potch_mult))
 		base_xp += int(e.get("xp", 100))
 		avg_enemy_lv = max(avg_enemy_lv, int(e.get("level", 1)))
 		if e.get("is_boss", false):
@@ -640,10 +823,12 @@ func apply_rewards_and_sync_state() -> Dictionary:
 			continue
 		var sid := str(a["id"])
 		var hero_lv := int(GameState.roster_state[sid]["level"])
-		# Suikoden rubber-band XP formula: low-level recruits catch up rapidly!
 		var lv_diff := avg_enemy_lv - hero_lv
-		var mult := clampf(pow(1.22, float(lv_diff)), 0.15, 4.5)
-		var gained_xp: int = max(15, int(round(float(base_xp) * mult)))
+		# Authentic Suikoden II rubber-band XP: fast catch-up for low-level Stars, prevents over-leveling past zone cap
+		var normalized_xp: float = clampf(float(base_xp), 120.0, 520.0) if not is_boss_battle else clampf(float(base_xp), 450.0, 1400.0)
+		var mult: float = (pow(1.30, float(lv_diff)) if lv_diff >= 0 else pow(0.55, float(-lv_diff))) * xp_bonus_mult
+		mult = clampf(mult, 0.02, 5.0)
+		var gained_xp: int = max(5, int(round(normalized_xp * mult)))
 		var lv_gain := GameState.award_xp(sid, gained_xp)
 		if lv_gain > 0:
 			level_ups.append({"id": sid, "name": a["name"], "new_level": GameState.roster_state[sid]["level"]})

@@ -4,7 +4,7 @@ The Ashen Banner — 32-bit PS1 JRPG Orchestral Audio Synthesizer & Pipeline
 Inspired by Miki Higashino's Suikoden II score.
 
 Generates:
-  - 34 seamlessly loopable stereo OGG BGM tracks (assets/audio/bgm/*.ogg)
+  - 40 seamlessly loopable stereo OGG BGM tracks (assets/audio/bgm/*.ogg)
   - 55 crisp stereo OGG RPG SFX (assets/audio/sfx/*.ogg)
   - data/audio/manifest.json
 
@@ -76,6 +76,12 @@ BGM_IDS = [
     "bgm_gameover",
     "bgm_true_ending",
     "bgm_epilogue_108",
+    "bgm_willow_shrine_memory",
+    "bgm_malakor_theme",
+    "bgm_elena_war_room",
+    "bgm_cinderpeak_forge",
+    "bgm_sunhaven_tavern",
+    "bgm_superboss_dragon",
 ]
 
 SFX_IDS = [
@@ -626,6 +632,56 @@ def synth_accordion(freq: float, dur: float, vel: float, rng: np.random.Generato
     return out * env * vel * 0.48
 
 
+def synth_oboe(freq: float, dur: float, vel: float, rng: np.random.Generator) -> np.ndarray:
+    """Expressive pastoral double-reed oboe with singing nasal formant and poised vibrato."""
+    rel = 0.22
+    n = int((dur + rel) * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    ph = make_vibrato_phase(t, freq, rate=5.3, depth_cents=12.5, delay=0.14)
+    # Double-reed harmonic profile: strong 2nd, 3rd, 4th partials around 1100-2600Hz
+    harm_weights = (0.58, 1.00, 0.92, 0.70, 0.46, 0.30, 0.18, 0.10, 0.05)
+    out = np.zeros(n, dtype=np.float64)
+    for k, w in enumerate(harm_weights, start=1):
+        if freq * k < SR * 0.42:
+            out += w * np.sin(k * ph)
+    # Subtle reed onset chiff
+    chiff = bandpass(rng.standard_normal(n), 1100.0, 3200.0) * np.exp(-t / 0.025) * 0.07
+    out = lowpass(out + chiff, min(4600.0, max(1800.0, freq * 6.5)), order=2)
+    out = peaking_eq(out, 1350.0, 1.5, 3.8)
+    out = peaking_eq(out, 2650.0, 1.8, 2.2)
+    env = adsr_env(n, attack=min(0.050, dur * 0.24), decay=0.14, sustain=0.84, release=rel, note_dur=dur)
+    return out * env * vel * 0.44
+
+
+def synth_mandolin(freq: float, dur: float, vel: float, rng: np.random.Generator) -> np.ndarray:
+    """Sunlit Mediterranean double-course mandolin with crisp plectrum shimmer."""
+    c1 = synth_karplus(freq, dur, vel, rng, decay=0.9925, pluck_pos=0.17, brightness=0.76, body_hz=440.0)
+    c2 = synth_karplus(freq * (2.0 ** (5.5 / 1200.0)), dur, vel * 0.84, rng, decay=0.9915, pluck_pos=0.19, brightness=0.72, body_hz=460.0)
+    m = min(len(c1), len(c2))
+    out = (c1[:m] + c2[:m]) * 0.62
+    return peaking_eq(out, 1650.0, 1.3, 2.4)
+
+
+def synth_low_brass(freq: float, dur: float, vel: float, rng: np.random.Generator) -> np.ndarray:
+    """Menacing contrabass trombone / orchestral tuba ensemble with dark brass growl."""
+    rel = 0.34
+    n = int((dur + rel) * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    ph1 = make_vibrato_phase(t, freq, rate=4.1, depth_cents=6.0, delay=0.28) + rng.uniform(0, TWO_PI)
+    ph2 = make_vibrato_phase(t, freq * 1.0030, rate=4.2, depth_cents=6.0, delay=0.30) + rng.uniform(0, TWO_PI)
+    idx_env = adsr_env(n, attack=min(0.10, dur * 0.32), decay=0.18, sustain=0.76, release=rel, note_dur=dur)
+    mod_idx = 0.9 + 3.2 * vel * idx_env
+    fm1 = np.sin(ph1 + mod_idx * np.sin(ph1))
+    fm2 = np.sin(ph2 + (mod_idx * 0.90) * np.sin(ph2))
+    sub = 0.40 * np.sin(ph1 * 0.5) if freq > 82.0 else 0.35 * np.sin(ph1)
+    out = 0.48 * fm1 + 0.42 * fm2 + sub
+    out = np.tanh(out * 1.15)
+    out = lowpass(out, min(1650.0, max(580.0, freq * 5.2)), order=2)
+    out = peaking_eq(out, 230.0, 1.0, 3.2)
+    env = adsr_env(n, attack=min(0.08, dur * 0.28), decay=0.16, sustain=0.86, release=rel, note_dur=dur)
+    return out * env * vel * 0.64
+
+
 # ---------------------------------------------------------------------------
 # Percussion Synthesizers
 # ---------------------------------------------------------------------------
@@ -712,16 +768,41 @@ def synth_woodblock(vel: float, rng: np.random.Generator, high: bool = True) -> 
     return sig * np.clip(t / 0.001, 0.0, 1.0) * vel * 0.45
 
 
+def synth_anvil_perc(vel: float, rng: np.random.Generator, pitch_scale: float = 1.0) -> np.ndarray:
+    """Rhythmic dwarven blacksmith anvil clang for forge themes."""
+    n = int(0.46 * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    partials = [
+        (1140.0 * pitch_scale, 1.00, 6.2),
+        (1715.0 * pitch_scale, 0.68, 8.0),
+        (2620.0 * pitch_scale, 0.48, 10.5),
+        (3780.0 * pitch_scale, 0.30, 14.0),
+    ]
+    ring = np.zeros(n, dtype=np.float64)
+    for f, a, dec in partials:
+        if f < SR * 0.44:
+            ring += a * np.sin(TWO_PI * f * t + rng.uniform(0, 0.4)) * np.exp(-t * dec)
+    strike = bandpass(rng.standard_normal(n), 1500.0, 8200.0) * np.exp(-t * 68.0) * 0.65
+    thud = np.sin(TWO_PI * 165.0 * t) * np.exp(-t * 28.0) * 0.40
+    out = np.tanh((ring * 0.85 + strike + thud) * 1.15)
+    onset = np.clip(t / 0.0015, 0.0, 1.0)
+    tail = np.clip((n - np.arange(n)) / (0.04 * SR), 0.0, 1.0)
+    return out * onset * tail * vel * 0.56
+
+
 INSTRUMENTS: dict[str, Callable[..., np.ndarray]] = {
     "strings_pad": synth_strings_pad,
     "strings_lead": synth_strings_lead,
     "cello": synth_cello,
     "flute": synth_flute,
+    "oboe": synth_oboe,
     "harp": synth_harp,
     "lute": synth_lute,
+    "mandolin": synth_mandolin,
     "harpsichord": synth_harpsichord,
     "pizzicato": synth_pizzicato,
     "brass_horn": synth_brass_horn,
+    "low_brass": synth_low_brass,
     "trumpet": synth_trumpet,
     "celesta": synth_celesta,
     "bell": synth_bell,
@@ -825,12 +906,25 @@ def add_mono_to_stereo(buf: np.ndarray, mono: np.ndarray, start_idx: int, pan: f
     buf[start_idx:end_idx, 1] += seg * gr
 
 
-def master_audio(stereo: np.ndarray, target_rms_db: float = -15.5, peak_ceiling: float = 0.80) -> np.ndarray:
+def master_audio(
+    stereo: np.ndarray,
+    target_rms_db: float = -15.5,
+    peak_ceiling: float = 0.80,
+    seamless_loop: bool = False,
+) -> np.ndarray:
     """Warm mastering chain: DC highpass, ultrasonic rolloff, RMS target, soft-knee peak ceiling."""
     out = stereo.astype(np.float64, copy=True)
-    # Remove sub-24Hz DC/rumble and tame supersonic energy (>15.5 kHz) to prevent Vorbis overshoot
-    out[:, 0] = lowpass(highpass(out[:, 0], 24.0, order=2), 15500.0, order=2)
-    out[:, 1] = lowpass(highpass(out[:, 1], 24.0, order=2), 15500.0, order=2)
+    # Remove sub-24Hz DC/rumble and tame supersonic energy (>15.5 kHz) to prevent Vorbis overshoot.
+    # For seamless loops, circular-pad the filter prefix so IIR state matches across the wrap seam.
+    if seamless_loop and len(out) > 2048:
+        pad = min(int(0.18 * SR), len(out) // 4)
+        padded = np.vstack([out[-pad:], out])
+        padded[:, 0] = lowpass(highpass(padded[:, 0], 24.0, order=2), 15500.0, order=2)
+        padded[:, 1] = lowpass(highpass(padded[:, 1], 24.0, order=2), 15500.0, order=2)
+        out = padded[pad:]
+    else:
+        out[:, 0] = lowpass(highpass(out[:, 0], 24.0, order=2), 15500.0, order=2)
+        out[:, 1] = lowpass(highpass(out[:, 1], 24.0, order=2), 15500.0, order=2)
 
     # Measure current RMS
     rms = float(np.sqrt(np.mean(out * out) + 1e-12))
@@ -853,6 +947,15 @@ def master_audio(stereo: np.ndarray, target_rms_db: float = -15.5, peak_ceiling:
     peak2 = float(np.max(np.abs(out)))
     if peak2 > peak_ceiling:
         out *= peak_ceiling / peak2
+
+    # Post-master seam micro-stitch for seamless loops (zero boundary click)
+    if seamless_loop and len(out) > 1024:
+        xf = min(int(0.005 * SR), len(out) // 32)
+        if xf > 4:
+            edge_diff = out[-1] - out[0]
+            w = np.linspace(0.5, 0.0, xf)[:, None]
+            out[:xf] += edge_diff * w
+            out[-xf:] -= edge_diff * w[::-1]
     return out
 
 
@@ -963,6 +1066,10 @@ def analyze_ogg(path: Path) -> dict[str, Any]:
     rms = float(np.sqrt(np.mean(samples.astype(np.float64) ** 2) + 1e-18))
     rms_dbfs = 20.0 * math.log10(max(rms, 1e-12))
     peak = float(np.max(np.abs(samples)))
+    loop_seam_diff = 0.0
+    if ch == 2 and samples.size >= 4:
+        st_arr = samples[: (samples.size // 2) * 2].reshape(-1, 2)
+        loop_seam_diff = float(np.max(np.abs(st_arr[-1] - st_arr[0])))
     return {
         "codec": codec,
         "sample_rate": sr,
@@ -970,6 +1077,7 @@ def analyze_ogg(path: Path) -> dict[str, Any]:
         "duration": round(dur, 3),
         "rms_dbfs": round(rms_dbfs, 2),
         "peak": round(peak, 4),
+        "loop_seam_diff": round(loop_seam_diff, 4),
         "bytes": path.stat().st_size,
     }
 
@@ -1305,14 +1413,74 @@ class TrackRenderer:
                 if is_section_hit:
                     add_mono_to_stereo(self.buf, synth_cymbal(0.70, self.rng, crash=True), self.beat_to_sample(b0, 1.0), 0.2, gain * 0.58)
 
+            elif style == "council_snare":
+                # Thoughtful military-strategist snare pulse & restrained timpani for War Room briefings
+                if bar % 2 == 0 or is_section_hit:
+                    add_mono_to_stereo(self.buf, synth_timpani(root_hz, 0.7, 0.62, self.rng), self.beat_to_sample(b0, 2.5), -0.14, gain * 0.68)
+                for sub, v in [(0.0, 0.52), (0.75, 0.28), (1.0, 0.44), (2.0, 0.56), (2.5, 0.26), (3.0, 0.48), (3.5, 0.32), (3.75, 0.38)]:
+                    if sub < self.bpb:
+                        add_mono_to_stereo(self.buf, synth_snare(v, self.rng, tight=True), self.beat_to_sample(b0 + sub, 2.0), 0.18, gain * 0.64)
+
+            elif style == "forge":
+                # Rhythmic dwarven blacksmith anvil clangs + bellows taiko + hand drum
+                add_mono_to_stereo(self.buf, synth_taiko(root_hz * 1.1, 0.50, 0.84, self.rng), self.beat_to_sample(b0, 2.0), -0.18, gain * 0.86)
+                add_mono_to_stereo(self.buf, synth_taiko(root_hz * 1.1, 0.45, 0.72, self.rng), self.beat_to_sample(b0 + 2.0, 2.0), -0.14, gain * 0.78)
+                add_mono_to_stereo(self.buf, synth_anvil_perc(0.84, self.rng, pitch_scale=1.0), self.beat_to_sample(b0 + 1.0, 1.5), 0.24, gain * 0.82)
+                add_mono_to_stereo(self.buf, synth_anvil_perc(0.90, self.rng, pitch_scale=1.08), self.beat_to_sample(b0 + 3.0, 1.5), 0.28, gain * 0.86)
+                if bar % 2 == 1:
+                    add_mono_to_stereo(self.buf, synth_anvil_perc(0.62, self.rng, pitch_scale=0.94), self.beat_to_sample(b0 + 3.5, 1.5), 0.22, gain * 0.72)
+                for sub, v in [(0.5, 0.44), (1.5, 0.38), (2.5, 0.46), (3.5, 0.40)]:
+                    add_mono_to_stereo(self.buf, synth_hand_drum(v, self.rng, high=True), self.beat_to_sample(b0 + sub, 2.5), -0.24, gain * 0.56)
+                if is_section_hit:
+                    add_mono_to_stereo(self.buf, synth_cymbal(0.65, self.rng, crash=True), self.beat_to_sample(b0, 1.0), 0.15, gain * 0.55)
+
+            elif style == "dragon_boss":
+                # Soaring 164 BPM superboss percussion: double taiko, pitched timpani, rapid snare fills & crashes
+                for sub, v in [(0.0, 0.96), (0.5, 0.60), (1.0, 0.68), (1.5, 0.78), (2.0, 0.92), (2.5, 0.58), (3.0, 0.82), (3.5, 0.76)]:
+                    add_mono_to_stereo(self.buf, synth_taiko(root_hz, 0.45, v, self.rng), self.beat_to_sample(b0 + sub, 1.5), -0.14 if sub % 1.0 == 0 else 0.14, gain * 0.88)
+                add_mono_to_stereo(self.buf, synth_timpani(root_hz, 0.75, 0.90, self.rng), self.beat_to_sample(b0, 1.5), -0.18, gain * 0.86)
+                add_mono_to_stereo(self.buf, synth_timpani(root_hz * 1.498, 0.60, 0.74, self.rng), self.beat_to_sample(b0 + 2.0, 1.5), 0.18, gain * 0.76)
+                for sub, v in [(1.0, 0.92), (2.5, 0.62), (3.0, 0.94), (3.5, 0.66), (3.75, 0.72)]:
+                    add_mono_to_stereo(self.buf, synth_snare(v, self.rng, tight=True), self.beat_to_sample(b0 + sub, 1.5), 0.10, gain * 0.84)
+                for sub in (0.5, 1.5, 2.5, 3.5):
+                    add_mono_to_stereo(self.buf, synth_cymbal(0.46, self.rng, crash=False), self.beat_to_sample(b0 + sub, 1.5), 0.28, gain * 0.52)
+                if bar % 4 == 0 or bar == self.num_bars - 1:
+                    add_mono_to_stereo(self.buf, synth_cymbal(0.86, self.rng, crash=True), self.beat_to_sample(b0, 1.0), -0.24 if bar % 8 == 0 else 0.24, gain * 0.72)
+
+    def add_river_shimmer(self, level: float = 0.045) -> None:
+        """Gentle, loop-periodic stereo brook/river shimmer texture for serene shrine themes."""
+        n = self.loop_samples
+        t = np.arange(n, dtype=np.float64) / SR
+        # Periodic slow ripples (exact integer cycles over loop_dur for seamless looping!)
+        f_loop = 1.0 / self.loop_dur
+        mod_l = 0.65 + 0.22 * np.sin(TWO_PI * 3.0 * f_loop * t) + 0.13 * np.sin(TWO_PI * 7.0 * f_loop * t + 0.7)
+        mod_r = 0.65 + 0.22 * np.sin(TWO_PI * 4.0 * f_loop * t + 1.4) + 0.13 * np.sin(TWO_PI * 6.0 * f_loop * t + 2.1)
+        # Circularly filtered soft stereo pink-ish water murmur
+        pad = int(0.25 * SR)
+        raw_l = self.rng.standard_normal(n)
+        raw_r = self.rng.standard_normal(n)
+        w_l = bandpass(np.concatenate([raw_l[-pad:], raw_l]), 650.0, 3400.0, order=2)[pad:]
+        w_r = bandpass(np.concatenate([raw_r[-pad:], raw_r]), 720.0, 3600.0, order=2)[pad:]
+        # Gentle glistening high-brook sparkle band
+        s_l = bandpass(np.concatenate([raw_l[-pad:], raw_l]), 2800.0, 6200.0, order=2)[pad:] * 0.35
+        s_r = bandpass(np.concatenate([raw_r[-pad:], raw_r]), 3000.0, 6400.0, order=2)[pad:] * 0.35
+        brook_l = (w_l + s_l) * mod_l
+        brook_r = (w_r + s_r) * mod_r
+        # Normalize brook RMS gently to `level`
+        rms = float(np.sqrt(0.5 * (np.mean(brook_l**2) + np.mean(brook_r**2)) + 1e-12))
+        if rms > 1e-8:
+            scale = level / rms
+            self.buf[:n, 0] += brook_l * scale
+            self.buf[:n, 1] += brook_r * scale
+
     def finalize(self, target_rms_db: float = -15.5) -> np.ndarray:
         wet_buf = hall_reverb(self.buf, wet=self.reverb_wet, decay=self.reverb_decay, damp=0.32)
         loop = wrap_seamless_loop(wet_buf, self.loop_samples)
-        return master_audio(loop, target_rms_db=target_rms_db, peak_ceiling=0.84)
+        return master_audio(loop, target_rms_db=target_rms_db, peak_ceiling=0.84, seamless_loop=True)
 
 
 # ---------------------------------------------------------------------------
-# All 34 BGM Track Compositions
+# All 40 BGM Track Compositions
 # ---------------------------------------------------------------------------
 def _seed_for(name: str) -> int:
     h = 2166136261
@@ -2475,6 +2643,249 @@ def compose_bgm(track_id: str) -> tuple[np.ndarray, dict[str, Any]]:
         tr.play_melody("strings_lead", mel_b, start_beat=24.0, vel=0.76, pan=0.14, gain=0.76)
         return tr.finalize(-15.0), {"title": "Chronicle of Destiny", "category": "ending", "key": "F major", "bpm": 96, "meter": "3/4"}
 
+    # 35. WILLOW SHRINE MEMORY: "Whispers of Willow Shrine" (D major / B minor, 78 BPM, 3/4, 16 bars = 36.92s)
+    if track_id == "bgm_willow_shrine_memory":
+        tr = TrackRenderer(78, 3, 16, seed, reverb_wet=0.42, reverb_decay=0.86)
+        prog = [
+            # Section A: sunlit nostalgic D major memory
+            ("D", 3), ("A", 3), ("Bm", 3), ("F#m", 3),
+            ("G", 3), ("D", 3), ("Em", 3), ("A", 3),
+            # Section B: bittersweet B minor reflection returning warmly to D
+            ("Bm", 3), ("F#m", 3), ("G", 3), ("D", 3),
+            ("Em", 3), ("Bm", 3), ("G", 3), ("A7", 3),
+        ]
+        mel = [
+            ("F#5", 1.5), ("A5", 0.5), ("D5", 1.0),
+            ("E5", 2.0), ("C#5", 1.0),
+            ("D5", 1.5), ("E5", 0.5), ("F#5", 1.0),
+            ("C#5", 2.5), (None, 0.5),
+            ("B4", 1.0), ("D5", 1.0), ("G5", 1.0),
+            ("F#5", 2.0), ("D5", 1.0),
+            ("E5", 1.5), ("F#5", 0.5), ("G5", 1.0),
+            ("E5", 2.5), (None, 0.5),
+            # B section (B minor memory swell)
+            ("F#5", 2.0), ("D5", 1.0),
+            ("C#5", 1.5), ("A4", 0.5), ("F#5", 1.0),
+            ("G5", 1.5), ("F#5", 0.5), ("D5", 1.0),
+            ("A5", 2.0), ("F#5", 1.0),
+            ("G5", 1.5), ("E5", 0.5), ("B4", 1.0),
+            ("F#5", 2.0), ("D5", 1.0),
+            ("E5", 1.5), ("D5", 0.5), ("B4", 1.0),
+            ("C#5", 2.5), (None, 0.5),
+        ]
+        tr.add_river_shimmer(level=0.042)
+        tr.play_arpeggio("harp", prog, step_beats=0.5, pattern="waltz", vel=0.62, pan=0.26, gain=0.84)
+        tr.play_arpeggio("celesta", prog, step_beats=1.5, pattern="updown", vel=0.34, pan=-0.34, gain=0.40, base_oct=4)
+        tr.play_chords_pad("strings_pad", prog[8:], vel=0.38, pan=0.0, gain=0.58, start_beat=24.0)
+        tr.play_bass("cello", prog, style="waltz", vel=0.58, pan=0.06, gain=0.66)
+        tr.play_melody("flute", mel, start_beat=0.0, vel=0.84, pan=-0.16, gain=0.94)
+        return tr.finalize(-16.0), {"title": "Whispers of Willow Shrine", "category": "story", "key": "D major / B minor", "bpm": 78, "meter": "3/4"}
+
+    # 36. MALAKOR THEME: "Shadow of Prince Malakor" (C minor, 106 BPM, 4/4, 14 bars = 31.70s)
+    if track_id == "bgm_malakor_theme":
+        tr = TrackRenderer(106, 4, 14, seed, reverb_wet=0.36, reverb_decay=0.82)
+        prog = [
+            ("Cm", 4), ("Ab", 4), ("Fm", 4), ("G7", 4),
+            ("Cm", 4), ("Db", 4), ("Bdim", 4), ("G", 4),
+            ("Fm", 4), ("Cm", 4), ("Ab", 4), ("G7", 4),
+            ("Ab", 4), ("G7", 4),
+        ]
+        mel_a = [
+            ("C3", 1.5), ("Eb3", 0.5), ("G3", 1.5), ("F#3", 0.5),
+            ("G3", 1.0), ("Eb3", 1.0), ("C3", 2.0),
+            ("F3", 1.5), ("Ab3", 0.5), ("G3", 1.0), ("F3", 1.0),
+            ("D3", 2.5), (None, 0.5), ("G2", 1.0),
+            ("C3", 1.5), ("G3", 0.5), ("Ab3", 1.0), ("G3", 1.0),
+            ("F3", 1.5), ("Db3", 0.5), ("Ab2", 2.0),
+            ("B2", 1.0), ("D3", 1.0), ("F3", 1.0), ("Ab3", 1.0),
+            ("G3", 3.0), (None, 1.0),
+        ]
+        mel_b = [
+            ("Ab4", 1.5), ("G4", 0.5), ("F4", 1.0), ("C4", 1.0),
+            ("G4", 1.5), ("Eb4", 0.5), ("C4", 2.0),
+            ("Ab4", 1.0), ("Bb4", 0.5), ("Ab4", 0.5), ("G4", 1.0), ("Eb4", 1.0),
+            ("D4", 2.5), (None, 0.5), ("G4", 1.0),
+            ("Ab4", 1.5), ("F4", 0.5), ("Eb4", 1.0), ("C4", 1.0),
+            ("B3", 2.0), ("D4", 1.0), (None, 1.0),
+        ]
+        tr.play_arpeggio("harpsichord", prog, step_beats=0.5, pattern="alberti", vel=0.64, pan=0.28, gain=0.76)
+        tr.play_chords_pad("strings_pad", prog, vel=0.46, pan=-0.12, gain=0.68)
+        tr.play_chords_pad("organ", prog[8:], vel=0.44, pan=0.0, gain=0.58, start_beat=32.0)
+        tr.play_bass("cello", prog, style="ostinato", vel=0.76, pan=0.0, gain=0.80)
+        tr.play_melody("low_brass", mel_a, start_beat=0.0, vel=0.88, pan=-0.12, gain=0.96)
+        tr.play_melody("low_brass", mel_b, start_beat=32.0, vel=0.84, pan=-0.16, gain=0.84, octave_shift=-1)
+        tr.play_melody("brass_horn", mel_b, start_beat=32.0, vel=0.80, pan=0.14, gain=0.82)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.76, pan=-0.20, gain=0.72, octave_shift=1)
+        tr.play_percussion("timpani_dramatic", prog, gain=0.86)
+        return tr.finalize(-14.2), {"title": "Shadow of Prince Malakor", "category": "character", "key": "C minor", "bpm": 106, "meter": "4/4"}
+
+    # 37. ELENA WAR ROOM: "Council of Alabaster" (A minor, 102 BPM, 4/4, 14 bars = 32.94s)
+    if track_id == "bgm_elena_war_room":
+        tr = TrackRenderer(102, 4, 14, seed, reverb_wet=0.28, reverb_decay=0.76)
+        prog = [
+            ("Am", 4), ("Em", 4), ("F", 4), ("C", 4),
+            ("Dm", 4), ("Am", 4), ("Bdim", 4), ("E7", 4),
+            ("F", 4), ("G", 4), ("Em", 4), ("Am", 4),
+            ("Dm", 4), ("E7", 4),
+        ]
+        mel_a = [
+            ("E5", 1.5), ("C5", 0.5), ("A4", 1.0), ("B4", 1.0),
+            ("B4", 1.5), ("G4", 0.5), ("E4", 2.0),
+            ("A4", 1.0), ("C5", 1.0), ("F5", 1.0), ("E5", 1.0),
+            ("E5", 2.5), (None, 0.5), ("C5", 1.0),
+            ("D5", 1.5), ("F5", 0.5), ("E5", 1.0), ("D5", 1.0),
+            ("C5", 1.5), ("A4", 0.5), ("E5", 2.0),
+            ("D5", 1.0), ("B4", 1.0), ("F5", 1.0), ("D5", 1.0),
+            ("E5", 3.0), (None, 1.0),
+        ]
+        mel_b = [
+            ("A5", 1.5), ("G5", 0.5), ("F5", 1.0), ("C5", 1.0),
+            ("G5", 1.5), ("F5", 0.5), ("D5", 2.0),
+            ("G5", 1.0), ("E5", 1.0), ("B4", 1.0), ("E5", 1.0),
+            ("C5", 2.0), ("A4", 1.0), ("E5", 1.0),
+            ("F5", 1.5), ("E5", 0.5), ("D5", 1.0), ("A4", 1.0),
+            ("B4", 2.5), (None, 1.5),
+        ]
+        tr.play_arpeggio("pizzicato", prog, step_beats=0.5, pattern="alberti", vel=0.64, pan=-0.24, gain=0.84)
+        tr.play_arpeggio("harp", prog, step_beats=1.0, pattern="updown", vel=0.44, pan=0.28, gain=0.54)
+        tr.play_chords_pad("strings_pad", prog[8:], vel=0.42, pan=0.0, gain=0.60, start_beat=32.0)
+        tr.play_bass("pizzicato", prog, style="march", vel=0.76, pan=-0.06, gain=0.84)
+        tr.play_melody("oboe", mel_a, start_beat=0.0, vel=0.84, pan=0.12, gain=0.92)
+        tr.play_melody("flute", mel_b, start_beat=32.0, vel=0.82, pan=-0.16, gain=0.88)
+        tr.play_melody("oboe", mel_b, start_beat=32.0, vel=0.66, pan=0.18, gain=0.68, octave_shift=-1)
+        tr.play_percussion("council_snare", prog, gain=0.76)
+        return tr.finalize(-15.0), {"title": "Council of Alabaster", "category": "story", "key": "A minor", "bpm": 102, "meter": "4/4"}
+
+    # 38. CINDERPEAK FORGE: "Anvils of Cinderpeak" (E Dorian, 110 BPM, 4/4, 16 bars = 34.91s)
+    if track_id == "bgm_cinderpeak_forge":
+        tr = TrackRenderer(110, 4, 16, seed, reverb_wet=0.34, reverb_decay=0.80)
+        prog = [
+            ("Em", 4), ("D", 4), ("A", 4), ("Em", 4),
+            ("G", 4), ("D", 4), ("C", 4), ("B7", 4),
+            ("Em", 4), ("G", 4), ("A", 4), ("Em", 4),
+            ("C", 4), ("D", 4), ("Em", 4), ("B7", 4),
+        ]
+        mel_a = [
+            ("E4", 1.0), ("G4", 0.5), ("A4", 0.5), ("B4", 1.5), ("A4", 0.5),
+            ("A4", 1.5), ("F#4", 0.5), ("D4", 2.0),
+            ("E4", 1.0), ("A4", 1.0), ("C#5", 1.0), ("A4", 1.0),
+            ("B4", 2.5), (None, 0.5), ("G4", 1.0),
+            ("B4", 1.5), ("D5", 0.5), ("B4", 1.0), ("G4", 1.0),
+            ("A4", 1.5), ("F#4", 0.5), ("D4", 2.0),
+            ("E4", 1.0), ("G4", 1.0), ("A4", 1.0), ("G4", 1.0),
+            ("F#4", 3.0), (None, 1.0),
+        ]
+        mel_b = [
+            ("B4", 1.5), ("E5", 0.5), ("D5", 1.0), ("B4", 1.0),
+            ("D5", 1.5), ("B4", 0.5), ("G4", 2.0),
+            ("C#5", 1.0), ("E5", 1.0), ("D5", 1.0), ("C#5", 1.0),
+            ("B4", 2.5), (None, 0.5), ("E5", 1.0),
+            ("E5", 1.5), ("C5", 0.5), ("G4", 1.0), ("C5", 1.0),
+            ("D5", 1.5), ("A4", 0.5), ("F#4", 2.0),
+            ("G4", 1.0), ("B4", 1.0), ("A4", 1.0), ("G4", 1.0),
+            ("F#4", 3.0), (None, 1.0),
+        ]
+        tr.play_chords_pad("strings_pad", prog, vel=0.50, pan=-0.16, gain=0.72, base_oct=3)
+        tr.play_arpeggio("lute", prog, step_beats=0.5, pattern="alberti", vel=0.46, pan=-0.28, gain=0.52)
+        tr.play_bass("cello", prog, style="march", vel=0.82, pan=0.0, gain=0.88)
+        tr.play_melody("brass_horn", mel_a + mel_b, start_beat=0.0, vel=0.86, pan=0.10, gain=0.90)
+        tr.play_melody("low_brass", mel_b, start_beat=32.0, vel=0.74, pan=-0.14, gain=0.72, octave_shift=-1)
+        tr.play_melody("strings_lead", mel_b, start_beat=32.0, vel=0.66, pan=-0.22, gain=0.62, octave_shift=1)
+        tr.play_percussion("forge", prog, gain=0.88)
+        return tr.finalize(-14.2), {"title": "Anvils of Cinderpeak", "category": "field", "key": "E Dorian", "bpm": 110, "meter": "4/4"}
+
+    # 39. SUNHAVEN TAVERN: "Lanterns of the Sunhaven Inn" (G major, 122 BPM, 6/8, 12 bars = 35.41s)
+    if track_id == "bgm_sunhaven_tavern":
+        tr = TrackRenderer(122, 6, 12, seed, reverb_wet=0.22, reverb_decay=0.70)
+        prog = [
+            ("G", 6), ("D", 6), ("Em", 6), ("C", 6),
+            ("G", 6), ("D7", 6),
+            ("C", 6), ("G", 6), ("Am", 6), ("D", 6),
+            ("C", 6), ("D7", 6),
+        ]
+        mel_a = [
+            ("D5", 1.0), ("G5", 1.0), ("B5", 1.0), ("A5", 1.5), ("G5", 0.5), ("D5", 1.0),
+            ("F#5", 1.0), ("A5", 1.0), ("F#5", 1.0), ("D5", 2.0), ("E5", 1.0),
+            ("G5", 1.0), ("B5", 1.0), ("G5", 1.0), ("E5", 1.5), ("G5", 0.5), ("B5", 1.0),
+            ("C6", 2.0), ("G5", 1.0), ("E5", 2.0), (None, 1.0),
+            ("D5", 1.0), ("G5", 1.0), ("B5", 1.0), ("D6", 2.0), ("B5", 1.0),
+            ("A5", 1.5), ("B5", 0.5), ("A5", 1.0), ("F#5", 2.0), (None, 1.0),
+        ]
+        mel_b = [
+            ("E5", 1.0), ("G5", 1.0), ("C6", 1.0), ("B5", 1.5), ("A5", 0.5), ("G5", 1.0),
+            ("B5", 1.0), ("D6", 1.0), ("B5", 1.0), ("G5", 2.0), ("D5", 1.0),
+            ("A5", 1.0), ("C6", 1.0), ("B5", 1.0), ("A5", 2.0), ("E5", 1.0),
+            ("F#5", 1.0), ("A5", 1.0), ("D6", 1.0), ("A5", 2.0), ("F#5", 1.0),
+            ("G5", 1.0), ("C6", 1.0), ("B5", 1.0), ("A5", 1.5), ("G5", 0.5), ("E5", 1.0),
+            ("F#5", 2.0), ("A5", 2.0), (None, 2.0),
+        ]
+        tr.play_strum_waltz("lute", prog, vel=0.62, pan=-0.26, gain=0.76)
+        tr.play_arpeggio("mandolin", prog, step_beats=1.0, pattern="updown", vel=0.44, pan=0.30, gain=0.52)
+        tr.play_bass("pizzicato", prog, style="jig", vel=0.76, pan=0.0, gain=0.82)
+        tr.play_melody("mandolin", mel_a + mel_b, start_beat=0.0, vel=0.86, pan=0.16, gain=0.86)
+        tr.play_melody("accordion", mel_a, start_beat=0.0, vel=0.62, pan=-0.16, gain=0.64, octave_shift=-1)
+        tr.play_melody("accordion", mel_b, start_beat=36.0, vel=0.80, pan=-0.14, gain=0.80, octave_shift=-1)
+        tr.play_melody("flute", mel_b, start_beat=36.0, vel=0.68, pan=-0.24, gain=0.64)
+        tr.play_percussion("folk_68", prog, gain=0.76)
+        return tr.finalize(-14.5), {"title": "Lanterns of the Sunhaven Inn", "category": "town", "key": "G major", "bpm": 122, "meter": "6/8"}
+
+    # 40. SUPERBOSS DRAGON: "Wings of the Ashen Sky" (Em -> Gm -> Em, 164 BPM, 4/4, 24 bars = 35.12s)
+    if track_id == "bgm_superboss_dragon":
+        tr = TrackRenderer(164, 4, 24, seed, reverb_wet=0.34, reverb_decay=0.82)
+        prog = [
+            # Section A: Skyward Ascent (Em)
+            ("Em", 4), ("C", 4), ("D", 4), ("Em", 4),
+            ("Am", 4), ("C", 4), ("B", 4), ("B7", 4),
+            # Section B: Cathedral Fury Modulation (Gm)
+            ("Gm", 4), ("Eb", 4), ("F", 4), ("Gm", 4),
+            ("Cm", 4), ("Gm", 4), ("Eb", 4), ("D7", 4),
+            # Section C: Mythic Soaring Climax & Heroic Return (Em)
+            ("C", 4), ("D", 4), ("Em", 4), ("G", 4),
+            ("Am", 4), ("Em", 4), ("C", 4), ("B7", 4),
+        ]
+        mel = [
+            # A
+            ("E5", 1.0), ("G5", 0.5), ("B5", 0.5), ("E6", 1.5), ("D6", 0.5),
+            ("C6", 1.5), ("B5", 0.5), ("G5", 2.0),
+            ("A5", 1.0), ("D6", 1.0), ("C6", 1.0), ("A5", 1.0),
+            ("B5", 2.5), (None, 0.5), ("E5", 1.0),
+            ("A5", 1.0), ("C6", 0.5), ("E6", 0.5), ("D6", 1.0), ("C6", 1.0),
+            ("B5", 1.0), ("G5", 1.0), ("E5", 2.0),
+            ("F#5", 1.0), ("B5", 1.0), ("D#6", 1.0), ("B5", 1.0),
+            ("F#5", 3.0), (None, 1.0),
+            # B (Gm soaring shift)
+            ("G5", 1.0), ("Bb5", 0.5), ("D6", 0.5), ("G6", 1.5), ("F6", 0.5),
+            ("Eb6", 1.5), ("D6", 0.5), ("Bb5", 2.0),
+            ("C6", 1.0), ("F6", 1.0), ("Eb6", 1.0), ("C6", 1.0),
+            ("D6", 2.5), (None, 0.5), ("G5", 1.0),
+            ("C6", 1.0), ("Eb6", 0.5), ("G6", 0.5), ("F6", 1.0), ("Eb6", 1.0),
+            ("D6", 1.5), ("Bb5", 0.5), ("G5", 2.0),
+            ("Eb6", 1.0), ("D6", 1.0), ("C6", 1.0), ("Bb5", 1.0),
+            ("A5", 3.0), (None, 1.0),
+            # C (Em majestic climax)
+            ("C6", 1.5), ("B5", 0.5), ("G5", 1.0), ("C6", 1.0),
+            ("D6", 1.5), ("C6", 0.5), ("A5", 2.0),
+            ("E6", 1.5), ("D6", 0.5), ("B5", 1.0), ("G5", 1.0),
+            ("D6", 2.0), ("B5", 1.0), ("G5", 1.0),
+            ("A5", 1.0), ("C6", 1.0), ("E6", 1.0), ("C6", 1.0),
+            ("B5", 1.5), ("G5", 0.5), ("E5", 2.0),
+            ("G5", 1.0), ("C6", 1.0), ("B5", 1.0), ("A5", 1.0),
+            ("F#5", 3.0), (None, 1.0),
+        ]
+        tr.play_chords_pad("choir", prog, vel=0.64, pan=0.0, gain=0.78, base_oct=4, spread=0.62)
+        tr.play_chords_pad("organ", prog, vel=0.58, pan=0.0, gain=0.68)
+        tr.play_arpeggio("strings_lead", prog, step_beats=0.5, pattern="updown", vel=0.44, pan=-0.32, gain=0.44, base_oct=3)
+        tr.play_arpeggio("harpsichord", prog, step_beats=0.5, pattern="alberti", vel=0.42, pan=0.32, gain=0.42)
+        tr.play_bass("cello", prog, style="ostinato", vel=0.86, pan=0.0, gain=0.88)
+        tr.play_bass("low_brass", prog, style="half", vel=0.72, pan=-0.12, gain=0.64)
+        tr.play_melody("strings_lead", mel, start_beat=0.0, vel=0.88, pan=-0.18, gain=0.84)
+        tr.play_melody("trumpet", mel, start_beat=0.0, vel=0.82, pan=0.18, gain=0.76, octave_shift=-1)
+        tr.play_melody("brass_horn", mel, start_beat=0.0, vel=0.72, pan=0.08, gain=0.64, octave_shift=-1)
+        for bar, note in [(0, "E4"), (8, "G4"), (16, "C4")]:
+            tr.play_note("bell", note, bar * 4.0, 2.0, vel=0.64, pan=-0.28, gain=0.62)
+        tr.play_percussion("dragon_boss", prog, gain=0.92)
+        return tr.finalize(-13.0), {"title": "Wings of the Ashen Sky", "category": "battle", "key": "E minor", "bpm": 164, "meter": "4/4"}
+
     raise ValueError(f"Unknown BGM track: {track_id}")
 
 
@@ -3283,10 +3694,12 @@ def _verify_file_job(args: tuple[str, str, Path]) -> tuple[str, str, bool, str, 
         errs.append(f"bgm duration={st['duration']}s outside [24, 44]")
     if kind == "sfx" and st["duration"] < 0.04:
         errs.append(f"sfx duration={st['duration']}s too short")
-    if st["rms_dbfs"] <= -40.0:
-        errs.append(f"silent/too quiet rms={st['rms_dbfs']} dBFS (<= -40)")
-    if st["peak"] > 0.99:
-        errs.append(f"clipping peak={st['peak']} (> 0.99)")
+    if not (-20.0 <= st["rms_dbfs"] <= -11.0):
+        errs.append(f"rms={st['rms_dbfs']} dBFS outside [-20.0, -11.0]")
+    if st["peak"] > 0.96:
+        errs.append(f"peak={st['peak']} (> 0.96)")
+    if kind == "bgm" and st["loop_seam_diff"] > 0.08:
+        errs.append(f"loop seam jump={st['loop_seam_diff']} (> 0.08)")
     return kind, aid, len(errs) == 0, "; ".join(errs), st
 
 
@@ -3366,6 +3779,7 @@ def cmd_verify(workers: int) -> int:
     passed = 0
     rms_vals = []
     max_peak = 0.0
+    max_seam = 0.0
     bgm_durs = []
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as ex:
@@ -3376,6 +3790,7 @@ def cmd_verify(workers: int) -> int:
                 max_peak = max(max_peak, st["peak"])
                 if kind == "bgm":
                     bgm_durs.append(st["duration"])
+                    max_seam = max(max_seam, st["loop_seam_diff"])
             else:
                 failures.append(f"{kind}/{aid}: {msg}")
 
@@ -3388,15 +3803,16 @@ def cmd_verify(workers: int) -> int:
 
     print(
         f"AUDIO VERIFY PASSED: {passed}/{len(jobs)} assets "
-        f"(34 BGM [{min(bgm_durs):.1f}s..{max(bgm_durs):.1f}s], 55 SFX), "
-        f"RMS [{min(rms_vals):.1f}..{max(rms_vals):.1f}] dBFS, max_peak={max_peak:.4f} <= 0.99 ({dt}s)"
+        f"({len(BGM_IDS)} BGM [{min(bgm_durs):.1f}s..{max(bgm_durs):.1f}s], {len(SFX_IDS)} SFX), "
+        f"RMS [{min(rms_vals):.1f}..{max(rms_vals):.1f}] dBFS, max_peak={max_peak:.4f} <= 0.96, "
+        f"max_loop_seam={max_seam:.4f} <= 0.08 ({dt}s)"
     )
     return 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="The Ashen Banner — 32-bit JRPG Audio Pipeline")
-    ap.add_argument("--generate", action="store_true", help="Synthesize all 34 BGM + 55 SFX and write manifest")
+    ap.add_argument("--generate", action="store_true", help=f"Synthesize all {len(BGM_IDS)} BGM + {len(SFX_IDS)} SFX and write manifest")
     ap.add_argument("--verify", action="store_true", help="Verify all audio assets and manifest")
     ap.add_argument("--workers", type=int, default=min(20, os.cpu_count() or 4), help="Parallel worker processes")
     args = ap.parse_args()

@@ -232,13 +232,14 @@
         "p1_story_world_graphs"
       ],
       "owner": "claude_narrative",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 harness/verify_game_graphs.py --check dialogue,pacing",
       "artifacts": [
         "data/dialogue/main_story",
         "data/dialogue/recruits",
         "data/dialogue/castle_banter"
-      ]
+      ],
+      "updated_at": 1797205945
     },
     {
       "id": "p6_playthrough_balance",
@@ -250,12 +251,13 @@
         "p5_story_dialogue_acts"
       ],
       "owner": "qa_verification",
-      "status": "pending",
+      "status": "done",
       "verify": "python3 harness/verify.py --full",
       "artifacts": [
         "tests/test_story_playthrough.gd",
         "harness/balance_sim.py"
-      ]
+      ],
+      "updated_at": 1797206578
     },
     {
       "id": "p7_critic_polish_loops",
@@ -267,11 +269,12 @@
         "p6_playthrough_balance"
       ],
       "owner": "multi_agent_council",
-      "status": "pending",
+      "status": "in_progress",
       "verify": "python3 harness/critic_loop.py --status",
       "artifacts": [
         "harness/run_log.jsonl"
-      ]
+      ],
+      "updated_at": 1797206578
     },
     {
       "id": "p8_macos_export_release",

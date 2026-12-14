@@ -20,10 +20,17 @@ func _build_ui() -> void:
 	bg.texture = DataRegistry.get_cg_texture("cg_title_banner")
 	add_child(bg)
 
-	# Warm cinematic gradient vignette
+	# Warm cinematic gradient vignette + atmospheric dawn shader
 	var tint := ColorRect.new()
 	tint.set_anchors_preset(PRESET_FULL_RECT)
-	tint.color = Color(0.05, 0.03, 0.07, 0.34)
+	tint.color = Color(0.05, 0.03, 0.07, 0.30)
+	var sh_path := "res://assets/shaders/warm_atmosphere.gdshader"
+	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(sh_path):
+		var mat := ShaderMaterial.new()
+		mat.shader = load(sh_path)
+		mat.set_shader_parameter("vignette_strength", 0.38)
+		mat.set_shader_parameter("warm_lift", 0.06)
+		tint.material = mat
 	add_child(tint)
 
 	# Title Crest Top Banner

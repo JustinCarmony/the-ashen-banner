@@ -16,3 +16,24 @@
 {"ts": 1797205439, "event": "verify_step", "name": "L1_game_graphs", "ok": true, "dt": 0.03}
 {"ts": 1797205439, "event": "verify_step", "name": "L2_godot_unit_and_playthrough", "ok": true, "dt": 0.35}
 {"ts": 1797205485, "event": "node_status", "id": "p4_art_nano_banana", "status": "done"}
+{"ts": 1797205945, "event": "node_status", "id": "p5_story_dialogue_acts", "status": "done"}
+{"ts": 1797206043, "event": "verify_step", "name": "L0_build_dag", "ok": true, "dt": 0.02}
+{"ts": 1797206043, "event": "verify_step", "name": "L1_game_graphs", "ok": true, "dt": 0.03}
+{"ts": 1797206043, "event": "verify_step", "name": "L2_godot_unit_and_playthrough", "ok": true, "dt": 0.53}
+{"ts": 1797206043, "event": "verify_step", "name": "L4_art_assets", "ok": true, "dt": 0.04}
+{"ts": 1797206043, "event": "verify_step", "name": "L4_sprite_tileset_assets", "ok": true, "dt": 0.05}
+{"ts": 1797206045, "event": "verify_step", "name": "L4_audio_assets", "ok": true, "dt": 1.57}
+{"ts": 1797206045, "event": "verify_step", "name": "L4_world_maps", "ok": true, "dt": 0.06}
+{"ts": 1797206045, "event": "verify_step", "name": "L3_balance_sim", "ok": true, "dt": 0.04}
+{"ts": 1797206469, "event": "verify_step", "name": "L0_build_dag", "ok": true, "dt": 0.02}
+{"ts": 1797206469, "event": "verify_step", "name": "L1_game_graphs", "ok": true, "dt": 0.03}
+{"ts": 1797206469, "event": "verify_step", "name": "L1b_narrative_integrity", "ok": true, "dt": 0.23}
+{"ts": 1797206470, "event": "verify_step", "name": "L2_godot_unit_and_playthrough", "ok": true, "dt": 0.53}
+{"ts": 1797206470, "event": "verify_step", "name": "L2b_godot_deep_7000_stress", "ok": false, "dt": 0.52}
+{"ts": 1797206470, "event": "verify_step", "name": "L4_art_assets", "ok": true, "dt": 0.05}
+{"ts": 1797206470, "event": "verify_step", "name": "L4_sprite_tileset_assets", "ok": true, "dt": 0.05}
+{"ts": 1797206472, "event": "verify_step", "name": "L4_audio_assets", "ok": false, "dt": 1.51}
+{"ts": 1797206472, "event": "verify_step", "name": "L4_world_maps", "ok": true, "dt": 0.05}
+{"ts": 1797206472, "event": "verify_step", "name": "L3_balance_sim", "ok": true, "dt": 0.04}
+{"ts": 1797206578, "event": "node_status", "id": "p6_playthrough_balance", "status": "done"}
+{"ts": 1797206578, "event": "node_status", "id": "p7_critic_polish_loops", "status": "in_progress"}

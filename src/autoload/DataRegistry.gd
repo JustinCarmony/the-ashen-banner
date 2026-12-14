@@ -11,7 +11,8 @@ var world_graph: Dictionary = {}        # full world_graph.json
 var maps: Dictionary = {}               # map_id -> meta dict
 var map_blueprints: Dictionary = {}     # map_id -> compiled tile/entity map dict
 var runes: Dictionary = {}              # rune_id -> dict
-var unite_attacks: Array = []           # list of unite dicts
+var unite_attacks: Array = []           # list of unite dicts (base + extended)
+var side_quests: Array = []             # 24 regional side quests
 var items: Dictionary = {}              # item_id -> dict
 var enemies: Dictionary = {}            # enemy_id -> dict
 var encounters: Dictionary = {}         # zone_id -> dict
@@ -22,6 +23,7 @@ var cooking_recipes: Array = []         # recipe dicts
 var cooking_judges: Array = []          # judge dicts
 var shops: Dictionary = {}              # shop_id -> dict
 var blacksmith_tiers: Array = []        # weapon sharpening levels 1..16
+var trade_routes: Array = []            # regional trade post routes
 var dialogues: Dictionary = {}          # scene_id -> dialogue dict
 var loaded: bool = false
 
@@ -40,6 +42,7 @@ func load_all() -> void:
 	map_blueprints.clear()
 	runes.clear()
 	unite_attacks.clear()
+	side_quests.clear()
 	items.clear()
 	enemies.clear()
 	encounters.clear()
@@ -80,6 +83,9 @@ func load_all() -> void:
 	for r in _read_json("res://data/combat/runes.json").get("runes", []):
 		runes[r["id"]] = r
 	unite_attacks = _read_json("res://data/combat/unite_attacks.json").get("unite_attacks", [])
+	var ext_unites: Array = _read_json("res://data/combat/unite_attacks_extended.json").get("unite_attacks", [])
+	unite_attacks.append_array(ext_unites)
+	side_quests = _read_json("res://data/quests/side_quests.json").get("side_quests", [])
 	for it in _read_json("res://data/combat/items.json").get("items", []):
 		items[it["id"]] = it
 	for en in _read_json("res://data/combat/enemies.json").get("enemies", []):
@@ -100,7 +106,8 @@ func load_all() -> void:
 	var shops_doc = _read_json("res://data/castle/shops.json")
 	for sh in shops_doc.get("shops", []):
 		shops[sh["id"]] = sh
-	blacksmith_tiers = shops_doc.get("blacksmith_tiers", [])
+	blacksmith_tiers = shops_doc.get("blacksmith_curve", shops_doc.get("blacksmith_tiers", []))
+	trade_routes = shops_doc.get("trade_routes", [])
 
 	# Load all dialogue files recursively
 	_load_dialogues_recursive("res://data/dialogue")

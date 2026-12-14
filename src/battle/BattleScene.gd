@@ -1,0 +1,1316 @@
+extends Control
+## Interactive 6-member Suikoden II-style Battle Scene with Nano Banana backdrops, pixel sprites,
+## floating damage/crit/heal/miss popups, sprite lunge/recoil/flash, Unite & Boss Phase cut-ins,
+## turn order preview bar, and full keyboard/mouse controls.
+
+var engine: CombatEngine = CombatEngine.new()
+var _return_map: String = ""
+var _on_victory_flag: String = ""
+var _on_victory_chapter_advance: bool = false
+var _selected_ally_idx: int = 0
+var _queued_commands: Array[Dictionary] = []
+var _busy: bool = false
+var _in_end_screen: bool = false
+var _headless: bool = false
+
+var _bg_rect: TextureRect
+var _arena: Control
+var _fx_layer: Control
+var _enemy_nodes: Dictionary = {}      # uid -> {box, sprite, hp_bar, hp_lbl, base_pos, side, name, id, max_hp}
+var _ally_nodes: Dictionary = {}       # uid -> {box, sprite, cursor_lbl, name_lbl, status_lbl, base_pos, side, name, id, max_hp}
+var _visual_hp: Dictionary = {}        # uid -> int (animated HP during round playback)
+var _popup_offsets: Dictionary = {}    # uid -> int (stagger multiple popups per target)
+
+var _log_lbl: RichTextLabel
+var _turn_order_title: Label
+var _turn_order_row: HBoxContainer
+var _cmd_panel: PanelContainer
+var _cmd_title: Label
+var _cmd_list: VBoxContainer
+var _party_hud: GridContainer
+var _party_cards: Dictionary = {}      # uid -> PanelContainer
+
+var _unite_overlay: Control
+var _unite_strip: PanelContainer
+var _unite_portraits_box: HBoxContainer
+var _unite_name_lbl: Label
+var _unite_callout_lbl: Label
+
+var _boss_overlay: Control
+var _boss_panel: PanelContainer
+var _boss_actor_lbl: Label
+var _boss_text_lbl: Label
+
+var _back_action: Callable = Callable()
+var _active_pulse_tween: Tween = null
+
+
+func _ready() -> void:
+	_headless = DisplayServer.get_name() == "headless"
+	var ctx: Dictionary = SceneRouter.pending_context
+	_return_map = str(ctx.get("return_map", GameState.current_map))
+	_on_victory_flag = str(ctx.get("victory_flag", ""))
+	_on_victory_chapter_advance = bool(ctx.get("advance_chapter", false))
+	var enemy_ids: Array = ctx.get("enemies", ["enemy_vaelor_footman", "enemy_vaelor_archer"])
+	var is_boss: bool = bool(ctx.get("is_boss", false))
+	var bgm: String = str(ctx.get("bgm", "bgm_battle_boss" if is_boss else "bgm_battle_normal"))
+	var map_meta: Dictionary = DataRegistry.maps.get(_return_map, {})
+	var backdrop: String = str(ctx.get("backdrop", map_meta.get("backdrop", "bg_meadow_border")))
+
+	AudioManager.play_bgm(bgm, 0.35)
+	engine.start_battle(GameState.party_formation, enemy_ids, is_boss)
+	_build_ui(backdrop)
+	_refresh_sprites()
+	_refresh_party_hud()
+	_refresh_turn_order()
+	_begin_command_phase()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _busy or _in_end_screen:
+		return
+	if event is InputEventKey:
+		var kev: InputEventKey = event
+		if kev.pressed and not kev.echo:
+			if kev.keycode == KEY_ESCAPE or kev.is_action_pressed("cancel"):
+				if _back_action.is_valid():
+					AudioManager.play_sfx("sfx_cancel")
+					_back_action.call()
+					get_viewport().set_input_as_handled()
+
+
+func _build_ui(backdrop: String) -> void:
+	_bg_rect = TextureRect.new()
+	_bg_rect.set_anchors_preset(PRESET_FULL_RECT)
+	_bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_bg_rect.texture = DataRegistry.get_backdrop_texture(backdrop)
+	add_child(_bg_rect)
+
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.04, 0.03, 0.07, 0.22)
+	shade.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(shade)
+
+	_arena = Control.new()
+	_arena.set_anchors_preset(PRESET_FULL_RECT)
+	_arena.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_arena)
+
+	_fx_layer = Control.new()
+	_fx_layer.set_anchors_preset(PRESET_FULL_RECT)
+	_fx_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_fx_layer)
+
+	# Top Left: Battle Log Panel
+	var top_panel: PanelContainer = PanelContainer.new()
+	UITheme.style_panel(top_panel, UITheme.BORDER_GOLD)
+	top_panel.set_anchors_preset(PRESET_TOP_WIDE)
+	top_panel.offset_left = 20
+	top_panel.offset_right = -456
+	top_panel.offset_top = 12
+	top_panel.offset_bottom = 92
+	add_child(top_panel)
+
+	_log_lbl = RichTextLabel.new()
+	_log_lbl.bbcode_enabled = true
+	_log_lbl.scroll_following = true
+	_log_lbl.add_theme_font_size_override("normal_font_size", 15)
+	_log_lbl.add_theme_color_override("default_color", UITheme.TEXT_CREAM)
+	_log_lbl.text = "Battle joined! Select commands for your 6-member formation."
+	top_panel.add_child(_log_lbl)
+
+	# Top Right: Turn Order Preview Bar
+	var turn_panel: PanelContainer = PanelContainer.new()
+	turn_panel.add_theme_stylebox_override("panel", _make_compact_style(UITheme.BG_DARK, UITheme.BORDER_GOLD, 6, 2, 10, 6))
+	turn_panel.set_anchors_preset(PRESET_TOP_RIGHT)
+	turn_panel.offset_left = -444
+	turn_panel.offset_right = -20
+	turn_panel.offset_top = 12
+	turn_panel.offset_bottom = 92
+	add_child(turn_panel)
+
+	var turn_vb: VBoxContainer = VBoxContainer.new()
+	turn_vb.add_theme_constant_override("separation", 4)
+	turn_panel.add_child(turn_vb)
+
+	_turn_order_title = UITheme.make_label("TURN ORDER  •  ROUND 1", 12, UITheme.TEXT_GOLD)
+	turn_vb.add_child(_turn_order_title)
+
+	_turn_order_row = HBoxContainer.new()
+	_turn_order_row.add_theme_constant_override("separation", 4)
+	_turn_order_row.clip_contents = true
+	turn_vb.add_child(_turn_order_row)
+
+	# Bottom HUD: Left = Command Panel, Right = 6-Hero Status Grid
+	var bottom: HBoxContainer = HBoxContainer.new()
+	bottom.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	bottom.offset_left = 20
+	bottom.offset_right = -20
+	bottom.offset_top = -238
+	bottom.offset_bottom = -14
+	bottom.add_theme_constant_override("separation", 12)
+	add_child(bottom)
+
+	_cmd_panel = PanelContainer.new()
+	UITheme.style_panel(_cmd_panel, UITheme.BORDER_GOLD)
+	_cmd_panel.custom_minimum_size = Vector2(442, 220)
+	bottom.add_child(_cmd_panel)
+
+	var cmd_vb: VBoxContainer = VBoxContainer.new()
+	cmd_vb.add_theme_constant_override("separation", 5)
+	_cmd_panel.add_child(cmd_vb)
+	_cmd_title = UITheme.make_label("Command", 18, UITheme.TEXT_GOLD)
+	cmd_vb.add_child(_cmd_title)
+
+	var cmd_scroll: ScrollContainer = ScrollContainer.new()
+	cmd_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	cmd_vb.add_child(cmd_scroll)
+	_cmd_list = VBoxContainer.new()
+	_cmd_list.size_flags_horizontal = SIZE_EXPAND_FILL
+	_cmd_list.add_theme_constant_override("separation", 5)
+	cmd_scroll.add_child(_cmd_list)
+
+	var key_hint: Label = UITheme.make_label("Arrows / Click: Select   •   Enter: Confirm   •   Esc: Back", 11, UITheme.TEXT_MUTED)
+	key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cmd_vb.add_child(key_hint)
+
+	var party_panel: PanelContainer = PanelContainer.new()
+	UITheme.style_panel(party_panel, UITheme.BORDER_GOLD)
+	party_panel.size_flags_horizontal = SIZE_EXPAND_FILL
+	bottom.add_child(party_panel)
+
+	_party_hud = GridContainer.new()
+	_party_hud.columns = 3
+	_party_hud.add_theme_constant_override("h_separation", 8)
+	_party_hud.add_theme_constant_override("v_separation", 8)
+	party_panel.add_child(_party_hud)
+
+	_build_unite_overlay()
+	_build_boss_phase_overlay()
+
+
+func _build_unite_overlay() -> void:
+	_unite_overlay = Control.new()
+	_unite_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	_unite_overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	_unite_overlay.visible = false
+	add_child(_unite_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.01, 0.02, 0.45)
+	dim.mouse_filter = MOUSE_FILTER_IGNORE
+	_unite_overlay.add_child(dim)
+
+	_unite_strip = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.30, 0.05, 0.09, 0.96)
+	sb.border_color = UITheme.BORDER_GOLD
+	sb.border_width_top = 4
+	sb.border_width_bottom = 4
+	sb.border_width_left = 0
+	sb.border_width_right = 0
+	sb.content_margin_left = 36
+	sb.content_margin_right = 36
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	_unite_strip.add_theme_stylebox_override("panel", sb)
+	_unite_strip.size = Vector2(1280, 154)
+	_unite_strip.position = Vector2(-1280, 224)
+	_unite_strip.mouse_filter = MOUSE_FILTER_IGNORE
+	_unite_overlay.add_child(_unite_strip)
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 24)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	_unite_strip.add_child(hb)
+
+	_unite_portraits_box = HBoxContainer.new()
+	_unite_portraits_box.add_theme_constant_override("separation", 10)
+	_unite_portraits_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(_unite_portraits_box)
+
+	var text_vb: VBoxContainer = VBoxContainer.new()
+	text_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	text_vb.size_flags_horizontal = SIZE_EXPAND_FILL
+	text_vb.add_theme_constant_override("separation", 4)
+	hb.add_child(text_vb)
+
+	var tag: Label = _make_outlined_label("★  UNITE ATTACK  ★", 15, Color(1.0, 0.88, 0.46, 1.0), 3)
+	text_vb.add_child(tag)
+
+	_unite_name_lbl = _make_outlined_label("", 32, Color(1.0, 0.92, 0.56, 1.0), 5)
+	text_vb.add_child(_unite_name_lbl)
+
+	_unite_callout_lbl = _make_outlined_label("", 17, UITheme.TEXT_CREAM, 3)
+	_unite_callout_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_vb.add_child(_unite_callout_lbl)
+
+
+func _build_boss_phase_overlay() -> void:
+	_boss_overlay = Control.new()
+	_boss_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	_boss_overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	_boss_overlay.visible = false
+	add_child(_boss_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(PRESET_FULL_RECT)
+	dim.color = Color(0.12, 0.01, 0.03, 0.42)
+	dim.mouse_filter = MOUSE_FILTER_IGNORE
+	_boss_overlay.add_child(dim)
+
+	_boss_panel = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.18, 0.03, 0.06, 0.96)
+	sb.border_color = Color(0.92, 0.24, 0.26, 1.0)
+	sb.border_width_top = 4
+	sb.border_width_bottom = 4
+	sb.border_width_left = 4
+	sb.border_width_right = 4
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 28
+	sb.content_margin_right = 28
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	_boss_panel.add_theme_stylebox_override("panel", sb)
+	_boss_panel.set_anchors_preset(PRESET_CENTER)
+	_boss_panel.offset_left = -460
+	_boss_panel.offset_right = 460
+	_boss_panel.offset_top = -120
+	_boss_panel.offset_bottom = 20
+	_boss_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_boss_overlay.add_child(_boss_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	_boss_panel.add_child(vb)
+
+	_boss_actor_lbl = _make_outlined_label("⚠  BOSS PHASE SHIFT  ⚠", 18, Color(1.0, 0.45, 0.40, 1.0), 4)
+	_boss_actor_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_boss_actor_lbl)
+
+	_boss_text_lbl = _make_outlined_label("", 22, UITheme.TEXT_GOLD, 4)
+	_boss_text_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_boss_text_lbl)
+
+
+func _refresh_sprites() -> void:
+	if _active_pulse_tween != null and _active_pulse_tween.is_valid():
+		_active_pulse_tween.kill()
+		_active_pulse_tween = null
+
+	for c in _arena.get_children():
+		c.queue_free()
+	_enemy_nodes.clear()
+	_ally_nodes.clear()
+	_visual_hp.clear()
+
+	# Enemies on left half (Back row x=150, Front row x=350)
+	for i in range(engine.enemies.size()):
+		var e: Dictionary = engine.enemies[i]
+		var uid: String = str(e["uid"])
+		_visual_hp[uid] = int(e["hp"])
+		if not bool(e["alive"]):
+			continue
+		var is_boss: bool = bool(e.get("is_boss", false))
+		var col: int = 0 if str(e["row"]) == "back" else 1
+		var row: int = i % 3
+		var base_x: float = 155.0 + float(col) * 195.0
+		var base_y: float = (135.0 if is_boss else 148.0) + float(row) * 98.0
+		if is_boss and engine.enemies.size() == 1:
+			base_x = 245.0
+			base_y = 185.0
+
+		var box: VBoxContainer = VBoxContainer.new()
+		box.position = Vector2(base_x, base_y)
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_theme_constant_override("separation", 2)
+
+		var sprite_wrap: Control = Control.new()
+		var sz: int = 140 if is_boss else 86
+		sprite_wrap.custom_minimum_size = Vector2(sz, sz)
+		box.add_child(sprite_wrap)
+
+		var shadow: Panel = _make_ground_shadow(float(sz) * 0.72, 14.0)
+		shadow.position = Vector2(float(sz) * 0.14, float(sz) - 12.0)
+		sprite_wrap.add_child(shadow)
+
+		var tex_rect: TextureRect = TextureRect.new()
+		var sp_path: String = "res://assets/art/sprites/enemies/%s.png" % str(e["id"])
+		if ResourceLoader.exists(sp_path):
+			tex_rect.texture = load(sp_path)
+		tex_rect.set_anchors_preset(PRESET_FULL_RECT)
+		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite_wrap.add_child(tex_rect)
+
+		var hp_bar: ProgressBar = _make_hp_bar(int(e["max_hp"]), int(e["hp"]), is_boss)
+		hp_bar.custom_minimum_size = Vector2(maxf(float(sz), 116.0), 10 if is_boss else 7)
+		box.add_child(hp_bar)
+
+		var hp_lbl: Label = _make_outlined_label("%s (%d/%d)" % [str(e["name"]), int(e["hp"]), int(e["max_hp"])], 13, Color(1.0, 0.92, 0.88, 1.0), 3)
+		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(hp_lbl)
+
+		_arena.add_child(box)
+		_enemy_nodes[uid] = {
+			"box": box,
+			"sprite": tex_rect,
+			"hp_bar": hp_bar,
+			"hp_lbl": hp_lbl,
+			"base_pos": box.position,
+			"side": "enemy",
+			"name": str(e["name"]),
+			"id": str(e["id"]),
+			"max_hp": int(e["max_hp"]),
+		}
+
+	# Allies on right half (Front row x=805, Back row x=980)
+	for i in range(engine.allies.size()):
+		var a: Dictionary = engine.allies[i]
+		var uid: String = str(a["uid"])
+		_visual_hp[uid] = int(a["hp"])
+		var col: int = 0 if str(a["row"]) == "front" else 1
+		var row: int = int(a["slot"]) % 3
+		var box: VBoxContainer = VBoxContainer.new()
+		box.position = Vector2(805.0 + float(col) * 175.0, 148.0 + float(row) * 96.0)
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_theme_constant_override("separation", 1)
+
+		var cursor_lbl: Label = _make_outlined_label("▼ ACTING", 11, UITheme.TEXT_GOLD, 3)
+		cursor_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cursor_lbl.modulate.a = 0.0
+		box.add_child(cursor_lbl)
+
+		var sprite_wrap: Control = Control.new()
+		sprite_wrap.custom_minimum_size = Vector2(78, 78)
+		box.add_child(sprite_wrap)
+
+		var shadow: Panel = _make_ground_shadow(56.0, 12.0)
+		shadow.position = Vector2(11.0, 66.0)
+		sprite_wrap.add_child(shadow)
+
+		var tex_rect: TextureRect = TextureRect.new()
+		tex_rect.texture = _load_hero_battle_texture(str(a["id"]))
+		tex_rect.set_anchors_preset(PRESET_FULL_RECT)
+		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if not bool(a["alive"]):
+			tex_rect.modulate = Color(0.4, 0.35, 0.4, 0.50)
+		sprite_wrap.add_child(tex_rect)
+
+		var nm_col: Color = UITheme.TEXT_GOLD if bool(a["alive"]) else UITheme.TEXT_MUTED
+		var nm: Label = _make_outlined_label(str(a["name"]), 13, nm_col, 3)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(nm)
+
+		var status_text: String = _format_status_tags(a)
+		var st_lbl: Label = _make_outlined_label(status_text, 11, Color(0.65, 0.90, 1.0, 1.0), 3)
+		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		st_lbl.visible = status_text != ""
+		box.add_child(st_lbl)
+
+		_arena.add_child(box)
+		_ally_nodes[uid] = {
+			"box": box,
+			"sprite": tex_rect,
+			"cursor_lbl": cursor_lbl,
+			"name_lbl": nm,
+			"status_lbl": st_lbl,
+			"base_pos": box.position,
+			"side": "ally",
+			"name": str(a["name"]),
+			"id": str(a["id"]),
+			"max_hp": int(a["max_hp"]),
+		}
+
+
+func _load_hero_battle_texture(star_id: String) -> Texture2D:
+	var sp_path: String = "res://assets/art/sprites/heroes/%s.png" % star_id
+	if not ResourceLoader.exists(sp_path):
+		return null
+	var tex: Texture2D = load(sp_path)
+	if tex == null:
+		return null
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = tex
+	if tex.get_height() == 192:
+		# Retro Diffusion 4x4 48x48: Row 3 = Left-facing battle stance!
+		atlas.region = Rect2(0, 144, 48, 48)
+	else:
+		atlas.region = Rect2(0, 128, 32, 32)
+	return atlas
+
+
+func _refresh_party_hud() -> void:
+	for c in _party_hud.get_children():
+		c.queue_free()
+	_party_cards.clear()
+
+	for i in range(engine.allies.size()):
+		var a: Dictionary = engine.allies[i]
+		var uid: String = str(a["uid"])
+		var alive: bool = bool(a["alive"])
+		var is_active: bool = (not _busy and not _in_end_screen and i == _selected_ally_idx and alive)
+		var card: PanelContainer = PanelContainer.new()
+		var border_col: Color = Color(1.0, 0.92, 0.45, 1.0) if is_active else (UITheme.BORDER_GOLD if alive else UITheme.BORDER_CRIMSON)
+		var bg_col: Color = Color(0.18, 0.14, 0.24, 0.96) if is_active else UITheme.BG_CARD
+		card.add_theme_stylebox_override("panel", _make_compact_style(bg_col, border_col, 6, 3 if is_active else 2, 8, 6))
+		card.size_flags_horizontal = SIZE_EXPAND_FILL
+
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		card.add_child(hb)
+
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(46, 46)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(str(a["id"]))
+		if not alive:
+			pt.modulate = Color(0.45, 0.4, 0.45, 0.6)
+		hb.add_child(pt)
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.size_flags_horizontal = SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 2)
+		hb.add_child(vb)
+
+		var row_ch: String = str(a["row"]).left(1).to_upper()
+		var name_text: String = "%s [%s/%s]" % [str(a["name"]), row_ch, str(a["range"])]
+		vb.add_child(UITheme.make_label(name_text, 13, UITheme.TEXT_GOLD if alive else UITheme.TEXT_MUTED))
+
+		var hp_val: int = int(a["hp"])
+		var max_hp_val: int = maxi(1, int(a["max_hp"]))
+		var hp_ratio: float = float(hp_val) / float(max_hp_val)
+		var hp_bar: ProgressBar = _make_hp_bar(max_hp_val, hp_val, false)
+		hp_bar.custom_minimum_size = Vector2(0, 6)
+		vb.add_child(hp_bar)
+
+		var hp_col: Color = UITheme.HP_GREEN if hp_ratio > 0.45 else (UITheme.HP_WARN if hp_ratio > 0.22 else UITheme.HP_DANGER)
+		vb.add_child(UITheme.make_label("HP %d/%d" % [hp_val, max_hp_val], 12, hp_col))
+
+		var mp_arr: Array = a["mp"]
+		vb.add_child(UITheme.make_label("MP %d/%d/%d/%d" % [int(mp_arr[0]), int(mp_arr[1]), int(mp_arr[2]), int(mp_arr[3])], 11, Color(0.68, 0.85, 1.0)))
+
+		_party_hud.add_child(card)
+		_party_cards[uid] = card
+
+
+func _refresh_turn_order() -> void:
+	for c in _turn_order_row.get_children():
+		c.queue_free()
+	_turn_order_title.text = "TURN ORDER  •  ROUND %d" % (engine.turn_number + 1)
+
+	var alive_units: Array[Dictionary] = []
+	for a in engine.allies:
+		if bool(a["alive"]):
+			alive_units.append(a)
+	for e in engine.enemies:
+		if bool(e["alive"]):
+			alive_units.append(e)
+
+	alive_units.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		return int(x.get("spd", 10)) > int(y.get("spd", 10))
+	)
+
+	var active_uid: String = ""
+	if not _busy and not _in_end_screen and _selected_ally_idx >= 0 and _selected_ally_idx < engine.allies.size():
+		active_uid = str(engine.allies[_selected_ally_idx]["uid"])
+
+	var shown_count: int = mini(7, alive_units.size())
+	for idx in range(shown_count):
+		var u: Dictionary = alive_units[idx]
+		var is_ally: bool = str(u["side"]) == "ally"
+		var is_sel: bool = str(u["uid"]) == active_uid
+		var chip: PanelContainer = PanelContainer.new()
+		var bg: Color = Color(0.24, 0.18, 0.08, 0.95) if is_sel else (Color(0.11, 0.15, 0.22, 0.92) if is_ally else Color(0.24, 0.08, 0.11, 0.92))
+		var bdr: Color = Color(1.0, 0.92, 0.45, 1.0) if is_sel else (UITheme.BORDER_GOLD if is_ally else UITheme.BORDER_CRIMSON)
+		chip.add_theme_stylebox_override("panel", _make_compact_style(bg, bdr, 4, 2 if is_sel else 1, 5, 3))
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 0)
+		chip.add_child(vb)
+
+		var raw_name: String = str(u["name"])
+		var short_name: String = raw_name.split(" ")[0]
+		if short_name.length() > 7:
+			short_name = short_name.left(6) + "."
+		var lbl: Label = UITheme.make_label(short_name, 11, UITheme.TEXT_GOLD if is_ally else Color(1.0, 0.72, 0.72))
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(lbl)
+
+		var spd_lbl: Label = UITheme.make_label("S%d" % int(u.get("spd", 10)), 10, UITheme.TEXT_MUTED)
+		spd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(spd_lbl)
+
+		_turn_order_row.add_child(chip)
+
+
+func _highlight_active_ally() -> void:
+	if _active_pulse_tween != null and _active_pulse_tween.is_valid():
+		_active_pulse_tween.kill()
+		_active_pulse_tween = null
+
+	for uid in _ally_nodes.keys():
+		var info: Dictionary = _ally_nodes[uid]
+		var clbl: Label = info["cursor_lbl"]
+		clbl.modulate.a = 0.0
+		var box: Control = info["box"]
+		box.position = info["base_pos"]
+
+	if _busy or _in_end_screen:
+		return
+	if _selected_ally_idx < 0 or _selected_ally_idx >= engine.allies.size():
+		return
+	var ally: Dictionary = engine.allies[_selected_ally_idx]
+	if not bool(ally["alive"]):
+		return
+	var uid: String = str(ally["uid"])
+	if not _ally_nodes.has(uid):
+		return
+	var info: Dictionary = _ally_nodes[uid]
+	var clbl: Label = info["cursor_lbl"]
+	clbl.modulate.a = 1.0
+	var box: Control = info["box"]
+	var base_pos: Vector2 = info["base_pos"]
+	box.position = base_pos + Vector2(-14.0, 0.0)
+	if not _headless:
+		_active_pulse_tween = create_tween()
+		_active_pulse_tween.set_loops()
+		_active_pulse_tween.tween_property(clbl, "modulate:a", 0.35, 0.45)
+		_active_pulse_tween.tween_property(clbl, "modulate:a", 1.0, 0.45)
+
+
+func _begin_command_phase() -> void:
+	_queued_commands.clear()
+	_selected_ally_idx = 0
+	_advance_to_next_ally()
+
+
+func _advance_to_next_ally() -> void:
+	while _selected_ally_idx < engine.allies.size() and not bool(engine.allies[_selected_ally_idx]["alive"]):
+		_selected_ally_idx += 1
+	if _selected_ally_idx >= engine.allies.size():
+		_run_round()
+		return
+	_refresh_party_hud()
+	_refresh_turn_order()
+	_highlight_active_ally()
+	_show_main_commands(engine.allies[_selected_ally_idx])
+
+
+func _step_back_to_prev_ally() -> void:
+	if _queued_commands.is_empty():
+		return
+	var prev_idx: int = _selected_ally_idx - 1
+	while prev_idx >= 0 and not bool(engine.allies[prev_idx]["alive"]):
+		prev_idx -= 1
+	if prev_idx >= 0:
+		_queued_commands.pop_back()
+		_selected_ally_idx = prev_idx
+		_refresh_party_hud()
+		_refresh_turn_order()
+		_highlight_active_ally()
+		_show_main_commands(engine.allies[_selected_ally_idx])
+
+
+func _clear_cmd_list() -> void:
+	for c in _cmd_list.get_children():
+		c.queue_free()
+
+
+func _focus_first_enabled(buttons: Array[Button]) -> void:
+	for b in buttons:
+		if is_instance_valid(b) and not b.disabled:
+			b.call_deferred("grab_focus")
+			return
+
+
+func _show_main_commands(ally: Dictionary) -> void:
+	_clear_cmd_list()
+	_cmd_title.text = "Order for %s (%s Row, %s-Range)" % [str(ally["name"]), str(ally["row"]).capitalize(), str(ally["range"])]
+	if _queued_commands.size() > 0:
+		_back_action = func() -> void: _step_back_to_prev_ally()
+	else:
+		_back_action = Callable()
+
+	var btns: Array[Button] = []
+	var row1: HBoxContainer = HBoxContainer.new()
+	row1.add_theme_constant_override("separation", 6)
+	_cmd_list.add_child(row1)
+	btns.append(_add_cmd_btn(row1, "Attack", func() -> void: _show_target_picker(ally, "attack", {}, func() -> void: _show_main_commands(ally))))
+	btns.append(_add_cmd_btn(row1, "Rune Magic", func() -> void: _show_rune_picker(ally)))
+	var unite_btn: Button = _add_cmd_btn(row1, "Unite!", func() -> void: _show_unite_picker(ally))
+	var avail_unites: Array[Dictionary] = engine.get_available_unites()
+	if not avail_unites.is_empty():
+		unite_btn.text = "Unite! (%d)" % avail_unites.size()
+		UITheme.style_button(unite_btn, UITheme.BORDER_CRIMSON)
+	btns.append(unite_btn)
+
+	var row2: HBoxContainer = HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 6)
+	_cmd_list.add_child(row2)
+	btns.append(_add_cmd_btn(row2, "Item", func() -> void: _show_item_picker(ally)))
+	btns.append(_add_cmd_btn(row2, "Defend", func() -> void:
+		_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "defend"})
+		_selected_ally_idx += 1
+		_advance_to_next_ally()
+	))
+	var flee_btn: Button = _add_cmd_btn(row2, "Flee", func() -> void:
+		_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "flee"})
+		_run_round()
+	)
+	if engine.is_boss_battle:
+		flee_btn.disabled = true
+	btns.append(flee_btn)
+
+	var row3: HBoxContainer = HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 6)
+	_cmd_list.add_child(row3)
+	btns.append(_add_cmd_btn(row3, "Smart Auto (Round)", func() -> void:
+		_queued_commands = engine.build_auto_commands("smart")
+		_run_round()
+	))
+	btns.append(_add_cmd_btn(row3, "All-Out Attack", func() -> void:
+		_queued_commands = engine.build_auto_commands("attack")
+		_run_round()
+	))
+	if _queued_commands.size() > 0:
+		btns.append(_add_cmd_btn(row3, "← Undo", func() -> void: _step_back_to_prev_ally()))
+
+	_focus_first_enabled(btns)
+
+
+func _add_cmd_btn(parent: Container, text: String, cb: Callable) -> Button:
+	var b: Button = Button.new()
+	b.text = text
+	b.size_flags_horizontal = SIZE_EXPAND_FILL
+	UITheme.style_button(b)
+	b.focus_entered.connect(func() -> void: AudioManager.play_sfx("sfx_cursor"))
+	b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_confirm")
+		cb.call()
+	)
+	parent.add_child(b)
+	return b
+
+
+func _show_target_picker(ally: Dictionary, action_type: String, payload: Dictionary, back_cb: Callable) -> void:
+	_clear_cmd_list()
+	_cmd_title.text = "Select Target for %s" % str(ally["name"])
+	_back_action = back_cb
+
+	var btns: Array[Button] = []
+	var effect_str: String = str(payload.get("effect", ""))
+	var is_ally_target: bool = action_type == "item" or (action_type == "rune" and effect_str in ["heal", "revive"])
+	var pool: Array[Dictionary] = engine.allies if is_ally_target else engine.enemies
+	var valid_count: int = 0
+	for t in pool:
+		if not bool(t["alive"]) and effect_str != "revive":
+			continue
+		if action_type == "attack" and not engine.can_target_melee(ally, t):
+			continue
+		valid_count += 1
+		var tgt_uid: String = str(t["uid"])
+		var row_tag: String = str(t["row"]).left(1).to_upper()
+		btns.append(_add_cmd_btn(_cmd_list, "[%s] %s  (HP %d/%d)" % [row_tag, str(t["name"]), int(t["hp"]), int(t["max_hp"])], func() -> void:
+			var cmd: Dictionary = {"actor_uid": str(ally["uid"]), "type": action_type, "target_uid": tgt_uid}
+			if action_type == "rune":
+				cmd["spell"] = payload
+			elif action_type == "unite":
+				cmd["unite"] = payload
+			elif action_type == "item":
+				cmd["item_id"] = str(payload.get("id", ""))
+			_queued_commands.append(cmd)
+			_selected_ally_idx += 1
+			_advance_to_next_ally()
+		))
+	if valid_count == 0:
+		_cmd_list.add_child(UITheme.make_label("No targets in melee range from Back Row (use Rune or Defend).", 13, UITheme.TEXT_MUTED))
+	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_focus_first_enabled(btns)
+
+
+func _show_rune_picker(ally: Dictionary) -> void:
+	_clear_cmd_list()
+	_cmd_title.text = "%s — Rune Spells" % str(ally["name"])
+	var back_cb: Callable = func() -> void: _show_main_commands(ally)
+	_back_action = back_cb
+
+	var btns: Array[Button] = []
+	var spells: Array[Dictionary] = engine.get_available_spells(ally)
+	if spells.is_empty():
+		_cmd_list.add_child(UITheme.make_label("No Runes inscribed on %s." % str(ally["name"]), 14, UITheme.TEXT_MUTED))
+	for sp in spells:
+		var sp_copy: Dictionary = sp
+		var b: Button = _add_cmd_btn(_cmd_list, "[T%d (%d)] %s — %s" % [int(sp["tier"]), int(sp["charges_left"]), str(sp["name"]), str(sp.get("desc", ""))], func() -> void:
+			if str(sp_copy.get("effect", "")) in ["heal_all", "damage_all", "buff_all"]:
+				_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "rune", "spell": sp_copy, "target_uid": ""})
+				_selected_ally_idx += 1
+				_advance_to_next_ally()
+			else:
+				_show_target_picker(ally, "rune", sp_copy, func() -> void: _show_rune_picker(ally))
+		)
+		b.disabled = not bool(sp["can_cast"])
+		btns.append(b)
+	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_focus_first_enabled(btns)
+
+
+func _show_unite_picker(ally: Dictionary) -> void:
+	_clear_cmd_list()
+	_cmd_title.text = "Available Unite Attacks"
+	var back_cb: Callable = func() -> void: _show_main_commands(ally)
+	_back_action = back_cb
+
+	var btns: Array[Button] = []
+	var unites: Array[Dictionary] = engine.get_available_unites()
+	if unites.is_empty():
+		_cmd_list.add_child(UITheme.make_label("No Unite Attacks available with current active party.", 14, UITheme.TEXT_MUTED))
+	for u in unites:
+		var u_copy: Dictionary = u
+		var mult: float = float(u.get("damage_multiplier", u.get("multiplier", 1.8)))
+		var tmode: String = str(u.get("target_mode", "single"))
+		var b: Button = _add_cmd_btn(_cmd_list, "★ %s  (x%.2f, %s)" % [str(u["name"]), mult, tmode.capitalize()], func() -> void:
+			if tmode == "all":
+				_queued_commands.append({"actor_uid": str(ally["uid"]), "type": "unite", "unite": u_copy, "target_uid": ""})
+				_selected_ally_idx += 1
+				_advance_to_next_ally()
+			else:
+				_show_target_picker(ally, "unite", u_copy, func() -> void: _show_unite_picker(ally))
+		)
+		UITheme.style_button(b, UITheme.BORDER_CRIMSON)
+		btns.append(b)
+	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_focus_first_enabled(btns)
+
+
+func _show_item_picker(ally: Dictionary) -> void:
+	_clear_cmd_list()
+	_cmd_title.text = "Use Item from Convoy"
+	var back_cb: Callable = func() -> void: _show_main_commands(ally)
+	_back_action = back_cb
+
+	var btns: Array[Button] = []
+	var item_count: int = 0
+	for iid_var in GameState.inventory.keys():
+		var iid: String = str(iid_var)
+		var it: Dictionary = DataRegistry.items.get(iid, {})
+		if str(it.get("category", "")) != "consumable":
+			continue
+		var qty: int = int(GameState.inventory[iid])
+		if qty <= 0:
+			continue
+		item_count += 1
+		btns.append(_add_cmd_btn(_cmd_list, "%s x%d (%s)" % [str(it.get("name", iid)), qty, str(it.get("desc", ""))], func() -> void:
+			_show_target_picker(ally, "item", {"id": iid}, func() -> void: _show_item_picker(ally))
+		))
+	if item_count == 0:
+		_cmd_list.add_child(UITheme.make_label("No consumable items in Convoy.", 14, UITheme.TEXT_MUTED))
+	btns.append(_add_cmd_btn(_cmd_list, "← Back (Esc)", back_cb))
+	_focus_first_enabled(btns)
+
+
+func _run_round() -> void:
+	if _busy:
+		return
+	_busy = true
+	_back_action = Callable()
+	_highlight_active_ally()
+	_refresh_party_hud()
+	_clear_cmd_list()
+	_cmd_title.text = "Resolving Round %d..." % (engine.turn_number + 1)
+
+	# Snapshot pre-round HP so animations decrement live over existing sprites
+	for a in engine.allies:
+		_visual_hp[str(a["uid"])] = int(a["hp"])
+	for e in engine.enemies:
+		_visual_hp[str(e["uid"])] = int(e["hp"])
+	_popup_offsets.clear()
+
+	var events: Array[Dictionary] = engine.execute_round(_queued_commands)
+	await _play_round_events(events)
+
+	_refresh_sprites()
+	_refresh_party_hud()
+	_refresh_turn_order()
+	_busy = false
+
+	var outcome: String = engine.get_battle_outcome()
+	if outcome == "ongoing":
+		_begin_command_phase()
+	elif outcome == "victory":
+		_in_end_screen = true
+		var rewards: Dictionary = engine.apply_rewards_and_sync_state()
+		AudioManager.play_bgm("bgm_victory", 0.2)
+		if _on_victory_flag != "":
+			GameState.set_flag(_on_victory_flag, true)
+		if _on_victory_chapter_advance:
+			QuestGraphEngine.complete_current_chapter()
+		var lv_ups: Array = rewards.get("level_ups", [])
+		if lv_ups.size() > 0:
+			AudioManager.play_sfx("sfx_level_up")
+		_show_end_panel("VICTORY!", "Gained %d Potch, %d base XP, %d level-ups!" % [
+			int(rewards["potch"]), int(rewards["xp"]), lv_ups.size()
+		], func() -> void: SceneRouter.goto_map(_return_map, "return"))
+	elif outcome == "fled":
+		_in_end_screen = true
+		AudioManager.play_sfx("sfx_flee")
+		engine.apply_rewards_and_sync_state()
+		SceneRouter.goto_map(_return_map, "return")
+	else:
+		_in_end_screen = true
+		AudioManager.play_bgm("bgm_gameover", 0.2)
+		_show_end_panel("DEFEAT", "Your banner has fallen. Regroup at the last safe haven.", func() -> void:
+			GameState.heal_party_full()
+			SceneRouter.goto_map(_return_map, "return")
+		)
+
+
+func _play_round_events(events: Array[Dictionary]) -> void:
+	var recent_lines: Array[String] = []
+	for ev in events:
+		var ev_type: String = str(ev.get("type", ""))
+		var txt: String = str(ev.get("text", ""))
+		if txt != "":
+			recent_lines.append(_format_log_line(ev_type, txt))
+			var start_idx: int = maxi(0, recent_lines.size() - 3)
+			_log_lbl.text = "\n".join(recent_lines.slice(start_idx))
+
+		var actor_node: Dictionary = _find_node_by_name(str(ev.get("actor", "")))
+		var target_node: Dictionary = _find_node_by_uid_or_name(str(ev.get("target_uid", "")), str(ev.get("target", "")))
+		var amount: int = int(ev.get("amount", 0))
+
+		match ev_type:
+			"unite_banner":
+				AudioManager.play_sfx("sfx_unite_activate")
+				if not _headless:
+					await _play_unite_cutin(str(ev.get("name", "Unite Attack")), txt)
+			"boss_phase":
+				AudioManager.play_sfx("sfx_war_horn")
+				_shake_arena(11.0, 0.36)
+				if not _headless:
+					await _play_boss_phase_cutin(str(ev.get("actor", "Boss")), txt)
+			"crit":
+				AudioManager.play_sfx("sfx_crit_hit")
+				_animate_lunge(actor_node)
+				_animate_hit_recoil(target_node, Color(2.4, 2.1, 0.7, 1.0), Color(1.8, 0.35, 0.25, 1.0))
+				_shake_arena(12.0, 0.28)
+				_spawn_floating_popup(target_node, "CRIT! -%d" % amount, Color(1.0, 0.86, 0.22, 1.0), 28, true)
+				_apply_visual_hp_delta(target_node, -amount)
+				if not _headless:
+					await get_tree().create_timer(0.26).timeout
+			"attack":
+				AudioManager.play_sfx("sfx_sword_slash")
+				_animate_lunge(actor_node)
+				_animate_hit_recoil(target_node, Color(2.2, 2.2, 2.2, 1.0), Color(1.6, 0.35, 0.35, 1.0))
+				var is_heavy: bool = not target_node.is_empty() and float(amount) >= float(maxi(1, int(target_node.get("max_hp", 100)))) * 0.22
+				if is_heavy:
+					_shake_arena(6.5, 0.20)
+				var dmg_col: Color = Color(1.0, 0.38, 0.34, 1.0) if str(target_node.get("side", "")) == "ally" else Color(1.0, 0.96, 0.92, 1.0)
+				_spawn_floating_popup(target_node, "-%d" % amount, dmg_col, 23, false)
+				_apply_visual_hp_delta(target_node, -amount)
+				if not _headless:
+					await get_tree().create_timer(0.20).timeout
+			"magic":
+				var elem: String = str(ev.get("element", "neutral"))
+				_play_magic_sfx(elem)
+				_animate_lunge(actor_node)
+				_animate_hit_recoil(target_node, Color(0.7, 2.2, 2.5, 1.0), Color(0.45, 0.95, 1.4, 1.0))
+				_shake_arena(7.5, 0.22)
+				_spawn_floating_popup(target_node, "-%d" % amount, Color(0.36, 0.92, 1.0, 1.0), 24, false)
+				_apply_visual_hp_delta(target_node, -amount)
+				if not _headless:
+					await get_tree().create_timer(0.20).timeout
+			"unite_hit":
+				AudioManager.play_sfx("sfx_heavy_strike")
+				_animate_hit_recoil(target_node, Color(2.5, 2.0, 0.9, 1.0), Color(1.8, 0.28, 0.28, 1.0))
+				_shake_arena(11.5, 0.26)
+				_spawn_floating_popup(target_node, "-%d!" % amount, Color(1.0, 0.78, 0.26, 1.0), 27, true)
+				_apply_visual_hp_delta(target_node, -amount)
+				if not _headless:
+					await get_tree().create_timer(0.18).timeout
+			"heal":
+				AudioManager.play_sfx("sfx_magic_heal")
+				_animate_heal_flash(target_node)
+				_spawn_floating_popup(target_node, "+%d" % amount, Color(0.32, 0.96, 0.48, 1.0), 23, false)
+				_apply_visual_hp_delta(target_node, amount)
+				if not _headless:
+					await get_tree().create_timer(0.18).timeout
+			"miss":
+				AudioManager.play_sfx("sfx_miss_whoosh")
+				_animate_lunge(actor_node)
+				_spawn_floating_popup(target_node, "MISS", Color(0.74, 0.74, 0.78, 0.95), 19, false)
+				if not _headless:
+					await get_tree().create_timer(0.16).timeout
+			"dot":
+				_animate_hit_recoil(target_node, Color(1.4, 0.6, 1.8, 1.0), Color(1.1, 0.4, 1.4, 1.0))
+				_spawn_floating_popup(target_node, "-%d" % amount, Color(0.84, 0.44, 0.96, 1.0), 20, false)
+				_apply_visual_hp_delta(target_node, -amount)
+				if not _headless:
+					await get_tree().create_timer(0.14).timeout
+			"defend":
+				AudioManager.play_sfx("sfx_block_clang")
+				_spawn_floating_popup(actor_node, "GUARD", Color(0.95, 0.85, 0.46, 1.0), 18, false)
+				if not _headless:
+					await get_tree().create_timer(0.12).timeout
+			"buff":
+				AudioManager.play_sfx("sfx_buff_up")
+				_animate_heal_flash(target_node)
+				_spawn_floating_popup(target_node, "BUFF!", Color(0.98, 0.88, 0.44, 1.0), 19, false)
+				if not _headless:
+					await get_tree().create_timer(0.12).timeout
+			"flee_ok":
+				AudioManager.play_sfx("sfx_flee")
+				if not _headless:
+					await get_tree().create_timer(0.25).timeout
+			_:
+				if not _headless:
+					await get_tree().create_timer(0.10).timeout
+
+	if not _headless:
+		await get_tree().create_timer(0.28).timeout
+
+
+func _play_unite_cutin(unite_name: String, fallback_text: String) -> void:
+	for c in _unite_portraits_box.get_children():
+		c.queue_free()
+
+	var found_unite: Dictionary = {}
+	for u_var in DataRegistry.unite_attacks:
+		var u: Dictionary = u_var
+		if str(u.get("name", "")) == unite_name:
+			found_unite = u
+			break
+
+	var req_stars: Array = found_unite.get("required_stars", [])
+	for sid_var in req_stars:
+		var sid: String = str(sid_var)
+		var frame: PanelContainer = PanelContainer.new()
+		frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.08, 0.06, 0.11, 1.0), UITheme.BORDER_GOLD, 6, 3, 3, 3))
+		var pt: TextureRect = TextureRect.new()
+		pt.custom_minimum_size = Vector2(96, 96)
+		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pt.texture = DataRegistry.get_portrait_texture(sid)
+		frame.add_child(pt)
+		_unite_portraits_box.add_child(frame)
+
+	_unite_name_lbl.text = unite_name.to_upper()
+	var callout: String = str(found_unite.get("dialogue", found_unite.get("callout", fallback_text)))
+	_unite_callout_lbl.text = callout
+
+	_unite_overlay.visible = true
+	_unite_strip.position = Vector2(-1280.0, 224.0)
+
+	var tw_in: Tween = create_tween()
+	tw_in.tween_property(_unite_strip, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw_in.finished
+	_shake_arena(8.0, 0.20)
+	await get_tree().create_timer(0.95).timeout
+
+	var tw_out: Tween = create_tween()
+	tw_out.tween_property(_unite_strip, "position:x", 1280.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await tw_out.finished
+	_unite_overlay.visible = false
+
+
+func _play_boss_phase_cutin(actor_name: String, taunt_text: String) -> void:
+	_boss_actor_lbl.text = "⚠  %s — PHASE SHIFT  ⚠" % actor_name.to_upper()
+	_boss_text_lbl.text = taunt_text
+	_boss_overlay.visible = true
+	_boss_overlay.modulate.a = 0.0
+	_boss_panel.scale = Vector2(0.92, 0.92)
+	_boss_panel.pivot_offset = _boss_panel.size * 0.5
+
+	var tw_in: Tween = create_tween()
+	tw_in.set_parallel(true)
+	tw_in.tween_property(_boss_overlay, "modulate:a", 1.0, 0.20)
+	tw_in.tween_property(_boss_panel, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await tw_in.finished
+
+	await get_tree().create_timer(1.15).timeout
+
+	var tw_out: Tween = create_tween()
+	tw_out.tween_property(_boss_overlay, "modulate:a", 0.0, 0.22)
+	await tw_out.finished
+	_boss_overlay.visible = false
+
+
+func _spawn_floating_popup(node_info: Dictionary, text: String, col: Color, font_size: int, is_big: bool) -> void:
+	if node_info.is_empty():
+		return
+	var box: Control = node_info.get("box", null)
+	if box == null or not is_instance_valid(box):
+		return
+
+	var uid: String = str(node_info.get("id", "")) + "_" + str(node_info.get("side", ""))
+	var stagger: int = int(_popup_offsets.get(uid, 0))
+	_popup_offsets[uid] = (stagger + 1) % 3
+	var x_jitter: float = float((stagger - 1) * 20)
+	var y_jitter: float = float(stagger * -10)
+
+	var lbl: Label = _make_outlined_label(text, font_size, col, 6 if is_big else 5)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	lbl.size = Vector2(180, 40)
+	var start_pos: Vector2 = box.position + Vector2(box.size.x * 0.5 - 90.0 + x_jitter, -10.0 + y_jitter)
+	lbl.position = start_pos
+	lbl.pivot_offset = Vector2(90, 20)
+	_fx_layer.add_child(lbl)
+
+	if _headless:
+		lbl.queue_free()
+		return
+
+	var tw: Tween = create_tween()
+	if is_big:
+		lbl.scale = Vector2(1.48, 1.48)
+		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", start_pos.y - (62.0 if is_big else 48.0), 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.35).set_delay(0.50)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
+func _animate_lunge(node_info: Dictionary) -> void:
+	if _headless or node_info.is_empty():
+		return
+	var box: Control = node_info.get("box", null)
+	if box == null or not is_instance_valid(box):
+		return
+	var base_pos: Vector2 = node_info["base_pos"]
+	var dir: float = -44.0 if str(node_info.get("side", "ally")) == "ally" else 44.0
+	var tw: Tween = create_tween()
+	tw.tween_property(box, "position", base_pos + Vector2(dir, 0.0), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(box, "position", base_pos, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _animate_hit_recoil(node_info: Dictionary, flash_col: Color, tint_col: Color) -> void:
+	if _headless or node_info.is_empty():
+		return
+	var box: Control = node_info.get("box", null)
+	var sp: CanvasItem = node_info.get("sprite", null)
+	if box == null or not is_instance_valid(box) or sp == null or not is_instance_valid(sp):
+		return
+	var base_pos: Vector2 = node_info["base_pos"]
+	var recoil_x: float = 20.0 if str(node_info.get("side", "enemy")) == "ally" else -20.0
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(box, "position", base_pos + Vector2(recoil_x, -4.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sp, "modulate", flash_col, 0.05)
+	tw.chain().set_parallel(true)
+	tw.tween_property(box, "position", base_pos, 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sp, "modulate", tint_col, 0.08)
+	tw.chain().tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.10)
+
+
+func _animate_heal_flash(node_info: Dictionary) -> void:
+	if _headless or node_info.is_empty():
+		return
+	var sp: CanvasItem = node_info.get("sprite", null)
+	if sp == null or not is_instance_valid(sp):
+		return
+	var tw: Tween = create_tween()
+	tw.tween_property(sp, "modulate", Color(0.55, 1.9, 0.75, 1.0), 0.10)
+	tw.tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.20)
+
+
+func _shake_arena(magnitude: float, duration: float) -> void:
+	if _headless or _arena == null:
+		return
+	var tw: Tween = create_tween()
+	var steps: int = 6
+	var step_t: float = duration / float(steps)
+	for i in range(steps):
+		var decay: float = 1.0 - float(i) / float(steps)
+		var sx: float = (magnitude if (i % 2 == 0) else -magnitude) * decay
+		var sy: float = (magnitude * 0.45 if (i % 3 == 0) else -magnitude * 0.35) * decay
+		tw.tween_property(_arena, "position", Vector2(sx, sy), step_t)
+	tw.tween_property(_arena, "position", Vector2.ZERO, step_t)
+
+
+func _apply_visual_hp_delta(node_info: Dictionary, delta: int) -> void:
+	if node_info.is_empty():
+		return
+	var target_uid: String = ""
+	for k in _enemy_nodes.keys():
+		if _enemy_nodes[k] == node_info:
+			target_uid = str(k)
+			break
+	if target_uid == "":
+		for k in _ally_nodes.keys():
+			if _ally_nodes[k] == node_info:
+				target_uid = str(k)
+				break
+	if target_uid == "":
+		return
+	var max_hp_val: int = maxi(1, int(node_info.get("max_hp", 1)))
+	var cur_hp: int = clampi(int(_visual_hp.get(target_uid, max_hp_val)) + delta, 0, max_hp_val)
+	_visual_hp[target_uid] = cur_hp
+
+	if node_info.has("hp_bar") and is_instance_valid(node_info["hp_bar"]):
+		var bar: ProgressBar = node_info["hp_bar"]
+		bar.value = cur_hp
+	if node_info.has("hp_lbl") and is_instance_valid(node_info["hp_lbl"]):
+		var lbl: Label = node_info["hp_lbl"]
+		lbl.text = "%s (%d/%d)" % [str(node_info["name"]), cur_hp, max_hp_val]
+
+	if cur_hp <= 0:
+		var sp: CanvasItem = node_info.get("sprite", null)
+		if sp != null and is_instance_valid(sp):
+			if str(node_info.get("side", "")) == "enemy":
+				AudioManager.play_sfx("sfx_enemy_death")
+				if not _headless:
+					var box: Control = node_info["box"]
+					var tw: Tween = create_tween()
+					tw.tween_property(box, "modulate:a", 0.0, 0.28)
+			else:
+				sp.modulate = Color(0.4, 0.35, 0.4, 0.50)
+
+
+func _find_node_by_uid_or_name(uid: String, combatant_name: String) -> Dictionary:
+	if uid != "":
+		if _enemy_nodes.has(uid):
+			return _enemy_nodes[uid]
+		if _ally_nodes.has(uid):
+			return _ally_nodes[uid]
+	return _find_node_by_name(combatant_name)
+
+
+func _find_node_by_name(combatant_name: String) -> Dictionary:
+	if combatant_name == "":
+		return {}
+	for k in _enemy_nodes.keys():
+		var info: Dictionary = _enemy_nodes[k]
+		if str(info["name"]) == combatant_name:
+			return info
+	for k in _ally_nodes.keys():
+		var info: Dictionary = _ally_nodes[k]
+		if str(info["name"]) == combatant_name:
+			return info
+	return {}
+
+
+func _play_magic_sfx(elem: String) -> void:
+	var sfx_map: Dictionary = {
+		"fire": "sfx_magic_fire",
+		"water": "sfx_magic_water",
+		"wind": "sfx_magic_wind",
+		"earth": "sfx_magic_earth",
+		"lightning": "sfx_magic_lightning",
+		"light": "sfx_magic_light",
+		"dark": "sfx_magic_dark",
+	}
+	var sfx_id: String = str(sfx_map.get(elem, "sfx_rune_cast"))
+	AudioManager.play_sfx(sfx_id)
+
+
+func _format_log_line(ev_type: String, txt: String) -> String:
+	match ev_type:
+		"crit":
+			return "[color=#ffe055][b]%s[/b][/color]" % txt
+		"unite_banner", "unite_hit":
+			return "[color=#ffb84d][b]%s[/b][/color]" % txt
+		"heal":
+			return "[color=#62f088]%s[/color]" % txt
+		"magic":
+			return "[color=#66ebff]%s[/color]" % txt
+		"boss_phase":
+			return "[color=#ff6b6b][b]%s[/b][/color]" % txt
+		"miss":
+			return "[color=#b5b5c0]%s[/color]" % txt
+		_:
+			return txt
+
+
+func _format_status_tags(c: Dictionary) -> String:
+	var tags: Array[String] = []
+	if bool(c.get("defending", false)):
+		tags.append("[DEF]")
+	var st: Dictionary = c.get("statuses", {})
+	if st.has("poison"):
+		tags.append("[PSN]")
+	if st.has("regen"):
+		tags.append("[REG]")
+	if st.has("unbalanced"):
+		tags.append("[UNBAL]")
+	if st.has("stun"):
+		tags.append("[STUN]")
+	return " ".join(tags)
+
+
+func _make_outlined_label(text: String, size: int, col: Color, outline: int = 4) -> Label:
+	var lbl: Label = UITheme.make_label(text, size, col)
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.06, 0.98))
+	lbl.add_theme_constant_override("outline_size", outline)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.72))
+	lbl.add_theme_constant_override("shadow_offset_x", 2)
+	lbl.add_theme_constant_override("shadow_offset_y", 2)
+	return lbl
+
+
+func _make_hp_bar(max_val: int, cur_val: int, is_boss: bool) -> ProgressBar:
+	var bar: ProgressBar = ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = maxi(1, max_val)
+	bar.value = clampi(cur_val, 0, maxi(1, max_val))
+	var bg: StyleBoxFlat = StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.06, 0.11, 0.92)
+	bg.border_color = UITheme.BORDER_GOLD if is_boss else Color(0.45, 0.38, 0.25, 0.85)
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(3)
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	var pct: float = float(cur_val) / float(maxi(1, max_val))
+	if is_boss:
+		fill.bg_color = Color(0.84, 0.18, 0.22, 1.0)
+	else:
+		fill.bg_color = UITheme.HP_GREEN if pct > 0.45 else (UITheme.HP_WARN if pct > 0.22 else UITheme.HP_DANGER)
+	fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	return bar
+
+
+func _make_ground_shadow(w: float, h: float) -> Panel:
+	var p: Panel = Panel.new()
+	p.custom_minimum_size = Vector2(w, h)
+	p.size = Vector2(w, h)
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.01, 0.04, 0.46)
+	sb.set_corner_radius_all(int(h * 0.5))
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+func _make_compact_style(bg: Color, border: Color, radius: int, border_w: int, pad_x: int, pad_y: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _show_end_panel(title: String, desc: String, cb: Callable) -> void:
+	_clear_cmd_list()
+	_cmd_title.text = title
+	_log_lbl.text = desc
+	var b: Button = _add_cmd_btn(_cmd_list, "Continue →", cb)
+	b.call_deferred("grab_focus")

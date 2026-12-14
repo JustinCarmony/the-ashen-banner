@@ -1,0 +1,863 @@
+{
+  "version": "1.0",
+  "category": "world_npcs",
+  "description": "Grounded wartime NPC dialogue scenes across Orenthia and Vaelor's villages, ports, ferries, bridges, marshes, abbeys, mines, fortresses, and northern snow-towns.",
+  "scenes": [
+    {
+      "id": "npc_red_lantern_camp_01",
+      "map_id": "red_lantern_camp",
+      "region": "Greenhollow Borderlands",
+      "title": "The Armistice Kettle",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Youth Brigade Cook",
+          "text": "Stirring the last pot of barley broth before we fold these tents at sunrise! Two hundred boys from Greenhollow and Cedarvale, and every single one of you is grinning like it's cider-fair morning."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Youth Brigade Cook",
+          "text": "I served on this ridge back when your foster father was a sergeant, Kaelen. Never thought I'd live to see an Orenthia-Vaelor armistice signed without another graveyard full of nineteen-year-olds. Eat up—tomorrow you're walking home."
+        }
+      ]
+    },
+    {
+      "id": "npc_red_lantern_camp_02",
+      "map_id": "red_lantern_camp",
+      "region": "Greenhollow Borderlands",
+      "title": "Too Quiet on the Gorge",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Gorge Watchman",
+          "text": "Strange night, lad. Captain Vane pulled the regular pike companies south an hour before dusk and told us youngsters to hang extra crimson lanterns along the cliff-line 'for the diplomats.'"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Gorge Watchman",
+          "text": "I don't like red lanterns near a gorge bridge—makes us bright as targets against the black pines. Keep your tonfas strapped tight till dawn, Kaelen. The river wind smells like iron."
+        }
+      ]
+    },
+    {
+      "id": "npc_willow_shrine_01",
+      "map_id": "willow_shrine",
+      "region": "Greenhollow Borderlands",
+      "title": "The Old Willow's Memory",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Old Shrine Caretaker",
+          "text": "Ah, look at those pale leaves brushing the mossy altar stone. People in the capital think this is just an old roadside tree, yet before Orenthia or Vaelor had names, travelers poured river water here to swear they would return to the ones they loved."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Old Shrine Caretaker",
+          "text": "Years back, three ragged children climbed up from Greenhollow with stolen cider apples and carved three crooked letters right into the east root. The bark has grown thick around them, child—the tree never forgets a promise, even when the world catches fire."
+        }
+      ]
+    },
+    {
+      "id": "npc_greenhollow_village_01",
+      "map_id": "greenhollow_village",
+      "region": "Greenhollow Borderlands",
+      "title": "Unpicked Autumn Apples",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Orchard Farmer",
+          "text": "Look at those boughs bending clear to the fenceposts. Best russet apple harvest in ten years, and half the boys who ought to be climbing ladders are either dead at Red Lantern Gorge or hiding in the hills."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Orchard Farmer",
+          "text": "My youngest lad marched up to that camp with a wooden spear and a fresh loaf of rye in his pack. If you're carrying the Ashen Banner north, Kaelen Vance, make sure the men in velvet robes who sold our boys answer for every empty chair at our tables."
+        }
+      ]
+    },
+    {
+      "id": "npc_greenhollow_village_02",
+      "map_id": "greenhollow_village",
+      "region": "Greenhollow Borderlands",
+      "title": "Hidden Grain Sacks",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Millwright's Wife",
+          "text": "Keep your voice low, dear—Senate tax clerks rode through at noon poking iron rods into haylofts looking for 'emergency wartime levies.' Emergency! They didn't send a single soldier when Vaelorian dragoons torched the outer mill!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Millwright's Wife",
+          "text": "We hid four sacks of white flour under the cider vats. If Brennan's with you up at that island fortress, tell him his little brothers are safe, and tell him not to forget to mend his woolen collar before the frost."
+        }
+      ]
+    },
+    {
+      "id": "npc_greenhollow_village_03",
+      "map_id": "greenhollow_village",
+      "region": "Greenhollow Borderlands",
+      "title": "Slate Chalk and Peace Songs",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Village Schoolmaster",
+          "text": "The children heard horses on Border Watch Road last night and hid under the schoolhouse benches without anyone telling them. Seven years old, and they already know the sound of steel-shod hooves versus plow mares."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Village Schoolmaster",
+          "text": "So today we put away the battle-date primers and sang old Silver-Weir ferry songs instead. Somebody has to remind them what peace sounds like while you young folk fight to win it back."
+        }
+      ]
+    },
+    {
+      "id": "npc_border_watch_road_01",
+      "map_id": "border_watch_road",
+      "region": "Greenhollow Borderlands",
+      "title": "Testimony on the Cobbles",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Wounded Border Scout",
+          "text": "Don't let the Senate criers feed you lies, traveler! I was perched in the elm watchtower above Red Lantern Gorge when the fire started. Those riders didn't come down the northern highway—they rode right through our own unlocked south gate!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Wounded Border Scout",
+          "text": "Half of 'em were wearing Orenthian chainmail blackened with chimney soot! Whoever signed that camp's death warrant sits inside the marble Rotunda, drinking spiced wine while good kids wash downriver."
+        }
+      ]
+    },
+    {
+      "id": "npc_border_watch_road_02",
+      "map_id": "border_watch_road",
+      "region": "Greenhollow Borderlands",
+      "title": "Wagons South to Sunhaven",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Refugee Cart-Driver",
+          "text": "Easy, Bessie—watch that cracked wheel-spoke! Three days on the road from the eastern meadows with two goats, a cracked iron skillet, and my sister's four kids asleep under canvas."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Refugee Cart-Driver",
+          "text": "Folks say Sunhaven Port is charging double gate-toll for refugees, and yet nobody can stay out here once Malakor's red banners cross the ridge. Have you heard the rumor about an old white castle opening its gates on the river island? Gods willing, it's true."
+        }
+      ]
+    },
+    {
+      "id": "npc_sunhaven_port_01",
+      "map_id": "sunhaven_port",
+      "region": "Sunhaven Coast",
+      "title": "Saffron and War-Bonds",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Sunhaven Spice Peddler",
+          "text": "Saffron, crimson pepper, dried ginger—step right up, friend, before the Guild Masters hike the harbor tariff a third time this week! Every time a border hamlet burns, three senators in velvet coats buy a bigger townhouse."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Sunhaven Spice Peddler",
+          "text": "You want to know who started this war? Don't stare at the northern clouds—follow the grain barges! Lord Corvus's clerks locked up six warehouses of winter wheat two weeks before a single Vaelorian arrow flew."
+        }
+      ]
+    },
+    {
+      "id": "npc_sunhaven_port_02",
+      "map_id": "sunhaven_port",
+      "region": "Sunhaven Coast",
+      "title": "The Copper Kettle on the Quay",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Refugee Mother",
+          "text": "Excuse me, young man—you're wearing a border scarf! Did you happen to see a tall cooper with a crooked nose near Cedarvale? We got separated when the bridge alarms rang, and I only had time to grab my baby and this copper kettle."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Refugee Mother",
+          "text": "Sister Mireille at the harbor clinic gave us warm broth and dry wool blankets without asking for a single copper. People say the world's gone cruel, yet I've seen more kindness from strangers this week than from the Senate in ten years.",
+          "choices": [
+            {
+              "text": "We'll post his name on Fortress Alabaster's refugee board so he can find you.",
+              "set_flag": "flag_npc_sunhaven_mother_help"
+            },
+            {
+              "text": "Stay close to Mireille's clinic—we're keeping the southern road open.",
+              "set_flag": "flag_npc_sunhaven_mother_safe"
+            }
+          ]
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Refugee Mother",
+          "require_flag": "flag_npc_sunhaven_mother_help",
+          "text": "Oh—bless your heart, truly! His name is Martin Weaver! Tell him Clara and the little one are waiting by the blue-tiled well!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Refugee Mother",
+          "require_flag": "flag_npc_sunhaven_mother_safe",
+          "text": "Thank you, lad. Walk safe out there—a boy with gentle eyes like yours shouldn't have to carry a war on his shoulders."
+        }
+      ]
+    },
+    {
+      "id": "npc_sunhaven_port_03",
+      "map_id": "sunhaven_port",
+      "region": "Sunhaven Coast",
+      "title": "Ghosts of the White Island",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Old River-Pilot",
+          "text": "Forty years I've steered grain clippers up the Silver-Weir, and every sailor used to cross himself passing that overgrown limestone fortress in the middle of the river. Empty towers, wild drakes nesting in the belfry, fog clinging to the piers."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Old River-Pilot",
+          "text": "Now? Folks coming downriver say lanterns are burning in every window of Fortress Alabaster, and a grey-and-crimson banner flies right over the main keep! Makes an old salt want to hoist sail one last time."
+        }
+      ]
+    },
+    {
+      "id": "npc_sunhaven_docks_01",
+      "map_id": "sunhaven_docks",
+      "region": "Sunhaven Coast",
+      "title": "Tariff Chains on the Quays",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Harbor Dockmaster",
+          "text": "Look at that manifest—twelve honest fishing caravels chained to the bollards because their captains can't pay Senator Corvus's 'river defense surcharge.' Half the catch is rotting in the salt barrels while families upriver go hungry!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Harbor Dockmaster",
+          "text": "Don't tell the harbor watch I said it, lad, but every night two or three skippers slip their hawsers and sail straight for Corsair Cove. When the law turns into piracy, honest pirates start looking like the law."
+        }
+      ]
+    },
+    {
+      "id": "npc_sunhaven_docks_02",
+      "map_id": "sunhaven_docks",
+      "region": "Sunhaven Coast",
+      "title": "Silver-Carp and River Gossip",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Salted-Fish Hawker",
+          "text": "Fresh estuary silver-carp! Smoked eel straight off the morning skiff! Buy it before Vaelorian warships drop iron booms across the river mouth!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Salted-Fish Hawker",
+          "text": "Though between you and me, kid, Vaelor's sailors used to trade good northern iron-knives right at this stall before the border closed. Same tired eyes, same complaints about captains who never touch an oar. Funny how kings always start wars for folks who just want to sell fish."
+        }
+      ]
+    },
+    {
+      "id": "npc_silverweir_ferry_crossing_01",
+      "map_id": "silverweir_ferry_crossing",
+      "region": "Sunhaven Coast",
+      "title": "Fifty Years on the Rope",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Old Ferryman",
+          "text": "Feel the pull on that hemp hawser? The Silver-Weir runs cold straight off the Iron Marches glaciers. Fifty years I've poled farmers, sheep, wedding parties, and now—gods help us—marching boys across this exact bend."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Old Ferryman",
+          "text": "The river doesn't care whose crest is painted on your shield, lad. She carries Orenthian grain north and Vaelorian meltwater south whether the lords like it or not. Whoever remembers we drink from the same stream will be the one who ends this war."
+        }
+      ]
+    },
+    {
+      "id": "npc_silverweir_ferry_crossing_02",
+      "map_id": "silverweir_ferry_crossing",
+      "region": "Sunhaven Coast",
+      "title": "Stranded Wool-Merchant",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "River Merchant",
+          "text": "Three wagons of Cedarvale dyed wool stuck on the south bank since Tuesday! Senate guards want a bribe to cross north; Vaelorian outriders want to commandeer my mules to haul siege timber!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "River Merchant",
+          "text": "Wait—are you with the Ashen Banner? If your scouts really cleared the ferry crossing without shaking down the merchants, I'll haul two crates of winter blankets straight to Fortress Alabaster free of charge!"
+        }
+      ]
+    },
+    {
+      "id": "npc_corsair_cove_01",
+      "map_id": "corsair_cove",
+      "region": "Sunhaven Coast",
+      "title": "The Corsair Code",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Corsair Bosun",
+          "text": "Mind your step on the wet planks, landlubber—tides rise fast inside the sea-cave! Folks in Sunhaven's marble villas call us river-cutthroats, yet ask any estuary fisherman whose boats we guard in a fog."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Corsair Bosun",
+          "text": "Admiral Calista's rule is nailed right to the mainmast: strip imperial war-barges and crooked Senate tax-cutters down to the keel, and never lay a finger on a fishing skiff or a grain ferry. Break that rule and you swim home without your boots."
+        }
+      ]
+    },
+    {
+      "id": "npc_corsair_cove_02",
+      "map_id": "corsair_cove",
+      "region": "Sunhaven Coast",
+      "title": "The Runaway Dock-Apprentice",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Runaway Dock-Apprentice",
+          "text": "Three years I hauled rope in Sunhaven Docks for a guild factor who docked half my wages whenever a crate got rained on. When Lord Corvus slapped a 'conscription buyout' tax on dockworkers, I rowed out here in a leaky dinghy."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Runaway Dock-Apprentice",
+          "text": "Out here in Corsair Cove, everybody eats the same hot fish stew, everybody splits the salvage fair, and Captain Vesper actually remembers my name. If the Ashen Banner runs things like that, count my oar in!"
+        }
+      ]
+    },
+    {
+      "id": "npc_cedarvale_town_01",
+      "map_id": "cedarvale_town",
+      "region": "Orenthian Heartland",
+      "title": "Autumn Cider for the Banner",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Cedarvale Cider Brewer",
+          "text": "Smell that crisp tartness? Pressed fifty oak casks of golden pippin cider for the Cedarvale Autumn Fair—usually we hang paper stars across the square and dance till the fiddles snap a string."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Cedarvale Cider Brewer",
+          "text": "No fair this year with smoke rising east of Emerald Bridge. Instead, we're rolling half the casks onto supply carts for Fortress Alabaster. A soldier facing northern snow deserves a taste of autumn warmth in his canteen."
+        }
+      ]
+    },
+    {
+      "id": "npc_cedarvale_town_02",
+      "map_id": "cedarvale_town",
+      "region": "Orenthian Heartland",
+      "title": "When the Cedars Go Silent",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Woodland Carpenter",
+          "text": "Forty years I've worked cedar timber from the edge of Whispering Woods, and I tell you—the old trees know when iron is marching before the lookouts do. Even the bluejays stopped scolding this morning."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Woodland Carpenter",
+          "text": "Good thing Rowan and Talia know every hidden deer-track beneath that canopy. Last week they led sixty Cedarvale mothers and children clean around a Vaelorian patrol without snapping a single dry branch."
+        }
+      ]
+    },
+    {
+      "id": "npc_cedarvale_town_03",
+      "map_id": "cedarvale_town",
+      "region": "Orenthian Heartland",
+      "title": "Scorched Earth East of the Bridge",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Burned-Out Refugee Farmer",
+          "text": "They didn't even take our grain, young sir. That's what I can't get out of my head. When regular Vaelorian soldiers marched through last month under that grey-haired general, they paid fair silver for hay and left our barn standing."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Burned-Out Refugee Farmer",
+          "text": "Then Prince Malakor's red-cloaked Iron Vanguard rode in laughing, poured lamp-oil over our winter rye, and watched the granary collapse while playing horn calls. That isn't conquest—that's a butcher loose without a leash."
+        }
+      ]
+    },
+    {
+      "id": "npc_orenthia_senate_city_01",
+      "map_id": "orenthia_senate_city",
+      "region": "Orenthian Heartland",
+      "title": "Marble Steps and Grain Futures",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Silk-Cloak Grain Speculator",
+          "text": "Step aside, please—you're tracking border mud across the Rotunda flagstones. Really, the panic among the lower guilds is quite tedious. War is merely an accelerated market correction!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Silk-Cloak Grain Speculator",
+          "text": "Thirty years ago, keeping Emerald Bridge locked preserved Orenthian bond yields through a difficult frost. Today, Lord Corvus's grain certificates have already risen forty percent! Honestly, you frontier folk never appreciate sound fiscal stewardship."
+        }
+      ]
+    },
+    {
+      "id": "npc_orenthia_senate_city_02",
+      "map_id": "orenthia_senate_city",
+      "region": "Orenthian Heartland",
+      "title": "Ink Under the Coat",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Canal-Quarter Pamphleteer",
+          "text": "Psst—here, slip this broadsheet inside your collar before the Senate inquisitors turn the corner! Still wet from the basement press!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Canal-Quarter Pamphleteer",
+          "text": "They smashed two of our printing frames last month and jailed my apprentice for asking who ordered the garrison away from Red Lantern Camp. Let them smash ten more—every baker, washerwoman, and canal boatman in Orenthia is reading the truth by candlelight now!"
+        }
+      ]
+    },
+    {
+      "id": "npc_orenthia_senate_city_03",
+      "map_id": "orenthia_senate_city",
+      "region": "Orenthian Heartland",
+      "title": "Polished Halberds on the Rotunda",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Civic Guard Veteran",
+          "text": "Move along, citizen—Senate chambers are closed to armed travelers. ...Wait. Let me look closer at that ash-grey scarf. You're with Commander Kaelen's island company, aren't you?"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Civic Guard Veteran",
+          "text": "[i]lowers his voice behind his halberd[/i] Half the Civic Guard is sick to our stomachs guarding Lord Corvus's gilded banquets while border towns burn. When Lady Aeliana Voss walked out of this Rotunda, she took the only real honor left in the capital with her. Give 'em hell for us."
+        }
+      ]
+    },
+    {
+      "id": "npc_emerald_bridge_01",
+      "map_id": "emerald_bridge",
+      "region": "Orenthian Heartland",
+      "title": "The Chains of Thirty Winters",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Emerald Lockkeeper",
+          "text": "See those green-bronze sluice chains hanging beneath the central arch? Thirty winters ago, during the Great Winter Famine, my grandfather was the lockkeeper on duty when the Senate courier arrived with sealed orders to crank the gates shut."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Emerald Lockkeeper",
+          "text": "He told me that for three weeks, Vaelorian sledges waited on the frozen northern bank, holding up brass bells and wedding rings to beg for sacks of river barley—and Orenthia's barges sat moored twenty yards south, full to the gunwales. Grandfather never slept through a snowstorm for the rest of his life."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Emerald Lockkeeper",
+          "text": "Now Vaelor's sons march over this same green stone with iron banners. Whatever peace you forge, young commander, make sure these locks never shut on hungry neighbors again."
+        }
+      ]
+    },
+    {
+      "id": "npc_emerald_bridge_02",
+      "map_id": "emerald_bridge",
+      "region": "Orenthian Heartland",
+      "title": "The Bridge Toll-Clerk",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Bridge Toll-Clerk",
+          "text": "Three weeks ago I was stamping cheese-wagon receipts and chatting with northern iron-peddlers. Yesterday I crouched behind my toll-booth while arrows rattled off the slate roof like hailstones."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Bridge Toll-Clerk",
+          "text": "Did you see that young man in the charcoal imperial coat directing Vaelor's withdrawal across the north arch? Strange thing—he held his cavalry back so my wife and I could run clear of the burning baggage cart. Never saw an enemy general look so sad."
+        }
+      ]
+    },
+    {
+      "id": "npc_mirefen_outpost_01",
+      "map_id": "mirefen_outpost",
+      "region": "Mirefen Wetlands",
+      "title": "Cypress Fog and Skiff Poles",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Reed-Skiff Eel-Fisher",
+          "text": "Imperial scouts think Mirefen's just mud and mosquitoes until their heavy steel boots sink waist-deep in black peat. Out here, a cedar pole and a flat-bottomed skiff beat a suit of iron plate every day of the week!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Reed-Skiff Eel-Fisher",
+          "text": "Still, we'd have been starved out last week if your Ashen Banner hadn't broken the blockade in the shallows. Here—if you're heading back to Fortress Alabaster, tell Chef Rowan the autumn marsh eels are running fat!"
+        }
+      ]
+    },
+    {
+      "id": "npc_mirefen_outpost_02",
+      "map_id": "mirefen_outpost",
+      "region": "Mirefen Wetlands",
+      "title": "Keepers of the Fen-Lanterns",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Mirefen Lantern-Tender",
+          "text": "Trimming the whale-oil wicks before sundown. In Mirefen, you never snuff the boardwalk lanterns—even during a siege. Without amber light on the cypress pilings, a child stepping off the porch could vanish into ten feet of fog-water."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Mirefen Lantern-Tender",
+          "text": "Funny how one tiny flame on a wet post can save a stranger's life. Reminds me of that island fortress folks keep whispering about upriver."
+        }
+      ]
+    },
+    {
+      "id": "npc_mirefen_outpost_03",
+      "map_id": "mirefen_outpost",
+      "region": "Mirefen Wetlands",
+      "title": "Grandmother's Boar-Spear",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Mirefen Militia Grandmother",
+          "text": "Don't you laugh at this rusty boar-spear, young man! My late husband took a six-foot fen-boar with it forty years back, and last Tuesday I chased two Vaelorian foragers right off my chicken coop with the blunt end!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Mirefen Militia Grandmother",
+          "text": "Those boys looked barely seventeen—skinny as fence-rails and shaking when I yelled. I ended up throwing two hard-boiled eggs after 'em so they'd stop stealing hens. War's just old men sending hungry children to bother old women."
+        }
+      ]
+    },
+    {
+      "id": "npc_highspire_abbey_01",
+      "map_id": "highspire_abbey",
+      "region": "Highspire Highlands",
+      "title": "Bandages Without Banners",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Highspire Abbey Novice",
+          "text": "Please tread softly near the east cloister—we still have thirty fever patients recovering from the catacomb blight. Sister Magdalena says if we hadn't cleansed the crypts in time, the mist would have rolled all the way down into the valley farms."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Highspire Abbey Novice",
+          "text": "See those two beds beside the stained-glass window? One boy wears an Orenthian green sleeve; the other wears a Vaelorian grey tunic. Once the fever broke, they split a bowl of mountain-honey porridge without saying a cross word. Up here above the clouds, nobody remembers why they were supposed to hate each other."
+        }
+      ]
+    },
+    {
+      "id": "npc_highspire_abbey_02",
+      "map_id": "highspire_abbey",
+      "region": "Highspire Highlands",
+      "title": "Why the Bronze Bells Ring",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Abbey Bell-Ringer Monk",
+          "text": "Highspire's great bronze bells have hung above this gorge for four hundred winters. Kings and senators have offered us sacks of gold to ring victory peals after bloody battles, and every Abbess has refused."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Abbey Bell-Ringer Monk",
+          "text": "We ring at dawn for the living, at vespers for the dead, and in the storm so lost climbers can find the stone steps. The day we ring all seven bells together will be the day every sword in the Silver-Weir Basin returns to the plow."
+        }
+      ]
+    },
+    {
+      "id": "npc_highspire_abbey_03",
+      "map_id": "highspire_abbey",
+      "region": "Highspire Highlands",
+      "title": "Pilgrims From the North",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Mountain Herb-Gatherer",
+          "text": "Before Prince Malakor sealed the highland passes, families used to walk down from Frostwatch every spring carrying bundles of white frost-sage and woven wool to thank the Abbey healers."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Mountain Herb-Gatherer",
+          "text": "When Malakor poisoned our own water-crypts, even the old Vaelorian pilgrims wept on the ridge road. Cruelty like that breaks something older than borders—and I'm glad your Ashen Banner stood up to answer it."
+        }
+      ]
+    },
+    {
+      "id": "npc_brassgate_citadel_01",
+      "map_id": "brassgate_citadel",
+      "region": "Brassgate Forge-Marches",
+      "title": "Good Iron Never Lies",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Dwarven Forge-Master",
+          "text": "CLANG! Stand back from the quench-trough, lad, or you'll steam the eyebrows clean off your forehead! Every hammer in Brassgate is singing double-shift since Torin Ironbrow sent word from your white island!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Dwarven Forge-Master",
+          "text": "Vaelor's governors tried to force our clans to cast slave-chains and siege-rams out of Cinderpeak ore. Good mountain iron remembers what it's shaped for—she hates chains, and she loves a shield forged to guard free towns!"
+        }
+      ]
+    },
+    {
+      "id": "npc_brassgate_citadel_02",
+      "map_id": "brassgate_citadel",
+      "region": "Brassgate Forge-Marches",
+      "title": "Banners on the Western Ridge",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Bastion Wall-Watchman",
+          "text": "I've stood watch on Brassgate's bronze battlements for eighteen years, and I never saw a siege column move like the one Soren Halstead brought up the pass."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Bastion Wall-Watchman",
+          "text": "No drunken pillaging, no wild screaming—just silent ranks wheeling like clockwork gears in the mountain mist. When he broke off the assault after Elena outflanked his wagons, he even sent a white-flag cart back with our captured wounded. Tell me true, lad—how do you fight an enemy who still remembers honor?"
+        }
+      ]
+    },
+    {
+      "id": "npc_brassgate_citadel_03",
+      "map_id": "brassgate_citadel",
+      "region": "Brassgate Forge-Marches",
+      "title": "Blocked Mountain Passes",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Highland Wool-Trader",
+          "text": "My pack-ponies have been chewing overpriced stable hay in Brassgate for six weeks because Iron Pass is bristling with Vaelorian ballistae. Half my buyers are in Sunhaven and half my shepherds are in Frostwatch!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Highland Wool-Trader",
+          "text": "You lowlanders and northerners argue about treaties and crowns, while plain traders just want to haul warm blankets over the pass before November snow buries the road. Open Iron Pass soon, Commander—my ponies are eating my profits!"
+        }
+      ]
+    },
+    {
+      "id": "npc_cinderpeak_mines_01",
+      "map_id": "cinderpeak_mines",
+      "region": "Brassgate Forge-Marches",
+      "title": "Memory of the Shaft Strike",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Retired Ore-Miner",
+          "text": "Cough—excuse an old dust-lung, traveler. See that thick iron bracing bolted along Shaft Four? Durin Basalt led two hundred miners on a sit-down strike right across the ore rails to win those air-vents."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Retired Ore-Miner",
+          "text": "Imperial overseers wanted double quotas for Malakor's Iron Vanguard and didn't care how many young diggers choked on sulfur smoke. Folks think armies win wars with shining swords—truth is, miners and smiths decide who gets to hold 'em."
+        }
+      ]
+    },
+    {
+      "id": "npc_cinderpeak_mines_02",
+      "map_id": "cinderpeak_mines",
+      "region": "Brassgate Forge-Marches",
+      "title": "Heat Below the Basalt",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Mine-Lift Brakeman",
+          "text": "Hold the lantern low when you step off the timber lift, friend. The deeper galleries drop straight toward the Ember Foundry, where the rock glows cherry-red even without torches."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Mine-Lift Brakeman",
+          "text": "Old forge-legends say the mountain sleeps quiet when honest work rings above it, and wakes angry when men pour blood into the veins. Keep your water-runes ready down there."
+        }
+      ]
+    },
+    {
+      "id": "npc_iron_pass_fort_01",
+      "map_id": "iron_pass_fort",
+      "region": "Vaelorian North",
+      "title": "A Baker's Son in Iron Grey",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Captured Vaelorian Conscript",
+          "text": "P-please don't hit me—I threw my pike down the second the east gate fell! I'm not even Iron Vanguard, sir—I bake rye loaves in Frostwatch! My captain told us Orenthian rebels burned prisoners alive for the Senate!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Captured Vaelorian Conscript",
+          "text": "...Wait. Is that—is that warm beef broth and a clean wool blanket? Your sister just bandaged my twisted ankle without even yelling at me. Nobody back home is going to believe Orenthians aren't monsters...",
+          "choices": [
+            {
+              "text": "Finish your soup—once the pass is safe, we're sending every prisoner home to Frostwatch.",
+              "set_flag": "flag_npc_ironpass_mercy"
+            },
+            {
+              "text": "We didn't cross the mountains to hurt bakers. We came to end this war for good.",
+              "set_flag": "flag_npc_ironpass_peace"
+            }
+          ]
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Captured Vaelorian Conscript",
+          "require_flag": "flag_npc_ironpass_mercy",
+          "text": "Home...? Truly?! If I make it back to my father's oven, I'm telling the entire street what the Ashen Banner really is!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Captured Vaelorian Conscript",
+          "require_flag": "flag_npc_ironpass_peace",
+          "text": "...You talk a little like General Cassian used to before the war got ugly. Thank you, Commander. Truly."
+        }
+      ]
+    },
+    {
+      "id": "npc_iron_pass_fort_02",
+      "map_id": "iron_pass_fort",
+      "region": "Vaelorian North",
+      "title": "Scripture of the Granary",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Imperial Quartermaster Clerk",
+          "text": "Go ahead, inspect the storehouse tallies—every sack of oats, every barrel of salted pork, counted down to the half-ounce. In Orenthia you laugh at Vaelor's obsession with ledgers and winter stores."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Imperial Quartermaster Clerk",
+          "text": "When your parents watched half a valley freeze to death with empty bellies thirty years ago, a well-guarded granary stops being paperwork—it becomes religion. That is why common folk cheered when Emperor Soren purged the corrupt barons. Even if we fear where this war ends."
+        }
+      ]
+    },
+    {
+      "id": "npc_frostwatch_village_01",
+      "map_id": "frostwatch_village",
+      "region": "Vaelorian North",
+      "title": "The Bricks of the Great Winter",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Frostwatch Granary Keeper",
+          "text": "You're Orenthian, aren't you? Don't reach for your weapons—there are no soldiers left in Frostwatch, only elders and children. Walk closer and touch the stone wall of our communal granary."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Frostwatch Granary Keeper",
+          "text": "See those shallow names chiseled into every grey brick? Four hundred and twelve villagers from Frostwatch alone who died during the Great Winter Famine after your Senate locked Emerald Bridge. My baby brother is the third brick from the corner."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Frostwatch Granary Keeper",
+          "text": "We don't love Prince Malakor's cruelty—gods know we celebrated when you broke his Iron Vanguard. Yet before you judge Vaelor for marching behind iron banners, remember the silence of a winter when the south let us starve."
+        }
+      ]
+    },
+    {
+      "id": "npc_frostwatch_village_02",
+      "map_id": "frostwatch_village",
+      "region": "Vaelorian North",
+      "title": "Pine-Bark Broth",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Vaelorian Grandmother",
+          "text": "Sit by my stove a minute, boy—your scarf is white with frost, and no guest freezes on my doorstep, southern banner or not. Thirty years ago I boiled inner pine-bark with melted snow so my daughters would think they were eating real porridge."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Vaelorian Grandmother",
+          "text": "When your army marched into Frostwatch yesterday, I hid the children in the root cellar expecting torches. Instead, your soldiers paid silver for firewood, patched our broken roof-beams, and left two sacks of Cedarvale flour outside the granary door."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Vaelorian Grandmother",
+          "text": "Young Soren came through here last winter promising iron would keep our bellies full forever. You came with warm flour and open hands. Oh, child... why do the two bravest boys in the world have to break each other's hearts?"
+        }
+      ]
+    },
+    {
+      "id": "npc_frostwatch_village_03",
+      "map_id": "frostwatch_village",
+      "region": "Vaelorian North",
+      "title": "The Wooden Sword in the Snow",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Frostwatch Boy",
+          "text": "Hey! Mister with the twin sticks! Did you really fight General Cassian up on Wolf Ridge? My big brother says General Cassian can split a glacier with one swing!"
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Frostwatch Boy",
+          "text": "Last autumn Emperor Soren stopped by our well and fixed the leather strap on my wooden practice sword. He had really tired eyes, like he hadn't slept in a hundred days. If you see him in Ironcrown, can you tell him Frostwatch's granary is full and he doesn't have to fight anymore?"
+        }
+      ]
+    },
+    {
+      "id": "npc_ironcrown_outskirts_01",
+      "map_id": "ironcrown_outskirts",
+      "region": "Vaelorian North",
+      "title": "Lanterns Across the Snow",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Northern Signal-Tower Watcher",
+          "text": "From this watch-ridge you can see all the way down the frozen Silver-Weir. Look at that line of torches climbing out of the canyon—Orenthian banners, Highland axes, Corsair sails on the river, and even Vaelorian grey cloaks marching beside them."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Northern Signal-Tower Watcher",
+          "text": "I'm not lighting the warning brazier tonight. Three thousand families live inside Ironcrown's lower wards. If General Cassian trusts your Ashen Banner to spare the city, then by the northern stars, so do I."
+        }
+      ]
+    },
+    {
+      "id": "npc_ironcrown_outskirts_02",
+      "map_id": "ironcrown_outskirts",
+      "region": "Vaelorian North",
+      "title": "Two Promises in the Cold",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Vaelorian Refugee Blacksmith",
+          "text": "I packed my bellows on a hand-sled when the siege lines closed around Ironcrown. Don't mistake me—Emperor Soren broke the crooked grain lords and threw Malakor's butchers out of court. Common smiths owed him gratitude for that."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Vaelorian Refugee Blacksmith",
+          "text": "Yet you cannot hammer peace out of endless conscription. Every month he grew colder behind those obsidian gates, like a blade quenched too fast until it turns brittle. End the war with clean hands, Orenthian—both nations are too tired for another grave."
+        }
+      ]
+    },
+    {
+      "id": "npc_ironcrown_outskirts_03",
+      "map_id": "ironcrown_outskirts",
+      "region": "Vaelorian North",
+      "title": "The Old Guard's Prayer",
+      "lines": [
+        {
+          "speaker_id": "",
+          "speaker": "Wounded Old-Guard Veteran",
+          "text": "Heh... twenty-five years under General Cassian Falk's standard, and my bad knee finally puts me on the sidelines right outside the capital gates. Don't worry, kid—my pike's leaning against the fence where you can see it."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Wounded Old-Guard Veteran",
+          "text": "Word spread down the trenches about Wolf Ridge—how you met our old man steel-to-steel and stayed your hand when his guard broke. Half the Third Legion threw down their siege torches when they heard that."
+        },
+        {
+          "speaker_id": "",
+          "speaker": "Wounded Old-Guard Veteran",
+          "text": "Go inside that dark palace, Commander of the Ashen Banner. Bring your sworn brother down off that freezing throne before the iron swallows him whole. Both sides of the river are praying for you tonight."
+        }
+      ]
+    }
+  ]
+}

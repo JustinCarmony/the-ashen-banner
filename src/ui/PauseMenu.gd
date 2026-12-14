@@ -1,0 +1,2031 @@
+class_name PauseMenu
+extends CanvasLayer
+## Full Suikoden II-style JRPG Pause Menu:
+## 6-Slot Party Formation Picker, Equipment Manager with Stat Diffs, Unite Attacks & Runes Compendium,
+## Chronicle & Objectives, Side Quests Journal (24), 108 Stars Tablet with Portraits & Nyx Hints, Convoy Inventory, World Map Fast Travel, 12-Slot Save/Load, Settings.
+
+signal closed()
+signal side_quest_advanced(quest_id: String, result: Dictionary)
+
+const STAT_KEYS: Array[String] = ["hp", "str", "def", "mag", "mdef", "spd", "skl", "lck"]
+const STAT_LABELS: Dictionary = {
+	"hp": "HP",
+	"str": "STR",
+	"def": "DEF",
+	"mag": "MAG",
+	"mdef": "MDEF",
+	"spd": "SPD",
+	"skl": "SKL",
+	"lck": "LCK",
+}
+const EQUIP_SLOTS: Array[Array] = [
+	["helm", "Helm"],
+	["armor", "Armor"],
+	["shield", "Shield"],
+	["accessory", "Accessory"],
+]
+
+var _root: Control
+var _content: VBoxContainer
+var _title_lbl: Label
+var _nav_summary_lbl: Label
+var _nav_buttons: Dictionary = {}
+var _active_tab: String = "party"
+
+# Sub-state for tabs
+var _formation_range_filter: String = "ALL"
+var _equip_star_id: String = ""
+var _equip_slot_open: String = ""
+var _equip_show_all_stars: bool = false
+var _compendium_mode: String = "unites"   # unites | party_runes | all_runes
+var _sq_status_filter: String = "all"     # all | in_progress | available | completed
+var _sq_region_filter: String = "ALL"     # ALL | region name
+var _stars_filter: String = "all"         # all | recruited | missing
+var _items_filter: String = "all"         # all | consumable | armor | other
+var _heal_target_id: String = ""
+
+
+func _ready() -> void:
+	layer = 40
+	_build_ui()
+	visible = false
+
+
+func _build_ui() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.03, 0.02, 0.05, 0.82)
+	_root.add_child(bg)
+
+	var frame := PanelContainer.new()
+	UITheme.style_panel(frame)
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.offset_left = 40
+	frame.offset_right = -40
+	frame.offset_top = 28
+	frame.offset_bottom = -28
+	_root.add_child(frame)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	frame.add_child(hb)
+
+	# Left Nav Column
+	var nav := VBoxContainer.new()
+	nav.custom_minimum_size = Vector2(236, 0)
+	nav.add_theme_constant_override("separation", 6)
+	hb.add_child(nav)
+	nav.add_child(UITheme.make_label("THE ASHEN BANNER", 20, UITheme.TEXT_GOLD))
+
+	var sq_total: int = DataRegistry.side_quests.size() if DataRegistry.side_quests.size() > 0 else 24
+	var nav_defs: Array[Array] = [
+		["party", "Party & Formation", _show_party],
+		["equipment", "Equipment", _show_equipment],
+		["compendium", "Unites & Runes", _show_unite_and_runes],
+		["chronicle", "Chronicle & Goals", _show_chronicle],
+		["side_quests", "Side Quests (%d)" % sq_total, _show_side_quests],
+		["stars", "108 Stars Tablet", _show_stars],
+		["items", "Convoy Inventory", _show_items],
+		["world_map", "World Map Travel", _show_world_map],
+		["save", "Save / Load (12)", _show_save],
+		["settings", "Settings", _show_settings],
+	]
+	for item_def in nav_defs:
+		var tab_key: String = str(item_def[0])
+		var tab_lbl: String = str(item_def[1])
+		var tab_cb: Callable = item_def[2] as Callable
+		var b := Button.new()
+		b.text = tab_lbl
+		UITheme.style_button(b)
+		b.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_set_active_nav(tab_key)
+			tab_cb.call()
+		)
+		nav.add_child(b)
+		_nav_buttons[tab_key] = b
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	nav.add_child(spacer)
+
+	_nav_summary_lbl = UITheme.make_label("", 13, UITheme.TEXT_MUTED)
+	_nav_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nav.add_child(_nav_summary_lbl)
+
+	var title_btn := Button.new()
+	title_btn.text = "Return to Title"
+	UITheme.style_button(title_btn, UITheme.BORDER_CRIMSON)
+	title_btn.pressed.connect(func():
+		close_menu()
+		SceneRouter.goto_title()
+	)
+	nav.add_child(title_btn)
+
+	var close_btn := Button.new()
+	close_btn.text = "Close Menu [Esc]"
+	UITheme.style_button(close_btn, UITheme.BORDER_CRIMSON)
+	close_btn.pressed.connect(close_menu)
+	nav.add_child(close_btn)
+
+	# Right Content Pane
+	var right_vb := VBoxContainer.new()
+	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_vb.add_theme_constant_override("separation", 10)
+	hb.add_child(right_vb)
+	_title_lbl = UITheme.make_label("Party Formation", 23, UITheme.TEXT_GOLD)
+	right_vb.add_child(_title_lbl)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_vb.add_child(scroll)
+	_content = VBoxContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_theme_constant_override("separation", 8)
+	scroll.add_child(_content)
+
+
+func open_menu() -> void:
+	AudioManager.play_sfx("sfx_menu_open")
+	visible = true
+	_equip_slot_open = ""
+	_refresh_nav_summary()
+	_set_active_nav("party")
+	_show_party()
+
+
+func close_menu() -> void:
+	AudioManager.play_sfx("sfx_cancel")
+	visible = false
+	closed.emit()
+
+
+func _set_active_nav(tab_key: String) -> void:
+	_active_tab = tab_key
+	for k_v in _nav_buttons.keys():
+		var k: String = str(k_v)
+		var btn: Button = _nav_buttons[k] as Button
+		if k == tab_key:
+			UITheme.style_button(btn, Color(1.0, 0.90, 0.50, 1.0))
+			btn.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		else:
+			UITheme.style_button(btn, UITheme.BORDER_GOLD)
+
+
+func _refresh_nav_summary() -> void:
+	if _nav_summary_lbl == null:
+		return
+	var sq_total: int = DataRegistry.side_quests.size()
+	var sq_done: int = SideQuestEngine.get_completed_count()
+	_nav_summary_lbl.text = "Stars: %d / 108\nQuests: %d / %d\nCastle: Tier %d\nPotch: %d\nTime: %s" % [
+		GameState.get_star_count(),
+		sq_done,
+		sq_total,
+		GameState.castle_tier,
+		GameState.potch,
+		_format_playtime(GameState.playtime_seconds),
+	]
+
+
+func _clear() -> void:
+	for c in _content.get_children():
+		c.queue_free()
+
+
+func _format_playtime(seconds: float) -> String:
+	var total: int = maxi(0, int(seconds))
+	var hrs: int = int(total / 3600)
+	var mins: int = int((total % 3600) / 60)
+	var secs: int = total % 60
+	return "%02d:%02d:%02d" % [hrs, mins, secs]
+
+
+func _make_portrait(star_id: String, sz: int = 56, silhouette: bool = false) -> TextureRect:
+	var pt := TextureRect.new()
+	pt.custom_minimum_size = Vector2(sz, sz)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = DataRegistry.get_portrait_texture(star_id)
+	if silhouette:
+		pt.modulate = Color(0.16, 0.14, 0.22, 0.78)
+	return pt
+
+
+func _hp_color(cur_hp: int, max_hp: int) -> Color:
+	var ratio: float = float(cur_hp) / float(maxi(1, max_hp))
+	if ratio <= 0.25:
+		return UITheme.HP_DANGER
+	if ratio <= 0.55:
+		return UITheme.HP_WARN
+	return UITheme.HP_GREEN
+
+
+func _get_recruited_playable_stars() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s_v in DataRegistry.stars_ordered:
+		var sdef: Dictionary = s_v
+		var sid: String = str(sdef.get("id", ""))
+		if GameState.recruited_stars.has(sid) and bool(sdef.get("playable_in_battle", true)):
+			out.append(sdef)
+	return out
+
+
+func _slot_label(slot_idx: int) -> String:
+	return ("Front %d" % (slot_idx + 1)) if slot_idx < 3 else ("Back %d" % (slot_idx - 2))
+
+
+# ==============================================================================
+# TAB 1: INTERACTIVE 6-SLOT PARTY FORMATION MANAGER
+# ==============================================================================
+
+func _show_party() -> void:
+	_clear()
+	_refresh_nav_summary()
+	var playable_cnt: int = _get_recruited_playable_stars().size()
+	_title_lbl.text = "Party Formation (Front 1–3 / Back 4–6)  •  %d Combat Stars Ready" % playable_cnt
+
+	_content.add_child(UITheme.make_label(
+		"Click any slot to assign or swap from your recruited Stars!  Range [S]: Front only  •  [M]: Front or Back  •  [L]: Any row from Back.",
+		13, UITheme.TEXT_MUTED
+	))
+
+	var row_headers: Array[Array] = [
+		["FRONT ROW (Vanguard — Slots 1 to 3)", 0, 3],
+		["BACK ROW (Support & Ranged — Slots 4 to 6)", 3, 6],
+	]
+	for rh in row_headers:
+		_content.add_child(UITheme.make_label(str(rh[0]), 15, UITheme.TEXT_GOLD))
+		var start_i: int = int(rh[1])
+		var end_i: int = int(rh[2])
+		for i in range(start_i, end_i):
+			var slot_idx: int = i
+			var sid: String = GameState.party_formation[slot_idx]
+			var row_lbl: String = _slot_label(slot_idx)
+			var card := PanelContainer.new()
+			UITheme.style_panel(card, UITheme.BORDER_GOLD if sid != "" else Color(0.42, 0.38, 0.48, 0.8))
+			var hb := HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 12)
+			card.add_child(hb)
+
+			if sid != "":
+				GameState._ensure_roster_entry(sid)
+				var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+				var st: Dictionary = GameState.roster_state[sid]
+				var calc: Dictionary = GameState.get_character_stats(sid)
+				var cur_hp: int = int(st.get("hp", calc["max_hp"]))
+				var max_hp: int = int(calc["max_hp"])
+				var cur_mp: Array = st.get("mp", [0, 0, 0, 0])
+				var rng_str: String = str(sdef.get("weapon_range", "S"))
+
+				hb.add_child(_make_portrait(sid, 58, false))
+
+				var info_vb := VBoxContainer.new()
+				info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				info_vb.add_theme_constant_override("separation", 2)
+				hb.add_child(info_vb)
+
+				var head_txt: String = "[%s] %s  Lv.%d  •  %s Lv.%d [%s]" % [
+					row_lbl,
+					str(sdef.get("name", sid)),
+					int(st.get("level", 1)),
+					str(sdef.get("weapon_name", "Weapon")),
+					int(st.get("weapon_level", 1)),
+					rng_str,
+				]
+				info_vb.add_child(UITheme.make_label(head_txt, 16, UITheme.TEXT_GOLD))
+
+				var stat_hb := HBoxContainer.new()
+				stat_hb.add_theme_constant_override("separation", 14)
+				info_vb.add_child(stat_hb)
+				stat_hb.add_child(UITheme.make_label("HP %d/%d" % [cur_hp, max_hp], 14, _hp_color(cur_hp, max_hp)))
+				stat_hb.add_child(UITheme.make_label(
+					"STR %d  DEF %d  MAG %d  SPD %d  |  Rune MP %d/%d/%d/%d" % [
+						int(calc["str"]), int(calc["def"]), int(calc["mag"]), int(calc["spd"]),
+						int(cur_mp[0]) if cur_mp.size() > 0 else 0,
+						int(cur_mp[1]) if cur_mp.size() > 1 else 0,
+						int(cur_mp[2]) if cur_mp.size() > 2 else 0,
+						int(cur_mp[3]) if cur_mp.size() > 3 else 0,
+					],
+					13, UITheme.TEXT_CREAM
+				))
+
+				var btn_box := HBoxContainer.new()
+				btn_box.add_theme_constant_override("separation", 6)
+				hb.add_child(btn_box)
+
+				var pick_b := Button.new()
+				pick_b.text = "Swap Star"
+				UITheme.style_button(pick_b)
+				pick_b.pressed.connect(func():
+					AudioManager.play_sfx("sfx_cursor")
+					_show_formation_picker(slot_idx)
+				)
+				btn_box.add_child(pick_b)
+
+				var equip_b := Button.new()
+				equip_b.text = "Equip"
+				UITheme.style_button(equip_b)
+				equip_b.pressed.connect(func():
+					AudioManager.play_sfx("sfx_cursor")
+					_equip_star_id = sid
+					_equip_slot_open = ""
+					_set_active_nav("equipment")
+					_show_equipment()
+				)
+				btn_box.add_child(equip_b)
+			else:
+				var empty_lbl := UITheme.make_label("[%s] — Empty Slot — Click Assign to add a Star of Destiny" % row_lbl, 15, UITheme.TEXT_MUTED)
+				empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				hb.add_child(empty_lbl)
+
+				var add_b := Button.new()
+				add_b.text = "+ Assign Star"
+				UITheme.style_button(add_b)
+				add_b.pressed.connect(func():
+					AudioManager.play_sfx("sfx_cursor")
+					_show_formation_picker(slot_idx)
+				)
+				hb.add_child(add_b)
+
+			_content.add_child(card)
+
+
+func _show_formation_picker(slot_idx: int) -> void:
+	_clear()
+	var current_sid: String = GameState.party_formation[slot_idx]
+	var cur_name: String = str(DataRegistry.stars.get(current_sid, {}).get("name", "Empty")) if current_sid != "" else "Empty"
+	_title_lbl.text = "Select Star for %s (Currently: %s)" % [_slot_label(slot_idx), cur_name]
+
+	# Top action + range filter row
+	var top_hb := HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 8)
+	_content.add_child(top_hb)
+
+	var back_b := Button.new()
+	back_b.text = "← Back to Formation"
+	UITheme.style_button(back_b)
+	back_b.pressed.connect(func():
+		AudioManager.play_sfx("sfx_cancel")
+		_show_party()
+	)
+	top_hb.add_child(back_b)
+
+	if current_sid != "" and GameState.get_active_party_ids().size() > 1:
+		var clr_b := Button.new()
+		clr_b.text = "Clear Slot"
+		UITheme.style_button(clr_b, UITheme.BORDER_CRIMSON)
+		clr_b.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cancel")
+			GameState.set_formation_slot(slot_idx, "")
+			_show_party()
+		)
+		top_hb.add_child(clr_b)
+
+	var spc := Control.new()
+	spc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_hb.add_child(spc)
+
+	for rkey in ["ALL", "S", "M", "L"]:
+		var rk: String = rkey
+		var fb := Button.new()
+		fb.text = "All Ranges" if rk == "ALL" else "Range %s" % rk
+		UITheme.style_button(fb, Color(1.0, 0.90, 0.45) if _formation_range_filter == rk else UITheme.BORDER_GOLD)
+		fb.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_formation_range_filter = rk
+			_show_formation_picker(slot_idx)
+		)
+		top_hb.add_child(fb)
+
+	var playable: Array[Dictionary] = _get_recruited_playable_stars()
+	var shown_count: int = 0
+	for sdef in playable:
+		var sid: String = str(sdef.get("id", ""))
+		var rng_str: String = str(sdef.get("weapon_range", "S"))
+		if _formation_range_filter != "ALL" and rng_str != _formation_range_filter:
+			continue
+		shown_count += 1
+		GameState._ensure_roster_entry(sid)
+		var st: Dictionary = GameState.roster_state[sid]
+		var calc: Dictionary = GameState.get_character_stats(sid)
+
+		var existing_slot: int = -1
+		for idx in range(GameState.MAX_PARTY_SIZE):
+			if GameState.party_formation[idx] == sid:
+				existing_slot = idx
+				break
+
+		var card := PanelContainer.new()
+		var border_col: Color = Color(0.98, 0.85, 0.42) if existing_slot == slot_idx else (Color(0.45, 0.78, 0.95) if existing_slot >= 0 else UITheme.BORDER_GOLD)
+		UITheme.style_panel(card, border_col)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		card.add_child(hb)
+
+		hb.add_child(_make_portrait(sid, 48, false))
+
+		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 2)
+		hb.add_child(vb)
+
+		var tag: String = ""
+		if existing_slot == slot_idx:
+			tag = "  [CURRENT]"
+		elif existing_slot >= 0:
+			tag = "  [IN %s]" % _slot_label(existing_slot).to_upper()
+
+		vb.add_child(UITheme.make_label(
+			"%s — Lv.%d  •  Range [%s]  •  %s%s" % [
+				str(sdef.get("name", sid)),
+				int(st.get("level", 1)),
+				rng_str,
+				str(sdef.get("title", "")),
+				tag,
+			],
+			15, UITheme.TEXT_GOLD if existing_slot >= 0 else UITheme.TEXT_CREAM
+		))
+		vb.add_child(UITheme.make_label(
+			"HP %d/%d  |  STR %d  DEF %d  MAG %d  SPD %d  |  Wpn Lv.%d" % [
+				int(st.get("hp", calc["max_hp"])), int(calc["max_hp"]),
+				int(calc["str"]), int(calc["def"]), int(calc["mag"]), int(calc["spd"]),
+				int(st.get("weapon_level", 1)),
+			],
+			13, UITheme.TEXT_MUTED
+		))
+
+		var choose_b := Button.new()
+		if existing_slot == slot_idx:
+			choose_b.text = "Selected"
+			choose_b.disabled = true
+		elif existing_slot >= 0:
+			choose_b.text = "Swap In"
+		else:
+			choose_b.text = "Assign"
+		UITheme.style_button(choose_b)
+		var picked_sid: String = sid
+		var old_slot: int = existing_slot
+		choose_b.pressed.connect(func():
+			AudioManager.play_sfx("sfx_confirm")
+			_assign_or_swap_formation(slot_idx, picked_sid, old_slot)
+			_show_party()
+		)
+		hb.add_child(choose_b)
+		_content.add_child(card)
+
+	if shown_count == 0:
+		_content.add_child(UITheme.make_label("No recruited battle-playable Stars match Range '%s'." % _formation_range_filter, 15, UITheme.TEXT_MUTED))
+
+
+func _assign_or_swap_formation(target_slot: int, picked_sid: String, old_slot: int) -> void:
+	var displaced_sid: String = GameState.party_formation[target_slot]
+	if old_slot >= 0 and old_slot != target_slot and displaced_sid != "":
+		# Clean swap between two party slots!
+		GameState.party_formation[old_slot] = displaced_sid
+		GameState.party_formation[target_slot] = picked_sid
+		EventBus.party_changed.emit()
+	else:
+		GameState.set_formation_slot(target_slot, picked_sid)
+
+
+# ==============================================================================
+# TAB 2: EQUIPMENT MANAGER WITH LIVE STAT-DIFF PREVIEWS
+# ==============================================================================
+
+func _item_matches_equip_slot(item_def: Dictionary, eq_slot: String) -> bool:
+	if str(item_def.get("category", "")) != "armor":
+		return false
+	var islot: String = str(item_def.get("slot", ""))
+	if eq_slot == "armor":
+		return islot == "body" or islot == "armor"
+	return islot == eq_slot
+
+
+func _format_stat_bonuses(stats_dict: Dictionary) -> String:
+	var parts: Array[String] = []
+	for k in STAT_KEYS:
+		var v: int = int(stats_dict.get(k, 0))
+		if v != 0:
+			var sign_s: String = "+" if v > 0 else ""
+			parts.append("%s %s%d" % [str(STAT_LABELS.get(k, k.to_upper())), sign_s, v])
+	return ", ".join(parts) if not parts.is_empty() else "No stat bonuses"
+
+
+func _compute_equip_diff(cur_item_id: String, cand_item_id: String) -> Dictionary:
+	var cur_stats: Dictionary = DataRegistry.items.get(cur_item_id, {}).get("stats", {}) if cur_item_id != "" else {}
+	var cand_stats: Dictionary = DataRegistry.items.get(cand_item_id, {}).get("stats", {}) if cand_item_id != "" else {}
+	var diffs: Dictionary = {}
+	for k in STAT_KEYS:
+		var d: int = int(cand_stats.get(k, 0)) - int(cur_stats.get(k, 0))
+		if d != 0:
+			diffs[k] = d
+	return diffs
+
+
+func _show_equipment() -> void:
+	_clear()
+	_refresh_nav_summary()
+	_title_lbl.text = "Equipment Manager — Helm, Armor, Shield & Accessory"
+
+	var candidates: Array[String] = []
+	if _equip_show_all_stars:
+		for sdef in _get_recruited_playable_stars():
+			candidates.append(str(sdef["id"]))
+	else:
+		candidates = GameState.get_active_party_ids()
+
+	if candidates.is_empty():
+		_content.add_child(UITheme.make_label("No active party members available.", 16, UITheme.TEXT_MUTED))
+		return
+
+	if _equip_star_id == "" or not candidates.has(_equip_star_id):
+		_equip_star_id = candidates[0]
+
+	# Party member selector strip
+	var sel_bar := HBoxContainer.new()
+	sel_bar.add_theme_constant_override("separation", 6)
+	_content.add_child(sel_bar)
+
+	var toggle_all := Button.new()
+	toggle_all.text = "Showing: All Stars" if _equip_show_all_stars else "Showing: Active Party"
+	UITheme.style_button(toggle_all)
+	toggle_all.pressed.connect(func():
+		AudioManager.play_sfx("sfx_cursor")
+		_equip_show_all_stars = not _equip_show_all_stars
+		_equip_slot_open = ""
+		_show_equipment()
+	)
+	sel_bar.add_child(toggle_all)
+
+	var char_grid := GridContainer.new()
+	char_grid.columns = 6
+	char_grid.add_theme_constant_override("h_separation", 6)
+	char_grid.add_theme_constant_override("v_separation", 6)
+	_content.add_child(char_grid)
+
+	for sid in candidates:
+		var s_id: String = sid
+		var sname: String = str(DataRegistry.stars.get(s_id, {}).get("name", s_id))
+		var short_name: String = sname.split(" ")[0]
+		var cb := Button.new()
+		cb.text = short_name
+		var is_sel: bool = (s_id == _equip_star_id)
+		UITheme.style_button(cb, Color(1.0, 0.90, 0.45) if is_sel else UITheme.BORDER_GOLD)
+		if is_sel:
+			cb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		cb.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_equip_star_id = s_id
+			_equip_slot_open = ""
+			_show_equipment()
+		)
+		char_grid.add_child(cb)
+
+	# Selected character header & current stats
+	GameState._ensure_roster_entry(_equip_star_id)
+	var sdef: Dictionary = DataRegistry.stars.get(_equip_star_id, {})
+	var st: Dictionary = GameState.roster_state[_equip_star_id]
+	var calc: Dictionary = GameState.get_character_stats(_equip_star_id)
+	var eq: Dictionary = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
+
+	var hero_card := PanelContainer.new()
+	UITheme.style_panel(hero_card, UITheme.BORDER_GOLD)
+	var hero_hb := HBoxContainer.new()
+	hero_hb.add_theme_constant_override("separation", 14)
+	hero_card.add_child(hero_hb)
+	hero_hb.add_child(_make_portrait(_equip_star_id, 68, false))
+
+	var hero_vb := VBoxContainer.new()
+	hero_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_vb.add_theme_constant_override("separation", 4)
+	hero_hb.add_child(hero_vb)
+	hero_vb.add_child(UITheme.make_label(
+		"%s  Lv.%d  —  %s (Lv.%d, Range %s)" % [
+			str(sdef.get("name", _equip_star_id)),
+			int(st.get("level", 1)),
+			str(sdef.get("weapon_name", "Weapon")),
+			int(st.get("weapon_level", 1)),
+			str(sdef.get("weapon_range", "S")),
+		],
+		17, UITheme.TEXT_GOLD
+	))
+	hero_vb.add_child(UITheme.make_label(
+		"Max HP %d  •  STR %d  •  DEF %d  •  MAG %d  •  MDEF %d  •  SPD %d  •  SKL %d  •  LCK %d" % [
+			int(calc["max_hp"]), int(calc["str"]), int(calc["def"]), int(calc["mag"]),
+			int(calc["mdef"]), int(calc["spd"]), int(calc["skl"]), int(calc["lck"]),
+		],
+		14, UITheme.TEXT_CREAM
+	))
+	_content.add_child(hero_card)
+
+	# 4 Equipment Slots
+	for pair in EQUIP_SLOTS:
+		var slot_key: String = str(pair[0])
+		var slot_title: String = str(pair[1])
+		var cur_iid: String = str(eq.get(slot_key, ""))
+		var cur_item: Dictionary = DataRegistry.items.get(cur_iid, {}) if cur_iid != "" else {}
+		var is_open: bool = (_equip_slot_open == slot_key)
+
+		var slot_card := PanelContainer.new()
+		UITheme.style_panel(slot_card, Color(1.0, 0.88, 0.42) if is_open else UITheme.BORDER_GOLD)
+		var slot_vb := VBoxContainer.new()
+		slot_vb.add_theme_constant_override("separation", 6)
+		slot_card.add_child(slot_vb)
+
+		var row_hb := HBoxContainer.new()
+		row_hb.add_theme_constant_override("separation", 10)
+		slot_vb.add_child(row_hb)
+
+		var lbl_vb := VBoxContainer.new()
+		lbl_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_hb.add_child(lbl_vb)
+
+		if cur_iid != "":
+			lbl_vb.add_child(UITheme.make_label(
+				"[%s]  %s  (%s)" % [slot_title, str(cur_item.get("name", cur_iid)), _format_stat_bonuses(cur_item.get("stats", {}))],
+				15, UITheme.TEXT_CREAM
+			))
+		else:
+			lbl_vb.add_child(UITheme.make_label("[%s]  — Unequipped —" % slot_title, 15, UITheme.TEXT_MUTED))
+
+		var change_b := Button.new()
+		change_b.text = "Close" if is_open else "Change"
+		UITheme.style_button(change_b)
+		var sk: String = slot_key
+		change_b.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_equip_slot_open = "" if _equip_slot_open == sk else sk
+			_show_equipment()
+		)
+		row_hb.add_child(change_b)
+
+		if cur_iid != "":
+			var un_b := Button.new()
+			un_b.text = "Unequip"
+			UITheme.style_button(un_b, UITheme.BORDER_CRIMSON)
+			un_b.pressed.connect(func():
+				AudioManager.play_sfx("sfx_cancel")
+				_unequip_slot(_equip_star_id, sk)
+				_show_equipment()
+			)
+			row_hb.add_child(un_b)
+
+		# Expanded Convoy Equipment Picker with Live Stat-Diff Previews
+		if is_open:
+			var matching_ids: Array[String] = []
+			for inv_iid_v in GameState.inventory.keys():
+				var inv_iid: String = str(inv_iid_v)
+				if int(GameState.inventory.get(inv_iid, 0)) <= 0:
+					continue
+				var it_def: Dictionary = DataRegistry.items.get(inv_iid, {})
+				if _item_matches_equip_slot(it_def, slot_key):
+					matching_ids.append(inv_iid)
+			matching_ids.sort()
+
+			if matching_ids.is_empty():
+				slot_vb.add_child(UITheme.make_label("   No %s equipment currently in Convoy Inventory." % slot_title, 13, UITheme.TEXT_MUTED))
+			else:
+				for cand_iid in matching_ids:
+					var c_iid: String = cand_iid
+					var cand_def: Dictionary = DataRegistry.items.get(c_iid, {})
+					var qty: int = int(GameState.inventory.get(c_iid, 0))
+					var diffs: Dictionary = _compute_equip_diff(cur_iid, c_iid)
+
+					var cand_hb := HBoxContainer.new()
+					cand_hb.add_theme_constant_override("separation", 10)
+					slot_vb.add_child(cand_hb)
+
+					var c_info := VBoxContainer.new()
+					c_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+					cand_hb.add_child(c_info)
+					c_info.add_child(UITheme.make_label(
+						"  • %s (x%d)  —  %s" % [str(cand_def.get("name", c_iid)), qty, _format_stat_bonuses(cand_def.get("stats", {}))],
+						14, UITheme.TEXT_CREAM
+					))
+
+					# Live stat-diff preview row
+					var diff_hb := HBoxContainer.new()
+					diff_hb.add_theme_constant_override("separation", 10)
+					c_info.add_child(diff_hb)
+					if diffs.is_empty():
+						diff_hb.add_child(UITheme.make_label("      Diff: No stat change", 13, UITheme.TEXT_MUTED))
+					else:
+						diff_hb.add_child(UITheme.make_label("      Diff:", 13, UITheme.TEXT_MUTED))
+						for dk in STAT_KEYS:
+							if not diffs.has(dk):
+								continue
+							var dv: int = int(diffs[dk])
+							var dcol: Color = UITheme.HP_GREEN if dv > 0 else UITheme.HP_DANGER
+							var dsign: String = "+" if dv > 0 else ""
+							diff_hb.add_child(UITheme.make_label("%s %s%d" % [str(STAT_LABELS.get(dk, dk.to_upper())), dsign, dv], 13, dcol))
+
+					var eq_b := Button.new()
+					eq_b.text = "Equip"
+					UITheme.style_button(eq_b)
+					eq_b.pressed.connect(func():
+						AudioManager.play_sfx("sfx_confirm")
+						_equip_item_to_slot(_equip_star_id, sk, c_iid)
+						_equip_slot_open = ""
+						_show_equipment()
+					)
+					cand_hb.add_child(eq_b)
+
+		_content.add_child(slot_card)
+
+
+func _equip_item_to_slot(star_id: String, slot_key: String, new_item_id: String) -> void:
+	GameState._ensure_roster_entry(star_id)
+	if not GameState.remove_item(new_item_id, 1):
+		return
+	var st: Dictionary = GameState.roster_state[star_id]
+	var eq: Dictionary = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
+	var old_item_id: String = str(eq.get(slot_key, ""))
+	if old_item_id != "":
+		GameState.add_item(old_item_id, 1)
+	eq[slot_key] = new_item_id
+	st["equipment"] = eq
+	GameState.recalculate_character_stats(star_id, false)
+
+
+func _unequip_slot(star_id: String, slot_key: String) -> void:
+	GameState._ensure_roster_entry(star_id)
+	var st: Dictionary = GameState.roster_state[star_id]
+	var eq: Dictionary = st.get("equipment", {"helm": "", "armor": "", "shield": "", "accessory": ""})
+	var old_item_id: String = str(eq.get(slot_key, ""))
+	if old_item_id == "":
+		return
+	eq[slot_key] = ""
+	st["equipment"] = eq
+	GameState.add_item(old_item_id, 1)
+	GameState.recalculate_character_stats(star_id, false)
+
+
+# ==============================================================================
+# TAB 3: UNITE ATTACKS (30) & RUNES COMPENDIUM
+# ==============================================================================
+
+func _show_unite_and_runes() -> void:
+	_clear()
+	_refresh_nav_summary()
+	_title_lbl.text = "Unite Attacks & Runes Compendium"
+
+	# Sub-tab bar
+	var sub_hb := HBoxContainer.new()
+	sub_hb.add_theme_constant_override("separation", 8)
+	_content.add_child(sub_hb)
+
+	var modes: Array[Array] = [
+		["unites", "Unite Attacks (%d)" % DataRegistry.unite_attacks.size()],
+		["party_runes", "Party Runes & 4-Tier Spells"],
+		["all_runes", "Rune Compendium (%d)" % DataRegistry.runes.size()],
+	]
+	for m in modes:
+		var mk: String = str(m[0])
+		var ml: String = str(m[1])
+		var mb := Button.new()
+		mb.text = ml
+		UITheme.style_button(mb, Color(1.0, 0.90, 0.45) if _compendium_mode == mk else UITheme.BORDER_GOLD)
+		if _compendium_mode == mk:
+			mb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		mb.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_compendium_mode = mk
+			_show_unite_and_runes()
+		)
+		sub_hb.add_child(mb)
+
+	if _compendium_mode == "unites":
+		_render_unite_compendium()
+	elif _compendium_mode == "party_runes":
+		_render_party_runes()
+	else:
+		_render_all_runes_compendium()
+
+
+func _render_unite_compendium() -> void:
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	var ready_list: Array[Dictionary] = []
+	var other_list: Array[Dictionary] = []
+
+	for u_v in DataRegistry.unite_attacks:
+		var u: Dictionary = u_v
+		var reqs: Array = u.get("required_stars", [])
+		var all_active: bool = reqs.size() > 0
+		for rs_v in reqs:
+			if not active_ids.has(str(rs_v)):
+				all_active = false
+				break
+		if all_active:
+			ready_list.append(u)
+		else:
+			other_list.append(u)
+
+	_content.add_child(UITheme.make_label(
+		"Ready with Current 6-Person Formation: %d / %d Unite Attacks" % [ready_list.size(), DataRegistry.unite_attacks.size()],
+		16, UITheme.HP_GREEN if ready_list.size() > 0 else UITheme.TEXT_MUTED
+	))
+
+	var ordered: Array[Dictionary] = []
+	ordered.append_array(ready_list)
+	ordered.append_array(other_list)
+
+	for idx in range(ordered.size()):
+		var u: Dictionary = ordered[idx]
+		var is_ready: bool = idx < ready_list.size()
+		var card := PanelContainer.new()
+		UITheme.style_panel(card, UITheme.HP_GREEN if is_ready else Color(0.45, 0.40, 0.52, 0.85))
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 3)
+		card.add_child(vb)
+
+		var badge: String = "[READY!] " if is_ready else ""
+		var unbal: String = "  •  Unbalances Users" if bool(u.get("unbalances_users", false)) else ""
+		vb.add_child(UITheme.make_label(
+			"%s%s  —  x%.2f %s (%s)%s" % [
+				badge,
+				str(u.get("name", u.get("id", "Unite"))),
+				float(u.get("damage_multiplier", 1.8)),
+				str(u.get("element", "physical")).capitalize(),
+				str(u.get("target_mode", "single")).capitalize(),
+				unbal,
+			],
+			16, UITheme.TEXT_GOLD if is_ready else UITheme.TEXT_CREAM
+		))
+
+		var req_parts: Array[String] = []
+		for rs_v in u.get("required_stars", []):
+			var rsid: String = str(rs_v)
+			var rname: String = str(DataRegistry.stars.get(rsid, {}).get("name", rsid))
+			if active_ids.has(rsid):
+				req_parts.append("✓ %s (Active)" % rname)
+			elif GameState.recruited_stars.has(rsid):
+				req_parts.append("○ %s (Recruited)" % rname)
+			else:
+				req_parts.append("✗ %s" % rname)
+		vb.add_child(UITheme.make_label("Stars: " + "  +  ".join(req_parts), 13, UITheme.HP_GREEN if is_ready else UITheme.TEXT_MUTED))
+
+		var desc: String = str(u.get("description", ""))
+		if desc != "":
+			var dlbl := UITheme.make_label(desc, 13, UITheme.TEXT_CREAM)
+			dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(dlbl)
+
+		var dlg: String = str(u.get("dialogue", ""))
+		if dlg != "":
+			var qlbl := UITheme.make_label("\"%s\"" % dlg, 12, UITheme.TEXT_MUTED)
+			qlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(qlbl)
+
+		_content.add_child(card)
+
+
+func _render_party_runes() -> void:
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	if active_ids.is_empty():
+		_content.add_child(UITheme.make_label("No active party members.", 15, UITheme.TEXT_MUTED))
+		return
+
+	for sid in active_ids:
+		GameState._ensure_roster_entry(sid)
+		var sdef: Dictionary = DataRegistry.stars.get(sid, {})
+		var st: Dictionary = GameState.roster_state[sid]
+		var calc: Dictionary = GameState.get_character_stats(sid)
+		var cur_mp: Array = st.get("mp", [0, 0, 0, 0])
+		var max_mp: Array = calc.get("max_mp", [0, 0, 0, 0])
+		var rune_slots_unlocked: Dictionary = sdef.get("rune_slots", {})
+		var eq_runes: Dictionary = st.get("runes", {})
+
+		var card := PanelContainer.new()
+		UITheme.style_panel(card, UITheme.BORDER_GOLD)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 6)
+		card.add_child(vb)
+
+		var head_hb := HBoxContainer.new()
+		head_hb.add_theme_constant_override("separation", 12)
+		vb.add_child(head_hb)
+		head_hb.add_child(_make_portrait(sid, 52, false))
+
+		var hvb := VBoxContainer.new()
+		hvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head_hb.add_child(hvb)
+		hvb.add_child(UITheme.make_label("%s  Lv.%d  (MAG %d)" % [str(sdef.get("name", sid)), int(st.get("level", 1)), int(calc["mag"])], 16, UITheme.TEXT_GOLD))
+		hvb.add_child(UITheme.make_label(
+			"4-Tier Rune Spell Charges:  Lv.1 [%d/%d]   Lv.2 [%d/%d]   Lv.3 [%d/%d]   Lv.4 [%d/%d]" % [
+				int(cur_mp[0]), int(max_mp[0]),
+				int(cur_mp[1]), int(max_mp[1]),
+				int(cur_mp[2]), int(max_mp[2]),
+				int(cur_mp[3]), int(max_mp[3]),
+			],
+			13, Color(0.55, 0.85, 1.0)
+		))
+
+		for slot_pair in [["head", "Head"], ["right_hand", "Right Hand"], ["left_hand", "Left Hand"]]:
+			var sk: String = str(slot_pair[0])
+			var sl: String = str(slot_pair[1])
+			var unlocked: bool = bool(rune_slots_unlocked.get(sk, false))
+			var rid: String = str(eq_runes.get(sk, ""))
+			if rid != "" and DataRegistry.runes.has(rid):
+				var rdef: Dictionary = DataRegistry.runes[rid]
+				_append_rune_detail(vb, "[%s] %s" % [sl, str(rdef.get("name", rid))], rdef)
+			elif unlocked:
+				vb.add_child(UITheme.make_label("  [%s] — Open Slot (Visit Rune Master to attach)" % sl, 13, UITheme.TEXT_MUTED))
+			else:
+				vb.add_child(UITheme.make_label("  [%s] — Sealed" % sl, 13, Color(0.48, 0.45, 0.50)))
+
+		_content.add_child(card)
+
+
+func _render_all_runes_compendium() -> void:
+	var rune_ids: Array = DataRegistry.runes.keys()
+	rune_ids.sort()
+	for rid_v in rune_ids:
+		var rid: String = str(rid_v)
+		var rdef: Dictionary = DataRegistry.runes[rid]
+		var card := PanelContainer.new()
+		var is_true: bool = str(rdef.get("category", "")) == "true_rune"
+		UITheme.style_panel(card, Color(1.0, 0.82, 0.30) if is_true else UITheme.BORDER_GOLD)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 4)
+		card.add_child(vb)
+		_append_rune_detail(vb, str(rdef.get("name", rid)), rdef)
+		_content.add_child(card)
+
+
+func _append_rune_detail(parent: VBoxContainer, heading: String, rdef: Dictionary) -> void:
+	var elem: String = str(rdef.get("element", "neutral")).capitalize()
+	var cat: String = str(rdef.get("category", "magic")).replace("_", " ").capitalize()
+	parent.add_child(UITheme.make_label("  ✦ %s  (%s • %s)" % [heading, cat, elem], 14, UITheme.TEXT_GOLD))
+	var rdesc: String = str(rdef.get("description", ""))
+	if rdesc != "":
+		var dl := UITheme.make_label("    " + rdesc, 13, UITheme.TEXT_CREAM)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		parent.add_child(dl)
+	var spells: Array = rdef.get("spells", [])
+	for sp_v in spells:
+		var sp: Dictionary = sp_v
+		var tier_n: int = int(sp.get("tier", 1))
+		var sp_name: String = str(sp.get("name", "Spell"))
+		var sp_tgt: String = str(sp.get("target", "single")).replace("_", " ").capitalize()
+		var sp_desc: String = str(sp.get("description", ""))
+		var slbl := UITheme.make_label("      Lv.%d %s [%s] — %s" % [tier_n, sp_name, sp_tgt, sp_desc], 12, Color(0.84, 0.90, 0.98))
+		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		parent.add_child(slbl)
+
+
+# ==============================================================================
+# TAB 4: CHRONICLE & STORY OBJECTIVES
+# ==============================================================================
+
+func _show_chronicle() -> void:
+	_clear()
+	_refresh_nav_summary()
+	_title_lbl.text = "Chronicle of %s — Story & Fortress Progress" % GameState.army_name
+
+	# Current Act / Chapter / Objective Card
+	var ch: Dictionary = QuestGraphEngine.get_current_chapter_data()
+	var act_num: int = int(ch.get("act", 0))
+	var ch_title: String = str(ch.get("title", GameState.current_chapter))
+	var ch_obj: String = str(ch.get("objective", "Explore Orenthia and unite the 108 Stars of Destiny."))
+	var pmap_id: String = str(ch.get("primary_map", ch.get("location_map", "")))
+	var pmap_name: String = str(DataRegistry.maps.get(pmap_id, {}).get("name", pmap_id))
+
+	var story_card := PanelContainer.new()
+	UITheme.style_panel(story_card, UITheme.BORDER_GOLD)
+	var svb := VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 5)
+	story_card.add_child(svb)
+	svb.add_child(UITheme.make_label("CURRENT STORY OBJECTIVE  —  Act %d: %s" % [act_num, ch_title], 17, UITheme.TEXT_GOLD))
+	var obj_lbl := UITheme.make_label(ch_obj, 15, UITheme.TEXT_CREAM)
+	obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	svb.add_child(obj_lbl)
+	if pmap_name != "":
+		svb.add_child(UITheme.make_label("Key Destination: %s   •   Current Location: %s" % [
+			pmap_name,
+			str(DataRegistry.maps.get(GameState.current_map, {}).get("name", GameState.current_map)),
+		], 13, Color(0.62, 0.88, 1.0)))
+	svb.add_child(UITheme.make_label(
+		"Playtime: %s   •   Treasury: %d Potch   •   Maps Explored: %d / %d" % [
+			_format_playtime(GameState.playtime_seconds),
+			GameState.potch,
+			GameState.discovered_maps.size(),
+			DataRegistry.maps.size(),
+		],
+		13, UITheme.TEXT_MUTED
+	))
+	_content.add_child(story_card)
+
+	# Fortress Alabaster Tier Progress Card
+	var star_cnt: int = GameState.get_star_count()
+	var tier: int = GameState.castle_tier
+	var tier_info: Dictionary = {}
+	for td_v in DataRegistry.castle_tiers:
+		var td: Dictionary = td_v
+		if int(td.get("tier", 0)) == maxi(1, tier):
+			tier_info = td
+			break
+
+	var next_threshold: int = 25
+	var next_label: String = "Tier 2 (Rising Keep)"
+	if tier == 0:
+		next_threshold = 1
+		next_label = "Claim Fortress Alabaster (Story Milestone)"
+	elif tier == 1:
+		next_threshold = 25
+		next_label = "Tier 2 (Rising Keep)"
+	elif tier == 2:
+		next_threshold = 55
+		next_label = "Tier 3 (Grand Citadel)"
+	elif tier == 3:
+		next_threshold = 85
+		next_label = "Tier 4 (Radiant Bastion)"
+	else:
+		next_threshold = 108
+		next_label = "All 108 Stars of Destiny"
+
+	var castle_card := PanelContainer.new()
+	UITheme.style_panel(castle_card, UITheme.BORDER_GOLD)
+	var cvb := VBoxContainer.new()
+	cvb.add_theme_constant_override("separation", 6)
+	castle_card.add_child(cvb)
+
+	var tier_name: String = "Unclaimed" if tier == 0 else ("Tier %d — %s" % [tier, str(tier_info.get("name", "Fortress Alabaster"))])
+	cvb.add_child(UITheme.make_label("FORTRESS ALABASTER: %s" % tier_name, 17, UITheme.TEXT_GOLD))
+	if tier > 0 and str(tier_info.get("description", "")) != "":
+		var cdesc := UITheme.make_label(str(tier_info.get("description", "")), 13, UITheme.TEXT_CREAM)
+		cdesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cvb.add_child(cdesc)
+
+	var pbar := ProgressBar.new()
+	pbar.custom_minimum_size = Vector2(0, 22)
+	pbar.min_value = 0.0
+	pbar.max_value = float(next_threshold)
+	pbar.value = float(mini(star_cnt, next_threshold))
+	cvb.add_child(pbar)
+
+	var prog_txt: String = "Stars Progress: %d / %d toward %s" % [star_cnt, next_threshold, next_label]
+	if star_cnt >= 108:
+		prog_txt = "★ COMPLETE! All 108 Stars of Destiny stand beneath The Ashen Banner! ★"
+	cvb.add_child(UITheme.make_label(prog_txt, 14, UITheme.HP_GREEN if star_cnt >= next_threshold else UITheme.TEXT_GOLD))
+
+	var morale: Dictionary = tier_info.get("morale_bonuses", {})
+	if tier > 0 and not morale.is_empty():
+		cvb.add_child(UITheme.make_label(
+			"Active Fortress Morale Bonuses:  Army ATK +%d  •  Army DEF +%d  •  Shop Discount %d%%  •  XP Bonus +%d%%" % [
+				int(morale.get("army_atk_bonus", 0)),
+				int(morale.get("army_def_bonus", 0)),
+				int(round(float(morale.get("shop_discount_pct", 0.0)) * 100.0)),
+				int(round(float(morale.get("xp_bonus_pct", 0.0)) * 100.0)),
+			],
+			13, Color(0.75, 0.94, 0.78)
+		))
+	_content.add_child(castle_card)
+
+	# Campaign Battles, Duels, Wars, and Castle Records
+	var rec_card := PanelContainer.new()
+	UITheme.style_panel(rec_card, UITheme.BORDER_GOLD)
+	var rvb := VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 6)
+	rec_card.add_child(rvb)
+	rvb.add_child(UITheme.make_label("WAR CHRONICLE & DEEDS", 17, UITheme.TEXT_GOLD))
+
+	# Completed Duels
+	var duel_names: Array[String] = []
+	for did_v in GameState.completed_duels.keys():
+		var did: String = str(did_v)
+		var ddef: Dictionary = DataRegistry.duels.get(did, {})
+		duel_names.append(str(ddef.get("title", ddef.get("opponent_name", did))))
+	rvb.add_child(UITheme.make_label(
+		"1v1 Duels Completed (%d / %d):  %s" % [
+			GameState.completed_duels.size(),
+			DataRegistry.duels.size(),
+			", ".join(duel_names) if not duel_names.is_empty() else "None yet",
+		],
+		14, UITheme.TEXT_CREAM
+	))
+
+	# Completed War Battles
+	var war_names: Array[String] = []
+	for wid_v in GameState.completed_wars.keys():
+		var wid: String = str(wid_v)
+		var wdef: Dictionary = DataRegistry.war_battles.get(wid, {})
+		war_names.append(str(wdef.get("title", wid)))
+	rvb.add_child(UITheme.make_label(
+		"Army War Campaigns Won (%d / %d):  %s" % [
+			GameState.completed_wars.size(),
+			DataRegistry.war_battles.size(),
+			", ".join(war_names) if not war_names.is_empty() else "None yet",
+		],
+		14, UITheme.TEXT_CREAM
+	))
+
+	# Defeated Bosses
+	var boss_names: Array[String] = []
+	for bid_v in GameState.defeated_bosses.keys():
+		var bid: String = str(bid_v)
+		var bdef: Dictionary = DataRegistry.enemies.get(bid, {})
+		boss_names.append(str(bdef.get("name", bid)))
+	rvb.add_child(UITheme.make_label(
+		"Defeated Bosses (%d):  %s" % [
+			GameState.defeated_bosses.size(),
+			", ".join(boss_names) if not boss_names.is_empty() else "None yet",
+		],
+		14, UITheme.TEXT_CREAM
+	))
+
+	# Minigames & Records
+	rvb.add_child(UITheme.make_label(
+		"Castle Pastimes:  Iron Skillet Cooking Wins: %d   •   Crown-Dice Net Winnings: %d Potch" % [
+			GameState.cooking_wins,
+			GameState.dice_winnings,
+		],
+		14, UITheme.TEXT_MUTED
+	))
+	_content.add_child(rec_card)
+
+
+# ==============================================================================
+# TAB 4B: SIDE QUESTS JOURNAL (24 REGIONAL QUESTS)
+# ==============================================================================
+
+func _sq_sort_rank(qid: String, tracked_id: String, status: String) -> int:
+	if qid == tracked_id:
+		return 0
+	if status == "in_progress":
+		return 1
+	if status == "available":
+		return 2
+	if status == "completed":
+		return 3
+	return 4
+
+
+func _advance_side_quest_from_menu(quest_id: String) -> void:
+	var res: Dictionary = SideQuestEngine.advance_stage(quest_id)
+	if bool(res.get("ok", false)):
+		if bool(res.get("quest_completed", false)):
+			AudioManager.play_sfx("sfx_level_up")
+		else:
+			AudioManager.play_sfx("sfx_save_chime")
+		side_quest_advanced.emit(quest_id, res)
+		_show_side_quests()
+
+
+func _show_side_quests() -> void:
+	_clear()
+	_refresh_nav_summary()
+
+	var all_quests: Array[Dictionary] = SideQuestEngine.get_all_quests()
+	var total_q: int = all_quests.size()
+	var cur_act: int = SideQuestEngine.get_current_act()
+	var tracked_id: String = SideQuestEngine.get_tracked_quest_id()
+	var cnt_active: int = 0
+	var cnt_avail: int = 0
+	var cnt_done: int = 0
+
+	for q in all_quests:
+		var qid: String = str(q.get("id", ""))
+		var st: String = SideQuestEngine.get_quest_status(qid)
+		if st == "in_progress":
+			cnt_active += 1
+		elif st == "available":
+			cnt_avail += 1
+		elif st == "completed":
+			cnt_done += 1
+
+	_title_lbl.text = "Side Quests Journal (%d / %d Completed)  •  Act %d" % [cnt_done, total_q, cur_act]
+
+	# Current Map Side Quest Helper Banner
+	var here_stages: Array[Dictionary] = SideQuestEngine.get_active_stages_on_map(GameState.current_map)
+	var cur_map_name: String = str(DataRegistry.maps.get(GameState.current_map, {}).get("name", GameState.current_map))
+	if not here_stages.is_empty():
+		var here_card := PanelContainer.new()
+		UITheme.style_panel(here_card, Color(0.32, 0.90, 1.0, 1.0))
+		var hvb := VBoxContainer.new()
+		hvb.add_theme_constant_override("separation", 5)
+		here_card.add_child(hvb)
+		hvb.add_child(UITheme.make_label(
+			"! ACTIVE OBJECTIVES ON THIS MAP (%s) — %d Ready" % [cur_map_name, here_stages.size()],
+			15, Color(0.45, 0.94, 1.0)
+		))
+		for hs in here_stages:
+			var hqid: String = str(hs.get("quest_id", ""))
+			var htitle: String = str(hs.get("title", hqid))
+			var hidx: int = int(hs.get("stage_index", 0))
+			var htot: int = int(hs.get("total_stages", 1))
+			var hobj: String = str(hs.get("objective", ""))
+			var row_hb := HBoxContainer.new()
+			row_hb.add_theme_constant_override("separation", 8)
+			hvb.add_child(row_hb)
+			var hlbl := UITheme.make_label("▸ %s (Stage %d/%d): %s" % [htitle, hidx + 1, htot, hobj], 13, UITheme.TEXT_CREAM)
+			hlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row_hb.add_child(hlbl)
+			var adv_b := Button.new()
+			adv_b.text = "Advance Objective"
+			UITheme.style_button(adv_b, Color(0.32, 0.90, 1.0, 1.0))
+			adv_b.pressed.connect(func():
+				_advance_side_quest_from_menu(hqid)
+			)
+			row_hb.add_child(adv_b)
+		_content.add_child(here_card)
+
+	# Tracked Quest Spotlight Card
+	if tracked_id != "":
+		var tq: Dictionary = SideQuestEngine.get_quest(tracked_id)
+		var tstage: Dictionary = SideQuestEngine.get_current_stage(tracked_id)
+		if not tq.is_empty() and not tstage.is_empty():
+			var tmap_id: String = str(tstage.get("map_id", ""))
+			var tmap_name: String = str(DataRegistry.maps.get(tmap_id, {}).get("name", tmap_id))
+			var tprog: Dictionary = SideQuestEngine.get_stage_progress(tracked_id)
+			var tcard := PanelContainer.new()
+			UITheme.style_panel(tcard, UITheme.TEXT_GOLD)
+			var tvb := VBoxContainer.new()
+			tvb.add_theme_constant_override("separation", 4)
+			tcard.add_child(tvb)
+			var thb := HBoxContainer.new()
+			thb.add_theme_constant_override("separation", 8)
+			tvb.add_child(thb)
+			var thead := UITheme.make_label(
+				"★ TRACKED QUEST: %s  (%d/%d)  •  Destination: %s" % [
+					str(tq.get("title", tracked_id)),
+					int(tprog.get("completed", 0)),
+					int(tprog.get("total", 1)),
+					tmap_name,
+				],
+				15, UITheme.TEXT_GOLD
+			)
+			thead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			thb.add_child(thead)
+			var untrack_b := Button.new()
+			untrack_b.text = "Untrack"
+			UITheme.style_button(untrack_b, UITheme.BORDER_CRIMSON)
+			untrack_b.pressed.connect(func():
+				AudioManager.play_sfx("sfx_cancel")
+				SideQuestEngine.set_tracked_quest_id("")
+				_show_side_quests()
+			)
+			thb.add_child(untrack_b)
+			var tobj_lbl := UITheme.make_label("Current Objective: %s" % str(tstage.get("objective", "")), 13, UITheme.TEXT_CREAM)
+			tobj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tvb.add_child(tobj_lbl)
+			_content.add_child(tcard)
+
+	# Status Filter Row
+	var sbar := HBoxContainer.new()
+	sbar.add_theme_constant_override("separation", 8)
+	_content.add_child(sbar)
+	var status_defs: Array[Array] = [
+		["all", "All (%d)" % total_q],
+		["in_progress", "Active (%d)" % cnt_active],
+		["available", "Available (%d)" % cnt_avail],
+		["completed", "Completed (%d)" % cnt_done],
+	]
+	for sdef_pair in status_defs:
+		var sk: String = str(sdef_pair[0])
+		var sl: String = str(sdef_pair[1])
+		var sb := Button.new()
+		sb.text = sl
+		var is_sel: bool = (_sq_status_filter == sk)
+		UITheme.style_button(sb, Color(1.0, 0.90, 0.45) if is_sel else UITheme.BORDER_GOLD)
+		if is_sel:
+			sb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		sb.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_sq_status_filter = sk
+			_show_side_quests()
+		)
+		sbar.add_child(sb)
+
+	# Region Filter Grid
+	var reg_grid := GridContainer.new()
+	reg_grid.columns = 5
+	reg_grid.add_theme_constant_override("h_separation", 6)
+	reg_grid.add_theme_constant_override("v_separation", 5)
+	_content.add_child(reg_grid)
+
+	var region_choices: Array[String] = ["ALL"]
+	region_choices.append_array(SideQuestEngine.get_regions())
+	for reg_name in region_choices:
+		var rkey: String = reg_name
+		var rb := Button.new()
+		rb.text = "All Regions" if rkey == "ALL" else rkey
+		var is_rsel: bool = (_sq_region_filter == rkey)
+		UITheme.style_button(rb, Color(0.35, 0.90, 1.0) if is_rsel else Color(0.50, 0.46, 0.56))
+		rb.add_theme_font_size_override("font_size", 13)
+		if is_rsel:
+			rb.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+		rb.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_sq_region_filter = rkey
+			_show_side_quests()
+		)
+		reg_grid.add_child(rb)
+
+	# Collect and sort filtered quests
+	var filtered: Array[Dictionary] = []
+	for q in all_quests:
+		var qid: String = str(q.get("id", ""))
+		var qreg: String = str(q.get("region", ""))
+		var qstatus: String = SideQuestEngine.get_quest_status(qid)
+		if _sq_region_filter != "ALL" and qreg != _sq_region_filter:
+			continue
+		if _sq_status_filter == "in_progress" and qstatus != "in_progress":
+			continue
+		if _sq_status_filter == "available" and qstatus != "available":
+			continue
+		if _sq_status_filter == "completed" and qstatus != "completed":
+			continue
+		filtered.append(q)
+
+	filtered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var aid: String = str(a.get("id", ""))
+		var bid: String = str(b.get("id", ""))
+		var ar: int = _sq_sort_rank(aid, tracked_id, SideQuestEngine.get_quest_status(aid))
+		var br: int = _sq_sort_rank(bid, tracked_id, SideQuestEngine.get_quest_status(bid))
+		if ar != br:
+			return ar < br
+		return aid < bid
+	)
+
+	if filtered.is_empty():
+		_content.add_child(UITheme.make_label("No side quests match the selected status and region filters.", 15, UITheme.TEXT_MUTED))
+		return
+
+	# Render each Side Quest Card
+	for q in filtered:
+		var qid: String = str(q.get("id", ""))
+		var qtitle: String = str(q.get("title", qid))
+		var qreg: String = str(q.get("region", ""))
+		var qact: int = int(q.get("available_act", 1))
+		var qstatus: String = SideQuestEngine.get_quest_status(qid)
+		var is_tracked: bool = (qid == tracked_id)
+		var cur_stage: Dictionary = SideQuestEngine.get_current_stage(qid)
+		var prog: Dictionary = SideQuestEngine.get_stage_progress(qid)
+		var done_n: int = int(prog.get("completed", 0))
+		var total_n: int = int(prog.get("total", 0))
+		var dest_mid: String = str(cur_stage.get("map_id", ""))
+		var dest_name: String = str(DataRegistry.maps.get(dest_mid, {}).get("name", dest_mid)) if dest_mid != "" else ""
+		var is_on_this_map: bool = (qstatus == "available" or qstatus == "in_progress") and dest_mid == GameState.current_map
+
+		var border_col: Color = Color(0.32, 0.30, 0.38, 0.85)
+		if is_tracked or is_on_this_map:
+			border_col = Color(0.35, 0.90, 1.0, 1.0)
+		elif qstatus == "completed":
+			border_col = UITheme.HP_GREEN
+		elif qstatus == "in_progress":
+			border_col = Color(1.0, 0.86, 0.38, 1.0)
+		elif qstatus == "available":
+			border_col = UITheme.BORDER_GOLD
+
+		var card := PanelContainer.new()
+		UITheme.style_panel(card, border_col)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 5)
+		card.add_child(vb)
+
+		# Header row with giver portrait, title, status badge, and interactive buttons
+		var head_hb := HBoxContainer.new()
+		head_hb.add_theme_constant_override("separation", 10)
+		vb.add_child(head_hb)
+
+		var giver_id: String = str(q.get("giver_star_id", ""))
+		if giver_id != "":
+			head_hb.add_child(_make_portrait(giver_id, 46, qstatus == "locked"))
+
+		var hinfo := VBoxContainer.new()
+		hinfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hinfo.add_theme_constant_override("separation", 2)
+		head_hb.add_child(hinfo)
+
+		var badge: String = ""
+		var title_col: Color = UITheme.TEXT_GOLD
+		if qstatus == "completed":
+			badge = "[COMPLETED %d/%d] " % [done_n, total_n]
+			title_col = UITheme.HP_GREEN
+		elif qstatus == "in_progress":
+			badge = "[ACTIVE %d/%d] " % [done_n, total_n]
+			title_col = Color(0.45, 0.94, 1.0)
+		elif qstatus == "available":
+			badge = "[AVAILABLE] "
+			title_col = UITheme.TEXT_GOLD
+		else:
+			badge = "[LOCKED — Act %d] " % qact
+			title_col = UITheme.TEXT_MUTED
+
+		var extra_tags: String = ""
+		if is_tracked:
+			extra_tags += "  ★ TRACKED"
+		if is_on_this_map:
+			extra_tags += "  [! ON THIS MAP]"
+
+		hinfo.add_child(UITheme.make_label("%s%s%s" % [badge, qtitle, extra_tags], 16, title_col))
+
+		var giver_name: String = str(DataRegistry.stars.get(giver_id, {}).get("name", giver_id))
+		var giver_map_id: String = str(q.get("giver_map", ""))
+		var giver_map_name: String = str(DataRegistry.maps.get(giver_map_id, {}).get("name", giver_map_id))
+		hinfo.add_child(UITheme.make_label(
+			"Region: %s  •  Act %d+  •  Patron: %s (%s)" % [qreg, qact, giver_name, giver_map_name],
+			12, UITheme.TEXT_MUTED
+		))
+
+		# Interactive action buttons
+		if qstatus == "available" or qstatus == "in_progress":
+			var act_hb := HBoxContainer.new()
+			act_hb.add_theme_constant_override("separation", 6)
+			head_hb.add_child(act_hb)
+
+			var track_b := Button.new()
+			track_b.text = "Tracking ✓" if is_tracked else "Track"
+			UITheme.style_button(track_b, Color(0.35, 0.90, 1.0) if is_tracked else UITheme.BORDER_GOLD)
+			track_b.add_theme_font_size_override("font_size", 14)
+			var t_qid: String = qid
+			var was_tracked: bool = is_tracked
+			track_b.pressed.connect(func():
+				AudioManager.play_sfx("sfx_cursor")
+				SideQuestEngine.set_tracked_quest_id("" if was_tracked else t_qid)
+				_show_side_quests()
+			)
+			act_hb.add_child(track_b)
+
+			if is_on_this_map:
+				var adv_b := Button.new()
+				adv_b.text = "Advance Current Map Objective"
+				UITheme.style_button(adv_b, Color(0.35, 0.90, 1.0))
+				adv_b.add_theme_font_size_override("font_size", 14)
+				adv_b.pressed.connect(func():
+					_advance_side_quest_from_menu(t_qid)
+				)
+				act_hb.add_child(adv_b)
+			elif dest_mid != "":
+				var dest_meta: Dictionary = DataRegistry.maps.get(dest_mid, {})
+				var can_travel: bool = bool(dest_meta.get("fast_travel", false)) and (GameState.discovered_maps.has(dest_mid) or GameState.recruited_stars.has("orion"))
+				if can_travel:
+					var tr_b := Button.new()
+					tr_b.text = "Travel →"
+					UITheme.style_button(tr_b, UITheme.HP_GREEN)
+					tr_b.add_theme_font_size_override("font_size", 14)
+					var go_mid: String = dest_mid
+					tr_b.pressed.connect(func():
+						AudioManager.play_sfx("sfx_confirm")
+						SideQuestEngine.set_tracked_quest_id(t_qid)
+						close_menu()
+						SceneRouter.goto_map(go_mid, "default")
+					)
+					act_hb.add_child(tr_b)
+
+		# Summary
+		var sum_lbl := UITheme.make_label(str(q.get("summary", "")), 13, UITheme.TEXT_CREAM if qstatus != "locked" else UITheme.TEXT_MUTED)
+		sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(sum_lbl)
+
+		# Current Destination Map highlight
+		if qstatus != "completed" and dest_name != "":
+			var here_suffix: String = "  [YOU ARE HERE — Seek the cyan ! marker or click Advance]" if is_on_this_map else ""
+			var dest_lbl := UITheme.make_label(
+				"Current Destination: %s%s" % [dest_name, here_suffix],
+				13, Color(0.45, 0.94, 1.0) if qstatus != "locked" else UITheme.TEXT_MUTED
+			)
+			dest_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(dest_lbl)
+
+		# Stage Checklist
+		var stages: Array = q.get("stages", [])
+		var active_idx: int = int(cur_stage.get("stage_index", -1))
+		for idx in range(stages.size()):
+			var st_dict: Dictionary = stages[idx]
+			var st_flag: String = str(st_dict.get("flag", ""))
+			var st_mid: String = str(st_dict.get("map_id", ""))
+			var st_mname: String = str(DataRegistry.maps.get(st_mid, {}).get("name", st_mid))
+			var st_obj: String = str(st_dict.get("objective", ""))
+			var st_done: bool = (qstatus == "completed") or (st_flag != "" and GameState.has_flag(st_flag))
+			var st_is_cur: bool = (not st_done) and (qstatus != "locked") and (idx == active_idx)
+			var prefix: String = "✓" if st_done else ("▸" if st_is_cur else "○")
+			var st_col: Color = UITheme.HP_GREEN if st_done else (Color(0.52, 0.94, 1.0) if st_is_cur else UITheme.TEXT_MUTED)
+			var st_lbl := UITheme.make_label("  %s Stage %d [%s]: %s" % [prefix, idx + 1, st_mname, st_obj], 12, st_col)
+			st_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(st_lbl)
+
+		# Reward Preview
+		var rew_lbl := UITheme.make_label("Rewards: %s" % SideQuestEngine.format_rewards_summary(q), 13, UITheme.TEXT_GOLD)
+		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(rew_lbl)
+
+		# Lore Epilogue on completion
+		if qstatus == "completed":
+			var epi: String = str(q.get("lore_epilogue", ""))
+			if epi != "":
+				var elbl := UITheme.make_label("Epilogue: \"%s\"" % epi, 12, Color(0.86, 0.92, 0.84))
+				elbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				vb.add_child(elbl)
+
+		_content.add_child(card)
+
+
+# ==============================================================================
+# TAB 5: 108 STARS TABLET WITH PORTRAIT THUMBNAILS & NYX HINTS
+# ==============================================================================
+
+func _show_stars() -> void:
+	_clear()
+	_refresh_nav_summary()
+	var rec_cnt: int = GameState.get_star_count()
+	var miss_cnt: int = maxi(0, DataRegistry.stars_ordered.size() - rec_cnt)
+	_title_lbl.text = "Stone Tablet of the 108 Stars (%d / 108 Recruited)" % rec_cnt
+
+	# Filter Bar
+	var fbar := HBoxContainer.new()
+	fbar.add_theme_constant_override("separation", 8)
+	_content.add_child(fbar)
+	for fdef in [
+		["all", "All (%d)" % DataRegistry.stars_ordered.size()],
+		["recruited", "Recruited (%d)" % rec_cnt],
+		["missing", "Missing + Nyx Hints (%d)" % miss_cnt],
+	]:
+		var fk: String = str(fdef[0])
+		var fl: String = str(fdef[1])
+		var fb := Button.new()
+		fb.text = fl
+		UITheme.style_button(fb, Color(1.0, 0.90, 0.45) if _stars_filter == fk else UITheme.BORDER_GOLD)
+		if _stars_filter == fk:
+			fb.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		fb.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_stars_filter = fk
+			_show_stars()
+		)
+		fbar.add_child(fb)
+
+	var shown: int = 0
+	for s_v in DataRegistry.stars_ordered:
+		var s: Dictionary = s_v
+		var sid: String = str(s.get("id", ""))
+		var rec: bool = GameState.recruited_stars.has(sid)
+		if _stars_filter == "recruited" and not rec:
+			continue
+		if _stars_filter == "missing" and rec:
+			continue
+		shown += 1
+
+		var card := PanelContainer.new()
+		var can_rec_now: bool = (not rec) and QuestGraphEngine.is_star_recruitable_now(sid)
+		var border_col: Color = UITheme.BORDER_GOLD if rec else (Color(0.45, 0.85, 1.0) if can_rec_now else Color(0.32, 0.30, 0.38, 0.85))
+		UITheme.style_panel(card, border_col)
+
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		card.add_child(hb)
+		hb.add_child(_make_portrait(sid, 48, not rec))
+
+		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 2)
+		hb.add_child(vb)
+
+		var star_num: int = int(s.get("star_number", 0))
+		var constell: String = str(s.get("constellation", ""))
+		if rec:
+			var wing_id: String = str(s.get("castle_wing", ""))
+			var wing_name: String = str(DataRegistry.maps.get(wing_id, {}).get("name", wing_id))
+			var lv_str: String = ""
+			if GameState.roster_state.has(sid):
+				lv_str = "  •  Lv.%d" % int(GameState.roster_state[sid].get("level", 1))
+			vb.add_child(UITheme.make_label(
+				"#%03d  %s  —  %s%s" % [star_num, str(s.get("name", sid)), str(s.get("title", "")), lv_str],
+				15, UITheme.TEXT_GOLD
+			))
+			vb.add_child(UITheme.make_label(
+				"%s  •  Role: %s  •  Wing: %s  •  %s" % [
+					constell,
+					str(s.get("castle_role", "ally")).capitalize(),
+					wing_name,
+					"Battle Unit [%s]" % str(s.get("weapon_range", "S")) if bool(s.get("playable_in_battle", true)) else "Castle Support",
+				],
+				13, UITheme.TEXT_CREAM
+			))
+		else:
+			var rnode: Dictionary = DataRegistry.star_recruitment.get(sid, {})
+			var loc_id: String = str(rnode.get("map_id", ""))
+			var loc_name: String = str(DataRegistry.maps.get(loc_id, {}).get("name", loc_id)) if loc_id != "" else "Across Orenthia"
+			var ready_tag: String = "  [RECRUITABLE NOW!]" if can_rec_now else ""
+			vb.add_child(UITheme.make_label(
+				"#%03d  [%s]  ??? (Unrecruited)%s" % [star_num, constell, ready_tag],
+				15, Color(0.55, 0.88, 1.0) if can_rec_now else UITheme.TEXT_MUTED
+			))
+			var nyx_hint: String = str(s.get("recruitment_hint", rnode.get("summary", "Seek rumors across Orenthia.")))
+			var hlbl := UITheme.make_label("Nyx's Lead (%s): \"%s\"" % [loc_name, nyx_hint], 13, UITheme.TEXT_CREAM if can_rec_now else UITheme.TEXT_MUTED)
+			hlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(hlbl)
+
+		_content.add_child(card)
+
+	if shown == 0:
+		_content.add_child(UITheme.make_label("No Stars match the current filter!", 15, UITheme.TEXT_GOLD))
+
+
+# ==============================================================================
+# TAB 6: SHARED CONVOY INVENTORY
+# ==============================================================================
+
+func _get_item_heal_amount(it: Dictionary) -> int:
+	if int(it.get("heal_hp", 0)) > 0:
+		return int(it.get("heal_hp", 0))
+	var eff: Dictionary = it.get("effect", {})
+	var etype: String = str(eff.get("type", ""))
+	if etype in ["heal_hp", "heal_all", "revive"]:
+		return int(eff.get("amount", 0))
+	return 0
+
+
+func _show_items() -> void:
+	_clear()
+	_refresh_nav_summary()
+	_title_lbl.text = "Shared Convoy Inventory  •  %d Potch" % GameState.potch
+
+	# Filter + Heal Target Bar
+	var fbar := HBoxContainer.new()
+	fbar.add_theme_constant_override("separation", 8)
+	_content.add_child(fbar)
+	for pair in [["all", "All"], ["consumable", "Consumables"], ["armor", "Equipment"], ["other", "Materials & Key"]]:
+		var fk: String = str(pair[0])
+		var fl: String = str(pair[1])
+		var fb := Button.new()
+		fb.text = fl
+		UITheme.style_button(fb, Color(1.0, 0.90, 0.45) if _items_filter == fk else UITheme.BORDER_GOLD)
+		fb.pressed.connect(func():
+			AudioManager.play_sfx("sfx_cursor")
+			_items_filter = fk
+			_show_items()
+		)
+		fbar.add_child(fb)
+
+	# Active party healing target selector
+	var active_ids: Array[String] = GameState.get_active_party_ids()
+	if not active_ids.is_empty():
+		if _heal_target_id == "" or not active_ids.has(_heal_target_id):
+			_heal_target_id = active_ids[0]
+		var tgt_bar := HBoxContainer.new()
+		tgt_bar.add_theme_constant_override("separation", 6)
+		_content.add_child(tgt_bar)
+		tgt_bar.add_child(UITheme.make_label("Use Target:", 14, UITheme.TEXT_GOLD))
+		for aid in active_ids:
+			var a_id: String = aid
+			GameState._ensure_roster_entry(a_id)
+			var st: Dictionary = GameState.roster_state[a_id]
+			var sname: String = str(DataRegistry.stars.get(a_id, {}).get("name", a_id)).split(" ")[0]
+			var tb := Button.new()
+			tb.text = "%s (%d/%d)" % [sname, int(st.get("hp", 1)), int(st.get("max_hp", 1))]
+			UITheme.style_button(tb, Color(1.0, 0.90, 0.45) if _heal_target_id == a_id else UITheme.BORDER_GOLD)
+			tb.pressed.connect(func():
+				AudioManager.play_sfx("sfx_cursor")
+				_heal_target_id = a_id
+				_show_items()
+			)
+			tgt_bar.add_child(tb)
+
+	var keys: Array = GameState.inventory.keys()
+	keys.sort()
+	var shown: int = 0
+	for iid_v in keys:
+		var iid: String = str(iid_v)
+		var qty: int = int(GameState.inventory.get(iid, 0))
+		if qty <= 0:
+			continue
+		var it: Dictionary = DataRegistry.items.get(iid, {})
+		var cat: String = str(it.get("category", "consumable"))
+		if _items_filter == "consumable" and cat != "consumable":
+			continue
+		if _items_filter == "armor" and cat != "armor":
+			continue
+		if _items_filter == "other" and (cat == "consumable" or cat == "armor"):
+			continue
+		shown += 1
+
+		var desc: String = str(it.get("description", it.get("desc", "")))
+		var card := PanelContainer.new()
+		UITheme.style_panel(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+
+		var lbl := UITheme.make_label("%s  x%d  —  %s" % [str(it.get("name", iid)), qty, desc], 14, UITheme.TEXT_CREAM)
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(lbl)
+
+		var heal_amt: int = _get_item_heal_amount(it)
+		if heal_amt > 0 and _heal_target_id != "":
+			var eff: Dictionary = it.get("effect", {})
+			var is_party_heal: bool = str(eff.get("target", "")) == "all_allies"
+			var use_b := Button.new()
+			use_b.text = "Heal Party (+%d)" % heal_amt if is_party_heal else "Heal (+%d HP)" % heal_amt
+			UITheme.style_button(use_b)
+			var use_iid: String = iid
+			use_b.pressed.connect(func():
+				if GameState.remove_item(use_iid, 1):
+					AudioManager.play_sfx("sfx_potion_drink")
+					if is_party_heal:
+						for pid in GameState.get_active_party_ids():
+							GameState._ensure_roster_entry(pid)
+							var pst: Dictionary = GameState.roster_state[pid]
+							pst["hp"] = mini(int(pst["max_hp"]), int(pst["hp"]) + heal_amt)
+					elif _heal_target_id != "":
+						GameState._ensure_roster_entry(_heal_target_id)
+						var tst: Dictionary = GameState.roster_state[_heal_target_id]
+						tst["hp"] = mini(int(tst["max_hp"]), int(tst["hp"]) + heal_amt)
+					_show_items()
+			)
+			row.add_child(use_b)
+		elif cat == "armor":
+			var eq_jump := Button.new()
+			eq_jump.text = "Equip Tab →"
+			UITheme.style_button(eq_jump)
+			eq_jump.pressed.connect(func():
+				AudioManager.play_sfx("sfx_cursor")
+				_set_active_nav("equipment")
+				_show_equipment()
+			)
+			row.add_child(eq_jump)
+
+		_content.add_child(card)
+
+	if shown == 0:
+		_content.add_child(UITheme.make_label("No items in this category.", 15, UITheme.TEXT_MUTED))
+
+
+# ==============================================================================
+# TAB 7: WORLD MAP & FAST TRAVEL
+# ==============================================================================
+
+func _show_world_map() -> void:
+	_clear()
+	_refresh_nav_summary()
+	_title_lbl.text = "Map of Orenthia & Vaelor — Fast Travel"
+
+	var map_img := TextureRect.new()
+	map_img.custom_minimum_size = Vector2(720, 290)
+	map_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	map_img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	map_img.texture = DataRegistry.get_cg_texture("cg_world_map")
+	_content.add_child(map_img)
+
+	var orion_note: String = "  (Orion's Blinking Mirror unlocked ALL destinations!)" if GameState.recruited_stars.has("orion") else ""
+	_content.add_child(UITheme.make_label("Select any discovered destination to travel instantly.%s  ★ Unrecruited Stars  •  ! Side Quests." % orion_note, 13, UITheme.TEXT_MUTED))
+
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	_content.add_child(grid)
+
+	for mid_v in DataRegistry.maps.keys():
+		var mid: String = str(mid_v)
+		var m: Dictionary = DataRegistry.maps[mid]
+		if not bool(m.get("fast_travel", false)):
+			continue
+		var disc: bool = GameState.discovered_maps.has(mid) or GameState.recruited_stars.has("orion")
+		var waiting_stars: int = QuestGraphEngine.get_recruitable_stars_on_map(mid).size()
+		var waiting_quests: int = SideQuestEngine.get_active_stages_on_map(mid).size()
+		var is_here: bool = (mid == GameState.current_map)
+
+		var label_txt: String = str(m.get("name", mid))
+		if is_here:
+			label_txt += " [HERE]"
+		elif disc:
+			if waiting_stars > 0:
+				label_txt += "  ★%d" % waiting_stars
+			if waiting_quests > 0:
+				label_txt += "  !%d" % waiting_quests
+
+		var b := Button.new()
+		b.text = label_txt
+		b.disabled = (not disc) or is_here
+		UITheme.style_button(b, UITheme.HP_GREEN if is_here else UITheme.BORDER_GOLD)
+		var target_mid: String = mid
+		b.pressed.connect(func():
+			AudioManager.play_sfx("sfx_confirm")
+			close_menu()
+			SceneRouter.goto_map(target_mid, "default")
+		)
+		grid.add_child(b)
+
+
+# ==============================================================================
+# TAB 8: 12-SLOT SAVE & LOAD CHRONICLE
+# ==============================================================================
+
+func _show_save() -> void:
+	_clear()
+	_refresh_nav_summary()
+	_title_lbl.text = "Save & Load Chronicle (Autosave + 12 Slots)"
+
+	var saves_by_slot: Dictionary = {}
+	for meta in SaveManager.list_saves():
+		saves_by_slot[int(meta.get("slot", -1))] = meta
+
+	# Slot 0: Autosave (Load only)
+	_add_save_slot_row(0, saves_by_slot.get(0, {}), false)
+
+	# Slots 1..12: Save & Load
+	for slot in range(1, SaveManager.MAX_SLOTS + 1):
+		_add_save_slot_row(slot, saves_by_slot.get(slot, {}), true)
+
+
+func _add_save_slot_row(slot: int, meta: Dictionary, can_save: bool) -> void:
+	var has_data: bool = not meta.is_empty()
+	var card := PanelContainer.new()
+	UITheme.style_panel(card, UITheme.BORDER_GOLD if has_data else Color(0.34, 0.31, 0.40, 0.85))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	card.add_child(hb)
+
+	var slot_name: String = "AUTOSAVE" if slot == 0 else ("SLOT %02d" % slot)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 2)
+	hb.add_child(vb)
+
+	if has_data:
+		vb.add_child(UITheme.make_label(
+			"[%s]  %s  —  %s" % [
+				slot_name,
+				str(meta.get("chapter_title", "Chronicle")),
+				str(meta.get("map_name", "Orenthia")),
+			],
+			15, UITheme.TEXT_GOLD
+		))
+		vb.add_child(UITheme.make_label(
+			"Stars: %d/108  •  Castle T%d  •  %d Potch  •  Time %s  •  %s" % [
+				int(meta.get("stars", 0)),
+				int(meta.get("castle_tier", 0)),
+				int(meta.get("potch", 0)),
+				_format_playtime(float(meta.get("playtime_seconds", 0.0))),
+				str(meta.get("saved_at", "")),
+			],
+			12, UITheme.TEXT_CREAM
+		))
+	else:
+		vb.add_child(UITheme.make_label("[%s]  — Empty Chronicle Slot —" % slot_name, 14, UITheme.TEXT_MUTED))
+
+	var sl: int = slot
+	if can_save:
+		var save_b := Button.new()
+		save_b.text = "Overwrite" if has_data else "Save"
+		UITheme.style_button(save_b)
+		save_b.pressed.connect(func():
+			if SaveManager.save_game(sl):
+				_show_save()
+		)
+		hb.add_child(save_b)
+
+	var load_b := Button.new()
+	load_b.text = "Load"
+	load_b.disabled = not has_data
+	UITheme.style_button(load_b, Color(0.45, 0.82, 1.0))
+	load_b.pressed.connect(func():
+		if SaveManager.load_game(sl):
+			AudioManager.play_sfx("sfx_confirm")
+			close_menu()
+			SceneRouter.goto_map(GameState.current_map, "load")
+	)
+	hb.add_child(load_b)
+
+	_content.add_child(card)
+
+
+# ==============================================================================
+# TAB 9: SETTINGS (TEXT SPEED, AUDIO MUTE / VOLUME, BATTLE AUTO-MODE)
+# ==============================================================================
+
+func _show_settings() -> void:
+	_clear()
+	_refresh_nav_summary()
+	_title_lbl.text = "System Settings"
+
+	# Text Speed Card
+	var txt_card := PanelContainer.new()
+	UITheme.style_panel(txt_card)
+	var tvb := VBoxContainer.new()
+	tvb.add_theme_constant_override("separation", 8)
+	txt_card.add_child(tvb)
+	tvb.add_child(UITheme.make_label("Dialogue Text Speed (Current: %.1fx)" % GameState.text_speed, 16, UITheme.TEXT_GOLD))
+	var thb := HBoxContainer.new()
+	thb.add_theme_constant_override("separation", 8)
+	tvb.add_child(thb)
+	for pair in [["Slow (0.6x)", 0.6], ["Normal (1.0x)", 1.0], ["Fast (1.6x)", 1.6], ["Instant (3.0x)", 3.0]]:
+		var lbl: String = str(pair[0])
+		var spd_val: float = float(pair[1])
+		var b := Button.new()
+		b.text = lbl
+		var active: bool = absf(GameState.text_speed - spd_val) < 0.05
+		UITheme.style_button(b, Color(1.0, 0.90, 0.45) if active else UITheme.BORDER_GOLD)
+		if active:
+			b.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		b.pressed.connect(func():
+			GameState.text_speed = spd_val
+			AudioManager.play_sfx("sfx_confirm")
+			_show_settings()
+		)
+		thb.add_child(b)
+	_content.add_child(txt_card)
+
+	# Audio Settings Card
+	var aud_card := PanelContainer.new()
+	UITheme.style_panel(aud_card)
+	var avb := VBoxContainer.new()
+	avb.add_theme_constant_override("separation", 10)
+	aud_card.add_child(avb)
+	avb.add_child(UITheme.make_label("Audio Controls", 16, UITheme.TEXT_GOLD))
+
+	var mute_b := Button.new()
+	mute_b.text = "Audio Status: MUTED (Click to Unmute)" if AudioManager.muted else "Audio Status: ON (Click to Mute)"
+	UITheme.style_button(mute_b, UITheme.BORDER_CRIMSON if AudioManager.muted else UITheme.HP_GREEN)
+	mute_b.pressed.connect(func():
+		AudioManager.muted = not AudioManager.muted
+		if AudioManager.muted:
+			AudioManager.stop_bgm()
+		else:
+			var m_meta: Dictionary = DataRegistry.maps.get(GameState.current_map, {})
+			var bgm_id: String = str(m_meta.get("bgm", "bgm_town_peaceful"))
+			if GameState.current_map.begins_with("fortress_"):
+				bgm_id = "bgm_castle_t%d" % clampi(maxi(1, GameState.castle_tier), 1, 4)
+			AudioManager.play_bgm(bgm_id, 0.4)
+			AudioManager.play_sfx("sfx_confirm")
+		_show_settings()
+	)
+	avb.add_child(mute_b)
+
+	# BGM Volume Slider
+	var bgm_hb := HBoxContainer.new()
+	bgm_hb.add_theme_constant_override("separation", 12)
+	avb.add_child(bgm_hb)
+	var bgm_lbl := UITheme.make_label("BGM Volume: %.0f dB" % AudioManager.bgm_volume_db, 14, UITheme.TEXT_CREAM)
+	bgm_lbl.custom_minimum_size = Vector2(180, 0)
+	bgm_hb.add_child(bgm_lbl)
+	var bgm_slider := HSlider.new()
+	bgm_slider.min_value = -24.0
+	bgm_slider.max_value = 0.0
+	bgm_slider.step = 1.0
+	bgm_slider.value = clampf(AudioManager.bgm_volume_db, -24.0, 0.0)
+	bgm_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bgm_slider.value_changed.connect(func(val: float):
+		AudioManager.bgm_volume_db = val
+		bgm_lbl.text = "BGM Volume: %.0f dB" % val
+		if AudioManager._active_bgm != null and AudioManager._active_bgm.playing:
+			AudioManager._active_bgm.volume_db = val
+	)
+	bgm_hb.add_child(bgm_slider)
+
+	# SFX Volume Slider
+	var sfx_hb := HBoxContainer.new()
+	sfx_hb.add_theme_constant_override("separation", 12)
+	avb.add_child(sfx_hb)
+	var sfx_lbl := UITheme.make_label("SFX Volume: %.0f dB" % AudioManager.sfx_volume_db, 14, UITheme.TEXT_CREAM)
+	sfx_lbl.custom_minimum_size = Vector2(180, 0)
+	sfx_hb.add_child(sfx_lbl)
+	var sfx_slider := HSlider.new()
+	sfx_slider.min_value = -24.0
+	sfx_slider.max_value = 0.0
+	sfx_slider.step = 1.0
+	sfx_slider.value = clampf(AudioManager.sfx_volume_db, -24.0, 0.0)
+	sfx_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sfx_slider.value_changed.connect(func(val: float):
+		AudioManager.sfx_volume_db = val
+		sfx_lbl.text = "SFX Volume: %.0f dB" % val
+		AudioManager.play_sfx("sfx_cursor")
+	)
+	sfx_hb.add_child(sfx_slider)
+	_content.add_child(aud_card)
+
+	# Battle Auto-Mode Card
+	var auto_card := PanelContainer.new()
+	UITheme.style_panel(auto_card)
+	var bvb := VBoxContainer.new()
+	bvb.add_theme_constant_override("separation", 8)
+	auto_card.add_child(bvb)
+	bvb.add_child(UITheme.make_label("Default Battle Auto-Mode (Current: %s)" % GameState.battle_auto_mode.capitalize(), 16, UITheme.TEXT_GOLD))
+	var bhb := HBoxContainer.new()
+	bhb.add_theme_constant_override("separation", 8)
+	bvb.add_child(bhb)
+	for pair in [["Manual (Off)", "off"], ["Smart Tactics", "smart"], ["Free Will (Attack)", "attack"]]:
+		var albl: String = str(pair[0])
+		var amode: String = str(pair[1])
+		var ab := Button.new()
+		ab.text = albl
+		var is_cur: bool = (GameState.battle_auto_mode == amode)
+		UITheme.style_button(ab, Color(1.0, 0.90, 0.45) if is_cur else UITheme.BORDER_GOLD)
+		if is_cur:
+			ab.add_theme_color_override("font_color", UITheme.TEXT_GOLD)
+		ab.pressed.connect(func():
+			GameState.battle_auto_mode = amode
+			AudioManager.play_sfx("sfx_confirm")
+			_show_settings()
+		)
+		bhb.add_child(ab)
+	_content.add_child(auto_card)

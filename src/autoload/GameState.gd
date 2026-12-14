@@ -53,9 +53,9 @@ func new_game() -> void:
 	roster_state.clear()
 	party_formation = ["", "", "", "", "", ""]
 	inventory = {
-		"item_herb_poultice": 6,
-		"item_antidote_leaf": 3,
-		"item_camp_ration": 2,
+		"item_herb": 6,
+		"item_antidote": 3,
+		"item_medicine": 2,
 	}
 	flags.clear()
 	opened_chests.clear()

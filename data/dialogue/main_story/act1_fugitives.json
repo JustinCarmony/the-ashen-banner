@@ -27,27 +27,27 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Easy there, kid. Spit the river out before you try talking—it tastes worse than border ale, and believe me, I've drunk some terrible border ale."
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "Told you he wasn't drowned, Garrick. Nobody with a grip that stubborn on a pair of wooden tonfas lets a little glacial current finish him off. You owe me ten silver potch."
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
-          "text": "I pulled a half-frozen soldier out of a whitewater bend before breakfast and you're invoicing me? Heartless woman. Name's Garrick Stone, boy, and the bow with legs over there is Talia Reid. We run frontier escort jobs—or did, until the sky caught fire upstream last night."
+          "speaker": "Garrick Thorne",
+          "text": "I pulled a half-frozen soldier out of a whitewater bend before breakfast and you're invoicing me? Heartless woman. Name's Garrick Thorne, boy, and the bow with legs over there is Talia Wren. We run frontier escort jobs—or did, until the sky caught fire upstream last night."
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "Your coat's Youth Border Brigade wool, and your collar's singed clean through. We saw the red lanterns from the ridge. Tell us plain—did Vaelor break the truce, or did Orenthia's own officers sell out a camp of kids?"
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Hold on, Talia, let him catch his breath. Look at his eyes—he didn't wash downriver from a skirmish, he washed down from a slaughterhouse. Where are you trying to get to, kid?",
           "choices": [
             {
@@ -62,13 +62,13 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "require_flag": "flag_choice_ch01_willow",
           "text": "A blood-pact beneath an old tree? Hah... brings back memories I'd rather keep buried. Alright, kid. Grab your coat. If your brother jumped into that same gorge, we're walking you up that hill."
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "require_flag": "flag_choice_ch01_corvus",
           "text": "Senator Corvus... Figures. Every time velvet-robed snakes in Senate City smile about 'frontier stability,' common boys end up face-down in the reeds. Come on, Garrick—if dragoons are hunting survivors, Greenhollow won't be safe by noon."
         },
@@ -95,7 +95,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Easy, lass—you're going to finish what the river started! Though I have to admit, that's a cleaner tackle than half the pikemen I've hired."
         },
         {
@@ -147,7 +147,7 @@
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "Wait. Stop talking. Smell the wind."
         },
         {
@@ -168,7 +168,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Damn imperial bloodhounds... Talia, string the longbow. Kid, if your sister's running down that hill, we're either going with her or watching her get skewered by cavalry."
         },
         {
@@ -198,7 +198,7 @@
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "...Huh. For a kid whose coat is still damp, you read ground like a ten-year captain. I can cover the stone wall from the orchard ridge and pin his archers."
         },
         {
@@ -213,7 +213,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "The kid's right on the math, lass, and you're right on the heart—so we do both. Villagers head up the willow trail now! Kaelen, step up beside me! Let's show this tin-plated butcher what frontier grit feels like!"
         },
         {
@@ -255,7 +255,7 @@
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "I tracked their prints past the upper spring before dark. Every footprint kept moving north-west toward Cedarvale's ridge. Not a drop of blood on the trail. Your neighbors are smart folk, Liora."
         },
         {
@@ -265,7 +265,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Nothing shameful about weeping for a home, kid. Means you still have a pulse. Though I'm a little more worried about your quiet friend over there."
         },
         {
@@ -275,7 +275,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Hey, Halstead. You've been glaring at dirt lines for an hour. A boy your age ought to be cursing Malakor, not calculating how many days' grain it takes to feed a cavalry column."
         },
         {
@@ -324,7 +324,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Great. Knee-deep swamp water, bats the size of cabbages, and fifty Vaelorian troopers rattling the grate behind us. Anybody remember when we used to get paid to walk into death traps?"
         },
         {
@@ -344,12 +344,12 @@
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "Save the stonework for later—quiet! Voices ahead by the central rotunda. And those aren't imperial boots—too light on wet flagstone."
         },
         {
           "speaker_id": "vesper",
-          "speaker": "Vesper Locke",
+          "speaker": "Vesper Vane",
           "text": "Well, well! Either Lord Corvus finally hired acrobats for his smuggling tunnels, or Elena just won our bet about the Red Lantern survivors washing straight down the river-veins."
         },
         {
@@ -359,13 +359,13 @@
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "One more flourish with those knives, pretty boy, and I'll pin your sleeve to that pillar. Who are you two, and how do you know anything about Red Lantern Camp?"
         },
         {
           "speaker_id": "vesper",
-          "speaker": "Vesper Locke",
-          "text": "Ooh, fiery! I like her already, Elena. Easy with the yew bow, sweetheart—Vesper Locke, humble Sunhaven courier, lockpick, and connoisseur of inconvenient Senate secrets."
+          "speaker": "Vesper Vane",
+          "text": "Ooh, fiery! I like her already, Elena. Easy with the yew bow, sweetheart—Vesper Vane, humble Sunhaven courier, lockpick, and connoisseur of inconvenient Senate secrets."
         },
         {
           "speaker_id": "elena",
@@ -384,7 +384,7 @@
         },
         {
           "speaker_id": "vesper",
-          "speaker": "Vesper Locke",
+          "speaker": "Vesper Vane",
           "text": "And before you ask—yes, there's a Sunhaven smugglers' drain past the inner dais! I was mapping Corvus's secret river-vaults for a mutual friend when the dragoons started kicking in doors upstairs. Move, people!"
         },
         {
@@ -485,7 +485,7 @@
         },
         {
           "speaker_id": "vesper",
-          "speaker": "Vesper Locke",
+          "speaker": "Vesper Vane",
           "text": "Hate to break up the theological seminar, folks, truly—I live for melodrama—but the floor just cracked down the middle, and that forty-foot limestone statue by the Sunhaven sluice gate just opened its eyes!"
         },
         {
@@ -501,7 +501,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "A walking cathedral guarding a sewer exit. Sure—why not? At least stone doesn't lie about wages. Ready, kids?"
         },
         {
@@ -629,7 +629,7 @@
         },
         {
           "speaker_id": "vesper",
-          "speaker": "Vesper Locke",
+          "speaker": "Vesper Vane",
           "text": "Bad news, gentlemen—the artist gave Kaelen a crooked nose and priced your heads at five thousand potch apiece. Good news: Corvus's mercenaries are far too loud to ambush anyone who knows where the Sunken Aqueduct grates lift."
         },
         {
@@ -649,7 +649,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "Three steps left, down the salt-cistern sluice! Honestly, Vesper, when I asked you to fetch my friends discreetly, I did not mean lead half the harbor guild's thugs under my favorite spice warehouse!"
         },
         {
@@ -659,7 +659,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "Soren Halstead! When the barge-runner told me Red Lantern Camp burned to the ground, I—never mind. Put your sword away before you trip on a wet tile. You promised me a quiet summer without ledgers, remember?"
         },
         {
@@ -669,7 +669,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "Clearing your names—or at least keeping you alive long enough to breathe. Corvus froze my merchant-house charter the hour I refused to sign his war-grain levy. So I emptied my vault, bribed two sluice-keepers, and arranged a skiff to Corsair Cove."
         },
         {
@@ -679,8 +679,8 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
-          "text": "You must be Liora—and Kaelen! Soren wrote about you two in every single letter until the margins ran out. Come on—we slip past the hydra-cistern out to the sea caves, where Captain Brennan Holt owes my father's house an old favor."
+          "speaker": "Mireille Halstead",
+          "text": "You must be Liora—and Kaelen! Soren wrote about you two in every single letter until the margins ran out. Come on—we slip past the hydra-cistern out to the sea caves, where Captain Brennan Oakhart owes my father's house an old favor."
         },
         {
           "speaker_id": "narrator",
@@ -689,28 +689,28 @@
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
-          "text": "Well, blow my topgallant! Mireille Laurent dragging half a rebellion through my back door—and bringing the two famous border-rats with Corvus's bounty pinned to their backsides!"
+          "speaker": "Brennan Oakhart",
+          "text": "Well, blow my topgallant! Mireille Halstead dragging half a rebellion through my back door—and bringing the two famous border-rats with Corvus's bounty pinned to their backsides!"
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "Now listen here, kid with the glowing hand. I don't love Orenthia's Senate, and I sure as hell don't love Vaelorian ironclads clogging my river. But my crew bleeds for captains with iron in their spine, not pretty speeches."
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Let me guess—you want a cut of the non-existent treasury, or you want to test the kid's jaw?"
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "Hah! The big sellsword knows river law! Kaelen Vance—you stood your ground against my steel on these planks and didn't flinch once when I offered to sell you to Corvus for ten thousand potch. A boy who won't bend to gold or blades? That's a captain my corsairs can sail behind!"
         },
         {
           "speaker_id": "elena",
           "speaker": "Elena Maris",
-          "text": "Then hoist your sails, Admiral Holt. Our scouts just signaled from the river mouth—the Vaelorian vanguard has seized the northern shore of Silver-Weir Ferry Crossing, and Corvus's mercenaries are marching down the southern road to crush us in a vice."
+          "text": "Then hoist your sails, Admiral Oakhart. Our scouts just signaled from the river mouth—the Vaelorian vanguard has seized the northern shore of Silver-Weir Ferry Crossing, and Corvus's mercenaries are marching down the southern road to crush us in a vice."
         },
         {
           "speaker_id": "narrator",
@@ -720,7 +720,7 @@
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "Damnation—the tide's running low! Two of our refugee barges grounded on the middle shoal! If we push off right now, we clear the blockade; wait five minutes, and their archers turn those decks into pincushions!"
         },
         {
@@ -741,7 +741,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "Soren? Get on the barge—Brennan's casting off the stern line! Why are you taking off your compass?!"
         },
         {
@@ -771,7 +771,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "Soren, please—don't walk into Vaelor alone! You're one boy with a cursed mark on your palm—they'll kill you or hollow you out!"
         },
         {
@@ -843,26 +843,26 @@
           "speaker_id": "narrator",
           "speaker": "Narrator",
           "bgm": "bgm_port_sunhaven",
-          "text": "Lanterns swing from braided rigging above the wet timber pier of Corsair Cove. Dozens of grinning river pirates ring the deck as Captain Brennan Holt kicks an empty rum barrel aside and draws his salt-pitted cutlass."
+          "text": "Lanterns swing from braided rigging above the wet timber pier of Corsair Cove. Dozens of grinning river pirates ring the deck as Captain Brennan Oakhart kicks an empty rum barrel aside and draws his salt-pitted cutlass."
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "Now hold your horses, Lady Mireille—your gold's always good in my cove, and Elena Maris has a brain sharper than a harpoon. But ships don't follow coin when imperial fire-barges are coming down the Silver-Weir."
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "My boys want to know who's holding the helm! So step onto the weathered planks, Kaelen Vance. Just your tonfas against my cutlass—no runes, no tricks, no crying to your big mercenary."
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
-          "text": "Go easy on the kid's ribs, Holt—he jumped off a gorge two days ago."
+          "speaker": "Garrick Thorne",
+          "text": "Go easy on the kid's ribs, Oakhart—he jumped off a gorge two days ago."
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "Hah! Then he already knows how to swim if I knock him off the dock! Show me what you're made of, kid—win my respect, and every fast cutter on the Silver-Weir flies your flag!"
         }
       ]
@@ -894,7 +894,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "Because Soren has been carrying a winter he wasn't even born for, Liora."
         },
         {
@@ -904,17 +904,17 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "Last autumn, when we were auditing the Sunhaven granary rolls together, he found the old Senate shipping ledgers from thirty years ago—the exact profit margins Lord Corvus's family made the week they locked Emerald Bridge during the Great Winter Famine."
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "He didn't yell. He didn't tear the page. He just sat there until the candles burned down to puddles and whispered, 'If good men only plead, hungry men die.' I should have known then what that Seal would do to a heart like his."
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "Here—drink something warm before the river chill settles in your bones. My rum's strong enough to strip barnacles, and tonight we could all use a little barnacle-stripping."
         },
         {
@@ -948,32 +948,32 @@
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "Look at those deep-water pilings along the western cliff! Give my carpenters ten pine beams and a barrel of pine tar, and we could moor twenty river cutters out of sight of every Senate patrol!"
         },
         {
           "speaker_id": "torin",
-          "speaker": "Torin Ironhand",
+          "speaker": "Torin Ironbrow",
           "text": "Pine tar?! Bah! You river rats glue ships together with sap and prayers! Give me proper Cinderpeak rivets and bolted iron stanchions, and not even a Vaelorian ram-barge will chip that pier!"
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "text": "You put five tons of dwarven iron on a wooden jetty and it'll sink straight to the mud before lunch, beard-brain!"
         },
         {
           "speaker_id": "rowan",
-          "speaker": "Rowan Alder",
+          "speaker": "Rowan Emberkettle",
           "text": "Easy, both of you—and easy on the causeway stones, friends. The river ivy's pried half the mortar loose over the last century. I've patrolled Whispering Woods for fifteen summers, and even the deer won't cross onto Fortress Alabaster after sundown."
         },
         {
           "speaker_id": "torin",
-          "speaker": "Torin Ironhand",
+          "speaker": "Torin Ironbrow",
           "text": "Bah! Deer don't know good masonry when it kicks 'em in the antlers! Look at that curtain wall—cut Cinderpeak limestone, interlocked without cheap lime! Give me three bellows, a wagon of river coal, and a week of swearing, and I'll have a smithy ringing louder than Brassgate!"
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Easy, master smith—we haven't even kicked the ghosts out of the kitchen yet. Though I gotta hand it to you, Elena: an island keep dead center in the Silver-Weir? Neither Orenthia's Senate nor Vaelor's cavalry can touch it without boats."
         },
         {
@@ -983,7 +983,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "And look behind us on the Cedarvale road, Kaelen. Word of your stand at the Ferry Crossing traveled faster than Corvus's warrants. Greenhollow survivors, runaway river hands, Cedarvale carpenters—two hundred ordinary folk walked through the woods just hoping you had a roof."
         },
         {
@@ -998,7 +998,7 @@
         },
         {
           "speaker_id": "rowan",
-          "speaker": "Rowan Alder",
+          "speaker": "Rowan Emberkettle",
           "text": "My forest wardens will hold the western shore approaches while you clear the inner court. A grove survives winter only when its roots weave together—and right now, this valley needs deeper roots than the Senate can offer."
         },
         {
@@ -1009,7 +1009,7 @@
         },
         {
           "speaker_id": "vesper",
-          "speaker": "Vesper Locke",
+          "speaker": "Vesper Vane",
           "text": "Whoa—Kaelen, your hand! Don't look now, boss, but that giant slab of stone is answering your Seal!"
         },
         {
@@ -1019,12 +1019,12 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
-          "text": "Well I'll be damned... 'Garrick Stone,' right there in glowing gold. Never had my name carved on anything nicer than a tavern debt slate before. Feels strange—like somebody expects me to behave."
+          "speaker": "Garrick Thorne",
+          "text": "Well I'll be damned... 'Garrick Thorne,' right there in glowing gold. Never had my name carved on anything nicer than a tavern debt slate before. Feels strange—like somebody expects me to behave."
         },
         {
           "speaker_id": "talia",
-          "speaker": "Talia Reid",
+          "speaker": "Talia Wren",
           "text": "Heh. Don't worry, Garrick—even magic stone knows better than to expect miracles. Still... look at how bright those ten names shine together."
         },
         {
@@ -1070,7 +1070,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "require_flag": "flag_choice_ch04_free_oath",
           "text": "No forced levies, no merchant monopolies, no locked granaries. Put that in ink, Kaelen Vance, and half the guilds of Orenthia will tear down Corvus's banners themselves."
         },
@@ -1082,7 +1082,7 @@
         },
         {
           "speaker_id": "torin",
-          "speaker": "Torin Ironhand",
+          "speaker": "Torin Ironbrow",
           "text": "Hah! Hear that roar?! Sounds like a forge bellow waking up after winter! Wait—feel that tremor under your boots? That ain't cheering!"
         },
         {
@@ -1099,7 +1099,7 @@
         },
         {
           "speaker_id": "garrick",
-          "speaker": "Garrick Stone",
+          "speaker": "Garrick Thorne",
           "text": "Every time we try to unpack our bags, a statue tries to flatten us! Come on, Torin, Rowan—let's introduce our new landlord to some frontier steel!"
         }
       ]
@@ -1121,12 +1121,12 @@
         },
         {
           "speaker_id": "torin",
-          "speaker": "Torin Ironhand",
+          "speaker": "Torin Ironbrow",
           "text": "Whoever built this flue was a poet, not a mason—half the smoke goes sideways if the north wind blows! Still... not bad stone. Bring me your tonfas tomorrow, Commander. I'll fit 'em with forged brass collars so they stop splitting on imperial shields."
         },
         {
           "speaker_id": "rowan",
-          "speaker": "Rowan Alder",
+          "speaker": "Rowan Emberkettle",
           "text": "Look by the courtyard fountain, Liora. I brought a young willow cutting from the river bend below Greenhollow. Give it good silt and two seasons, and you'll have shade right outside the Great Hall."
         },
         {
@@ -1136,7 +1136,7 @@
         },
         {
           "speaker_id": "mireille",
-          "speaker": "Mireille Laurent",
+          "speaker": "Mireille Halstead",
           "text": "We have enough salt pork and barley for twelve days, Elena, and three Cedarvale millers offered to mend the lower pier tomorrow. If we open safe river anchorage, artisans will find us from every corner of the basin."
         },
         {
@@ -1172,7 +1172,7 @@
         },
         {
           "speaker_id": "brennan",
-          "speaker": "Captain Brennan Holt",
+          "speaker": "Brennan Oakhart",
           "require_flag": "flag_choice_ch04_campfire_toast",
           "text": "Hah! Hear, hear! To the Ashen Banner—may our timber stay dry, our stew stay hot, and every corrupt senator choke on his own ledger!"
         },

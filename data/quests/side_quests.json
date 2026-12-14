@@ -1,0 +1,886 @@
+{
+  "version": "1.0",
+  "side_quests": [
+    {
+      "id": "sq_01_lost_hounds_of_border_road",
+      "title": "Lanterns in the River Fog",
+      "region": "Silver-Weir Border",
+      "available_act": 1,
+      "giver_star_id": "rory_hound",
+      "giver_map": "border_watch_road",
+      "summary": "Thick autumn river fog has rolled over Border Watch Road, separating three Greenhollow refugee children—and gamekeeper Rory Bramble's lead rescue hound—from their wagon train while Vaelorian outriders prowl the highway.",
+      "stages": [
+        {
+          "map_id": "border_watch_road",
+          "objective": "Follow the bronze collar-bells of Rory's hound along the northern watchtower ditch and scatter the brigands blocking the trail.",
+          "flag": "flag_sq01_track_found"
+        },
+        {
+          "map_id": "red_lantern_camp",
+          "objective": "Trace the pawprints into the collapsed supply cellar of Red Lantern Camp and guide the three stranded children out before an imperial patrol arrives.",
+          "flag": "flag_sq01_children_rescued"
+        },
+        {
+          "map_id": "greenhollow_village",
+          "objective": "Deliver the children safely to Marta's hearth in Greenhollow Village and return to Rory Bramble to earn his loyalty.",
+          "flag": "flag_sq01_completed"
+        }
+      ],
+      "reward_potch": 1200,
+      "reward_items": [
+        "acc_leather_boots",
+        "item_medicine",
+        "item_revival_herb"
+      ],
+      "reward_star_id": "rory_hound",
+      "lore_epilogue": "Rory's rescue hounds soon became fixtures along Fortress Alabaster's river piers, barking joyfully whenever ferryboats arrived with displaced borderland families—and stubbornly sleeping on Fenris Ashenpaw's cloak every evening."
+    },
+    {
+      "id": "sq_02_echoes_of_red_lantern",
+      "title": "The Charred Pennant of the Youth Brigade",
+      "region": "Silver-Weir Border",
+      "available_act": 2,
+      "giver_star_id": "brennan",
+      "giver_map": "willow_shrine",
+      "summary": "Mercenary scavengers have been looting the brass muster-tags and personal keepsakes left behind at Red Lantern Gorge. Brennan Oakhart asks Kaelen to recover their fallen brigade-mates' tokens so their families in Greenhollow can mourn in peace.",
+      "stages": [
+        {
+          "map_id": "red_lantern_camp",
+          "objective": "Search the burned barracks overlooking the gorge and defeat the scavengers ransacking the Youth Brigade's memorial cairn.",
+          "flag": "flag_sq02_tokens_recovered"
+        },
+        {
+          "map_id": "sunken_reliquary",
+          "objective": "Retrieve the scorched brigade muster roll swept into the Sunken Reliquary's outer cistern the night Kaelen and Soren leaped the cliff.",
+          "flag": "flag_sq02_muster_roll_found"
+        },
+        {
+          "map_id": "greenhollow_village",
+          "objective": "Return the brass tokens to Naomi Spindle and the grieving borderland households so no fallen cadet goes unnamed.",
+          "flag": "flag_sq02_families_consoled"
+        },
+        {
+          "map_id": "willow_shrine",
+          "objective": "Carve the lost brigade's names into a cedar memorial plaque beneath the weeping willow alongside Brennan and Liora.",
+          "flag": "flag_sq02_completed"
+        }
+      ],
+      "reward_potch": 2400,
+      "reward_items": [
+        "acc_willow_charm",
+        "helm_silver_circlet",
+        "key_old_book_1"
+      ],
+      "reward_star_id": null,
+      "lore_epilogue": "Long after the smoke cleared from Red Lantern Gorge, travelers crossing the Willow Shrine meadow stopped to leave fresh reeds beneath Brennan's carved plaque, remembering the farmboys who refused to let betrayal have the final word."
+    },
+    {
+      "id": "sq_03_shrine_of_the_hundredth_candle",
+      "title": "Twilight Lanterns Beneath the Willow",
+      "region": "Silver-Weir Border",
+      "available_act": 4,
+      "giver_star_id": "sera_willowkeep",
+      "giver_map": "willow_shrine",
+      "summary": "As the Twin Seals pull the continent toward collision, the twelve stone lanterns ringing Willow Shrine have gone cold. Shrine-maiden Sera Willowkeep asks Kaelen to rekindle them with an undying hearth-spark and silver-willow oil before the siege of Ironcrown.",
+      "stages": [
+        {
+          "map_id": "sunken_reliquary",
+          "objective": "Descend to the amber monolith chamber and draw a living ember from the plinth where the Seal of Ember first awakened.",
+          "flag": "flag_sq03_ember_spark"
+        },
+        {
+          "map_id": "greenhollow_village",
+          "objective": "Collect cold-pressed silver-willow oil from the village millwrights and listen to elders recall the winter Kaelen, Soren, and Liora first swore brotherhood.",
+          "flag": "flag_sq03_willow_oil"
+        },
+        {
+          "map_id": "fortress_great_hall",
+          "objective": "Hold the lit wick beside the Stone Tablet of Embers so its flame carries the quiet resonance of every Star beneath the Ashen Banner.",
+          "flag": "flag_sq03_tablet_blessed"
+        },
+        {
+          "map_id": "willow_shrine",
+          "objective": "Light all twelve stone lanterns around the weeping willow with Sera as amber dusk settles over the river.",
+          "flag": "flag_sq03_completed"
+        }
+      ],
+      "reward_potch": 6500,
+      "reward_items": [
+        "item_sacred_ash",
+        "acc_starlight_brooch"
+      ],
+      "reward_star_id": "sera_willowkeep",
+      "lore_epilogue": "Even on the stormiest nights of the Ironcrown campaign, fishermen on the lower Silver-Weir swore they could see twelve steady golden lights glowing beneath the weeping willow—guiding home anyone who still believed in mercy."
+    },
+    {
+      "id": "sq_04_sunken_lantern_of_corsair_cove",
+      "title": "The Sunken Lantern of Corsair Cove",
+      "region": "Sunhaven & Corsairs",
+      "available_act": 2,
+      "giver_star_id": "calista_solano",
+      "giver_map": "corsair_cove",
+      "summary": "A generation ago, Corsair Cove's founders sank their brass reef-lantern—the Tide-Watcher—in a flooded sea-grotto to baffle imperial tax cutters. Now Vaelorian blockade ships are probing the shoals, and Admiral Calista Solano needs pearl-diver Corin Salt's help to raise and relight it.",
+      "stages": [
+        {
+          "map_id": "corsair_cove",
+          "objective": "Meet Corin Salt on the lantern pier and piece together the weathered tidal chart locating the collapsed coastal grotto.",
+          "flag": "flag_sq04_chart_read"
+        },
+        {
+          "map_id": "sunken_aqueduct",
+          "objective": "Navigate the salt-flooded sluice beneath Sunhaven into the submerged sea-vault and defeat the cistern predators guarding the brass lantern housing.",
+          "flag": "flag_sq04_lantern_recovered"
+        },
+        {
+          "map_id": "sunhaven_docks",
+          "objective": "Bring the salt-encrusted Tide-Watcher to master shipwright Leander Keel to refit its storm-glass lenses with clear Sunhaven amber oil.",
+          "flag": "flag_sq04_lantern_repaired"
+        },
+        {
+          "map_id": "corsair_cove",
+          "objective": "Hoist the relit Tide-Watcher atop the sea-arch, guiding seven stranded refugee grain sloops safely through the hidden reefs past Vaelor's patrol cutters.",
+          "flag": "flag_sq04_completed"
+        }
+      ],
+      "reward_potch": 3200,
+      "reward_items": [
+        "armor_sunhaven_coat",
+        "acc_water_amulet",
+        "trade_pearls"
+      ],
+      "reward_star_id": "corin_salt",
+      "lore_epilogue": "With the Tide-Watcher shining green-gold from the cove arch, Corsair Cove transformed from a smuggler's hideout into an open sanctuary harbor—and Corin Salt proudly kept the brass key hanging from his harpoon belt."
+    },
+    {
+      "id": "sq_05_aqueduct_amber_tincture",
+      "title": "Resin & Ruin Below the Quays",
+      "region": "Sunhaven & Corsairs",
+      "available_act": 2,
+      "giver_star_id": "soraya_alchemy",
+      "giver_map": "sunhaven_port",
+      "summary": "Wounded dockworkers and war refugees crowd Sunhaven's harbor infirmary while Lord Corvus's harbor wardens impound medical spirits as wartime contraband. Desert chemist Soraya Al-Mansur believes distilled river-amber from the Sunken Aqueduct can brew a lifesaving antiseptic salve.",
+      "stages": [
+        {
+          "map_id": "sunhaven_docks",
+          "objective": "Slip past the bribed harbor customs clerks and recover Soraya's impounded copper alembic stills from the waterfront lockup.",
+          "flag": "flag_sq05_alembic_recovered"
+        },
+        {
+          "map_id": "sunken_aqueduct",
+          "objective": "Descend into the moss-choked cistern arches to harvest luminous river-amber deposits while driving off venomous aqueduct slimes.",
+          "flag": "flag_sq05_amber_harvested"
+        },
+        {
+          "map_id": "sunhaven_port",
+          "objective": "Help Soraya and Mireille Halstead distill the first crates of amber salve and deliver them to the refugee beds along the quay.",
+          "flag": "flag_sq05_completed"
+        }
+      ],
+      "reward_potch": 2800,
+      "reward_items": [
+        "item_panacea",
+        "item_mega_medicine",
+        "acc_antidote_brooch"
+      ],
+      "reward_star_id": "soraya_alchemy",
+      "lore_epilogue": "Soraya's amber-resin formula cut battlefield fever deaths in half across the Ashen Banner—and her quiet chemistry bench in Fortress Alabaster's market wing became the one room where even Brina Spark remembered to walk softly."
+    },
+    {
+      "id": "sq_06_smuggled_senate_manifest",
+      "title": "Shadows on the Cargo Ledger",
+      "region": "Sunhaven & Corsairs",
+      "available_act": 1,
+      "giver_star_id": "nyx",
+      "giver_map": "sunhaven_port",
+      "summary": "Three barges of Orenthian relief wheat reported sunk off the estuary have turned up on the black market at quadruple price. Private investigator Nyx Veil asks Kaelen's help to trace the forged bills of lading before the smugglers vanish upriver.",
+      "stages": [
+        {
+          "map_id": "sunhaven_docks",
+          "objective": "Cross-check warehouse crate tallies with cargo clerk Gideon Ledger to identify the duplicate wax seals stamped in Senate ink.",
+          "flag": "flag_sq06_crates_traced"
+        },
+        {
+          "map_id": "silverweir_ferry_crossing",
+          "objective": "Intercept the midnight barge transfer at the timber ferry-slip and seize the coded manifest from Lord Corvus's hired factors.",
+          "flag": "flag_sq06_manifest_seized"
+        },
+        {
+          "map_id": "sunhaven_port",
+          "objective": "Deliver the seized manifest to Nyx Veil in the canal alleys, exposing the profiteering ring and winning her services as Fortress Alabaster's detective.",
+          "flag": "flag_sq06_completed"
+        }
+      ],
+      "reward_potch": 1800,
+      "reward_items": [
+        "helm_feathered_hat",
+        "item_smoke_bomb",
+        "acc_guard_ring"
+      ],
+      "reward_star_id": "nyx",
+      "lore_epilogue": "Pinned to Nyx's corkboard beside her monocle, that water-stained shipping manifest became the first thread that unraveled Lord Corvus's entire wartime syndicate—and proved that a sharp notebook could outmatch a senator's gold."
+    },
+    {
+      "id": "sq_07_famine_grain_ledgers",
+      "title": "The Stolen Famine Ledgers",
+      "region": "Cedarvale & Senate",
+      "available_act": 2,
+      "giver_star_id": "julian_quill",
+      "giver_map": "senate_undercroft",
+      "summary": "Thirty winters ago, the Orenthia Senate locked Emerald Bridge during Vaelor's Great Winter Famine—yet the original relief-grain ledgers proving Lord Corvus's house sabotaged northern mercy barges were hidden underground. Assistant archivist Julian Quill begs Kaelen to rescue the ledgers before inquisitors burn them.",
+      "stages": [
+        {
+          "map_id": "senate_undercroft",
+          "objective": "Outmaneuver Corvus's torch-bearing inquisitors in the flooded tax-vaults and recover the ironbound Winter-30 Relief Grain Ledgers.",
+          "flag": "flag_sq07_vault_ledgers_found"
+        },
+        {
+          "map_id": "emerald_bridge",
+          "objective": "Compare the recovered ledgers against the old gatehouse lock-register with Sergeant Darius Flint to confirm the names of the turned-back barges.",
+          "flag": "flag_sq07_toll_log_verified"
+        },
+        {
+          "map_id": "cedarvale_town",
+          "objective": "Present certified transcripts to granary steward Arthur Tally and envoy Beatrix Holt so the river guilds know the honest history of the war.",
+          "flag": "flag_sq07_truth_published"
+        },
+        {
+          "map_id": "orenthia_senate_city",
+          "objective": "Nail the authenticated ledger abstracts to the Senate Rotunda columns in broad daylight, stripping away Corvus's moral veneer.",
+          "flag": "flag_sq07_completed"
+        }
+      ],
+      "reward_potch": 3800,
+      "reward_items": [
+        "acc_gold_emblem",
+        "key_old_book_2",
+        "item_feast_ration"
+      ],
+      "reward_star_id": "julian_quill",
+      "lore_epilogue": "When copies of the Winter-30 Ledgers reached Vaelorian border towns, older farmers wept not in rage, but in astonishment that Orenthians had finally admitted what was done—laying the first quiet cornerstone of the postwar Grain Charter."
+    },
+    {
+      "id": "sq_08_whispering_cedar_poachers",
+      "title": "The Ghosts of Whispering Woods",
+      "region": "Cedarvale & Senate",
+      "available_act": 2,
+      "giver_star_id": "malcolm_greatsword",
+      "giver_map": "whispering_woods",
+      "summary": "Armed mercenary overseers backed by corrupt Senate ship-brokers are clear-cutting Cedarvale's ancient windbreak cedars, driving panicked forest beasts onto refugee roads. Disillusioned militia captain Malcolm Blackwood asks Kaelen to break the timber ring without harming coerced local woodcutters.",
+      "stages": [
+        {
+          "map_id": "cedarvale_town",
+          "objective": "Speak with botanist Maren Clover and indebted woodcutters to locate the overseers' camp and uncover their predatory loan contracts.",
+          "flag": "flag_sq08_contracts_exposed"
+        },
+        {
+          "map_id": "whispering_woods",
+          "objective": "Confront the mercenary timber-wardens at the Heart-Cedar Glade, burn their debt-bonds, and drive back the agitated woodland beasts.",
+          "flag": "flag_sq08_glade_defended"
+        },
+        {
+          "map_id": "cedarvale_town",
+          "objective": "Return the confiscated logging tools to Cedarvale's families as Malcolm Blackwood lifts his bastard sword in defense of the Ashen Banner.",
+          "flag": "flag_sq08_completed"
+        }
+      ],
+      "reward_potch": 3000,
+      "reward_items": [
+        "armor_ranger_cloak",
+        "trade_amber",
+        "sharp_steel_stone"
+      ],
+      "reward_star_id": "malcolm_greatsword",
+      "lore_epilogue": "Cedarvale's woodcutters planted three fresh cedar saplings for every trunk felled by the mercenaries, and Malcolm—who once swore never to serve another banner—stood watch beside the glade each autumn thereafter."
+    },
+    {
+      "id": "sq_09_rooftops_of_winter_firewood",
+      "title": "Chimneys of the Silver Quarter",
+      "region": "Cedarvale & Senate",
+      "available_act": 2,
+      "giver_star_id": "vex_sparrow",
+      "giver_map": "sunken_aqueduct",
+      "summary": "Lord Corvus's special levy has confiscated the winter coal and firewood stipends reserved for Orenthia Senate City's canal orphanages. Rooftop burglar Vex Sparrow pitches Kaelen a daring, bloodless midnight caper to steal the citizens' own coin straight back out of Corvus's private strongroom.",
+      "stages": [
+        {
+          "map_id": "orenthia_senate_city",
+          "objective": "Meet Vex's urchin lookouts along the canal stone-bridges and memorize the watch-bell rotation of Corvus's private treasury guards.",
+          "flag": "flag_sq09_patrol_mapped"
+        },
+        {
+          "map_id": "senate_undercroft",
+          "objective": "Slip into the side-cistern strongroom, defeat the hired vault-captain, and hoist out the impounded orphanage firewood chest.",
+          "flag": "flag_sq09_chest_liberated"
+        },
+        {
+          "map_id": "orenthia_senate_city",
+          "objective": "Leave coal vouchers tucked beneath every canal tenement door before sunrise, earning Vex Sparrow's grin and allegiance.",
+          "flag": "flag_sq09_completed"
+        }
+      ],
+      "reward_potch": 3400,
+      "reward_items": [
+        "helm_shadow_mask",
+        "acc_speed_ring",
+        "item_smoke_bomb"
+      ],
+      "reward_star_id": "vex_sparrow",
+      "lore_epilogue": "By noon, thin grey plumes of hearth-smoke curled from every chimney in the Silver Quarter, while Lord Corvus fumed over a single sparrow-feather left neatly centered on his empty ledger desk."
+    },
+    {
+      "id": "sq_10_green_beacons_of_mirefen",
+      "title": "Seven Beacons in the Mist",
+      "region": "Mirefen & Highspire Abbey",
+      "available_act": 2,
+      "giver_star_id": "silas_warden",
+      "giver_map": "mirefen_outpost",
+      "summary": "Vaelorian skirmishers snuffed out Mirefen's green cypress signal beacons, leaving fishing skiffs and grain punts trapped in the deadly mist-quicksand. Marsh guide Silas Moor needs Kaelen's squad to relight the drowned causeway braziers and clear the fen-wyrms nesting in the dark.",
+      "stages": [
+        {
+          "map_id": "mirefen_outpost",
+          "objective": "Prepare waterproof peat-pitch torches with herbalist Cora Nightshade and memorize Silas's safe-plank markings.",
+          "flag": "flag_sq10_torches_prepared"
+        },
+        {
+          "map_id": "mist_marsh_ruins",
+          "objective": "Fight across the half-drowned causeways of Mist Marsh Ruins to relight all three stone signal braziers and slay the Mirefen Fen-Wyrm brood.",
+          "flag": "flag_sq10_beacons_lit"
+        },
+        {
+          "map_id": "mirefen_outpost",
+          "objective": "Guide the stranded reed-skiffs back to the stilt piers by emerald lantern-light as Silas Moor pledges his spear to Fortress Alabaster.",
+          "flag": "flag_sq10_completed"
+        }
+      ],
+      "reward_potch": 3600,
+      "reward_items": [
+        "armor_ninja_garb",
+        "trade_dye",
+        "ing_eel"
+      ],
+      "reward_star_id": "silas_warden",
+      "lore_epilogue": "Not a single punt was lost to the Mirefen bog for the rest of the war—and travelers sworn to peace always left a dry pinch of cypress resin at Silas's pier post in silent thanks."
+    },
+    {
+      "id": "sq_11_highspire_plague_bell",
+      "title": "The Plague Bell of Highspire",
+      "region": "Mirefen & Highspire Abbey",
+      "available_act": 3,
+      "giver_star_id": "alaric_bell",
+      "giver_map": "plague_catacombs",
+      "summary": "Though Malakor's main blight-censers were broken, Highspire's ancient bronze vesper bell still tolls with a sickly green shimmer each evening, wafting alchemical fever-fumes up from a hidden crucible sealed beneath the ossuary. Brother Alaric and Yves Bellringer ask Kaelen to purge the crypt and restore the abbey's true voice.",
+      "stages": [
+        {
+          "map_id": "highspire_abbey",
+          "objective": "Consult Abbess Magdalena and stained-glass mage Elara Sunweaver to forge a dawn-prism lantern that exposes hidden blight-conduits in stone.",
+          "flag": "flag_sq11_prism_lantern_made"
+        },
+        {
+          "map_id": "mirefen_outpost",
+          "objective": "Obtain concentrated cypress-root neutralizer from Cora Nightshade to quench the subterranean alchemical reservoir safely.",
+          "flag": "flag_sq11_antidote_brewed"
+        },
+        {
+          "map_id": "plague_catacombs",
+          "objective": "Descend to the deepest ossuary vault, defeat the lingering blight-bound horrors, and shatter the concealed alchemical crucible.",
+          "flag": "flag_sq11_crucible_shattered"
+        },
+        {
+          "map_id": "highspire_abbey",
+          "objective": "Strike the purified bronze belfry bell at sunrise alongside Brother Alaric and Yves, washing clean mountain air across the highland slopes.",
+          "flag": "flag_sq11_completed"
+        }
+      ],
+      "reward_potch": 5200,
+      "reward_items": [
+        "helm_abbey_mitre",
+        "armor_abbey_vestment",
+        "shield_abbey_ward"
+      ],
+      "reward_star_id": "alaric_bell",
+      "lore_epilogue": "When Highspire's clear bronze note rang down into the river valley at dawn, abbey novices opened every shutter to the sunlight—and Brother Alaric carried a shard of that purified bell-metal into every battle thereafter."
+    },
+    {
+      "id": "sq_12_marsh_roots_of_mercy",
+      "title": "The Cypress Antidote",
+      "region": "Mirefen & Highspire Abbey",
+      "available_act": 2,
+      "giver_star_id": "cora_nightshade",
+      "giver_map": "mirefen_outpost",
+      "summary": "A virulent marsh-fever has stricken both Mirefen's stilt-villagers and a stranded patrol of young Vaelorian conscripts marooned on a river sandbar. Quiet apothecary Cora Nightshade refuses to leave anyone to die, asking Kaelen to harvest rare silver-cap moss from the deep ruins.",
+      "stages": [
+        {
+          "map_id": "mist_marsh_ruins",
+          "objective": "Venture deep into the drowned covenant chambers to gather untouched silver-cap moss while shielding Cora from bog stalkers.",
+          "flag": "flag_sq12_moss_collected"
+        },
+        {
+          "map_id": "mirefen_outpost",
+          "objective": "Simmer the fever draught over cypress coals and distribute half to the stilt-village infirmary and half to the shivering enemy conscripts on the sandbar.",
+          "flag": "flag_sq12_draught_shared"
+        },
+        {
+          "map_id": "highspire_abbey",
+          "objective": "Deliver Cora's written swamp-fever treatise up the mountain ridge to Highspire's infirmary, uniting marsh wisdom with abbey medicine.",
+          "flag": "flag_sq12_completed"
+        }
+      ],
+      "reward_potch": 3300,
+      "reward_items": [
+        "item_throat_lozenge",
+        "item_silver_elixir",
+        "acc_antidote_brooch"
+      ],
+      "reward_star_id": "cora_nightshade",
+      "lore_epilogue": "Months later, three of those rescued Vaelorian conscripts laid down their pikes at Iron Pass the moment they recognized Cora's woven cypress satchel on the battlefield, whispering that the Ashen Banner had saved their lives once before."
+    },
+    {
+      "id": "sq_13_cinderpeak_miners_strike",
+      "title": "The Silent Picks of Cinderpeak",
+      "region": "Cinderpeak & Brassgate",
+      "available_act": 3,
+      "giver_star_id": "durin",
+      "giver_map": "cinderpeak_mines",
+      "summary": "After Vaelor's wardens were driven from Cinderpeak, Orenthian merchant factors tried to slash miners' wages and rig ore-scales under the excuse of war emergency. Foreman Durin Basalt has halted every lift in the mountain, and Kaelen must uncover foul play and broker a just forge charter.",
+      "stages": [
+        {
+          "map_id": "cinderpeak_mines",
+          "objective": "Inspect the silent ore-lifts with Durin and Brina Spark, uncovering blasting caps proving hired strikebreakers collapsed the air-drift.",
+          "flag": "flag_sq13_sabotage_discovered"
+        },
+        {
+          "map_id": "ember_foundry_depths",
+          "objective": "Descend across the basalt magma-bridges with Vaelorian sapper Albrecht Brenner to brace the timber props and rescue four trapped dwarven apprentices.",
+          "flag": "flag_sq13_miners_rescued"
+        },
+        {
+          "map_id": "brassgate_citadel",
+          "objective": "Confront the profiteering Orenthian ore-factors in the citadel hall and expose their lead-weighted balance scales before the garrison.",
+          "flag": "flag_sq13_scales_broken"
+        },
+        {
+          "map_id": "cinderpeak_mines",
+          "objective": "Witness Durin Basalt and Torin Ironbrow co-sign the Free Forge Charter, sending fresh ember-ore carts rolling toward Fortress Alabaster.",
+          "flag": "flag_sq13_completed"
+        }
+      ],
+      "reward_potch": 5800,
+      "reward_items": [
+        "armor_cinder_plate",
+        "shield_cinder_aegis",
+        "sharp_ember_alloy"
+      ],
+      "reward_star_id": "albrecht_iron",
+      "lore_epilogue": "The Free Forge Charter hung riveted in bronze beside Cinderpeak's main shaft—guaranteeing fair weight, open air-shafts, and a seat at the table for every miner who kept the mountain's hearths burning."
+    },
+    {
+      "id": "sq_14_brassgate_winch_blueprints",
+      "title": "Gears of the Bronze Bastion",
+      "region": "Cinderpeak & Brassgate",
+      "available_act": 3,
+      "giver_star_id": "kestrel_inez",
+      "giver_map": "brassgate_citadel",
+      "summary": "Retreating imperial governors stole engineer Inez Kestrel's counterweight schematics for Brassgate Citadel's drawbridge and highland water-pumps, leaving the fortress's cisterns dry and its gate-chains strained. Inez enlists Kaelen to retrieve her copper plates and cast new gears.",
+      "stages": [
+        {
+          "map_id": "cinderpeak_mines",
+          "objective": "Track the retreating imperial quartermaster detachment into the upper mine gallery and recover Inez's sealed blueprint cylinder.",
+          "flag": "flag_sq14_blueprints_recovered"
+        },
+        {
+          "map_id": "ember_foundry_depths",
+          "objective": "Bring the schematics to furnace-master Vorn Ashbeard so he can pour two basalt-bronze replacement pinion gears at the volcanic crucible.",
+          "flag": "flag_sq14_gears_forged"
+        },
+        {
+          "map_id": "brassgate_citadel",
+          "objective": "Assist Inez Kestrel and clockmaker Quintus Cog in fitting the new gears, restoring Brassgate's water-pumps and ironclad drawbridge.",
+          "flag": "flag_sq14_completed"
+        }
+      ],
+      "reward_potch": 5400,
+      "reward_items": [
+        "helm_brassgate_helm",
+        "acc_storm_belt",
+        "trade_steel"
+      ],
+      "reward_star_id": "kestrel_inez",
+      "lore_epilogue": "When the restored water-pumps sang back to life along Brassgate's bronze aqueducts, Inez grinned beneath her brass goggles and immediately began sketching a twin-crank river crane for Fortress Alabaster's docks."
+    },
+    {
+      "id": "sq_15_golden_hammer_of_the_magma_vein",
+      "title": "The Mythril Hammer of the Deep Hearth",
+      "region": "Cinderpeak & Brassgate",
+      "available_act": 3,
+      "giver_star_id": "torin",
+      "giver_map": "brassgate_citadel",
+      "summary": "Old guild songs tell of the Golden Mythril Hammer, quenched in Cinderpeak's primordial magma vein and sealed behind a basalt waterfall when war first threatened the mountains. Torin Ironbrow and his ambitious niece Astrid Coalhand ask Kaelen to recover the legendary smithing relic.",
+      "stages": [
+        {
+          "map_id": "cinderpeak_mines",
+          "objective": "Obtain the forgotten ventilation survey from furnace-master Vorn Ashbeard revealing the narrow catwalk behind the magma cascade.",
+          "flag": "flag_sq15_vault_mapped"
+        },
+        {
+          "map_id": "ember_foundry_depths",
+          "objective": "Unlock the deep slag-gate, overcome the molten colossus guarding the First Forge-Master's anvil, and claim the Golden Mythril Hammer.",
+          "flag": "flag_sq15_hammer_claimed"
+        },
+        {
+          "map_id": "brassgate_citadel",
+          "objective": "Quench the hammer's ashwood haft in mountain oil with Torin and Astrid to verify its peerless temper.",
+          "flag": "flag_sq15_hammer_tempered"
+        },
+        {
+          "map_id": "fortress_courtyard",
+          "objective": "Mount the Golden Mythril Hammer over Fortress Alabaster's smithy, unlocking masterwork Level 16 weapon sharpening for every hero.",
+          "flag": "flag_sq15_completed"
+        }
+      ],
+      "reward_potch": 6200,
+      "reward_items": [
+        "hammer_golden",
+        "helm_cinder_crest",
+        "acc_fire_emblem"
+      ],
+      "reward_star_id": null,
+      "lore_epilogue": "Every blow of the Golden Mythril Hammer rang across Fortress Alabaster's courtyard like a cathedral chime—and Torin quietly admitted to Astrid that her temper-lines might one day outshine his own."
+    },
+    {
+      "id": "sq_16_cell_block_of_iron_pass",
+      "title": "The Unbroken Blade of Iron Pass",
+      "region": "Frostwatch Highlands",
+      "available_act": 4,
+      "giver_star_id": "valeria_blade",
+      "giver_map": "iron_pass_fort",
+      "summary": "Imprisoned in the glacial cells beneath Iron Pass Fort for denouncing Prince Malakor's cruelty in open court, Vaelorian champion Valeria Korr refuses to walk free unless the twenty-four farmboy conscripts locked beside her are escorted safely home to Frostwatch.",
+      "stages": [
+        {
+          "map_id": "iron_pass_fort",
+          "objective": "Defeat the diehard inquisitor-wardens in the lower ice-cells, recover Valeria's Thorn-Guard Longsword, and unbolt the conscripts' cages.",
+          "flag": "flag_sq16_prisoners_freed"
+        },
+        {
+          "map_id": "wolf_ridge_trail",
+          "objective": "Escort the frostbitten youths across the aurora-lit ridge trail and repel an ambush by Malakor's remnant Iron Hounds.",
+          "flag": "flag_sq16_escort_safe"
+        },
+        {
+          "map_id": "frostwatch_village",
+          "objective": "Deliver the freed conscripts to Frostwatch Village's warm communal hall as Valeria Korr pledges her unbent sword to Kaelen.",
+          "flag": "flag_sq16_completed"
+        }
+      ],
+      "reward_potch": 7000,
+      "reward_items": [
+        "armor_half_plate",
+        "acc_warlord_band",
+        "item_silver_elixir"
+      ],
+      "reward_star_id": "valeria_blade",
+      "lore_epilogue": "Seeing an Orenthian banner march twenty-four Vaelorian sons safely back to their mothers' hearths broke more northern hostility in one evening than ten treaties could have accomplished in a decade."
+    },
+    {
+      "id": "sq_17_granary_of_the_great_winter",
+      "title": "Bread Across the Frozen River",
+      "region": "Frostwatch Highlands",
+      "available_act": 4,
+      "giver_star_id": "ulfgar",
+      "giver_map": "frostwatch_village",
+      "summary": "An early blizzard has severed Frostwatch Village's imperial supply sleds, reviving bitter memories of the Great Winter Famine thirty years past. Highland elder Ulfgar challenges Kaelen to prove the Ashen Banner is nothing like the old Orenthian Senate.",
+      "stages": [
+        {
+          "map_id": "frostwatch_village",
+          "objective": "Audit the dwindling flour barrels in Frostwatch's stone granary alongside Ulfgar and Vaelorian quartermaster Dietrich Stahl.",
+          "flag": "flag_sq17_shortfall_tallied"
+        },
+        {
+          "map_id": "fortress_market_wing",
+          "objective": "Order Mireille and granary steward Arthur Tally to load three relief wagons of golden Orenthian wheat directly from Fortress Alabaster's stores—free of tariff.",
+          "flag": "flag_sq17_grain_dispatched"
+        },
+        {
+          "map_id": "iron_pass_fort",
+          "objective": "Clear the wind-packed ice avalanche choking the canyon highway with lumberjack Torsten Crag so the relief sleds can cross before nightfall.",
+          "flag": "flag_sq17_pass_cleared"
+        },
+        {
+          "map_id": "frostwatch_village",
+          "objective": "Stand beside Ulfgar as southern drivers and northern villagers unload warm grain sacks side by side in the falling snow.",
+          "flag": "flag_sq17_completed"
+        }
+      ],
+      "reward_potch": 6800,
+      "reward_items": [
+        "armor_frost_mail",
+        "shield_glacier",
+        "trade_furs"
+      ],
+      "reward_star_id": null,
+      "lore_epilogue": "That night, Frostwatch's bakers sent a braided rye loaf back downriver with a single slip of charcoal-written birchbark: 'Emerald Bridge is forgiven. Come home alive.'"
+    },
+    {
+      "id": "sq_18_chronicles_beneath_the_glacier",
+      "title": "Songs of the First Schism",
+      "region": "Frostwatch Highlands",
+      "available_act": 4,
+      "giver_star_id": "freya_storm",
+      "giver_map": "glacier_sanctum",
+      "summary": "Elder Freya Stormcaller feels an ancient resonance trembling beneath the Glacier Sanctum: three ice-entombed friezes recording how the first bearers of the Twin Seals tried to break their blood-curse without slaying one another. Uncovering the lost verses may reveal Soren's only hope.",
+      "stages": [
+        {
+          "map_id": "wolf_ridge_trail",
+          "objective": "Work with mountaineer Bryn Iceaxe and astronomer Celeste Lune to align the three bronze ridge-mirrors and thaw the sealed northern alcove.",
+          "flag": "flag_sq18_mirrors_aligned"
+        },
+        {
+          "map_id": "glacier_sanctum",
+          "objective": "Defeat the crystalline echo-sentinels guarding the submerged chamber and transcribe the forgotten Fourth Chronicle of the Covenant.",
+          "flag": "flag_sq18_chronicle_copied"
+        },
+        {
+          "map_id": "fortress_great_hall",
+          "objective": "Deliver the transcribed Chronicle to Seraphina Dusk and Julian Quill, uncovering the ancient testament that unyielding mercy can shatter the Seals' curse.",
+          "flag": "flag_sq18_completed"
+        }
+      ],
+      "reward_potch": 7400,
+      "reward_items": [
+        "helm_frost_crown",
+        "acc_frost_brooch",
+        "key_old_book_4"
+      ],
+      "reward_star_id": null,
+      "lore_epilogue": "Kaelen read the final margin-note of the Fourth Chronicle in silence until dawn: 'Where steel answers steel, the Crown devours the Ember; where a hundred and eight stars hold open a shield, even ancient law must yield.'"
+    },
+    {
+      "id": "sq_19_deserters_hearth",
+      "title": "Letters Across the Siege Line",
+      "region": "Ironcrown Border",
+      "available_act": 4,
+      "giver_star_id": "roderick",
+      "giver_map": "ironcrown_outskirts",
+      "summary": "After Vaelorian veterans Roderick Greaves and Dietrich Stahl broke with Malakor's atrocities, imperial secret police placed Dietrich's sister and her two young children under house arrest in a stone mill outside Ironcrown. A white raven from dovecote-keeper Edgar Crowquill warns they are slated for the palace dungeons at midnight.",
+      "stages": [
+        {
+          "map_id": "ironcrown_outskirts",
+          "objective": "Meet Edgar Crowquill at the snowbound watch-dovecote and decipher the raven's coded timetable of imperial sentry shifts.",
+          "flag": "flag_sq19_cipher_decoded"
+        },
+        {
+          "map_id": "ironcrown_outskirts",
+          "objective": "Slip through the frozen siege trenches under snow-squall cover, douse the alarm brazier, and free Dietrich's sister and children from the guarded millhouse.",
+          "flag": "flag_sq19_family_rescued"
+        },
+        {
+          "map_id": "wolf_ridge_trail",
+          "objective": "Hold off pursuing imperial hounds along the snowy pine pass while outrider Hector Falkenberg guides the sled to safety.",
+          "flag": "flag_sq19_pursuit_evaded"
+        },
+        {
+          "map_id": "frostwatch_village",
+          "objective": "Reunite Dietrich with his weeping sister beside Frostwatch's hearthfire as Edgar Crowquill brings his white ravens into the Ashen Banner.",
+          "flag": "flag_sq19_completed"
+        }
+      ],
+      "reward_potch": 7600,
+      "reward_items": [
+        "armor_full_plate",
+        "item_phoenix_feather",
+        "item_ashen_nectar"
+      ],
+      "reward_star_id": "edgar_raven",
+      "lore_epilogue": "From Fortress Alabaster's highest rooftop rookery, Edgar Crowquill's white ravens flew back and forth across the siege lines every twilight, carrying hundreds of quiet family letters proving ordinary folk refused to hate one another."
+    },
+    {
+      "id": "sq_20_cassians_unsent_letters",
+      "title": "The Shield of the North's Burden",
+      "region": "Ironcrown Border",
+      "available_act": 4,
+      "giver_star_id": "dietrich",
+      "giver_map": "ironcrown_outskirts",
+      "summary": "Before taking his final stand along the northern approaches, General Cassian Falk entrusted his longtime sergeant Dietrich with a battered tin dispatch box filled with private pension writs and unsent apologies for families ruined by Malakor's orders. Dietrich asks Kaelen to see the old soldier's final debt honored.",
+      "stages": [
+        {
+          "map_id": "ironcrown_outskirts",
+          "objective": "Retrieve General Cassian's tin dispatch box from his abandoned command tent on the snow ridge before stray siege fire consumes it.",
+          "flag": "flag_sq20_box_recovered"
+        },
+        {
+          "map_id": "iron_pass_fort",
+          "objective": "Deliver Cassian's personal silver pension writs to the garrison widows behind Iron Pass Fort, learning he funded their winter coal from his own pay.",
+          "flag": "flag_sq20_writs_delivered"
+        },
+        {
+          "map_id": "greenhollow_village",
+          "objective": "Carry Cassian's final folded letter—addressed to the youths of Red Lantern Gorge—downriver and lay it respectfully upon Greenhollow's memorial stone.",
+          "flag": "flag_sq20_completed"
+        }
+      ],
+      "reward_potch": 7200,
+      "reward_items": [
+        "helm_alabaster_helm",
+        "shield_alabaster",
+        "key_old_book_3"
+      ],
+      "reward_star_id": null,
+      "lore_epilogue": "General Cassian's letter to Red Lantern Gorge held only two lines in stiff soldier's ink: 'A veteran's duty is to keep children from dying in old men's quarrels. I failed you that night; may you build a kinder river than I could.'"
+    },
+    {
+      "id": "sq_21_ashen_sky_dragon_hunt",
+      "title": "Wings of the Ancient Covenant",
+      "region": "Ironcrown Border",
+      "available_act": 4,
+      "giver_star_id": "seraphina",
+      "giver_map": "vault_of_covenants",
+      "summary": "Roused from a millennium of slumber by the clashing resonance of the Seal of Ember and the Seal of Crown, the primordial Ashen Sky Dragon circles the obsidian spires above Ironcrown, poised to reduce both armies and the capital alike to ash. Seraphina urges Kaelen to draw the wyrm into the outer chasm and grant it a warrior's rest.",
+      "stages": [
+        {
+          "map_id": "glacier_sanctum",
+          "objective": "Consult astronomer Celeste Lune and elder Freya Stormcaller to uncover the resonant horn-call that draws the Ancient Covenant Dragon away from populated valleys.",
+          "flag": "flag_sq21_dragon_lore_learned"
+        },
+        {
+          "map_id": "ironcrown_palace",
+          "objective": "Ascend the wind-scoured upper battlements of Ironcrown Palace and blow the Covenant horn to lure the wyrm into the twilight chasm.",
+          "flag": "flag_sq21_dragon_summoned"
+        },
+        {
+          "map_id": "vault_of_covenants",
+          "objective": "Face and vanquish the legendary Ashen Sky Dragon in a climactic 6-hero battle beneath the fractured celestial runes.",
+          "flag": "flag_sq21_dragon_defeated"
+        },
+        {
+          "map_id": "fortress_great_hall",
+          "objective": "Present the dragon's shed luminous scale to Torin Ironbrow and Seraphina Dusk to forge peerless Alabaster Dragonscale armor.",
+          "flag": "flag_sq21_completed"
+        }
+      ],
+      "reward_potch": 15000,
+      "reward_items": [
+        "armor_dragon_armor",
+        "shield_covenant",
+        "helm_sovereign_crown"
+      ],
+      "reward_star_id": null,
+      "lore_epilogue": "As the Ashen Sky Dragon dissolved into a ribbon of warm silver embers drifting north over the glaciers, Seraphina closed her codex with a quiet smile—knowing the age of blood-bound beasts had finally given way to mortal hope."
+    },
+    {
+      "id": "sq_22_iron_skillet_grand_tournament",
+      "title": "The Iron Skillet Grand Tournament",
+      "region": "Fortress Alabaster HQ",
+      "available_act": 3,
+      "giver_star_id": "rowan",
+      "giver_map": "fortress_docks_garden",
+      "summary": "With the northern campaign looming and castle nerves frayed, chef Rowan Emberkettle and eastern culinary duelist Satsuki Morimoto launch the Iron Skillet Grand Tournament in Fortress Alabaster's Cook-Off Arena. Kaelen must forage prized ingredients from every corner of the Silver-Weir and craft a three-course feast worthy of uniting two nations.",
+      "stages": [
+        {
+          "map_id": "fortress_docks_garden",
+          "objective": "Step onto the Cook-Off Arena stage with Rowan and Satsuki to receive the secret tournament theme: 'A Table for Two Nations'.",
+          "flag": "flag_sq22_tournament_entered"
+        },
+        {
+          "map_id": "whispering_woods",
+          "objective": "Forage fresh Whispering Truffles beneath the moss-cedars with botanist Maren Clover for the opening hearth-broth course.",
+          "flag": "flag_sq22_ingredients_gathered"
+        },
+        {
+          "map_id": "cinderpeak_mines",
+          "objective": "Trade with furnace-master Vorn Ashbeard for a pouch of smoky Cinderpeak Fire-Salt to balance northern berry glaze in the decisive main dish.",
+          "flag": "flag_sq22_firesalt_obtained"
+        },
+        {
+          "map_id": "fortress_docks_garden",
+          "objective": "Outcook three renowned challengers—and Satsuki's fierce Dragon-Pepper finale—before judges Barnaby Plum, Greta Ambermug, and Liora.",
+          "flag": "flag_sq22_completed"
+        }
+      ],
+      "reward_potch": 6000,
+      "reward_items": [
+        "ing_caviar",
+        "ing_firesalt",
+        "ing_saffron",
+        "item_ashen_nectar"
+      ],
+      "reward_star_id": "satsuki",
+      "lore_epilogue": "When judges and onlookers finished scraping every plate clean, Satsuki set her santoku knife beside Rowan's cleaver and laughed for the first time all season—declaring Fortress Alabaster's mess hall the finest kitchen on either side of the sea."
+    },
+    {
+      "id": "sq_23_portrait_gallery_of_108",
+      "title": "The 108-Star Portrait Gallery",
+      "region": "Fortress Alabaster HQ",
+      "available_act": 3,
+      "giver_star_id": "dorian_paint",
+      "giver_map": "fortress_great_hall",
+      "summary": "Watercolor painter Dorian Ochre fears that future chronicles will reduce the War of the Ashen Banner to cold troop numbers and kingly decrees. He commissions Kaelen to gather rare regional pigments and help coax bashful heroes into sitting for a grand 108-Star Portrait Gallery lining Fortress Alabaster's Great Hall.",
+      "stages": [
+        {
+          "map_id": "fortress_great_hall",
+          "objective": "Help Dorian Ochre and stone-carver Mateo Carvajal mount the sunlit limestone frames along the Great Hall's vaulted gallery walkway.",
+          "flag": "flag_sq23_gallery_framed"
+        },
+        {
+          "map_id": "mirefen_outpost",
+          "objective": "Acquire deep emerald-black Mirefen Peat-Dye and translucent Whispering Amber glaze from the wetland dye-vats.",
+          "flag": "flag_sq23_pigments_found"
+        },
+        {
+          "map_id": "sunhaven_port",
+          "objective": "Purchase ground cobalt-lapis pigment from antiques appraiser Balthazar Lens and talk gruff veterans Garrick and Torin into sitting still for their portraits.",
+          "flag": "flag_sq23_sittings_done"
+        },
+        {
+          "map_id": "fortress_great_hall",
+          "objective": "Unveil the illuminated 108-Star Portrait Gallery to cheering Stars, honoring every cobbler, baker, scout, and knight who stood under one roof.",
+          "flag": "flag_sq23_completed"
+        }
+      ],
+      "reward_potch": 5500,
+      "reward_items": [
+        "trade_vase",
+        "armor_starlight_robe",
+        "item_rune_tonic"
+      ],
+      "reward_star_id": "dorian_paint",
+      "lore_epilogue": "Centuries later, visitors to the Silver-Weir Civic Academy still lingered longest before Dorian's portraits—marveling not at gleaming armor, but at the ink smudges, flour dust, and stubborn smiles of a hundred and eight ordinary people who changed history."
+    },
+    {
+      "id": "sq_24_steaming_springs_and_starlight",
+      "title": "Heart of the White Bastion",
+      "region": "Fortress Alabaster HQ",
+      "available_act": 3,
+      "giver_star_id": "orlov_bath",
+      "giver_map": "fortress_docks_garden",
+      "summary": "While reinforcing the castle piers, bathhouse master Orlov Steam and architect Willem Stone uncover a forgotten geothermal spring vault carved by Fortress Alabaster's original builders. Restoring the ancient thermal valves and gathering soothing botanicals will turn the stronghold's cedar bathhouse into a beloved hearth of camaraderie.",
+      "stages": [
+        {
+          "map_id": "fortress_docks_garden",
+          "objective": "Explore the steaming limestone fissure beneath the terraced orchard with Orlov Steam and old caretaker Hemlock to unseal the century-old sluice gate.",
+          "flag": "flag_sq24_fissure_opened"
+        },
+        {
+          "map_id": "sunken_aqueduct",
+          "objective": "Salvage three intact bronze thermal-valves from Sunhaven's ancient aqueduct ruins so Willem Stone can regulate the hot-spring pressure safely.",
+          "flag": "flag_sq24_valves_recovered"
+        },
+        {
+          "map_id": "sunhaven_port",
+          "objective": "Collect fragrant cedar-oil and eucalyptus cuttings from florist Florian Briar alongside silver-willow infusions from tea-master Sybil Camellia.",
+          "flag": "flag_sq24_aromatics_gathered"
+        },
+        {
+          "map_id": "fortress_docks_garden",
+          "objective": "Open the Grand Alabaster Cedar Bathhouse at twilight as Orenthian knights, Vaelorian defectors, and Highland warriors soak away the ache of war together.",
+          "flag": "flag_sq24_completed"
+        }
+      ],
+      "reward_potch": 5600,
+      "reward_items": [
+        "armor_ashen_sovereign",
+        "item_feast_ration",
+        "item_rune_tonic"
+      ],
+      "reward_star_id": "orlov_bath",
+      "lore_epilogue": "Master Orlov hung a carved cedar sign above the bathhouse archway that no general ever dared remove: 'Leave Banners, Grudges, and Boots Outside—Inside, Every Star Is Just Cold Feet Looking for Warm Water.'"
+    }
+  ]
+}

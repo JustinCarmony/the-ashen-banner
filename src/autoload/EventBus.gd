@@ -23,3 +23,7 @@ signal shop_requested(shop_id: String)
 signal minigame_requested(minigame_id: String, context: Dictionary)
 signal notification_banner(title: String, subtitle: String, icon_type: String)
 signal ending_triggered(ending_id: String)
+
+
+func _ready() -> void:
+	GamepadBinder.bind_defaults()

@@ -32,8 +32,10 @@ func get_sharpen_cost(current_weapon_lv: int) -> int:
 	if current_weapon_lv >= GameState.MAX_WEAPON_LEVEL:
 		return -1
 	for bt in DataRegistry.blacksmith_tiers:
-		if int(bt.get("level", 0)) == current_weapon_lv + 1:
-			return int(bt.get("cost", 300 * (current_weapon_lv + 1)))
+		if int(bt.get("level", 0)) == current_weapon_lv:
+			var c: int = int(bt.get("cost_to_next", bt.get("cost", 0)))
+			if c > 0:
+				return c
 	return 250 * (current_weapon_lv + 1) * (current_weapon_lv + 1)
 
 
@@ -92,7 +94,7 @@ func get_detective_hints(limit: int = 5) -> Array[Dictionary]:
 
 
 func run_cooking_showdown(appetizer_id: String, main_id: String, dessert_id: String) -> Dictionary:
-	## 3-round Iron Chef Cooking Showdown scored by 3 random Star Judges!
+	## 3-round Iron Chef Cooking Showdown scored by 3 random Star Judges (calibrated to cooking_recipes.json 0-300 scale)!
 	var judges: Array = DataRegistry.cooking_judges.duplicate(true)
 	var chosen_judges: Array = []
 	for _i in range(min(3, judges.size())):
@@ -102,7 +104,7 @@ func run_cooking_showdown(appetizer_id: String, main_id: String, dessert_id: Str
 
 	var dish_ids := [appetizer_id, main_id, dessert_id]
 	var player_score := 0
-	var rival_score := rng.randi_range(26, 38)
+	var rival_score := rng.randi_range(195, 255)
 	var judge_notes: Array[String] = []
 
 	for j in chosen_judges:
@@ -111,16 +113,28 @@ func run_cooking_showdown(appetizer_id: String, main_id: String, dessert_id: Str
 		var dislikes: Array = j.get("dislikes", [])
 		for did in dish_ids:
 			var rec := _find_recipe(did)
-			var pts := int(rec.get("base_score", 4))
-			var flavor := str(rec.get("flavor", "savory"))
-			if likes.has(flavor):
-				pts += 3
-			elif dislikes.has(flavor):
-				pts = max(1, pts - 2)
-			j_score += pts
+			var base_s: int = int(rec.get("base_score", 70))
+			var pts: int = int(round(float(base_s) / 3.0)) # ~20..32 per course (~60..96 per judge)
+			var tags: Array = rec.get("flavor_tags", [rec.get("flavor", "savory")])
+			for tag in tags:
+				if likes.has(tag):
+					pts += 5
+				elif dislikes.has(tag):
+					pts = max(8, pts - 5)
+			j_score += clampi(pts, 5, 35)
+		j_score = clampi(j_score, 15, 100)
 		player_score += j_score
-		var reaction := str(j.get("love_line", "Magnificent!")) if j_score >= 15 else (str(j.get("ok_line", "Solid fare.")) if j_score >= 11 else str(j.get("dislike_line", "Needs more spice...")))
-		judge_notes.append("%s (%d/21): \"%s\"" % [j.get("name", "Judge"), j_score, reaction])
+		var comm: Dictionary = j.get("commentary", {})
+		var reaction: String = ""
+		if j_score >= 86:
+			reaction = str(comm.get("love", j.get("love_line", "Magnificent!")))
+		elif j_score >= 72:
+			reaction = str(comm.get("like", j.get("ok_line", "Rich and satisfying.")))
+		elif j_score >= 58:
+			reaction = str(comm.get("neutral", j.get("ok_line", "Solid camp fare.")))
+		else:
+			reaction = str(comm.get("dislike", j.get("dislike_line", "Needs more seasoning...")))
+		judge_notes.append("%s (%d/100): \"%s\"" % [j.get("name", "Judge"), j_score, reaction])
 
 	var won := player_score >= rival_score
 	var reward_potch := 0

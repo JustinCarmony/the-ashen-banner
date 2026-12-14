@@ -4,7 +4,7 @@
   "sample_rate": 44100,
   "channels": 2,
   "format": "ogg",
-  "bgm_count": 34,
+  "bgm_count": 40,
   "sfx_count": 55,
   "bgm": {
     "bgm_title": {
@@ -21,8 +21,8 @@
       "loop_start": 0.0,
       "loop_end": 34.286,
       "rms_dbfs": -14.98,
-      "peak": 0.7809,
-      "bytes": 622969
+      "peak": 0.781,
+      "bytes": 622917
     },
     "bgm_prologue_lanterns": {
       "id": "bgm_prologue_lanterns",
@@ -38,8 +38,8 @@
       "loop_start": 0.0,
       "loop_end": 37.895,
       "rms_dbfs": -15.97,
-      "peak": 0.6505,
-      "bytes": 681949
+      "peak": 0.6506,
+      "bytes": 681886
     },
     "bgm_overworld": {
       "id": "bgm_overworld",
@@ -56,7 +56,7 @@
       "loop_end": 34.286,
       "rms_dbfs": -14.48,
       "peak": 0.8242,
-      "bytes": 589249
+      "bytes": 589205
     },
     "bgm_overworld_war": {
       "id": "bgm_overworld_war",
@@ -73,7 +73,7 @@
       "loop_end": 32.542,
       "rms_dbfs": -13.99,
       "peak": 0.8459,
-      "bytes": 550097
+      "bytes": 550045
     },
     "bgm_castle_t1": {
       "id": "bgm_castle_t1",
@@ -90,7 +90,7 @@
       "loop_end": 31.304,
       "rms_dbfs": -15.95,
       "peak": 0.6439,
-      "bytes": 497055
+      "bytes": 497044
     },
     "bgm_castle_t2": {
       "id": "bgm_castle_t2",
@@ -106,8 +106,8 @@
       "loop_start": 0.0,
       "loop_end": 28.8,
       "rms_dbfs": -15.17,
-      "peak": 0.7473,
-      "bytes": 526807
+      "peak": 0.7474,
+      "bytes": 526730
     },
     "bgm_castle_t3": {
       "id": "bgm_castle_t3",
@@ -124,7 +124,7 @@
       "loop_end": 36.226,
       "rms_dbfs": -14.57,
       "peak": 0.7982,
-      "bytes": 678427
+      "bytes": 678512
     },
     "bgm_castle_t4": {
       "id": "bgm_castle_t4",
@@ -141,7 +141,7 @@
       "loop_end": 35.556,
       "rms_dbfs": -14.18,
       "peak": 0.8276,
-      "bytes": 628554
+      "bytes": 628561
     },
     "bgm_town_peaceful": {
       "id": "bgm_town_peaceful",
@@ -158,7 +158,7 @@
       "loop_end": 36.923,
       "rms_dbfs": -14.96,
       "peak": 0.6995,
-      "bytes": 654586
+      "bytes": 654568
     },
     "bgm_port_sunhaven": {
       "id": "bgm_port_sunhaven",
@@ -175,7 +175,7 @@
       "loop_end": 37.241,
       "rms_dbfs": -14.57,
       "peak": 0.8593,
-      "bytes": 654346
+      "bytes": 654358
     },
     "bgm_senate_city": {
       "id": "bgm_senate_city",
@@ -191,8 +191,8 @@
       "loop_start": 0.0,
       "loop_end": 30.0,
       "rms_dbfs": -14.98,
-      "peak": 0.8281,
-      "bytes": 556476
+      "peak": 0.8282,
+      "bytes": 556345
     },
     "bgm_highland_frost": {
       "id": "bgm_highland_frost",
@@ -209,7 +209,7 @@
       "loop_end": 32.727,
       "rms_dbfs": -15.47,
       "peak": 0.6867,
-      "bytes": 518048
+      "bytes": 518083
     },
     "bgm_abbey_choir": {
       "id": "bgm_abbey_choir",
@@ -225,8 +225,8 @@
       "loop_start": 0.0,
       "loop_end": 33.333,
       "rms_dbfs": -15.48,
-      "peak": 0.6886,
-      "bytes": 526640
+      "peak": 0.6884,
+      "bytes": 526746
     },
     "bgm_tavern_dice": {
       "id": "bgm_tavern_dice",
@@ -243,7 +243,7 @@
       "loop_end": 32.727,
       "rms_dbfs": -14.16,
       "peak": 0.9153,
-      "bytes": 548579
+      "bytes": 548583
     },
     "bgm_cooking_showdown": {
       "id": "bgm_cooking_showdown",
@@ -260,7 +260,7 @@
       "loop_end": 33.803,
       "rms_dbfs": -13.79,
       "peak": 0.841,
-      "bytes": 607516
+      "bytes": 607490
     },
     "bgm_dungeon_ruins": {
       "id": "bgm_dungeon_ruins",
@@ -277,7 +277,7 @@
       "loop_end": 33.488,
       "rms_dbfs": -15.77,
       "peak": 0.7088,
-      "bytes": 621389
+      "bytes": 621335
     },
     "bgm_dungeon_cavern": {
       "id": "bgm_dungeon_cavern",
@@ -293,8 +293,8 @@
       "loop_start": 0.0,
       "loop_end": 30.638,
       "rms_dbfs": -15.48,
-      "peak": 0.747,
-      "bytes": 448511
+      "peak": 0.7469,
+      "bytes": 448874
     },
     "bgm_dungeon_marsh": {
       "id": "bgm_dungeon_marsh",
@@ -311,7 +311,7 @@
       "loop_end": 35.122,
       "rms_dbfs": -15.76,
       "peak": 0.7277,
-      "bytes": 550843
+      "bytes": 550800
     },
     "bgm_imperial_palace": {
       "id": "bgm_imperial_palace",
@@ -328,7 +328,7 @@
       "loop_end": 32.308,
       "rms_dbfs": -14.19,
       "peak": 0.8213,
-      "bytes": 610479
+      "bytes": 610452
     },
     "bgm_battle_normal": {
       "id": "bgm_battle_normal",
@@ -344,8 +344,8 @@
       "loop_start": 0.0,
       "loop_end": 33.333,
       "rms_dbfs": -13.58,
-      "peak": 0.8316,
-      "bytes": 564847
+      "peak": 0.8319,
+      "bytes": 564840
     },
     "bgm_battle_boss": {
       "id": "bgm_battle_boss",
@@ -361,8 +361,8 @@
       "loop_start": 0.0,
       "loop_end": 32.0,
       "rms_dbfs": -13.19,
-      "peak": 0.8586,
-      "bytes": 525164
+      "peak": 0.8587,
+      "bytes": 525203
     },
     "bgm_battle_raid_vanguard": {
       "id": "bgm_battle_raid_vanguard",
@@ -379,7 +379,7 @@
       "loop_end": 30.769,
       "rms_dbfs": -13.19,
       "peak": 0.8565,
-      "bytes": 506859
+      "bytes": 506901
     },
     "bgm_duel_oath": {
       "id": "bgm_duel_oath",
@@ -396,7 +396,7 @@
       "loop_end": 30.0,
       "rms_dbfs": -13.79,
       "peak": 0.839,
-      "bytes": 569716
+      "bytes": 569677
     },
     "bgm_war_drums": {
       "id": "bgm_war_drums",
@@ -413,7 +413,7 @@
       "loop_end": 30.968,
       "rms_dbfs": -13.59,
       "peak": 0.8282,
-      "bytes": 507647
+      "bytes": 507666
     },
     "bgm_war_desperate": {
       "id": "bgm_war_desperate",
@@ -430,7 +430,7 @@
       "loop_end": 31.304,
       "rms_dbfs": -13.2,
       "peak": 0.8734,
-      "bytes": 527491
+      "bytes": 527469
     },
     "bgm_theme_soren": {
       "id": "bgm_theme_soren",
@@ -447,7 +447,7 @@
       "loop_end": 32.727,
       "rms_dbfs": -15.18,
       "peak": 0.8021,
-      "bytes": 610452
+      "bytes": 610393
     },
     "bgm_theme_liora": {
       "id": "bgm_theme_liora",
@@ -464,7 +464,7 @@
       "loop_end": 33.488,
       "rms_dbfs": -15.47,
       "peak": 0.6712,
-      "bytes": 602938
+      "bytes": 602899
     },
     "bgm_tragedy": {
       "id": "bgm_tragedy",
@@ -481,7 +481,7 @@
       "loop_end": 35.294,
       "rms_dbfs": -15.98,
       "peak": 0.7617,
-      "bytes": 584396
+      "bytes": 584545
     },
     "bgm_hope_reunion": {
       "id": "bgm_hope_reunion",
@@ -497,8 +497,8 @@
       "loop_start": 0.0,
       "loop_end": 32.0,
       "rms_dbfs": -14.78,
-      "peak": 0.779,
-      "bytes": 588436
+      "peak": 0.7789,
+      "bytes": 588386
     },
     "bgm_final_boss": {
       "id": "bgm_final_boss",
@@ -515,7 +515,7 @@
       "loop_end": 37.403,
       "rms_dbfs": -13.0,
       "peak": 0.8642,
-      "bytes": 660487
+      "bytes": 660410
     },
     "bgm_victory": {
       "id": "bgm_victory",
@@ -532,7 +532,7 @@
       "loop_end": 29.091,
       "rms_dbfs": -13.98,
       "peak": 0.8107,
-      "bytes": 495534
+      "bytes": 495206
     },
     "bgm_gameover": {
       "id": "bgm_gameover",
@@ -548,8 +548,8 @@
       "loop_start": 0.0,
       "loop_end": 29.091,
       "rms_dbfs": -16.47,
-      "peak": 0.6729,
-      "bytes": 318371
+      "peak": 0.6728,
+      "bytes": 318458
     },
     "bgm_true_ending": {
       "id": "bgm_true_ending",
@@ -566,7 +566,7 @@
       "loop_end": 34.286,
       "rms_dbfs": -14.48,
       "peak": 0.7954,
-      "bytes": 630930
+      "bytes": 630825
     },
     "bgm_epilogue_108": {
       "id": "bgm_epilogue_108",
@@ -582,8 +582,110 @@
       "loop_start": 0.0,
       "loop_end": 30.0,
       "rms_dbfs": -14.97,
-      "peak": 0.7673,
-      "bytes": 545062
+      "peak": 0.7674,
+      "bytes": 545070
+    },
+    "bgm_willow_shrine_memory": {
+      "id": "bgm_willow_shrine_memory",
+      "title": "Whispers of Willow Shrine",
+      "path": "res://assets/audio/bgm/bgm_willow_shrine_memory.ogg",
+      "rel_path": "assets/audio/bgm/bgm_willow_shrine_memory.ogg",
+      "category": "story",
+      "key": "D major / B minor",
+      "bpm": 78,
+      "meter": "3/4",
+      "duration": 36.923,
+      "loop": true,
+      "loop_start": 0.0,
+      "loop_end": 36.923,
+      "rms_dbfs": -15.98,
+      "peak": 0.6795,
+      "bytes": 712103
+    },
+    "bgm_malakor_theme": {
+      "id": "bgm_malakor_theme",
+      "title": "Shadow of Prince Malakor",
+      "path": "res://assets/audio/bgm/bgm_malakor_theme.ogg",
+      "rel_path": "assets/audio/bgm/bgm_malakor_theme.ogg",
+      "category": "character",
+      "key": "C minor",
+      "bpm": 106,
+      "meter": "4/4",
+      "duration": 31.698,
+      "loop": true,
+      "loop_start": 0.0,
+      "loop_end": 31.698,
+      "rms_dbfs": -14.19,
+      "peak": 0.8135,
+      "bytes": 592354
+    },
+    "bgm_elena_war_room": {
+      "id": "bgm_elena_war_room",
+      "title": "Council of Alabaster",
+      "path": "res://assets/audio/bgm/bgm_elena_war_room.ogg",
+      "rel_path": "assets/audio/bgm/bgm_elena_war_room.ogg",
+      "category": "story",
+      "key": "A minor",
+      "bpm": 102,
+      "meter": "4/4",
+      "duration": 32.941,
+      "loop": true,
+      "loop_start": 0.0,
+      "loop_end": 32.941,
+      "rms_dbfs": -14.99,
+      "peak": 0.8943,
+      "bytes": 549475
+    },
+    "bgm_cinderpeak_forge": {
+      "id": "bgm_cinderpeak_forge",
+      "title": "Anvils of Cinderpeak",
+      "path": "res://assets/audio/bgm/bgm_cinderpeak_forge.ogg",
+      "rel_path": "assets/audio/bgm/bgm_cinderpeak_forge.ogg",
+      "category": "field",
+      "key": "E Dorian",
+      "bpm": 110,
+      "meter": "4/4",
+      "duration": 34.909,
+      "loop": true,
+      "loop_start": 0.0,
+      "loop_end": 34.909,
+      "rms_dbfs": -14.19,
+      "peak": 0.855,
+      "bytes": 626084
+    },
+    "bgm_sunhaven_tavern": {
+      "id": "bgm_sunhaven_tavern",
+      "title": "Lanterns of the Sunhaven Inn",
+      "path": "res://assets/audio/bgm/bgm_sunhaven_tavern.ogg",
+      "rel_path": "assets/audio/bgm/bgm_sunhaven_tavern.ogg",
+      "category": "town",
+      "key": "G major",
+      "bpm": 122,
+      "meter": "6/8",
+      "duration": 35.41,
+      "loop": true,
+      "loop_start": 0.0,
+      "loop_end": 35.41,
+      "rms_dbfs": -14.51,
+      "peak": 0.929,
+      "bytes": 608169
+    },
+    "bgm_superboss_dragon": {
+      "id": "bgm_superboss_dragon",
+      "title": "Wings of the Ashen Sky",
+      "path": "res://assets/audio/bgm/bgm_superboss_dragon.ogg",
+      "rel_path": "assets/audio/bgm/bgm_superboss_dragon.ogg",
+      "category": "battle",
+      "key": "E minor",
+      "bpm": 164,
+      "meter": "4/4",
+      "duration": 35.122,
+      "loop": true,
+      "loop_start": 0.0,
+      "loop_end": 35.122,
+      "rms_dbfs": -13.0,
+      "peak": 0.8674,
+      "bytes": 630650
     }
   },
   "sfx": {

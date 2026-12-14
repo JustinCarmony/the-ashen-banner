@@ -1,0 +1,2987 @@
+{
+  "version": "1.0",
+  "category": "recruits_55_108",
+  "scenes": [
+    {
+      "id": "recruit_garran_shop",
+      "star_id": "garran_shop",
+      "title": "Recruiting Garran Copper",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Beside the bustling fish-and-fabric square of Sunhaven Port, Garran Copper hops off the tailgate of a groan-heavy supply wagon, juggling three bundles of wool bandages and a brass apothecary scale without dropping a pin."
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "Step right up, step right up! Need dry boot-wax, willow-bark poultices, storm lanterns, or salted herring? Wait—put the silver away, friend! That ash-grey scarf means you're Kaelen Vance from Fortress Alabaster!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Wait a minute—aren't you Garran Copper, the fast-talking peddler who sold two hundred pairs of overpriced winter socks to Vaelorian generals last month?! Why would we trust you near our castle?!"
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "Aha! You only heard half the story, young lady! I charged those pompous northern generals triple for scratchy wool—and spent every single imperial silver mark buying linen bandages and fever-tonic for Orenthian refugee camps along the border!"
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "Look, Commander Vance, Lord Corvus's harbor fees are choking honest merchants here in Sunhaven anyway. Meanwhile your brand-new island castle is filling up with heroes who burn through healing herbs and antidote vials faster than lantern oil!"
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "text": "Promise me a prime corner stall right at the entrance of Fortress Alabaster's Market Wing—dry floorboards, fair trade, zero crooked Senate taxes—and I'll open the finest General Item Shop on the Silver-Weir. Shake on it?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and open our Castle Item Shop!",
+              "recruit_star": "garran_shop",
+              "set_flag": "flag_recruited_garran_shop",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "garran_shop",
+          "speaker": "Garran Copper",
+          "require_flag": "flag_recruited_garran_shop",
+          "sfx": "sfx_star_recruited",
+          "text": "Sold! Hitch the mules and sound the bell—Garran Copper is rolling straight onto Vesper's barge! Fair prices, full shelves, and not a single soldier under your banner marches without fresh medicine!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_halvard_armor",
+      "star_id": "halvard_armor",
+      "title": "Recruiting Halvard Rivet",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Rhythmic planishing taps echo across the courtyard stalls of Cedarvale Town as Halvard Rivet eases a dent out of a militia buckler, checking the leather strap alignment against his own collarbone."
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "There—see how the weight rests clean across the shoulder blade now instead of pinching the neck? Oh! Torin Ironbrow! Still swinging that soot-black Cinderpeak sledge like a wild bear, I see!"
+        },
+        {
+          "speaker_id": "torin",
+          "speaker": "Torin Ironbrow",
+          "text": "Keep talking, Halvard, and I'll test my newest broadsword right against one of your fancy Brassgate breastplates! Kaelen, don't let this fussy tinker fool you—there's not a finer plate-shaper between here and Ironcrown."
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "Torin always claims sharp swords win wars, Commander Vance, while forgetting that a boy who throws off ill-fitting plate mid-march because it chafes his ribs ends up dead before he ever swings that fancy sword!"
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "Good armor should breathe like a warm wool vest and turn a cavalry lance like mountain slate. Torin says Fortress Alabaster is gathering volunteers from farmhouses and fishing boats who barely own boiled leather."
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "text": "If you'll grant me a bench in Fortress Alabaster's Market Wing—preferably within shouting distance of Torin so we can keep arguing whether shields or swords save more lives—I'll outfit your whole Liberation Army. Agreed?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and run our Castle Armor Shop!",
+              "recruit_star": "halvard_armor",
+              "set_flag": "flag_recruited_halvard_armor",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "halvard_armor",
+          "speaker": "Halvard Rivet",
+          "require_flag": "flag_recruited_halvard_armor",
+          "sfx": "sfx_star_recruited",
+          "text": "Splendid! Pack the brass rivets and the oil-cured padding—Halvard Rivet is reporting to Fortress Alabaster! Come get measured properly, Commander; nobody under my watch marches in crooked steel!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_barnaby_plum",
+      "star_id": "barnaby_plum",
+      "title": "Recruiting Barnaby Plum",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Beside the moss-hung toll archway of Emerald Bridge, Barnaby Plum embraces the recovered oak cask of Vintage Cider Kaelen just pried from road brigands, patting its iron hoops with misty-eyed devotion."
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "My sweet Autumn Gold! Not a single stave cracked, not a drop spilled in the dust! Three seasons I buried my finest Greenhollow slope ciders beneath the orchard mulch so Vaelor's thirsty quartermasters couldn't guzzle them dry!"
+        },
+        {
+          "speaker_id": "rowan",
+          "speaker": "Rowan Emberkettle",
+          "text": "Barnaby Plum! By the hearth-pan, pull the bung and let me smell that orchard bouquet! Kaelen, you're looking at the finest vintner on the southern terraces—and the toughest palate judge in the Riverlands!"
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "Rowan Emberkettle?! Still seasoning stews with enough garlic to wake the ancestors, eh? Wait—and you're young Kaelen from Greenhollow! Why, you and Liora used to steal windfall apples off my stone wall before your chins cleared the fence!"
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "With bandits prowling the Emerald Bridge road, keeping casks out here is madness anyway. Rowan tells me Fortress Alabaster has cool limestone cellars—and culinary duels crying out for an impartial judge with an educated nose!"
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "text": "Let me roll my casks into Fortress Alabaster's tavern cellar, Commander Vance. When your exhausted soldiers come home from battle, they deserve a true Greenhollow vintage worthy of their courage. Shall we uncork a toast?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and stock our Tavern Cellar!",
+              "recruit_star": "barnaby_plum",
+              "set_flag": "flag_recruited_barnaby_plum",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "barnaby_plum",
+          "speaker": "Barnaby Plum",
+          "require_flag": "flag_recruited_barnaby_plum",
+          "sfx": "sfx_star_recruited",
+          "text": "To the Ashen Banner—may its harvest be sweeter than its winter! Help me hoist this cask onto the wagon, Rowan; I've got a tavern cellar to arrange and a cook-off to judge!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_yves_bellringer",
+      "star_id": "yves_bellringer",
+      "title": "Recruiting Yves Bellringer",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Afternoon light slants across the quiet scriptorium of Highspire Abbey, where Yves Bellringer carefully dries ink across a vellum obituary ledger beside his softly chiming Bronze Chime-Censer."
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "Good afternoon, Sister Magdalena... and Commander Vance. I have finished copying the names of the villagers we lost to the blight before you purified the catacombs. Every soul deserves to be spoken aloud, whatever banner they marched beneath."
+        },
+        {
+          "speaker_id": "magdalena",
+          "speaker": "Sister Magdalena",
+          "text": "Yves has the steadiest hand and gentlest memory in Highspire, Kaelen. Now that Fortress Alabaster's ancient Stone Tablet of Destiny has begun to glow with names, someone must tend it with reverence."
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "The Stone Tablet of the One Hundred and Eight Stars... I have read of such tablets only in third-century Abbey chronicles. They say when ordinary people pledge their lives together for mercy, the stone remembers every single one."
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "My Bronze Chime-Censer can mend wounds on the road when needed, Commander, yet my dearest wish is to keep your chronicle honest—to honor the living who gather beneath your flag and never let the fallen become mere numbers."
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "text": "Sister Magdalena has given me her blessing to accompany you down from the mountain. Will you entrust the Stone Tablet of Destiny inside Fortress Alabaster's Great Hall to my care?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and keep our Stone Tablet, Yves!",
+              "recruit_star": "yves_bellringer",
+              "set_flag": "flag_recruited_yves_bellringer",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "yves_bellringer",
+          "speaker": "Yves Bellringer",
+          "require_flag": "flag_recruited_yves_bellringer",
+          "sfx": "sfx_star_recruited",
+          "text": "I accept this charge with humble gratitude, Kaelen Vance. I will polish the limestone tablet every morning and ring vespers across the Silver-Weir until all one hundred and eight names shine whole."
+        }
+      ]
+    },
+    {
+      "id": "recruit_mateo_chisel",
+      "star_id": "mateo_chisel",
+      "title": "Recruiting Mateo Carvajal",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Limestone dust powders the eyebrows of Mateo Carvajal along the quarry road above Emerald Bridge. The instant Kaelen places the Cedarvale-forged Silver-Tempered Chisel into his calloused palm, his eyes catch fire."
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "Oh! OH! Feel the balance on that tang—true Cedarvale silver-temper! Ordinary iron chips the second it hits pale island limestone, yet this edge will carve feather-lines sharp enough to catch dawn light!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Wait—have you been sitting out here sketching Fortress Alabaster from across the valley?! Look at those charcoal drawings—you even drew the broken west parapet!"
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "Can you blame a sculptor?! Eighty-year-old white Silver-Weir limestone rising straight out of river mist—it's the grandest canvas on the continent! And right now its shattered courtyard towers are practically weeping for a proper mason!"
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "Wait... you're the commander who brought me this chisel! Think of it, Kaelen Vance: as your coalition grows from a handful of fugitives into one hundred and eight Stars, Fortress Alabaster's central courtyard needs a living stone monument!"
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "text": "Let me move my mallets onto your island! Every milestone your army reaches, I'll carve new reliefs into the courtyard limestone—so even fifty years from now, travelers will touch the stone and remember why you fought. Say yes!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and sculpt our Castle Monument!",
+              "recruit_star": "mateo_chisel",
+              "set_flag": "flag_recruited_mateo_chisel",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "mateo_chisel",
+          "speaker": "Mateo Carvajal",
+          "require_flag": "flag_recruited_mateo_chisel",
+          "sfx": "sfx_star_recruited",
+          "text": "Magnifico! Load my marble wedges and clear the center of the courtyard—Mateo Carvajal is coming to Fortress Alabaster! By the time this war ends, those white walls will sing in stone!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_clara_chart",
+      "star_id": "clara_chart",
+      "title": "Recruiting Clara Meridian",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Wind snaps the corners of a sprawling vellum parchment weighted down with river pebbles on a high hillside overlooking the Silver-Weir valley. Clara Meridian sights through a brass surveyor's lens with her light crossbow slung snugly at her hip."
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "Ha! Knew it! The official Orenthian Senate map placed that tributary half a mile too far east—no wonder border wagons keep sinking into the mire! Oh, excuse me—Elena Maris?! From the War College?!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Clara Meridian—I still keep your hand-drawn Sunhaven harbor soundings on my desk! Kaelen, Clara hiked every goat-path from the southern shoals to the Frostwatch glaciers just because blank spaces on Senate maps offend her."
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "Blank spaces are just laziness pretending to be geography! Half of Orenthia's border wars started because pompous lords drew straight ink lines across real valleys they never bothered walking in muddy boots."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Then come walk into Fortress Alabaster's War Room, Clara. We have an entire wall waiting for an accurate continental tactical map—and scouts who desperately need hidden mountain trails and supply caches marked."
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "text": "A whole war-room wall of fresh linen, zero Senate censors erasing my compass bearings, AND a chance to survey Vaelor's northern passes with my crossbow ready? Commander Vance, tell me where to hang my plumb-line!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner as our Chief Cartographer!",
+              "recruit_star": "clara_chart",
+              "set_flag": "flag_recruited_clara_chart",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "clara_chart",
+          "speaker": "Clara Meridian",
+          "require_flag": "flag_recruited_clara_chart",
+          "sfx": "sfx_star_recruited",
+          "text": "Pack the India ink and brass dividers! Clara Meridian is mapping the road to victory—and Commander, watch the ridge shortcuts I'm about to mark for you, because half of 'em hold forgotten supply caches!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_silas_warden",
+      "star_id": "silas_warden",
+      "title": "Recruiting Silas Moor",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Three emerald-tinted oil beacons flare back to life across the black water of Mirefen Outpost, slicing cleanly through the marsh fog. Silas Moor lowers his Fen-Iron Boar Spear and exhales a slow, gravel-edged breath."
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "All three lamps burning green again... First night in two weeks a lost boatman won't wander straight into the sucking bogs. Obliged to you both for braving the marsh-drakes to relight the far towers."
+        },
+        {
+          "speaker_id": "talia",
+          "speaker": "Talia Wren",
+          "text": "Silas Moor! Every border tracker from Cedarvale to Sunhaven knows your green marsh-lantern—word is you kept Mirefen's signal line burning through three whole seasons of Vaelorian skirmishers without losing a single refugee."
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "Nothing heroic about trimming wicks and knowing where solid peat ends, Talia Wren. Folks panic in fog; give 'em one steady green flame and a firm pole to follow, and they find their own courage."
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "Same thing you're doing out at Fortress Alabaster, eh, Kaelen Vance? Holding a steady lamp in the middle of the Silver-Weir while Corvus and Vaelor stir up fog across the whole valley."
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "Now that the beacons are stoked and the local fen-watch has dry oil again, my spear's needed where the real storm is gathering. Got a night-watch post down by your castle docks that needs a man who doesn't blink in fog?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Warden Silas!",
+              "recruit_star": "silas_warden",
+              "set_flag": "flag_recruited_silas_warden",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "require_flag": "flag_recruited_silas_warden",
+          "sfx": "sfx_star_recruited",
+          "text": "Then my boar spear and green lantern belong to Fortress Alabaster. Keep your boots on solid ground, Commander—and leave the foggy river approaches to Silas Moor."
+        }
+      ]
+    },
+    {
+      "id": "recruit_dorian_paint",
+      "star_id": "dorian_paint",
+      "title": "Recruiting Dorian Ochre",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Perched on a campstool along the pebbled shore of Silver-Weir Ferry Crossing, Dorian Ochre uncorks the vial of shimmering Highspire Starlight Ink Kaelen just handed him, holding it against the morning sky in hushed wonder."
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "Breathtaking... Look how the cobalt shadow turns luminous silver when it catches river mist! Do you have any idea how long I've tried to capture the white cliffs of Fortress Alabaster at dawn with ordinary walnut pigment?!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Wait a second—you sat right here on an active military ferry bank painting watercolors while Vaelorian scouts were prowling two hills north?! Aren't you terrified?!"
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "Oh, terribly terrified, my dear—my knees rattled the whole time! Yet sunrise over weathered limestone after a storm has the most heartbreakingly honest cobalt shadows in the world. Someone must paint the beauty war threatens to erase."
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "You actually journeyed to Highspire's traders to find true Starlight Ink for a wandering painter... Kaelen Vance, your eyes hold the same quiet resolve as that white castle rising through the mist."
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "text": "May I set up my easel inside Fortress Alabaster's Great Hall? As your army wins its battles and gathers its Stars, I'll paint a grand mural gallery so no one ever forgets the faces who stood beneath the Ashen Banner.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and establish our Portrait Gallery!",
+              "recruit_star": "dorian_paint",
+              "set_flag": "flag_recruited_dorian_paint",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "dorian_paint",
+          "speaker": "Dorian Ochre",
+          "require_flag": "flag_recruited_dorian_paint",
+          "sfx": "sfx_star_recruited",
+          "text": "Oh, glorious! Hold that exact posture for just two seconds, Commander—chin slightly up, river breeze catching your scarf—yes! Dorian Ochre is moving to Fortress Alabaster, and our Great Hall will shine!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_valen_blade",
+      "star_id": "valen_blade",
+      "title": "Recruiting Valen Cross",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Outside the Cedarvale Town tavern, a whetstone rasps steadily along the towering blade of a Cedar-Steel Zweihander. Valen Cross doesn't even glance up until Garrick Thorne's heavy boots crunch to a stop beside his bench."
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "Save the patriotic sermon, whoever you are—I'm allergic to speeches and I don't work for senators. Wait... that busted left boot-buckle. Garrick Thorne?! You ugly old hound, you're still breathing?!"
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Thorne",
+          "text": "Still breathing AND still holding your marker for fourteen silver pieces from that southern border dice game, Valen Cross! Lucky for you, I brought a way to work off the debt without selling your boots."
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "Fourteen silver?! That tavern roof was leaking right onto my dice cup, Garrick—that bet was practically highway robbery! Who's the kid with the ash-grey scarf?"
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Thorne",
+          "text": "Kaelen Vance—old Captain Vance's adopted boy. He took Fortress Alabaster, told Lord Corvus to shove his gold, and—listen closely—drinks in the castle tavern are on the commander."
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "text": "...Hold on. Captain Vance's boy? Zero speeches, real steel to swing against Vaelor's lancers, debt wiped clean with Garrick, AND free ale at Fortress Alabaster? Say the word, Commander, before I change my mind!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner—first round's on me, Valen!",
+              "recruit_star": "valen_blade",
+              "set_flag": "flag_recruited_valen_blade",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "valen_blade",
+          "speaker": "Valen Cross",
+          "require_flag": "flag_recruited_valen_blade",
+          "sfx": "sfx_star_recruited",
+          "text": "Hah! Now THAT'S a speech short enough for my ears! Shoulder up, Garrick—Valen Cross and his Zweihander are marching to Fortress Alabaster, and we're square on those fourteen silver!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_fiona_silver",
+      "star_id": "fiona_silver",
+      "title": "Recruiting Fiona Silverleaf",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "A cedar cone drops from a sixty-foot bough in Whispering Woods—and splits cleanly down the middle mid-air as a silver-fletched arrow pins both halves to a mossy stump. Fiona Silverleaf steps out from the ferns, lowering her Yew-Branch Longbow."
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "Fifty paces, crosswind from the south—beat that, Talia Wren! And don't tell me the owls didn't warn me you were coming; three tawny owls complained all morning that you brought loud lowland boots into our glade."
+        },
+        {
+          "speaker_id": "talia",
+          "speaker": "Talia Wren",
+          "text": "Still showing off for the squirrels, Fiona? Good—means Lord Corvus's illegal timber barons haven't chased you out of Whispering Woods yet. This is Kaelen Vance; he's the commander holding Fortress Alabaster."
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "Corvus's timber crews brought axes and Senate mercenaries into the ancient groves twice this month, claiming Vaelor's war requires clear-cutting our oldest yew stands for siege ladders. I sent them packing with arrows through their hats."
+        },
+        {
+          "speaker_id": "talia",
+          "speaker": "Talia Wren",
+          "text": "They'll keep coming back with bigger axes as long as Corvus sits in Orenthia and Malakor pushes down the valley, Fiona. Help us end this war from Fortress Alabaster, and the Whispering Canopy stays standing for a thousand years."
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "text": "Hmph... Even the barn owl up on that cedar branch just blinked twice at you, Kaelen Vance—and she hates almost everyone. Give me a high watch-perch overlooking your castle gardens, and my Yew-Branch Longbow flies beside Talia's!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Fiona Silverleaf!",
+              "recruit_star": "fiona_silver",
+              "set_flag": "flag_recruited_fiona_silver",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "fiona_silver",
+          "speaker": "Fiona Silverleaf",
+          "require_flag": "flag_recruited_fiona_silver",
+          "sfx": "sfx_star_recruited",
+          "text": "Then the Whispering Canopy marches to war! Try keeping up with my tally, Talia—first one to miss a target buys cedar-berry pies at Fortress Alabaster!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_emil_rune",
+      "star_id": "emil_rune",
+      "title": "Recruiting Emil Veridian",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Tallow candles gutter along the damp mosaic floor of the Sunken Reliquary where Emil Veridian furiously transcribes faded glyphs into his Verdant Grimoire—nearly dropping his inkpot the second Seraphina Dusk steps out of the shadows."
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "M-MASTER SERAPHINA DUSK?! Oh, heavens—don't look at my messy margins! Wait, is that actually the Hearth-Ember Seal glowing on your companion's hand?! Hold still—just for half a second—the harmonic syntax on Pillar Four matches it word for word!"
+        },
+        {
+          "speaker_id": "seraphina",
+          "speaker": "Seraphina Dusk",
+          "text": "Breathe, Emil Veridian, before you ink your own sleeve. Kaelen, this earnest young scholar was expelled from Orenthia's Arcane Academy for daring to publish a thesis arguing the Twin Seals were forged as safeguards, not weapons."
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "The Senate censors called my paper 'treasonous sentimentalism'! They insisted runes exist solely to incinerate Vaelorian regiments—yet every single Covenant frieze in this reliquary speaks of healing rivers and binding fractured oaths!"
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "Meeting you both here feels like a scholar's dream! My green-flame magic isn't merely theory, Commander Vance—I can shield allies, burn blight, and help Master Seraphina catalog every runic shard your army uncovers!"
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "text": "Please, Commander—may I join Fortress Alabaster's Great Hall as an archivist and battle-mage under Seraphina's mentorship? I promise I'll take spotless notes and never spill ink on Elena's war maps!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Emil Veridian!",
+              "recruit_star": "emil_rune",
+              "set_flag": "flag_recruited_emil_rune",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "emil_rune",
+          "speaker": "Emil Veridian",
+          "require_flag": "flag_recruited_emil_rune",
+          "sfx": "sfx_star_recruited",
+          "text": "YES! Thank you, Commander Vance—and thank you, Master Seraphina! Let me pack my rubbings and candle stubs—the Scholar of the Green Flame is ready to prove runes can heal this world!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_ren_shadow",
+      "star_id": "ren_shadow",
+      "title": "Recruiting Ren Kageyama",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Not a ripple disturbs the black water of Mist Marsh Ruins until a figure in smoke-grey linen steps silently out from behind a cluster of tall marsh reeds, Smoked-Steel Kunai poised—then instantly sheathed upon seeing Linnea Ash."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "Linnea... You're alive—and your eyes don't look hollow anymore. When the syndicate trackers didn't return from the old shrine, I feared the worst and stayed here burning the rest of their blackmail ledgers."
+        },
+        {
+          "speaker_id": "linnea_ash",
+          "speaker": "Linnea Ash",
+          "text": "Ren, you stubborn shadow—you waited in these freezing reeds just to cover my trail?! Kaelen Vance spared my life when I lay disarmed at his feet, and gave me a garden in Fortress Alabaster where nobody asks me to kill."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "He spared a hired blade sent by Corvus's guild... and kept you safe beside Elena Maris? I've watched a hundred Orenthian lords lie through their teeth, Kaelen Vance, yet my foster sister has never been fooled once in her life."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "Here, Linnea—I roasted chestnuts over charcoal before dawn; pocket them while they're still warm. And Commander... the syndicate still has ears in every city along the Silver-Weir."
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "text": "You gave my sister back her dawn, Kaelen Vance. That buys my loyalty for life. Give me a quiet rafter inside Fortress Alabaster's boat-shed, and my Smoked-Steel Kunai will cut down any assassin before they reach your shore.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Ren Kageyama!",
+              "recruit_star": "ren_shadow",
+              "set_flag": "flag_recruited_ren_shadow",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "ren_shadow",
+          "speaker": "Ren Kageyama",
+          "require_flag": "flag_recruited_ren_shadow",
+          "sfx": "sfx_star_recruited",
+          "text": "My oath is given in silence and kept in steel. Walk in the sunlight, Linnea—Ren Kageyama will watch the shadows behind Fortress Alabaster."
+        }
+      ]
+    },
+    {
+      "id": "recruit_sabine_duel",
+      "star_id": "sabine_duel",
+      "title": "Recruiting Sabine Montclair",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "A dazzling flurry of silver sparks rings across Brassgate Citadel's sunlit arena terrace as Sabine Montclair's Gilded-Basket Sabre locks hilts with Helena Voss's estoc—both duelists grinning breathlessly as spectators erupt in applause."
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "Magnifique! A double-feint riposte on wet flagstones?! Tell me your name, silver-haired tornado—I haven't felt steel sing with that much joy since before Prince Malakor turned our Imperial Officer Academy into a butcher's yard!"
+        },
+        {
+          "speaker_id": "helena_voss",
+          "speaker": "Helena Voss",
+          "text": "Helena Voss, Orenthia's reigning collegiate champion—and you MUST be Sabine Montclair, the Rose of Brassgate Arena! Wait—you really threw your instructor's sash in Malakor's face when he ordered live executions during cadet trials?!"
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "Fencing is an art of wit, courage, and mutual respect—never cruelty! The day an academy confuses murder with swordsmanship is the day I walk out the iron gates and never look back."
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "And now you tell me this young commander beside you holds Fortress Alabaster with Orenthian dragoons, Vaelorian paladins, and corsairs training side-by-side?! Mon dieu, Kaelen Vance—that courtyard sounds like heaven!"
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "text": "Helena owes me a proper best-of-five rematch, and your raw recruits deserve a real dueling instructor before marching on Ironcrown. Will the Ashen Banner welcome the Rose of Brassgate?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Sabine Montclair!",
+              "recruit_star": "sabine_duel",
+              "set_flag": "flag_recruited_sabine_duel",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "sabine_duel",
+          "speaker": "Sabine Montclair",
+          "require_flag": "flag_recruited_sabine_duel",
+          "sfx": "sfx_star_recruited",
+          "text": "En garde, tyranny! Sabine Montclair salutes Kaelen Vance! Come, Helena—let us show Fortress Alabaster's courtyard what happens when northern sabre and southern rapier dance as one!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_torsten_axe",
+      "star_id": "torsten_axe",
+      "title": "Recruiting Torsten Crag",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Clean cedar chips fly in crisp arcs outside Frostwatch Village's snow-draped lodge as Torsten Crag cleaves a waist-thick frost-pine log in one quiet, effortless blow of his Twin-Bit Felling Axe."
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "...Heard the horn from the longhouse. Chieftain Ulfgar swore the northern blood-oath to the white river castle, did he?"
+        },
+        {
+          "speaker_id": "ulfgar",
+          "speaker": "Ulfgar Ironhide",
+          "text": "BWAHAHA! Aye, Torsten—and Kaelen Vance here deserves to know who kept our village alive last winter! When Vaelor's sappers blew Frostwatch's south bridge, Torsten felled four frost-pines in a blizzard and hauled a whole emergency span across the ravine himself!"
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "People needed to cross. Trees needed thinning. Doesn't take twenty words to swing an axe straight, Chieftain."
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "Word is your Fortress Alabaster has shipwrights building cutters and a bald fellow building a cedar bathhouse down by the water. Green river wood warps fast; you need seasoned Highland heart-cedar—and somebody who knows how to split Vaelorian shields just as clean."
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "text": "I planted two saplings for every pine I cut this winter, so my conscience is clear with the mountain. Point me toward your island castle, Commander Vance—my felling axe is ready.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Torsten Crag!",
+              "recruit_star": "torsten_axe",
+              "set_flag": "flag_recruited_torsten_axe",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "torsten_axe",
+          "speaker": "Torsten Crag",
+          "require_flag": "flag_recruited_torsten_axe",
+          "sfx": "sfx_star_recruited",
+          "text": "Good. I'll lash six seasoned cedar trunks to the sled and haul them down to Fortress Alabaster's docks myself. Need a bridge built or an iron gate split—just point."
+        }
+      ]
+    },
+    {
+      "id": "recruit_thaddeus_monk",
+      "star_id": "thaddeus_monk",
+      "title": "Recruiting Brother Thaddeus",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Dust settles around a roadside pilgrim shrine on Border Watch Road where highwaymen flee into the brush. Barefoot upon sharp gravel, Brother Thaddeus bows calmly over his Prayer-Wrapped Iron Tonfas."
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "Peace be upon your footsteps, traveler. Those bandits preyed upon elderly pilgrims walking south from Highspire Abbey—yet when you stepped into the fray, you struck only to disarm, never to butcher."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Wait—look at his weapons, Kaelen! Iron tonfas wrapped in prayer linen—and he walked all the way down from the mountain passes barefoot?!"
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "Walking barefoot reminds a monk how hard the road feels to common folk who own neither horses nor boots. And unless my eyes deceive me, you are Kaelen Vance—whose limestone castle now rises proud and strong across the Silver-Weir."
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "Rumors reached our martial cloister of a boy bearing the Hearth-Ember Seal who refuses to let fire consume his compassion. A tonfa is a shepherd's guard, meant to turn violence aside rather than multiply it."
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "text": "These pilgrims can reach Sunhaven safely now that the road is clear. Permit a wandering monk to walk beneath your Ashen Banner, share sunrise sparring with your guards, and shield the road until peace returns.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Brother Thaddeus!",
+              "recruit_star": "thaddeus_monk",
+              "set_flag": "flag_recruited_thaddeus_monk",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "thaddeus_monk",
+          "speaker": "Brother Thaddeus",
+          "require_flag": "flag_recruited_thaddeus_monk",
+          "sfx": "sfx_star_recruited",
+          "text": "May our steps stay steady through stone and storm. Brother Thaddeus walks with Fortress Alabaster—and if Master Mei-Lin is truly at your castle, I look forward to sunrise forms!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_beatrix_envoy",
+      "star_id": "beatrix_envoy",
+      "title": "Recruiting Beatrix Holt",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Inside the cedar-paneled council hall of Cedarvale Town, Beatrix Holt taps a brisk ledger shut with silver-ringed fingers, scattering three stammering tax factors before turning sharply toward Marcus Valerius."
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "Senator Valerius! Alive, unbribed, and standing upright! Do you know how hard it was breaking Lord Corvus's salt monopoly last spring without one honest voice left on the Senate floor?"
+        },
+        {
+          "speaker_id": "marcus_valerius",
+          "speaker": "Marcus Valerius",
+          "text": "Hah! Corvus is still foaming at the mouth over your Cedarvale trade boycott, Beatrix! Kaelen, meet Beatrix Holt—spokeswoman of the Merchant League and the sole reason half these border towns didn't starve when wartime grain tolls doubled."
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "Sentiment doesn't haul wheat barges up the Silver-Weir, Commander Vance—credit, contracts, and fearless envoys do. Right now your Fortress Alabaster is growing into a real capital, which means you need steady flour, lamp-oil, and coalition treaties."
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "The Cedar Guild has been watching your rebellion closely. You didn't loot Cedarvale's granaries, you rescued Senator Valerius from Corvus's assassins, and you treat free merchants like partners instead of milk-cows."
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "text": "Give me a seat beside Elena Maris at your council table, Kaelen Vance, and I'll bring the Merchant League's treasury backing, river charters, and sharpest diplomatic tongue straight to Fortress Alabaster. Do we have an accord?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Envoy Beatrix!",
+              "recruit_star": "beatrix_envoy",
+              "set_flag": "flag_recruited_beatrix_envoy",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "beatrix_envoy",
+          "speaker": "Beatrix Holt",
+          "require_flag": "flag_recruited_beatrix_envoy",
+          "sfx": "sfx_star_recruited",
+          "text": "Sealed and countersigned! Let Corvus hoard his crooked gold behind Senate walls—Fortress Alabaster just won the Cedar Guild's backing, and our grain barges sail at dawn!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_milo_piper",
+      "star_id": "milo_piper",
+      "title": "Recruiting Milo Reedpipe",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Soft willow-flute notes drift across the clover slope above Greenhollow Village, where sixteen-year-old Milo Reedpipe sits leaning against his Shepherd's Sling-Staff while half a dozen lambs doze peacefully at his knees."
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "Kaelen! Liora! Wait—is that really the Ashen Banner badge pinned to your cloak?! Everyone down by the millbridge says you're building a whole town of heroes out on the white river island!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Milo! Your flute playing's gotten even sweeter since last harvest—you nearly put Garrick's warhorse to sleep from half a field away!"
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "Ever since the Red Lantern boys didn't come home, the evenings in Greenhollow feel awful quiet... My older cousins are watching the sheepfolds now, and I keep thinking about all the soldiers at Fortress Alabaster who must miss home something fierce."
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "I know I'm only sixteen, Kaelen, and I can't swing a claymore like Garrick—though don't underestimate my shepherd's sling, I've chased mountain wolves off the pasture with river stones! Mostly, I want to play music so your people remember what they're fighting for."
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "Please, Kaelen—like a big brother! Let me bring my carved willow flute to Fortress Alabaster's lakeside gardens and play evening songs for the army!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and bring your music, Milo!",
+              "recruit_star": "milo_piper",
+              "set_flag": "flag_recruited_milo_piper",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "require_flag": "flag_recruited_milo_piper",
+          "sfx": "sfx_star_recruited",
+          "text": "Really?! Oh, wait till I tell Ma! I'll pack three spare willow pipes and my best river-stones—Milo Reedpipe is marching to Fortress Alabaster, and nobody's going to feel homesick under my watch!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_albrecht_iron",
+      "star_id": "albrecht_iron",
+      "title": "Recruiting Albrecht Brenner",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Heat shimmers through the smoky lower galleries of Ember Foundry Depths where Albrecht Brenner braces his massive shoulder beneath a cracking timber beam until the last rescued Cinderpeak foundry workers scramble safely through."
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "Go—move past the slag trough, all of you! Now drop the iron chock in... hrrgh! There. That stone arch won't drop for another hour. Thank you for covering the far tunnel while we got the injured boys clear."
+        },
+        {
+          "speaker_id": "durin",
+          "speaker": "Durin Basalt",
+          "text": "By the basalt veins, Kaelen—look at the uniform on this giant! Vaelorian sapper-sergeant! When the imperial overseer ordered the sluice gates opened to flood the lower shafts with our miners still inside, Albrecht smashed the lever gear with his own warhammer!"
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "I am a fortress-sapper, Foreman Durin, not a drowning-master. My father taught me how to shore up crumbling stone so men come home to their wives—not seal living miners under boiling water for Prince Malakor's pride."
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "I can never walk back into an imperial garrison after smashing that sluice wheel, Commander Vance. Nor do I wish to. Durin says your island citadel on the Silver-Weir is preparing for the final push north toward Ironcrown."
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "text": "My voice is quiet, yet my Foundry-Iron Warhammer hits like a battering ram—and I know every weak mortar joint in Vaelorian siegecraft. Will Fortress Alabaster take an imperial deserter to fortify its ramparts?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Albrecht Brenner!",
+              "recruit_star": "albrecht_iron",
+              "set_flag": "flag_recruited_albrecht_iron",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "albrecht_iron",
+          "speaker": "Albrecht Brenner",
+          "require_flag": "flag_recruited_albrecht_iron",
+          "sfx": "sfx_star_recruited",
+          "text": "Then my hammer builds for the Ashen Banner from this hour on. Show me your castle walls, Commander Vance—by the time I finish reinforcing the buttresses, no siege engine in Vaelor will crack a single stone."
+        }
+      ]
+    },
+    {
+      "id": "recruit_elara_sun",
+      "star_id": "elara_sun",
+      "title": "Recruiting Elara Sunweaver",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Amber and crimson shards of stained glass glitter across the sunlit nave of Highspire Abbey. Elara Sunweaver carefully lifts a leaded prism into a cloth basket while her Sun-Glass Grimoire hums warmly at her side."
+        },
+        {
+          "speaker_id": "elara_sun",
+          "speaker": "Elara Sunweaver",
+          "text": "Oh! Sister Magdalena—and Commander Vance! Look how clean the mountain morning shines through the rose window now that the catacomb blight is purged! Not a single shadow clinging to the stone!"
+        },
+        {
+          "speaker_id": "magdalena",
+          "speaker": "Sister Magdalena",
+          "text": "Elara is our most gifted novice stained-glass artisan, Kaelen. During the worst nights of the blight, she learned to focus dawnlight through prism glass and burn the creeping miasma straight off the crypt doors."
+        },
+        {
+          "speaker_id": "elara_sun",
+          "speaker": "Elara Sunweaver",
+          "text": "Sister Magdalena says you're leading a coalition from Fortress Alabaster all the way north to bring peace back to the Silver-Weir. Wait—I heard Fortress Alabaster's Great Hall has a shattered circular rose window above the dais!"
+        },
+        {
+          "speaker_id": "elara_sun",
+          "speaker": "Elara Sunweaver",
+          "text": "Think how much warmer council meetings will feel when sunrise pours through newly leaded amber and crimson glass! And on the battlefield, my Sun-Glass Grimoire blinds dark magic and steadies weary eyes."
+        },
+        {
+          "speaker_id": "elara_sun",
+          "speaker": "Elara Sunweaver",
+          "text": "Sister Magdalena has already blessed my journey, Commander Vance. Will you let me carry Highspire's dawnlight to Fortress Alabaster and march beneath your Ashen Banner?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Elara Sunweaver!",
+              "recruit_star": "elara_sun",
+              "set_flag": "flag_recruited_elara_sun",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "elara_sun",
+          "speaker": "Elara Sunweaver",
+          "require_flag": "flag_recruited_elara_sun",
+          "sfx": "sfx_star_recruited",
+          "text": "Oh, how wonderful! Let me wrap my lead-cames and colored glass blanks carefully—soon Fortress Alabaster's Great Hall will glow like sunrise over the Silver-Weir!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_pippin_oar",
+      "star_id": "pippin_oar",
+      "title": "Recruiting Pippin Oar",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "High up in the swaying hemp rigging above Silver-Weir Ferry Crossing, fifteen-year-old Pippin Oar slides down a halyard rope in one reckless swoop, landing beside Vesper Vane with a Brass-Fitted Slingshot Bow tucked into his sash."
+        },
+        {
+          "speaker_id": "pippin_oar",
+          "speaker": "Pippin Oar",
+          "text": "CAPTAIN VESPER! Patrol pennant spotted three bends upriver—two oars short on the port side, definitely an imperial tax-barge limping south! Oh—whoa! You're Kaelen Vance, aren't ya?!"
+        },
+        {
+          "speaker_id": "vesper",
+          "speaker": "Vesper Vane",
+          "text": "Easy on the rigging, you river-monkey—you'll snap my topsail blocks! Kaelen, meet Pippin Oar, best crow's-nest eyes on the entire Silver-Weir. Spots Vaelorian sails before my spyglass even clears the mist."
+        },
+        {
+          "speaker_id": "pippin_oar",
+          "speaker": "Pippin Oar",
+          "text": "Wait—is it true you fixed up Fortress Alabaster's river pier and built a watchtower taller than Sunhaven's lighthouse?! Do you know how far up the valley I could see from a stone spire like that?!"
+        },
+        {
+          "speaker_id": "pippin_oar",
+          "speaker": "Pippin Oar",
+          "text": "Don't let my age fool you, Commander! My brass-fitted slingshot bow knocks signal lanterns straight off imperial barges at sixty yards—and Captain Vesper isn't going to sail anywhere without his cabin boy!"
+        },
+        {
+          "speaker_id": "pippin_oar",
+          "speaker": "Pippin Oar",
+          "text": "Give me a high perch on Fortress Alabaster's tallest tower and a pocketful of green apples, Kaelen, and not a single Vaelorian skiff will sneak within five miles of your island! Can I sign on?!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner as our Castle Lookout, Pippin!",
+              "recruit_star": "pippin_oar",
+              "set_flag": "flag_recruited_pippin_oar",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "pippin_oar",
+          "speaker": "Pippin Oar",
+          "require_flag": "flag_recruited_pippin_oar",
+          "sfx": "sfx_star_recruited",
+          "text": "HOORAY! Watch out, river-raiders—Pippin Oar is on crow's-nest watch for the Ashen Banner! Wait till Tomas Reed hears I can race him up the castle belltower!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_darius_pike",
+      "star_id": "darius_pike",
+      "title": "Recruiting Darius Flint",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "At the arched stone checkpoint of Emerald Bridge, Darius Flint waves an overloaded refugee farm-cart straight through without taking a copper, thumping his Gatehouse Long-Pike against the cobblestones—then freezes as Cedric Hale steps forward."
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Hale",
+          "text": "Gate-Sergeant Darius Flint! Sir—reporting as formerly trained under your East Watch! Forgive the dust on my greaves, sir!"
+        },
+        {
+          "speaker_id": "darius_pike",
+          "speaker": "Darius Flint",
+          "text": "Hah! Still snapping your heels straighter than a flagpole, Cedric Hale! Heard Lord Corvus had you clapped in irons down at Sunhaven Docks for refusing to torch a neutral hamlet. Never been prouder of a recruit in my life."
+        },
+        {
+          "speaker_id": "darius_pike",
+          "speaker": "Darius Flint",
+          "text": "Same rot reached Emerald Bridge last week, Commander Vance. Senate clerks rode down demanding an 'emergency refugee toll'—three silver per family just to cross out of Vaelor's raid path! I tossed their toll-box straight into the Silver-Weir."
+        },
+        {
+          "speaker_id": "darius_pike",
+          "speaker": "Darius Flint",
+          "text": "Corvus's enforcers will send a replacement officer to arrest my watch within days anyway. My lads at this gatehouse didn't sign up to rob frightened mothers; they signed up to hold bridges for honest folk."
+        },
+        {
+          "speaker_id": "darius_pike",
+          "speaker": "Darius Flint",
+          "text": "If Cedric Hale trusts his honor to your banner, Kaelen Vance, then take the Emerald Bridge gate keys and my veteran watchmen too. Ready for a gate-sergeant who never yields an inch of courtyard stone?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Sergeant Flint!",
+              "recruit_star": "darius_pike",
+              "set_flag": "flag_recruited_darius_pike",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "darius_pike",
+          "speaker": "Darius Flint",
+          "require_flag": "flag_recruited_darius_pike",
+          "sfx": "sfx_star_recruited",
+          "text": "Emerald Bridge watch—fall in behind the Ashen Banner! March smartly beside Cedric, lads; Fortress Alabaster's gates are in our keeping now, and not a toll-gouger or imperial ram gets past Darius Flint!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_greta_tavern",
+      "star_id": "greta_tavern",
+      "title": "Recruiting Greta Ambermug",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Inside the salty oak-beamed taproom of Sunhaven Docks, a single thunderous slam of Greta Ambermug's pewter tankard stops a roaring argument between two sailors dead in its tracks."
+        },
+        {
+          "speaker_id": "greta_tavern",
+          "speaker": "Greta Ambermug",
+          "text": "TAKE IT OUTSIDE OR MOP MY FLOOR WITH YOUR BEARDS! Ah—now that's better. Evening, Commander Vance! Wait—don't tell me Marta Hearthstone really packed up from Greenhollow and opened an inn out at Fortress Alabaster?!"
+        },
+        {
+          "speaker_id": "marta_inn",
+          "speaker": "Marta Hearthstone",
+          "text": "I certainly did, Greta! Crisp sheets, warm tea, and zero muddy boots—though if I don't get a proper tavern keeper next door soon, Garrick and the corsairs are going to start singing drinking songs in my quiet guest corridor!"
+        },
+        {
+          "speaker_id": "greta_tavern",
+          "speaker": "Greta Ambermug",
+          "text": "BWAHAHA! Oh, Marta, you've been begging me to open a taproom beside your inn since before the river bridge was built! Besides, Lord Corvus's harbor tax-men slapped a double excise on every barrel of amber ale docked in Sunhaven."
+        },
+        {
+          "speaker_id": "greta_tavern",
+          "speaker": "Greta Ambermug",
+          "text": "Listen here, Kaelen Vance: you've got knights from Vaelor, corsairs from the Shoals, Highlanders, and Senate scouts all sleeping under one limestone roof. They need one loud, neutral hearth-room where everybody drinks from the same copper flagon and trades stories instead of punches!"
+        },
+        {
+          "speaker_id": "greta_tavern",
+          "speaker": "Greta Ambermug",
+          "text": "Clear me a big oak-paneled hall next to Marta's inn in Fortress Alabaster's Market Wing, and I'll roll my finest ale barrels straight onto your pier tonight. What do you say, Commander?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and open our Castle Tavern!",
+              "recruit_star": "greta_tavern",
+              "set_flag": "flag_recruited_greta_tavern",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "greta_tavern",
+          "speaker": "Greta Ambermug",
+          "require_flag": "flag_recruited_greta_tavern",
+          "sfx": "sfx_star_recruited",
+          "text": "Roll out the barrels, boys! Greta Ambermug is opening the Copper Flagon right inside Fortress Alabaster—and any knight or pirate who breaks a chair answers directly to my pewter mug!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_kaede_fan",
+      "star_id": "kaede_fan",
+      "title": "Recruiting Kaede Shimizu",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Beneath the rain-washed marble colonnades of Orenthia Senate City, twin painted silk war-fans snap open like blooming red peonies as Kaede Shimizu finishes a breathtaking lantern-dance—then freezes mid-bow as she spots Kenji Takahashi."
+        },
+        {
+          "speaker_id": "kaede_fan",
+          "speaker": "Kaede Shimizu",
+          "text": "Kenji?! You hopeless wandering sword—six months ago we stepped off the same eastern packet ship in Sunhaven, and you vanish inland chasing honorable duels without even leaving a harbor note?!"
+        },
+        {
+          "speaker_id": "kenji_takahashi",
+          "speaker": "Kenji Takahashi",
+          "text": "Forgive my discourtesy, Kaede. The winds drew me toward Cinderpeak... and then to this young commander's banner. Kaelen Vance, meet Kaede Shimizu—her silk fans carry razor-forged iron ribs swifter than most blades."
+        },
+        {
+          "speaker_id": "kaede_fan",
+          "speaker": "Kaede Shimizu",
+          "text": "Oh! So YOU are the legendary young bearer of the Hearth-Ember who convinced stubborn Kenji Takahashi to fight for something bigger than a duel! The common folk in Orenthia's plaza whisper your name whenever Corvus's patrols turn their backs."
+        },
+        {
+          "speaker_id": "kaede_fan",
+          "speaker": "Kaede Shimizu",
+          "text": "War makes people forget how to smile before dawn, Commander Vance. In my homeland across the Eastern Sea, lantern dancers perform before grim battles not to hide sorrow, but to remind soldiers that grace still lives in the world."
+        },
+        {
+          "speaker_id": "kaede_fan",
+          "speaker": "Kaede Shimizu",
+          "text": "Kenji clearly needs someone from home to keep him from meditating in the rain all morning, and Fortress Alabaster sounds like a grand stage for festival dances—and iron-ribbed war fans when Vaelor strikes. May I join your company?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Kaede Shimizu!",
+              "recruit_star": "kaede_fan",
+              "set_flag": "flag_recruited_kaede_fan",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "kaede_fan",
+          "speaker": "Kaede Shimizu",
+          "require_flag": "flag_recruited_kaede_fan",
+          "sfx": "sfx_star_recruited",
+          "text": "With joy and fire! Hang paper lanterns along Fortress Alabaster's courtyard, Commander—Kaede Shimizu will dance your soldiers into victory and slice imperial arrows right out of the air!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_vorn_anvil",
+      "star_id": "vorn_anvil",
+      "title": "Recruiting Vorn Ashbeard",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Crimson light from the last uncollapsed blast furnace in Ember Foundry Depths illuminates Vorn Ashbeard's motionless frame. Leaning on his Slag-Crusher Maul, he inspects the pure deep-vein Ember Ore Kaelen sets in his hand."
+        },
+        {
+          "speaker_id": "vorn_anvil",
+          "speaker": "Vorn Ashbeard",
+          "text": "Pure crimson-gold ore."
+        },
+        {
+          "speaker_id": "durin",
+          "speaker": "Durin Basalt",
+          "text": "Hah! That's practically a whole speech coming from Vorn, Kaelen! Nobody in Cinderpeak reads furnace heat like Vorn Ashbeard—he can hear when molten steel hits exact masterwork temper from across the chamber."
+        },
+        {
+          "speaker_id": "torin",
+          "speaker": "Torin Ironbrow",
+          "text": "And I'll swallow my pride and admit it right here: with Vorn tending the high-heat crucible beside me and Astrid, Fortress Alabaster's smithy can push every weapon in our army to true Tier-16 masterwork!"
+        },
+        {
+          "speaker_id": "vorn_anvil",
+          "speaker": "Vorn Ashbeard",
+          "text": "Imperial overseers gone. Good clean air. Torin needs heat."
+        },
+        {
+          "speaker_id": "vorn_anvil",
+          "speaker": "Vorn Ashbeard",
+          "text": "Good commander here. Bring my maul?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and fire our Master Forge, Vorn!",
+              "recruit_star": "vorn_anvil",
+              "set_flag": "flag_recruited_vorn_anvil",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "vorn_anvil",
+          "speaker": "Vorn Ashbeard",
+          "require_flag": "flag_recruited_vorn_anvil",
+          "sfx": "sfx_star_recruited",
+          "text": "Forge burns bright. Blades stay sharp. Vorn marches now."
+        }
+      ]
+    },
+    {
+      "id": "recruit_celeste_star",
+      "star_id": "celeste_star",
+      "title": "Recruiting Celeste Lune",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "On the crystalline star-terrace outside Glacier Sanctum, Celeste Lune peers calmly through a frost-rimmed brass astrolabe, her Celestial Orrery Tome open to a hand-inked sky chart blazing with tiny gold dots."
+        },
+        {
+          "speaker_id": "celeste_star",
+          "speaker": "Celeste Lune",
+          "text": "Look directly above the southern horizon, Master Seraphina... Thirty-six Heaven Stars circling the Hearth-Ember, and seventy-two Earth Stars answering across the valley. The night the Twin Seals woke, I saw all one hundred and eight brighten simultaneously from Highspire's spire!"
+        },
+        {
+          "speaker_id": "seraphina",
+          "speaker": "Seraphina Dusk",
+          "text": "Celeste Lune—the quiet astronomer who refused to abandon Highspire's observatory even during the mountain storms. Kaelen, if anyone can chart how close our constellation stands to completion, it is Celeste."
+        },
+        {
+          "speaker_id": "celeste_star",
+          "speaker": "Celeste Lune",
+          "text": "Forgive me for staring, Kaelen Vance... Studying stars from a cold stone tower makes destiny look like silent mathematics. Yet meeting the real people answering your banner—farmers, smiths, broken knights—feels infinitely warmer than any lens."
+        },
+        {
+          "speaker_id": "celeste_star",
+          "speaker": "Celeste Lune",
+          "text": "The air above Fortress Alabaster's highest rooftop turret must be crystal clear over the Silver-Weir. If I mount my brass telescope up there, I can track every awakening Star still waiting out in the dark—and lend my starlight magic when we march on Ironcrown."
+        },
+        {
+          "speaker_id": "celeste_star",
+          "speaker": "Celeste Lune",
+          "text": "Will you let an astronomer climb to the roof of Fortress Alabaster and watch the rest of the 108 Stars come home, Commander?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Celeste Lune!",
+              "recruit_star": "celeste_star",
+              "set_flag": "flag_recruited_celeste_star",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "celeste_star",
+          "speaker": "Celeste Lune",
+          "require_flag": "flag_recruited_celeste_star",
+          "sfx": "sfx_star_recruited",
+          "text": "Thank you, Kaelen Vance. The heavens do not force human hearts—they simply mirror the light you kindle below. Let us finish mapping the Ashen Banner's constellation together."
+        }
+      ]
+    },
+    {
+      "id": "recruit_rory_hound",
+      "star_id": "rory_hound",
+      "title": "Recruiting Rory Bramble",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "A scruffy, mud-spattered hound pup bounds joyfully out of the brambles along Border Watch Road, bowling straight into Rory Bramble's boots as the gamekeeper drops to one knee with a huge sigh of relief."
+        },
+        {
+          "speaker_id": "rory_hound",
+          "speaker": "Rory Bramble",
+          "text": "There you are, Barnacle! You silly little furball—chasing a hare straight toward Vaelorian scouts?! Thank you both so much! I've been whistling myself hoarse up and down this fog-choked road since dawn!"
+        },
+        {
+          "speaker_id": "talia",
+          "speaker": "Talia Wren",
+          "text": "Rory Bramble! Good to see your rescue kennel's still running strong. Kaelen, Rory's hounds have pulled more lost travelers out of autumn river fog along the border than the entire Orenthian road watch combined."
+        },
+        {
+          "speaker_id": "rory_hound",
+          "speaker": "Rory Bramble",
+          "text": "Only doing what neighbors ought to do, Talia! Though since this war kicked up, our hounds aren't just finding lost woodcutters—they're sniffing out wounded refugees hiding in ditches from marauders."
+        },
+        {
+          "speaker_id": "rory_hound",
+          "speaker": "Rory Bramble",
+          "text": "Wait—Talia tells me you've got a wolf-kin tracker named Fenris running around Fortress Alabaster? Hmph! He better not teach my rescue pups bad habits—though knowing Barnacle, they'll probably follow him around like ducklings."
+        },
+        {
+          "speaker_id": "rory_hound",
+          "speaker": "Rory Bramble",
+          "text": "You went out of your way to find one stray pup in the middle of a war, Kaelen Vance. That's the kind of commander I'll gladly draw my Briar-Wood Hunting Bow for. Got room in your courtyard for a houndmaster and his dogs?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Rory Bramble!",
+              "recruit_star": "rory_hound",
+              "set_flag": "flag_recruited_rory_hound",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "rory_hound",
+          "speaker": "Rory Bramble",
+          "require_flag": "flag_recruited_rory_hound",
+          "sfx": "sfx_star_recruited",
+          "text": "Heel, Barnacle—we're heading to a real castle! Nobody gets lost in the river mist or ambushed on the trail while Rory Bramble and his rescue hounds track for the Ashen Banner!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_ivo_cobbler",
+      "star_id": "ivo_cobbler",
+      "title": "Recruiting Ivo Stitchfoot",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "On a sunny timber porch in Greenhollow Village, Ivo Stitchfoot taps brass hobnails neatly into a pair of waterproof leather marching boots, peering cheerfully over his half-moon spectacles at Kaelen's worn soles."
+        },
+        {
+          "speaker_id": "ivo_cobbler",
+          "speaker": "Ivo Stitchfoot",
+          "text": "Hold everything, Kaelen Vance! Don't take one more stride until I look at that left heel—good grief, boy, you jumped off Red Lantern Gorge in those boots and marched all the way to Fortress Alabaster without fresh wax-stitching?!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Haha! Tell him, Uncle Ivo! I've been scolding him since Sunhaven—his left boot squeaks like a startled frog every time we cross wet grass!"
+        },
+        {
+          "speaker_id": "ivo_cobbler",
+          "speaker": "Ivo Stitchfoot",
+          "text": "Generals brag about cavalry and warhorns, Kaelen, yet listen to a fifty-two-year-old cobbler: an army marches on dry heels! Give a volunteer blistered feet in Mirefen mud, and half your battle is lost before the first arrow flies."
+        },
+        {
+          "speaker_id": "ivo_cobbler",
+          "speaker": "Ivo Stitchfoot",
+          "text": "Every lad under twenty who signs up for your banner gets resoled free of charge—that's my Greenhollow rule, and Lord Corvus's leather tariffs can kiss my awl! I can craft swift-stride boots and waterproof swamp-greaves for your whole company."
+        },
+        {
+          "speaker_id": "ivo_cobbler",
+          "speaker": "Ivo Stitchfoot",
+          "text": "Spare me a sunny bench inside Fortress Alabaster's Market Wing, Commander, and I'll keep all one hundred and eight Stars stepping light from Greenhollow to Ironcrown. Deal?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and bring your cobbler's bench, Ivo!",
+              "recruit_star": "ivo_cobbler",
+              "set_flag": "flag_recruited_ivo_cobbler",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "ivo_cobbler",
+          "speaker": "Ivo Stitchfoot",
+          "require_flag": "flag_recruited_ivo_cobbler",
+          "sfx": "sfx_star_recruited",
+          "text": "Marvelous! Toss my lasts and beeswax twine in the cart—Ivo Stitchfoot is setting up shop at Fortress Alabaster! Sit down five minutes tonight, Kaelen, and I'll fix that squeaky left heel on the house!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_valeria_blade",
+      "star_id": "valeria_blade",
+      "title": "Recruiting Valeria Korr",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Iron cell bars swing wide in the damp lower stockade of Iron Pass Fort. Valeria Korr steps cleanly out into the torchlight, flexing stiff wrists before catching her confiscated Thorn-Guard Longsword from Roderick's hand."
+        },
+        {
+          "speaker_id": "valeria_blade",
+          "speaker": "Valeria Korr",
+          "text": "Aha... nothing feels finer than balanced steel back in one's grip after six weeks of moldy prison bread! Roderick Greaves—and the boy from Fortress Alabaster who actually broke Iron Pass without burning the barracks!"
+        },
+        {
+          "speaker_id": "roderick",
+          "speaker": "Roderick Greaves",
+          "text": "Valeria Korr was northern garrison champion before Prince Malakor threw her in irons, Kaelen. She stood up in open imperial court and demanded a trial for officers who massacred border villagers."
+        },
+        {
+          "speaker_id": "valeria_blade",
+          "speaker": "Valeria Korr",
+          "text": "Malakor called it 'treasonous insolence' and scheduled my court-martial for dawn tomorrow. Guess you spoiled the prince's morning entertainment, Commander Vance!"
+        },
+        {
+          "speaker_id": "valeria_blade",
+          "speaker": "Valeria Korr",
+          "text": "I watched from the iron grate as your troops took this fort. You bound the wounded Vaelorian guards, gave them water, and let your healers tend them before marching on. That isn't conquest—that is the honor Vaelor forgot."
+        },
+        {
+          "speaker_id": "valeria_blade",
+          "speaker": "Valeria Korr",
+          "text": "I owe you my neck, Kaelen Vance, and I have a sharp account to settle with Malakor's corrupt courts in Ironcrown. Point my Thorn-Guard Longsword where the fighting is thickest—will you have me?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Valeria Korr!",
+              "recruit_star": "valeria_blade",
+              "set_flag": "flag_recruited_valeria_blade",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "valeria_blade",
+          "speaker": "Valeria Korr",
+          "require_flag": "flag_recruited_valeria_blade",
+          "sfx": "sfx_star_recruited",
+          "text": "The Iron-Rose Swordmistress rides for the Ashen Banner! Look out, Prince Malakor—the prisoner you chained at Iron Pass is coming back through Ironcrown's front gate!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_leander_ship",
+      "star_id": "leander_ship",
+      "title": "Recruiting Leander Keel",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Pine pitch and fresh cedar shavings perfume the quiet slipways of Sunhaven Docks. Leander Keel drives oakum firmly into a hull seam with his caulking mallet, squinting sideways as Vesper Vane ambles onto the timber staging."
+        },
+        {
+          "speaker_id": "leander_ship",
+          "speaker": "Leander Keel",
+          "text": "Well, if it isn't Vesper Vane—still scraping sandbar paint off the prettiest hull I ever laid down! Don't tell me you knocked another rudder post loose dodging Vaelor's river patrol!"
+        },
+        {
+          "speaker_id": "vesper",
+          "speaker": "Vesper Vane",
+          "text": "Not a scratch on her, Master Leander! Better yet—Calista Solano just signed the Corsair Cove treaty with Commander Kaelen Vance here, which means Fortress Alabaster's river docks are about to host a whole allied fleet!"
+        },
+        {
+          "speaker_id": "leander_ship",
+          "speaker": "Leander Keel",
+          "text": "Calista's cutters AND Sunhaven clippers sailing under one flag?! Hmph... Look around these drydocks, Commander Vance. Ever since Vaelor choked off the upper locks, my slipways have been gathering gull droppings while honest shipwrights sit idle."
+        },
+        {
+          "speaker_id": "leander_ship",
+          "speaker": "Leander Keel",
+          "text": "If you're planning to sail troops and siege supplies upriver past Brassgate against imperial ironclads, makeshift river piers won't hold. You need reinforced timber slips, ram-prows, and a real master shipwright refitting every keel!"
+        },
+        {
+          "speaker_id": "leander_ship",
+          "speaker": "Leander Keel",
+          "text": "My hands are fifty-four years old and itching for honest oak, Kaelen Vance. Give me command of Fortress Alabaster's Drydock, and I'll build you a Liberation Fleet Vaelor can't stop. Ready to lay new keels?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and upgrade our Castle Drydock!",
+              "recruit_star": "leander_ship",
+              "set_flag": "flag_recruited_leander_ship",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "leander_ship",
+          "speaker": "Leander Keel",
+          "require_flag": "flag_recruited_leander_ship",
+          "sfx": "sfx_star_recruited",
+          "text": "Ha! Fetch the pitch kettles and adzes—Leander Keel is moving to Fortress Alabaster! And Vesper, keep your clipper off my fresh caulking until the tar sets!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_hemlock_elder",
+      "star_id": "hemlock_elder",
+      "title": "Recruiting Old Man Hemlock",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "A previously invisible limestone panel clicks open in the sunlit corner of Fortress Alabaster's Courtyard. Out steps a spry, twinkling-eyed seventy-four-year-old carrying a worn birch broom and a colossal iron ring jangling with forty ancient keys."
+        },
+        {
+          "speaker_id": "hemlock_elder",
+          "speaker": "Old Man Hemlock",
+          "text": "Hehehe! About time somebody swept the dust out of the Great Hall! Thirty years I lived down in the cellar passages keeping the limestone aired out for the right tenant, and half the river thought this castle was haunted by ghosts!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "WHOA!! Where on earth did you pop out from?! Wait—there's a hidden doorway right behind the courtyard ivy?! Elena's going to have a fit when she finds out!"
+        },
+        {
+          "speaker_id": "hemlock_elder",
+          "speaker": "Old Man Hemlock",
+          "text": "Oh, there are seven hidden stairways, three whisper-flues, and one secret smugglers' cellar under the docks, young missy! Name's Hemlock—kept the keys safe ever since the old river wardens abandoned the island."
+        },
+        {
+          "speaker_id": "hemlock_elder",
+          "speaker": "Old Man Hemlock",
+          "text": "I've peeked through the lattice at you, Kaelen Vance. You didn't strut onto this island bragging like a prince—you patched the roof, listened to refugees, and wore that glowing Hearth-Ember hand like a promise."
+        },
+        {
+          "speaker_id": "hemlock_elder",
+          "speaker": "Old Man Hemlock",
+          "text": "Here—take the master ring of Fortress Alabaster's keys, boy! And let an old caretaker stay on in the garden wing to sweep your flagstones, open hidden doors, and whisper ancient castle rumors when you need a nudge. Deal?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Old Man Hemlock!",
+              "recruit_star": "hemlock_elder",
+              "set_flag": "flag_recruited_hemlock_elder",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "hemlock_elder",
+          "speaker": "Old Man Hemlock",
+          "require_flag": "flag_recruited_hemlock_elder",
+          "sfx": "sfx_star_recruited",
+          "text": "Hehehe! Knew I picked the right tenant! Fortress Alabaster is officially yours, Kaelen Vance—and don't jump if you catch Old Man Hemlock sweeping a locked room before you even unlock it!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_sybil_tea",
+      "star_id": "sybil_tea",
+      "title": "Recruiting Sybil Camellia",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Beside the mirror-still lotus pond of Willow Shrine, delicate ribbons of jasmine and willow steam rise from a stoneware pot. Sybil Camellia breathes deeply over the fresh Willow Incense & buds Maren Clover helped Kaelen bring."
+        },
+        {
+          "speaker_id": "sybil_tea",
+          "speaker": "Sybil Camellia",
+          "text": "Ah... silver-willow spring buds harvested at first dew, dried without scorching a single tip. Maren Clover truly has magic in her fingertips—and you have remarkable patience to carry them gently across war-torn roads, Commander Vance."
+        },
+        {
+          "speaker_id": "maren_clover",
+          "speaker": "Maren Clover",
+          "text": "Sybil, you should see the lotus terrace overlooking the Silver-Weir at Fortress Alabaster! Right now Elena Maris stays up past midnight drinking burnt camp-coffee until her hands shake—she desperately needs your midnight oolong!"
+        },
+        {
+          "speaker_id": "sybil_tea",
+          "speaker": "Sybil Camellia",
+          "text": "Burnt coffee while drafting strategies that hold thousands of lives in the balance?! Goodness, that simply won't do! A rushed mind makes cruel mistakes; a warm cup of roasted barley or silver-willow tea returns a person to themselves."
+        },
+        {
+          "speaker_id": "sybil_tea",
+          "speaker": "Sybil Camellia",
+          "text": "Here at Willow Shrine I've poured tea for weeping travelers all season, praying for someone to quiet the river. Yet it seems the calm center of this storm is now blooming upon Fortress Alabaster's shore."
+        },
+        {
+          "speaker_id": "sybil_tea",
+          "speaker": "Sybil Camellia",
+          "text": "Allow me to pack my stoneware kettles and open a quiet lakeside Teahouse beside Maren's gardens, Kaelen Vance. Whenever the weight of command feels too heavy, a cup will always be waiting for you.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and open our Lakeside Teahouse!",
+              "recruit_star": "sybil_tea",
+              "set_flag": "flag_recruited_sybil_tea",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "sybil_tea",
+          "speaker": "Sybil Camellia",
+          "require_flag": "flag_recruited_sybil_tea",
+          "sfx": "sfx_star_recruited",
+          "text": "Peace be in your cup, Kaelen Vance. Sybil Camellia will steep calm for Fortress Alabaster—and tell Elena Maris her midnight oolong begins this very evening."
+        }
+      ]
+    },
+    {
+      "id": "recruit_garth_fist",
+      "star_id": "garth_fist",
+      "title": "Recruiting Garth Knuckle",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Cheering longshoremen ring the weathered timber planks of Sunhaven Docks as Garth Knuckle drops his Brass-Studded Dock Cestus after three thunderous friendly sparring rounds, roaring with laughter while rubbing his jaw."
+        },
+        {
+          "speaker_id": "garth_fist",
+          "speaker": "Garth Knuckle",
+          "text": "WHOA-HO! Three whole rounds without hitting the planks—and that counter-pivot in the third nearly rattled my back molars! Kid, you're half my weight and built like tempered ashwood!"
+        },
+        {
+          "speaker_id": "garrick",
+          "speaker": "Garrick Thorne",
+          "text": "Hah! That's Garth Knuckle, bare-knuckle boxing champion of Sunhaven Docks! Last winter he punched a crooked imperial tax-collector's helmet clean across Pier Four without even spilling his mug!"
+        },
+        {
+          "speaker_id": "garth_fist",
+          "speaker": "Garth Knuckle",
+          "text": "Hey, the bastard tried kicking an old oyster-woman's basket into the harbor—what was I supposed to do, write him a polite poem?! I lift iron anchor chains every morning so dockfolk don't get pushed around by bullies in fancy armor."
+        },
+        {
+          "speaker_id": "garth_fist",
+          "speaker": "Garth Knuckle",
+          "text": "Word along the wharves says you've got bakers, tailors, and scholars living out at Fortress Alabaster who've never thrown a punch in their lives. If Vaelor's raiders ever sneak ashore, somebody ought to teach 'em how to throw a proper left hook!"
+        },
+        {
+          "speaker_id": "garth_fist",
+          "speaker": "Garth Knuckle",
+          "text": "You earned my respect the honest Sunhaven way—knuckle to knuckle, Kaelen Vance! Want the heaviest fists on the docks guarding your piers and swinging for the Ashen Banner?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Garth Knuckle!",
+              "recruit_star": "garth_fist",
+              "set_flag": "flag_recruited_garth_fist",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "garth_fist",
+          "speaker": "Garth Knuckle",
+          "require_flag": "flag_recruited_garth_fist",
+          "sfx": "sfx_star_recruited",
+          "text": "BOOM! Lace up the brass studs—Garth Knuckle is marching to Fortress Alabaster! Show me the biggest Vaelorian brute you've got, Commander, and I'll send his helmet sailing across the Silver-Weir!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_irina_frost",
+      "star_id": "irina_frost",
+      "title": "Recruiting Irina Icebloom",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Sparks curl up the smoke-hole of Frostwatch Village's hearth-hall as Irina Icebloom sweeps clear crystal chords across her Runed Birch Harp-Staff, answering Lysandre Lute's southern river-ballad stanza for stanza in ringing Highland verse."
+        },
+        {
+          "speaker_id": "irina_frost",
+          "speaker": "Irina Icebloom",
+          "text": "Aha! Listen to that harmony, clansfolk—warm cedar strings from the Silver-Weir woven right into our northern glacier chant! Tell me your name, silver-tongued southerner, before I steal your melody!"
+        },
+        {
+          "speaker_id": "lysandre_bard",
+          "speaker": "Lysandre Lute",
+          "text": "Lysandre Lute, humble balladeer of Fortress Alabaster—and completely dazzled! Kaelen, Irina's frost-chants don't just stir the heart; they literally steady mountain climbers through whiteout blizzards with ancient Highland magic!"
+        },
+        {
+          "speaker_id": "irina_frost",
+          "speaker": "Irina Icebloom",
+          "text": "Our elders say a saga only lives if someone sings it beyond the snowline. When Chieftain Ulfgar swore Frostwatch's blood-oath to you, Kaelen Vance, I wondered what kind of southern song could unite Highlands and Riverlands."
+        },
+        {
+          "speaker_id": "irina_frost",
+          "speaker": "Irina Icebloom",
+          "text": "Now I hear it—not a boast of kings, but a duet of ordinary folk refusing to freeze in the dark. On the eve of our march against Ironcrown, Lysandre and I could compose a bilingual hymn that carries every warrior's spirit!"
+        },
+        {
+          "speaker_id": "irina_frost",
+          "speaker": "Irina Icebloom",
+          "text": "My Runed Birch Harp-Staff summons biting northern gales in battle and warm hearth-songs in the Great Hall. Will the Ashen Banner welcome the Skald of the Northern Drift?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Irina Icebloom!",
+              "recruit_star": "irina_frost",
+              "set_flag": "flag_recruited_irina_frost",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "irina_frost",
+          "speaker": "Irina Icebloom",
+          "require_flag": "flag_recruited_irina_frost",
+          "sfx": "sfx_star_recruited",
+          "text": "Then may our voices carry from Frostwatch to the Silver-Weir! Tune your soundbox, Lysandre—Irina Icebloom is bound for Fortress Alabaster to sing the saga of the 108 Stars!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_malcolm_greatsword",
+      "star_id": "malcolm_greatsword",
+      "title": "Recruiting Malcolm Blackwood",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Along the muddy northern logging track of Whispering Woods, Cedarvale woodcutters hurry safely south behind Kaelen's vanguard while Malcolm Blackwood wipes pine resin and raider blood from his Blackwood Bastard Sword."
+        },
+        {
+          "speaker_id": "malcolm_greatsword",
+          "speaker": "Malcolm Blackwood",
+          "text": "Every last woodcutter accounted for—not a single widow made in Cedarvale today. I owe you my thanks, young commander... and you too, Sergeant Cedric Hale."
+        },
+        {
+          "speaker_id": "cedric",
+          "speaker": "Cedric Hale",
+          "text": "Captain Malcolm Blackwood—your defense of the logging road was textbook! Kaelen, Malcolm led Cedarvale's militia years ago before losing his brother in an earlier border skirmish orchestrated by Senate profiteers."
+        },
+        {
+          "speaker_id": "malcolm_greatsword",
+          "speaker": "Malcolm Blackwood",
+          "text": "After I buried my brother beneath the cedars, I drove my greatsword into a stump and swore I would never bleed another drop for Lord Corvus or any velvet senator in Orenthia."
+        },
+        {
+          "speaker_id": "malcolm_greatsword",
+          "speaker": "Malcolm Blackwood",
+          "text": "Yet today I watched you step straight between unarmed woodcutters and armored raiders without once asking what Cedarvale would pay you in return. That's the difference between a senator's war and a neighbor's shield."
+        },
+        {
+          "speaker_id": "malcolm_greatsword",
+          "speaker": "Malcolm Blackwood",
+          "text": "I'm thirty-eight, scarred, and stubborn as seasoned blackwood—yet if Fortress Alabaster is truly fighting to save homes instead of burning them, I'm pulling my bastard sword back off the hearth wall for you, Kaelen Vance.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Captain Blackwood!",
+              "recruit_star": "malcolm_greatsword",
+              "set_flag": "flag_recruited_malcolm_greatsword",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "malcolm_greatsword",
+          "speaker": "Malcolm Blackwood",
+          "require_flag": "flag_recruited_malcolm_greatsword",
+          "sfx": "sfx_star_recruited",
+          "text": "For my brother, for Cedarvale, and for every quiet home on the Silver-Weir—Malcolm Blackwood stands watch over Fortress Alabaster's courtyard!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_phoebe_herald",
+      "star_id": "phoebe_herald",
+      "title": "Recruiting Phoebe Bell",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Freshly inked pamphlets flutter like startled doves down the market steps of Orenthia Senate City as Elena Maris blocks a furious Senate censor's baton, letting twenty-one-year-old Phoebe Bell snatch up her hand-cranked printing case."
+        },
+        {
+          "speaker_id": "phoebe_herald",
+          "speaker": "Phoebe Bell",
+          "text": "EXTRA! EXTRA! LORD CORVUS'S CENSORS OUTRUN BY A GIRL WITH INK ON HER NOSE! Whoa—Lady Elena Maris! And Commander Kaelen Vance in the flesh! Hold everything—can I get a quote before the next patrol turns the corner?!"
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Save the interview until we're past the canal gate, Phoebe! Kaelen, Phoebe's underground broadsheets are the only reason half Orenthia knows what really happened at Red Lantern Camp instead of Corvus's lies."
+        },
+        {
+          "speaker_id": "phoebe_herald",
+          "speaker": "Phoebe Bell",
+          "text": "They smashed my uncle's press last Tuesday and fined me fifty silver for 'disturbing public serenity'! Well, serenity is easy when you gag everybody who asks why border forts were sold to Vaelor!"
+        },
+        {
+          "speaker_id": "phoebe_herald",
+          "speaker": "Phoebe Bell",
+          "text": "Listen, Commander Vance—your castle is turning into a buzzing city of heroes, chefs, spies, and smiths! You need a real daily gazette! Imagine it: 'The Alabaster Broadsheet'—battle bulletins, Rowan's menu of the week, and honest news sent downriver!"
+        },
+        {
+          "speaker_id": "phoebe_herald",
+          "speaker": "Phoebe Bell",
+          "text": "My voice carries across an entire market plaza without straining, and I've got movable lead type right inside this satchel. Give me a noticeboard in Fortress Alabaster's Great Hall—deal?!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and publish our Castle Broadsheet!",
+              "recruit_star": "phoebe_herald",
+              "set_flag": "flag_recruited_phoebe_herald",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "phoebe_herald",
+          "speaker": "Phoebe Bell",
+          "require_flag": "flag_recruited_phoebe_herald",
+          "sfx": "sfx_star_recruited",
+          "text": "STOP THE PRESSES! Tomorrow's headline: 'Town Crier Phoebe Bell Enlists Under The Ashen Banner—Corvus Reportedly Choking On His Breakfast!' Lead the way to Fortress Alabaster, Commander!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_hector_cavalry",
+      "star_id": "hector_cavalry",
+      "title": "Recruiting Hector Falkenberg",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Beside the cool stone bridge beneath Brassgate Citadel, Hector Falkenberg splashes river water over the neck of his dappled northern mare, his Vaelorian Outrider Lance propped within easy reach as Roderick Greaves walks up."
+        },
+        {
+          "speaker_id": "hector_cavalry",
+          "speaker": "Hector Falkenberg",
+          "text": "Easy, Windrunner, drink slow—we galloped twelve leagues before sunrise! Sir Roderick! Thank the northern stars—word spread through the Brassgate stables that you broke with Prince Malakor and allied with Fortress Alabaster!"
+        },
+        {
+          "speaker_id": "roderick",
+          "speaker": "Roderick Greaves",
+          "text": "Careful, Hector—don't shout so loud the citadel sparrows salute! Kaelen, Lieutenant Hector Falkenberg is the reckless cavalry scout who kept riding ahead of General Cassian's vanguard to secretly warn border villages to evacuate before Malakor's raiders arrived."
+        },
+        {
+          "speaker_id": "hector_cavalry",
+          "speaker": "Hector Falkenberg",
+          "text": "Hey, a scout's job is riding ahead of the column—not my fault if I accidentally shouted loud enough for every farmhouse on the Silver-Weir to pack their wagons and get clear! General Cassian pretended not to notice, bless him."
+        },
+        {
+          "speaker_id": "hector_cavalry",
+          "speaker": "Hector Falkenberg",
+          "text": "Now Malakor's inquisitors are auditing scout logs, and frankly I'd much rather ride fast for a commander who wants to end this bloody war cleanly. Wait—is it true old Master Oskar Rime might be running your stables too?!"
+        },
+        {
+          "speaker_id": "hector_cavalry",
+          "speaker": "Hector Falkenberg",
+          "text": "Windrunner and I are the fastest outrider pair between Brassgate and Ironcrown, Kaelen Vance. Give me a fresh stirrup-strap and your scouting pennant, and I'll ride point for the Ashen Banner!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Lieutenant Falkenberg!",
+              "recruit_star": "hector_cavalry",
+              "set_flag": "flag_recruited_hector_cavalry",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "hector_cavalry",
+          "speaker": "Hector Falkenberg",
+          "require_flag": "flag_recruited_hector_cavalry",
+          "sfx": "sfx_star_recruited",
+          "text": "Hah! Mount up, Windrunner—we ride for Fortress Alabaster! Not an enemy ambush from Brassgate to the northern plains will ever catch Kaelen Vance off guard while Hector Falkenberg rides point!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_naomi_weaver",
+      "star_id": "naomi_weaver",
+      "title": "Recruiting Naomi Spindle",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Warm woodsmoke curls from the chimney of Greenhollow Village's oldest cottage, where sixty-one-year-old Naomi Spindle pauses beside her humming oak loom—eyes crinkling with sudden tears as Kaelen and Liora step across the threshold."
+        },
+        {
+          "speaker_id": "naomi_weaver",
+          "speaker": "Naomi Spindle",
+          "text": "Oh, my two runaway sparrows! Look how tall you've grown—and Kaelen, you're STILL wearing the ash-grey wool scarf I knitted for your thirteenth winter, though half the fringe is singed from campfires!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Grandmother Naomi! We came back the second the Greenhollow road was safe—and Kaelen wouldn't let me mend that scarf with ordinary thread because he says your double-purl stitch brings luck!"
+        },
+        {
+          "speaker_id": "naomi_weaver",
+          "speaker": "Naomi Spindle",
+          "text": "Silly boy... I still remember knitting three matching scarves by this very hearth—one for Liora, one for Kaelen, and one for little Soren with blue willow yarn around the hem. Every night I still pray all three of you come home whole."
+        },
+        {
+          "speaker_id": "naomi_weaver",
+          "speaker": "Naomi Spindle",
+          "text": "Everyone down at the market says Fortress Alabaster is growing into a shining white city on the Silver-Weir. Yet a castle full of young folk far from home shouldn't have bare cold limestone walls in the Great Hall!"
+        },
+        {
+          "speaker_id": "naomi_weaver",
+          "speaker": "Naomi Spindle",
+          "text": "Don't you dare tell me I'm too old to travel, Liora Vance! Pack my spindles and wool chests—let Grandmother Naomi come to Fortress Alabaster and weave banners warm enough to remind your whole army of home. Will you have me, Kaelen?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Grandmother Naomi!",
+              "recruit_star": "naomi_weaver",
+              "set_flag": "flag_recruited_naomi_weaver",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "naomi_weaver",
+          "speaker": "Naomi Spindle",
+          "require_flag": "flag_recruited_naomi_weaver",
+          "sfx": "sfx_star_recruited",
+          "text": "Bless you both! Now help an old woman lift her cedar loom—Grandmother Naomi is hanging grand tapestries in Fortress Alabaster's Great Hall, and I'm knitting three fresh winter scarves for the day Soren comes back too."
+        }
+      ]
+    },
+    {
+      "id": "recruit_zarek_dagger",
+      "star_id": "zarek_dagger",
+      "title": "Recruiting Zarek Coin",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Water echoes softly off the moss-dark cistern steps of the Sunken Aqueduct as Zarek Coin slips a coded wax cylinder into his sleeve—then pauses, half-smiling, when Dante Sterling strolls down the walkway flipping a silver crown."
+        },
+        {
+          "speaker_id": "zarek_dagger",
+          "speaker": "Zarek Coin",
+          "text": "Well, well... Dante Sterling, the Six-Sided Gentleman himself! Don't tell me you hiked down into Orenthia's wettest canal vault just to remind me about that three-dice marker from the Sunhaven spring races!"
+        },
+        {
+          "speaker_id": "dante",
+          "speaker": "Dante Sterling",
+          "text": "I never forget a marker, Zarek—especially when the debtor happens to run the sharpest whisper-network in the city. Kaelen, meet Zarek Coin; he used to sell gossip to both Senate factions until Lord Corvus tried having him fitted for stone boots in the canal."
+        },
+        {
+          "speaker_id": "zarek_dagger",
+          "speaker": "Zarek Coin",
+          "text": "Terribly rude of Corvus, wasn't it? Bad for business, drowning your best broker just because I stumbled across his secret Vaelorian grain bribes! Luckily my Gilded Canal Stilettos cut rope faster than Corvus's thugs swim."
+        },
+        {
+          "speaker_id": "dante",
+          "speaker": "Dante Sterling",
+          "text": "Here's my proposal, Zarek: tear up your old gambling debt, bring your cipher clerks to Fortress Alabaster's Market Wing, and help Nyx Veil and me turn Corvus's own spy network inside out."
+        },
+        {
+          "speaker_id": "zarek_dagger",
+          "speaker": "Zarek Coin",
+          "text": "Debt forgiven, dry floors, Nyx Veil as a partner, AND front-row seats to watch Lord Corvus's empire collapse? Commander Vance, you drive a dangerously charming bargain—shall we shake on a counter-intelligence desk?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Zarek Coin!",
+              "recruit_star": "zarek_dagger",
+              "set_flag": "flag_recruited_zarek_dagger",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "zarek_dagger",
+          "speaker": "Zarek Coin",
+          "require_flag": "flag_recruited_zarek_dagger",
+          "sfx": "sfx_star_recruited",
+          "text": "Done and sealed! Zarek Coin's whisper-network now answers exclusively to the Ashen Banner—not a single imperial cipher or Senate plot crosses the Silver-Weir without landing on your desk first!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_arthur_quarter",
+      "star_id": "arthur_quarter",
+      "title": "Recruiting Arthur Tally",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Outside Cedarvale Town's sunlit stone millhouse, rosy-faced Arthur Tally adjusts brass counterweights on a grain scale with unhurried calm, checking off flour sacks bound for border widows while Liora Vance nearly sags with relief."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Master Arthur Tally! Please, PLEASE tell me you're open to a job change! Fortress Alabaster has doubled in size twice this month, and if I have to balance one more oat-and-salted-beef requisition book at two in the morning I'm going to cry!"
+        },
+        {
+          "speaker_id": "gideon_vault",
+          "speaker": "Gideon Ledger",
+          "text": "Even my immaculate crate index can't feed a growing army single-handed, Arthur! You kept every single household in Cedarvale fed through winter famine by rationing wheat honestly when profiteers tried hoarding the mills."
+        },
+        {
+          "speaker_id": "arthur_quarter",
+          "speaker": "Arthur Tally",
+          "text": "Ho, ho! Breathe slow, young Lady Liora—and you too, Gideon, your spectacles are fogging up! Good logistics isn't panic; it's knowing how many loaves come out of a bushel and making sure the youngest scout eats before the generals."
+        },
+        {
+          "speaker_id": "arthur_quarter",
+          "speaker": "Arthur Tally",
+          "text": "Now that Cedarvale's autumn grain reserve is safely tallied and my deputy can handle the local scales, I've been wondering how Commander Vance was managing to feed knights, Highlanders, and corsairs all on one island!"
+        },
+        {
+          "speaker_id": "arthur_quarter",
+          "speaker": "Arthur Tally",
+          "text": "An army that feeds its people fairly fights with a clean conscience, Kaelen Vance. Let me bring my balance scales to Fortress Alabaster's Market Wing and take the supply-ledger burden off your sister's shoulders—what say you?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and help run our logistics, Arthur!",
+              "recruit_star": "arthur_quarter",
+              "set_flag": "flag_recruited_arthur_quarter",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "arthur_quarter",
+          "speaker": "Arthur Tally",
+          "require_flag": "flag_recruited_arthur_quarter",
+          "sfx": "sfx_star_recruited",
+          "text": "Consider your granaries balanced, Commander! Dry those tears, Liora—Arthur Tally is taking over the grain books at Fortress Alabaster, and nobody on our island will ever go hungry!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_bryn_glacier",
+      "star_id": "bryn_glacier",
+      "title": "Recruiting Bryn Iceaxe",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "A dizzying ice shelf overhangs the blue abyss of Glacier Sanctum. Dangling casually by one hemp belay rope while tapping an iron piton home with her Twin Climbing Ice-Picks, Bryn Iceaxe grins down at Kaelen and Isolde."
+        },
+        {
+          "speaker_id": "bryn_glacier",
+          "speaker": "Bryn Iceaxe",
+          "text": "Step right on the blue vein, NOT the white crust—good! Ha! First lowlander I've ever seen cross Razor Shelf without turning pale as goat milk! Isolde, where did you dig up a commander with actual mountain knees?!"
+        },
+        {
+          "speaker_id": "isolde",
+          "speaker": "Isolde Frost",
+          "text": "Told you Kaelen Vance had nerve, Bryn! Commander, this crazy daredevil is the finest alpine climber in the Highlands—she can scale sheer black cliff walls Vaelorian engineers swore were impassable."
+        },
+        {
+          "speaker_id": "bryn_glacier",
+          "speaker": "Bryn Iceaxe",
+          "text": "Every fortress wall is just a poorly shaped cliff waiting for two iron picks and a hemp line! And if you're marching on Ironcrown's northern flank, Malakor's gunners expect armies on the main road—not dropping straight off the glacial ridge above 'em!"
+        },
+        {
+          "speaker_id": "bryn_glacier",
+          "speaker": "Bryn Iceaxe",
+          "text": "Wait—tell me the truth about Fortress Alabaster, Commander: how tall is your highest white limestone spire? Because I hate eating lunch in crowded mess halls; nothing tastes better than salted cheese two hundred feet up in the river breeze!"
+        },
+        {
+          "speaker_id": "bryn_glacier",
+          "speaker": "Bryn Iceaxe",
+          "text": "Give me permission to climb your castle towers whenever I want peace and quiet, and my climbing ice-picks will carve a path straight into Ironcrown for the Ashen Banner. Ready for the high route?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Bryn Iceaxe!",
+              "recruit_star": "bryn_glacier",
+              "set_flag": "flag_recruited_bryn_glacier",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "bryn_glacier",
+          "speaker": "Bryn Iceaxe",
+          "require_flag": "flag_recruited_bryn_glacier",
+          "sfx": "sfx_star_recruited",
+          "text": "WOO! Tie off the rope and watch your footing—Bryn Iceaxe is scouting for Fortress Alabaster! Tell your watch-captains not to panic when they see boots dangling off the main limestone spire at noon!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_orpheus_cello",
+      "star_id": "orpheus_cello",
+      "title": "Recruiting Orpheus Strings",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Beneath a rain-slick marble arch in Orenthia Senate City, a deep, aching cello elegy resonates over the canal water. Slowly, Milo Reedpipe lifts his willow flute and Lysandre Lute joins softly on cedar strings, weaving a warm triad around Orpheus Strings."
+        },
+        {
+          "speaker_id": "orpheus_cello",
+          "speaker": "Orpheus Strings",
+          "text": "...Ah. Don't stop—hold that fifth harmonic a breath longer! Oh, heavens... Six months since Lord Corvus padlocked the Orenthian Civic Conservatory to quarter his hired mercenaries, and I thought harmony had died in this city."
+        },
+        {
+          "speaker_id": "lysandre_bard",
+          "speaker": "Lysandre Lute",
+          "text": "Maestro Orpheus Strings! First cellist of the Civic Orchestra! Playing out here in the rain so common citizens still have something noble to hear on the canal bridges—you're a legend!"
+        },
+        {
+          "speaker_id": "milo_piper",
+          "speaker": "Milo Reedpipe",
+          "text": "Your cello sounded so lonely, Maestro... yet when we played together, even the rain felt warmer! Out at Fortress Alabaster, our Great Hall has tall vaulted limestone ceilings that ring clear as a concert dome!"
+        },
+        {
+          "speaker_id": "orpheus_cello",
+          "speaker": "Orpheus Strings",
+          "text": "Fortress Alabaster... So you are Kaelen Vance. You gathered a shepherd boy from Greenhollow, a flamboyant balladeer, and—so rumor tells me—even a Highland skald under one roof while fighting a continental war."
+        },
+        {
+          "speaker_id": "orpheus_cello",
+          "speaker": "Orpheus Strings",
+          "text": "War destroys bridges and silences halls, Commander, yet music reminds weary people that their souls still belong to them. May an exiled cellist join Lysandre and Milo to form Fortress Alabaster's Chamber Ensemble?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and bring your cello, Maestro Orpheus!",
+              "recruit_star": "orpheus_cello",
+              "set_flag": "flag_recruited_orpheus_cello",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "orpheus_cello",
+          "speaker": "Orpheus Strings",
+          "require_flag": "flag_recruited_orpheus_cello",
+          "sfx": "sfx_star_recruited",
+          "text": "My bow and spruce-wood cello are yours, Kaelen Vance! Wipe the rain from the bridge, boys—tonight Fortress Alabaster hears the first movement of the Symphony of the Silver-Weir!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_tamsin_claws",
+      "star_id": "tamsin_claws",
+      "title": "Recruiting Tamsin Wildmane",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Near the carved pine archway of Frostwatch Village, tawny-furred wolf-kin warrior Tamsin Wildmane tucks a heavy bearskin blanket gently around two sleepy wolf-kin cubs on a refugee sled before snapping her Frost-Silver Claw Wraps tight."
+        },
+        {
+          "speaker_id": "tamsin_claws",
+          "speaker": "Tamsin Wildmane",
+          "text": "Easy, little ones, the storm's past... Fenris! Lyra! Thank the moon-winds you both came back to Frostwatch! Every elder and cub I hauled down from Wolf Ridge during Vaelor's winter raid is warm and fed inside Ulfgar's lodge."
+        },
+        {
+          "speaker_id": "fenris",
+          "speaker": "Fenris Ashenpaw",
+          "text": "You carried half the den through waist-deep snowdrifts on your own shoulders, Tamsin. Kaelen Vance—if Tamsin hadn't held the timber pass while the sleds escaped, the Silverfang pack wouldn't have a next generation."
+        },
+        {
+          "speaker_id": "lyra_snowmane",
+          "speaker": "Lyra Snowmane",
+          "text": "And now Frostwatch's longhouse is safe behind the northern pact, Tamsin. Chieftain Ulfgar's guards will keep the elders and cubs warm while we march south and north to finish Malakor's war once and for all."
+        },
+        {
+          "speaker_id": "tamsin_claws",
+          "speaker": "Tamsin Wildmane",
+          "text": "Look at you, Kaelen Vance—not even flinching when a wolf-kin warrior bares silver claws beside you. You've built a home at Fortress Alabaster where humans and wolf-kin share the same bread without fear."
+        },
+        {
+          "speaker_id": "tamsin_claws",
+          "speaker": "Tamsin Wildmane",
+          "text": "I'm gentle with children and merciless to bullies who burn cradles, Commander. Now that our elders are safe behind Frostwatch walls, will you let the Cub-Guardian of Wolf Ridge fight in your Silverfang vanguard?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Tamsin Wildmane!",
+              "recruit_star": "tamsin_claws",
+              "set_flag": "flag_recruited_tamsin_claws",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "tamsin_claws",
+          "speaker": "Tamsin Wildmane",
+          "require_flag": "flag_recruited_tamsin_claws",
+          "sfx": "sfx_star_recruited",
+          "text": "Then my Frost-Silver Claws guard the Ashen Banner! Let Malakor's raiders learn what happens when you threaten the cubs of Wolf Ridge—and wait till I see Fortress Alabaster's lakeside gardens!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_quintus_tinker",
+      "star_id": "quintus_tinker",
+      "title": "Recruiting Quintus Cog",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Tiny brass escapements tick in gentle chorus inside a cluttered Brassgate Citadel alcove where Quintus Cog peers through magnifying spectacles—nearly knocking over a jar of watch-oil when Inez Kestrel taps his shoulder."
+        },
+        {
+          "speaker_id": "quintus_tinker",
+          "speaker": "Quintus Cog",
+          "text": "WHOA—my balance spring! Oh, Inez Kestrel! You absolute genius, you escaped the imperial workshop confiscation with your blueprints intact! Here, hide that loaf—no wait, I don't need to bake brass lockpicks into prisoners' bread crusts anymore now that Brassgate's free!"
+        },
+        {
+          "speaker_id": "kestrel_inez",
+          "speaker": "Inez Kestrel",
+          "text": "Haha! Kaelen, meet Quintus Cog—the clockmaker who engineered Brassgate Citadel's famous musical chime tower AND quietly smuggled miniature spring-picks inside rye loaves to help wrongly jailed citizens escape Malakor's dungeon!"
+        },
+        {
+          "speaker_id": "quintus_tinker",
+          "speaker": "Quintus Cog",
+          "text": "Shh! Keep it modest, Inez—an honest locksmith simply believes doors should keep thieves out, never innocent people trapped inside! Wait... is it true the two of you are engineering water-lifts at Fortress Alabaster?!"
+        },
+        {
+          "speaker_id": "quintus_tinker",
+          "speaker": "Quintus Cog",
+          "text": "Oh, my gears are spinning just thinking about it! Four stories of limestone towers—imagine an ingenious counterweight dumbwaiter elevator whisking hot stew from Rowan's kitchen straight up to Elena's war room, AND a chime clock over the courtyard!"
+        },
+        {
+          "speaker_id": "quintus_tinker",
+          "speaker": "Quintus Cog",
+          "text": "Working alongside Inez again without imperial censors breathing down our necks? Commander Vance, give me a quiet bench in Fortress Alabaster's Market Wing and I'll make your entire castle run like fine Brassgate clockwork!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and join our Engineering Corps, Quintus!",
+              "recruit_star": "quintus_tinker",
+              "set_flag": "flag_recruited_quintus_tinker",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "quintus_tinker",
+          "speaker": "Quintus Cog",
+          "require_flag": "flag_recruited_quintus_tinker",
+          "sfx": "sfx_star_recruited",
+          "text": "Tick-tock, marvelous! Pack my brass springs and tiny files, Inez—Quintus Cog is moving to Fortress Alabaster, and not a single locked chest or sticky castle gate will stand in your army's way!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_caspian_sword",
+      "star_id": "caspian_sword",
+      "title": "Recruiting Caspian Vale",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Standing heroically atop a mud-spattered milestone along Mirefen Outpost's flooded road—despite his tattered cloak dripping marsh water—Caspian Vale executes a sweeping, theatrical flourish with his Reed-Crest Broadsword."
+        },
+        {
+          "speaker_id": "caspian_sword",
+          "speaker": "Caspian Vale",
+          "text": "HALT, NOBLE WAYFARERS! Fear neither marsh-brigand nor tyrannical tax-fiend, for Sir Caspian Vale, Wandering Knight of the Reed-Crest, stands steadfast upon this—whoa! Steady, slippery moss—upon this sacred causeway!"
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Pfft—sorry! Are you alright, Sir Knight? You read a LOT of chivalric romance books by the campfire, don't you?"
+        },
+        {
+          "speaker_id": "caspian_sword",
+          "speaker": "Caspian Vale",
+          "text": "Mock my tattered surcoat if you must, fair maiden—my country estate owns three leaky barns and zero gold—yet 'The Chronicles of Sir Aldous' taught me that true knighthood lives not in velvet purses, but in standing between the weak and the wicked!"
+        },
+        {
+          "speaker_id": "caspian_sword",
+          "speaker": "Caspian Vale",
+          "text": "Wait... Hold every trumpet in heaven! Ash-grey scarf... twin tonfas... glowing ember upon thy palm! By the Silver-Weir—thou art Kaelen Vance, Champion of Fortress Alabaster, liberator of the downtrodden!"
+        },
+        {
+          "speaker_id": "caspian_sword",
+          "speaker": "Caspian Vale",
+          "text": "Drop the theatrical voice for one heartbeat, Commander: I know I sound silly to cynical folk. Yet when steel flies, my Reed-Crest Broadsword never trembles, and I genuinely want to serve a cause worthy of the old vows. Wilt thou accept my oath of fealty?!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Sir Caspian Vale!",
+              "recruit_star": "caspian_sword",
+              "set_flag": "flag_recruited_caspian_sword",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "caspian_sword",
+          "speaker": "Caspian Vale",
+          "require_flag": "flag_recruited_caspian_sword",
+          "sfx": "sfx_star_recruited",
+          "text": "HUZZAH! Upon bent knee in this glorious Mirefen mud, I pledge sword, shield, and soul to Kaelen Vance! Onward to Fortress Alabaster—let songs be sung of the Reed-Crest Knight!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_soraya_alchemy",
+      "star_id": "soraya_alchemy",
+      "title": "Recruiting Soraya Al-Mansur",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "In a spice merchant's sunlit courtyard off Sunhaven Port, crystal-clear water trickles steadily through layered charcoal and amber-resin sand filters. Soraya Al-Mansur closes her Sun-Amber Alembic Tome with quiet satisfaction."
+        },
+        {
+          "speaker_id": "soraya_alchemy",
+          "speaker": "Soraya Al-Mansur",
+          "text": "Clear as mountain snowmelt—zero marsh sediment, zero harbor fever! Thank you both for helping me test the pressure valves across the refugee cisterns; by nightfall two hundred families in Sunhaven will drink safely."
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Halstead",
+          "text": "Soraya, your distilled river-amber antiseptic salves saved a dozen wounded sailors in my clinic last week alone! Kaelen, Soraya sailed all the way from the southern desert ports studying chemistry—and stayed when she saw our refugees suffering."
+        },
+        {
+          "speaker_id": "soraya_alchemy",
+          "speaker": "Soraya Al-Mansur",
+          "text": "Alchemy is too often mistaken for parlor smoke or reckless explosions. Speaking of which—Mireille whispered to me that a certain Cinderpeak demolitionist named Brina Spark is currently storing blackpowder somewhere on your island!"
+        },
+        {
+          "speaker_id": "soraya_alchemy",
+          "speaker": "Soraya Al-Mansur",
+          "text": "Good heavens, someone with laboratory discipline clearly needs to move to Fortress Alabaster before that enthusiastic young woman turns your courtyard into a crater! Besides, my amber-fire formulas serve equally well against armored foes and battlefield infection."
+        },
+        {
+          "speaker_id": "soraya_alchemy",
+          "speaker": "Soraya Al-Mansur",
+          "text": "Grant me a cool stone room in Fortress Alabaster's Market Wing for my glass alembics, Kaelen Vance, and I will supply your healers and fight beside your vanguard under the Ashen Banner.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and bring your alembic lab, Soraya!",
+              "recruit_star": "soraya_alchemy",
+              "set_flag": "flag_recruited_soraya_alchemy",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "soraya_alchemy",
+          "speaker": "Soraya Al-Mansur",
+          "require_flag": "flag_recruited_soraya_alchemy",
+          "sfx": "sfx_star_recruited",
+          "text": "With pleasure and precision, Commander! Wrap the glass retorts in wool, Mireille—Soraya Al-Mansur is establishing her laboratory at Fortress Alabaster, and clean science will help heal this valley!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_willem_stone",
+      "star_id": "willem_stone",
+      "title": "Recruiting Willem Stone",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Echoing taps of a brass plumb-bob ring across Fortress Alabaster's cavernous Great Hall. Standing beneath a weathered archway, fifty-seven-year-old Willem Stone runs his rough mason's hand tenderly over the carved pale limestone courses."
+        },
+        {
+          "speaker_id": "willem_stone",
+          "speaker": "Willem Stone",
+          "text": "Eighty years of Silver-Weir floods, and not a single keystone shifted half an inch! My grandfather set these foundation piers with his own hands—I always prayed I'd live to see lights burning in these windows again."
+        },
+        {
+          "speaker_id": "elena",
+          "speaker": "Elena Maris",
+          "text": "Master Architect Willem Stone! You arrived faster than my own courier boat! Kaelen, the moment I announced we were restoring Fortress Alabaster, Master Willem volunteered to inspect every vault and retaining wall himself."
+        },
+        {
+          "speaker_id": "willem_stone",
+          "speaker": "Willem Stone",
+          "text": "Right now you've got a gallant crumbling shell, Commander Vance—wind whistling through the upper galleries, half the market colonnade overgrown with river ivy. Give a hundred heroes a damp ruin and morale leaks out with the rain."
+        },
+        {
+          "speaker_id": "willem_stone",
+          "speaker": "Willem Stone",
+          "text": "Yet look at these bones! As more Stars answer your Ashen Banner, I can rebuild Fortress Alabaster tier by tier—Market Wing, Docks, Library, Bathhouse, all the way up to a gleaming Tier-4 white limestone marvel visible from five miles upriver!"
+        },
+        {
+          "speaker_id": "willem_stone",
+          "speaker": "Willem Stone",
+          "text": "My grandfather built this island citadel to guard the Silver-Weir in peace, never for tyrants. Entrust Fortress Alabaster's stones to me, Kaelen Vance, and I'll raise a home worthy of all one hundred and eight Stars!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner as our Master Architect, Willem!",
+              "recruit_star": "willem_stone",
+              "set_flag": "flag_recruited_willem_stone",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "willem_stone",
+          "speaker": "Willem Stone",
+          "require_flag": "flag_recruited_willem_stone",
+          "sfx": "sfx_star_recruited",
+          "text": "Fetch the lime mortar and chalk lines! Willem Stone is on the scaffolding—every time your army grows stronger, Commander, watch these white walls rise higher over the Silver-Weir!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_evelyn_lance",
+      "star_id": "evelyn_lance",
+      "title": "Recruiting Evelyn Harrier",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "With a breathtaking vault across a twelve-foot flooded canal in Mist Marsh Ruins, Evelyn Harrier lands lightly atop a mossy pillar on the balls of her boots, twirling her Heron-Wing Naginata to flick swamp-drake mud from the blade."
+        },
+        {
+          "speaker_id": "evelyn_lance",
+          "speaker": "Evelyn Harrier",
+          "text": "Clear! Two swamp-drakes chased off the old stone bridge before they could ambush the herb boats. Wait—that green marsh-lantern... Silas Moor?! Don't tell me you left Mirefen's watchtower to follow a rebel banner!"
+        },
+        {
+          "speaker_id": "silas_warden",
+          "speaker": "Silas Moor",
+          "text": "Not rebels, Evelyn—protectors. Kaelen Vance relit Mirefen's three marsh beacons himself and swore no imperial army or Senate timber-gouger will drain these wetlands."
+        },
+        {
+          "speaker_id": "evelyn_lance",
+          "speaker": "Evelyn Harrier",
+          "text": "Hmph! Every heron-stilt village in Mirefen knows Silas Moor doesn't hand out compliments like candy. If he trusts you, Kaelen Vance, then maybe Fortress Alabaster really is fighting for the marshes and riverbanks too."
+        },
+        {
+          "speaker_id": "evelyn_lance",
+          "speaker": "Evelyn Harrier",
+          "text": "Your castle sits smack in the middle of the Silver-Weir, doesn't it? Standard heavy infantry sink like rocks if fighting breaks out along wet piers or river shallows—you need amphibious pickets who can vault a canal in full stride!"
+        },
+        {
+          "speaker_id": "evelyn_lance",
+          "speaker": "Evelyn Harrier",
+          "text": "Give me a pole-line along Fortress Alabaster's docks to drill your waterfront guards—and let my Heron-Wing Naginata leap straight over Vaelor's shield walls! What do you say, Commander?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Evelyn Harrier!",
+              "recruit_star": "evelyn_lance",
+              "set_flag": "flag_recruited_evelyn_lance",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "evelyn_lance",
+          "speaker": "Evelyn Harrier",
+          "require_flag": "flag_recruited_evelyn_lance",
+          "sfx": "sfx_star_recruited",
+          "text": "Watch how a marsh heron flies, Commander! Evelyn Harrier is reporting to Fortress Alabaster's docks—try keeping your boots dry, Silas!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_tobias_fish",
+      "star_id": "tobias_fish",
+      "title": "Recruiting Tobias Netcast",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Sitting barefoot on the weathered pilings of Silver-Weir Ferry Crossing, Tobias Netcast lets a curved bamboo rod bob gently in the emerald current, squinting cheerfully upward as Vesper Vane's shadow falls across his bait bucket."
+        },
+        {
+          "speaker_id": "tobias_fish",
+          "speaker": "Tobias Netcast",
+          "text": "Shh—easy on the planks, Captain Vesper! You're scaring off a two-pound silver-perch that's been eyeing my cricket for ten minutes! Oh—and you brought the young commander of Fortress Alabaster down to the bend!"
+        },
+        {
+          "speaker_id": "vesper",
+          "speaker": "Vesper Vane",
+          "text": "Kaelen, meet Tobias Netcast—only man alive who knows the exact depth of every eddy in the Silver-Weir without dropping a lead line. Also the only man calm enough to fish while cannon fire echoes upriver."
+        },
+        {
+          "speaker_id": "tobias_fish",
+          "speaker": "Tobias Netcast",
+          "text": "Fish don't care much for Senate politics or Vaelorian princes, Commander. Though I'll tell you a secret: right beneath the limestone shoals off Fortress Alabaster's south pier swims the legendary Golden River-Carp."
+        },
+        {
+          "speaker_id": "tobias_fish",
+          "speaker": "Tobias Netcast",
+          "text": "Old river lore says that Golden Carp only bites for someone carrying a calm heart even in the eye of a war. Plus, your soldiers can't spend every waking hour polishing spears—sometimes a hero just needs a bamboo pole and a quiet afternoon."
+        },
+        {
+          "speaker_id": "tobias_fish",
+          "speaker": "Tobias Netcast",
+          "text": "If you'll let me moor my little flat-bottom skiff beside Fortress Alabaster's Fishing Pier, I'll supply fresh fish for Rowan's stewpot and teach any weary Star how to cast a line. Sound peaceful enough, Commander?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and run our Castle Fishing Pier!",
+              "recruit_star": "tobias_fish",
+              "set_flag": "flag_recruited_tobias_fish",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "tobias_fish",
+          "speaker": "Tobias Netcast",
+          "require_flag": "flag_recruited_tobias_fish",
+          "sfx": "sfx_star_recruited",
+          "text": "Reel it in nice and easy! Tobias Netcast is rowing over to Fortress Alabaster's pier—stop by whenever the war gets too loud, Kaelen, and we'll see if that Golden River-Carp remembers your name."
+        }
+      ]
+    },
+    {
+      "id": "recruit_ingrid_hammer",
+      "star_id": "ingrid_hammer",
+      "title": "Recruiting Ingrid Snowforge",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Clouds of crisp steam billow outside Frostwatch Village's snow-banked smithy as Ingrid Snowforge plunges a glowing northern shield-boss straight into a trough of pale glacier meltwater, lifting it out shimmering pale ice-blue."
+        },
+        {
+          "speaker_id": "astrid_coal",
+          "speaker": "Astrid Coalhand",
+          "text": "WHOA!! Hold everything—glacier meltwater quenching on high-carbon northern iron?! Look at that pale blue frost-steel temper line! Uncle Torin never even TOLD me Highland smiths could pull off a crystal grain like that!"
+        },
+        {
+          "speaker_id": "ingrid_hammer",
+          "speaker": "Ingrid Snowforge",
+          "text": "HAHA! Finally someone from the south who looks at the steel grain instead of just asking how shiny the pommel is! Who are you, soot-cheeked firebrand—a real female smith from Cinderpeak?!"
+        },
+        {
+          "speaker_id": "astrid_coal",
+          "speaker": "Astrid Coalhand",
+          "text": "Astrid Coalhand, second anvil of Fortress Alabaster! And if we combine Cinderpeak volcanic ember-ore with your Frostwatch glacial quench... oh, Uncle Torin's jaw is going to hit the flagstones!"
+        },
+        {
+          "speaker_id": "ingrid_hammer",
+          "speaker": "Ingrid Snowforge",
+          "text": "By the frozen peaks, I like her already! And you must be Kaelen Vance—the commander Chieftain Ulfgar swore our northern clans to. My Frost-Tempered Warmaul breaks Vaelorian shields just as reliably as it shapes our own."
+        },
+        {
+          "speaker_id": "ingrid_hammer",
+          "speaker": "Ingrid Snowforge",
+          "text": "A chance to swap forging secrets with Astrid Coalhand, challenge old Master Torin to a real smithing showcase, AND armor the Liberation Army for Ironcrown? Say the word, Commander, and Ingrid Snowforge marches south!",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Ingrid Snowforge!",
+              "recruit_star": "ingrid_hammer",
+              "set_flag": "flag_recruited_ingrid_hammer",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "ingrid_hammer",
+          "speaker": "Ingrid Snowforge",
+          "require_flag": "flag_recruited_ingrid_hammer",
+          "sfx": "sfx_star_recruited",
+          "text": "Fire and glacier united! Pack the frost-tongs, Astrid—Ingrid Snowforge is bringing Highland steel to Fortress Alabaster, and Master Torin is in for the forge-off of his life!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_florian_rose",
+      "star_id": "florian_rose",
+      "title": "Recruiting Florian Briar",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Along the sunny stone quay of Sunhaven Port, Florian Briar holds a fragrant bundle of wild purple lavender to his nose with theatrical elegance—then gasps with pure delight as Kaelen hands him Master Orlov Steam's wax-sealed bathhouse invitation."
+        },
+        {
+          "speaker_id": "florian_rose",
+          "speaker": "Florian Briar",
+          "text": "STOP! An authentic geothermal cedar bathhouse beneath white limestone cliffs—built by Master Orlov Steam himself?! Oh, my heart! Do you have ANY idea what mountain eucalyptus and crushed cedar-berry oil will do inside fifty-two-degree steam?!"
+        },
+        {
+          "speaker_id": "orlov_bath",
+          "speaker": "Master Orlov Steam",
+          "text": "AHAHAHA! Told you Florian would leap straight out of his silk slippers, Kaelen! Half of Orenthia's nobility begged him for rosewater—until he told Lord Corvus's steward that no amount of perfume could mask the stink of Senate treason!"
+        },
+        {
+          "speaker_id": "florian_rose",
+          "speaker": "Florian Briar",
+          "text": "And I'd tell that bloated senator the exact same thing again! Flowers and botanical oils were never meant to flatter war profiteers—they exist to lift bruised spirits, clear battle-worn lungs, and drape stark stone ramparts in climbing red roses!"
+        },
+        {
+          "speaker_id": "florian_rose",
+          "speaker": "Florian Briar",
+          "text": "Just picture Fortress Alabaster when I'm through, Commander Vance: soothing lavender steam rising from Orlov's Cedar Springs, crisp rose-hedges framing Maren's gardens, and every single hero walking into council smelling like spring morning instead of damp mule!"
+        },
+        {
+          "speaker_id": "florian_rose",
+          "speaker": "Florian Briar",
+          "text": "I'm terribly dreadful with swords, darling Commander, yet beauty is its own defiance against war. May Florian Briar stock your Cedar Springs and plant roses along Fortress Alabaster's walls?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and bring your oils and roses, Florian!",
+              "recruit_star": "florian_rose",
+              "set_flag": "flag_recruited_florian_rose",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "florian_rose",
+          "speaker": "Florian Briar",
+          "require_flag": "flag_recruited_florian_rose",
+          "sfx": "sfx_star_recruited",
+          "text": "Fabulous! Guard my rose-cuttings with your life, Master Orlov—Florian Briar is sailing to Fortress Alabaster to make the Ashen Banner the finest-smelling liberation army in recorded history!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_amara_blade",
+      "star_id": "amara_blade",
+      "title": "Recruiting Amara Solis",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Sunlight flashes like molten gold along the curved blade of Amara Solis's Sunhaven Scimitar beside the lighthouse rock of Corsair Cove as she checks the wax seals on her spice crates, laughing warmly at Calista Solano's approach."
+        },
+        {
+          "speaker_id": "amara_blade",
+          "speaker": "Amara Solis",
+          "text": "Admiral Calista! Look who sailed back into Corsair Cove on the morning tide—and they say the white island castle upriver now gleams at Tier Three with banners visible all the way down the estuary!"
+        },
+        {
+          "speaker_id": "calista_solano",
+          "speaker": "Calista Solano",
+          "text": "Hah! Kaelen Vance, meet Amara Solis—the only merchant guard who ever chased three rogue corsairs clean off her family's spice caravel single-handed! Made me laugh so hard I offered her a captain's berth in the Free Fleet on the spot!"
+        },
+        {
+          "speaker_id": "amara_blade",
+          "speaker": "Amara Solis",
+          "text": "Well, my family spent twenty years building honest spice-and-silk trade between Sunhaven and the southern desert ports—I wasn't letting river bullies OR Vaelorian blockade cutters sink our livelihood!"
+        },
+        {
+          "speaker_id": "amara_blade",
+          "speaker": "Amara Solis",
+          "text": "Every harbor captain along the coast is talking about Fortress Alabaster, Commander Vance. You kept the river open, allied with Corsair Cove without breaking a single promise, and proved free trade and justice can sail under one flag."
+        },
+        {
+          "speaker_id": "amara_blade",
+          "speaker": "Amara Solis",
+          "text": "My family's caravel is safely berthed now, and my Sunhaven Curved Scimitar is itching for a sparring partner on Fortress Alabaster's pier—and a real fight against Vaelor's blockade! Ready for the Sun-Scimitar of the Coast?",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner, Amara Solis!",
+              "recruit_star": "amara_blade",
+              "set_flag": "flag_recruited_amara_blade",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "amara_blade",
+          "speaker": "Amara Solis",
+          "require_flag": "flag_recruited_amara_blade",
+          "sfx": "sfx_star_recruited",
+          "text": "Full sails and bright steel! Amara Solis rides the tide to Fortress Alabaster—watch your guard on the castle pier, Commander, because I challenge you to a friendly dawn bout tomorrow!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_edgar_raven",
+      "star_id": "edgar_raven",
+      "title": "Recruiting Edgar Crowquill",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Beside a frost-cracked watchtower on Ironcrown Outskirts, three snow-white messenger ravens settle gently onto Edgar Crowquill's wool coat sleeves as he ties tiny scrolled warnings around their ankles."
+        },
+        {
+          "speaker_id": "edgar_raven",
+          "speaker": "Edgar Crowquill",
+          "text": "Fly straight to Sunhaven and Cedarvale, my little white wings—tell the border mayors Malakor's eastern patrol shifted south... Oh! Easy, birds—friends! Wait, that dented brass bugle... Tomas Reed?!"
+        },
+        {
+          "speaker_id": "tomas_reed",
+          "speaker": "Tomas Reed",
+          "text": "Edgar Crowquill!! Kaelen, THIS is the Vaelorian dovecote-keeper whose white ravens carried secret peace letters across the Silver-Weir between separated families—and warned three border villages before imperial raiders struck!"
+        },
+        {
+          "speaker_id": "edgar_raven",
+          "speaker": "Edgar Crowquill",
+          "text": "Borders only exist on parchment, Commander Vance; birds see one valley, one river, and mothers weeping on both banks alike. When Prince Malakor outlawed cross-river letters as 'sedition,' I moved my rookery out here to the ruins."
+        },
+        {
+          "speaker_id": "edgar_raven",
+          "speaker": "Edgar Crowquill",
+          "text": "Tomas tells me Fortress Alabaster has high sunny belltower eaves where my flock can nest safely above the river—and that dozens of townsfolk from Greenhollow to Brassgate are desperate to send word to your Stars."
+        },
+        {
+          "speaker_id": "edgar_raven",
+          "speaker": "Edgar Crowquill",
+          "text": "Let me bring my white ravens and build Fortress Alabaster's Rooftop Rookery alongside Tomas Reed, Kaelen Vance. Even in the darkest hours before Ironcrown, love and truth should always find wings.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner and run our Castle Rookery, Edgar!",
+              "recruit_star": "edgar_raven",
+              "set_flag": "flag_recruited_edgar_raven",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "edgar_raven",
+          "speaker": "Edgar Crowquill",
+          "require_flag": "flag_recruited_edgar_raven",
+          "sfx": "sfx_star_recruited",
+          "text": "Up and away, white wings—our new home shines white above the Silver-Weir! Edgar Crowquill is honored to serve the Ashen Banner, Commander; expect letters from across the whole valley soon!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_rhys_emberguard",
+      "star_id": "rhys_emberguard",
+      "title": "Recruiting Rhys Emberguard",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "High above the gleaming Tier-4 Market Wing of Fortress Alabaster, wind snaps the proud crimson-and-ash standard. Standing rigid honor-guard beside the flagstaff, twenty-two-year-old Rhys Emberguard cradles his Ashen-Crest Banner Pike and a folded, smoke-charred cloth."
+        },
+        {
+          "speaker_id": "rhys_emberguard",
+          "speaker": "Rhys Emberguard",
+          "text": "Commander Vance... Brennan... Tomas. I waited until Fortress Alabaster stood at full strength—until every survivor of Red Lantern Camp could stand side by side again without hiding in the reeds."
+        },
+        {
+          "speaker_id": "brennan",
+          "speaker": "Brennan Oakhart",
+          "text": "Rhys?! Color-Sergeant Rhys Emberguard! Wait—what's that singed cloth wrapped around your pike-shaft?! By Greenhollow's millstones... you pulled the original Red Lantern brigade standard out of the burning barracks?!"
+        },
+        {
+          "speaker_id": "tomas_reed",
+          "speaker": "Tomas Reed",
+          "text": "I saw him dive back into the flames for it right before the ridge collapsed! Swam the freezing gorge with the soaked banner tied across his ribs so Lord Corvus's betrayers couldn't claim our colors!"
+        },
+        {
+          "speaker_id": "rhys_emberguard",
+          "speaker": "Rhys Emberguard",
+          "text": "I kept those charred threads dry through rain, frost, and exile, Kaelen, waiting for the day our brigade's sacrifice wouldn't be forgotten. Now look around this castle—Orenthia, Vaelor, the Highlands, Corsair Cove, Highspire Abbey... a hundred and more souls united."
+        },
+        {
+          "speaker_id": "rhys_emberguard",
+          "speaker": "Rhys Emberguard",
+          "text": "The Siege of Ironcrown waits ahead, Commander Vance. Let me stitch our surviving Red Lantern ribbon straight onto your Ashen Banner—and grant me the honor of carrying our standard at the very front of the final march.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner—carry our standard into the dawn, Rhys!",
+              "recruit_star": "rhys_emberguard",
+              "set_flag": "flag_recruited_rhys_emberguard",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "rhys_emberguard",
+          "speaker": "Rhys Emberguard",
+          "require_flag": "flag_recruited_rhys_emberguard",
+          "sfx": "sfx_star_recruited",
+          "text": "By every boy who never walked down from Red Lantern Gorge—this banner WILL NOT FALL! Rhys Emberguard stands at your right shoulder, Commander Vance; raise the standard high!"
+        }
+      ]
+    },
+    {
+      "id": "recruit_sera_willowkeep",
+      "star_id": "sera_willowkeep",
+      "title": "Recruiting Sera Willowkeep",
+      "lines": [
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "text": "Twilight gold pools beneath the colossal blooming weeping willow of Willow Shrine. One hundred and seven tiny beeswax candles flicker softly around the ancient carved stone—and beside the last unlit wick stands eighteen-year-old Sera Willowkeep, holding her Willow-Blossom Bellstaff."
+        },
+        {
+          "speaker_id": "sera_willowkeep",
+          "speaker": "Sera Willowkeep",
+          "text": "Welcome home, Kaelen Vance... Liora... Mireille. Ever since the old shrine caretaker took me in as an orphan child, I have swept these petals every evening and kept watch over the three names carved into the willow bark."
+        },
+        {
+          "speaker_id": "liora",
+          "speaker": "Liora Vance",
+          "text": "Wait... those three names—Kaelen, Soren, and mine! You kept the moss cleared off our childhood oath all these years, even while war swept right past Greenhollow?!"
+        },
+        {
+          "speaker_id": "mireille",
+          "speaker": "Mireille Halstead",
+          "text": "Look at the stone lanterns, Kaelen... Every single flame reflects the stars shining over Fortress Alabaster right now. One hundred and seven candles already lit—only one wick left."
+        },
+        {
+          "speaker_id": "seraphina",
+          "speaker": "Seraphina Dusk",
+          "text": "Incredible... The Hearth-Ember Seal on Kaelen's palm is resonating in pure, unbroken gold! When the hundred-and-eighth Star steps willingly into the circle, the Shattered Covenant remembers mercy—even enough to reach across the Starlight Crown."
+        },
+        {
+          "speaker_id": "sera_willowkeep",
+          "speaker": "Sera Willowkeep",
+          "text": "The old caretaker whispered to me before he passed: 'Wait until the white island fortress shines whole across the river, and the boy with the warm ember returns still carrying his mercy.' You didn't lose your soul, Kaelen Vance."
+        },
+        {
+          "speaker_id": "sera_willowkeep",
+          "speaker": "Sera Willowkeep",
+          "text": "Let me light the hundred-and-eighth candle beside your Stone Tablet of Destiny at Fortress Alabaster, Commander—and walk with you beneath the Ashen Banner so that all three children of the weeping willow may finally come home.",
+          "choices": [
+            {
+              "text": "Join The Ashen Banner—complete the 108 Stars, Sera!",
+              "recruit_star": "sera_willowkeep",
+              "set_flag": "flag_recruited_sera_willowkeep",
+              "sfx": "sfx_star_recruited"
+            },
+            {
+              "text": "We'll come back for you soon."
+            }
+          ]
+        },
+        {
+          "speaker_id": "sera_willowkeep",
+          "speaker": "Sera Willowkeep",
+          "require_flag": "flag_recruited_sera_willowkeep",
+          "sfx": "sfx_star_recruited",
+          "text": "The hundred-and-eighth flame is kindled! May the weeping willow's promise outlast every sword—Sera Willowkeep walks beside you into the dawn, Kaelen Vance!"
+        },
+        {
+          "speaker_id": "narrator",
+          "speaker": "Narrator",
+          "require_flag": "flag_recruited_sera_willowkeep",
+          "text": "As Sera touches her taper to the final wick, soft golden blossom-light washes across the Silver-Weir Gorge. Far across the water, Fortress Alabaster's Stone Tablet blazes whole—the circle of the One Hundred and Eight Stars of Destiny is complete."
+        }
+      ]
+    }
+  ]
+}

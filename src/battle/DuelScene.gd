@@ -1,0 +1,787 @@
+extends Control
+## Dramatic 1v1 Suikoden II Tactical Duel Scene with full-height side-by-side clash staging,
+## Kaelen & opponent sprites + portraits, opening/victory/defeat/mercy dialogue,
+## animated clash flash & screen shake, stance-triangle reminder, and subtle Twin Seals ember pulse.
+
+var engine: DuelEngine = DuelEngine.new()
+var _return_map: String = "fortress_courtyard"
+var _busy: bool = false
+var _headless: bool = false
+var _in_opening: bool = false
+
+var _stage: Control
+var _fx_layer: Control
+var _clash_flash: ColorRect
+
+var _p_bar: ProgressBar
+var _p_hp_lbl: Label
+var _e_bar: ProgressBar
+var _e_hp_lbl: Label
+var _round_lbl: Label
+
+var _p_sprite_box: Control
+var _p_sprite: TextureRect
+var _p_base_pos: Vector2 = Vector2(210.0, 290.0)
+
+var _e_sprite_box: Control
+var _e_sprite: TextureRect
+var _e_base_pos: Vector2 = Vector2(900.0, 290.0)
+
+var _mercy_aura_root: Control
+var _mercy_ring_outer: Panel
+var _mercy_ring_inner: Panel
+var _mercy_whisper_lbl: Label
+var _mercy_pulse_tween: Tween = null
+
+var _tell_panel: PanelContainer
+var _tell_speaker_lbl: Label
+var _tell_lbl: Label
+var _stance_banner: Label
+
+var _clash_lbl: Label
+var _btn_box: HBoxContainer
+
+
+func _ready() -> void:
+	_headless = DisplayServer.get_name() == "headless"
+	var ctx: Dictionary = SceneRouter.pending_context
+	var duel_id: String = str(ctx.get("duel_id", "duel_01"))
+	_return_map = str(ctx.get("return_map", GameState.current_map))
+	engine.start_duel(duel_id)
+	AudioManager.play_bgm(str(engine.duel_data.get("bgm", "bgm_duel_oath")), 0.3)
+	_build_ui()
+	_refresh_bars()
+
+	var opening: String = str(engine.duel_data.get("opening_dialogue", ""))
+	if opening != "":
+		_show_opening_state(opening)
+	else:
+		_enter_fighting_state()
+
+
+func _build_ui() -> void:
+	var bg: TextureRect = TextureRect.new()
+	bg.set_anchors_preset(PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bg.texture = DataRegistry.get_backdrop_texture(str(engine.duel_data.get("backdrop", "bg_willow_shrine")))
+	add_child(bg)
+
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.05, 0.03, 0.08, 0.38)
+	shade.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(shade)
+
+	# Full-height Clash Stage (shakes on impact)
+	_stage = Control.new()
+	_stage.set_anchors_preset(PRESET_FULL_RECT)
+	_stage.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_stage)
+
+	_build_twin_seals_aura()
+	_build_fighter_sprites()
+
+	# Top HP Bars + Portraits + Center Duel Crest
+	var top: HBoxContainer = HBoxContainer.new()
+	top.set_anchors_preset(PRESET_TOP_WIDE)
+	top.offset_left = 28
+	top.offset_right = -28
+	top.offset_top = 16
+	top.offset_bottom = 124
+	top.add_theme_constant_override("separation", 16)
+	add_child(top)
+
+	var p_card: PanelContainer = _make_duelist_card(
+		"Kaelen Vance",
+		"Bearer of the Seal of Ember",
+		DataRegistry.get_portrait_texture("kaelen"),
+		true
+	)
+	top.add_child(p_card)
+
+	var crest: PanelContainer = PanelContainer.new()
+	crest.custom_minimum_size = Vector2(210, 0)
+	crest.add_theme_stylebox_override("panel", _make_compact_style(Color(0.11, 0.07, 0.14, 0.94), UITheme.BORDER_GOLD, 6, 2, 10, 8))
+	top.add_child(crest)
+
+	var crest_vb: VBoxContainer = VBoxContainer.new()
+	crest_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	crest_vb.add_theme_constant_override("separation", 4)
+	crest.add_child(crest_vb)
+
+	var duel_title_lbl: Label = UITheme.make_label(str(engine.duel_data.get("title", "1v1 Duel")), 14, UITheme.TEXT_GOLD)
+	duel_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	duel_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	crest_vb.add_child(duel_title_lbl)
+
+	_round_lbl = _make_outlined_label("PRELUDE", 18, UITheme.TEXT_CREAM, 3)
+	_round_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crest_vb.add_child(_round_lbl)
+
+	var opp_id: String = str(engine.duel_data.get("opponent_id", "soren"))
+	var opp_name: String = str(engine.duel_data.get("opponent_name", "Rival"))
+	var opp_title: String = str(engine.duel_data.get("opponent_title", "Duelist"))
+	var e_card: PanelContainer = _make_duelist_card(
+		opp_name,
+		opp_title,
+		_load_opponent_portrait(opp_id),
+		false
+	)
+	top.add_child(e_card)
+
+	# Upper-Center Spoken Tell / Dialogue Box (leaves full side-by-side fighter stage visible!)
+	_tell_panel = PanelContainer.new()
+	UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
+	_tell_panel.set_anchors_preset(PRESET_TOP_WIDE)
+	_tell_panel.offset_left = 190
+	_tell_panel.offset_right = -190
+	_tell_panel.offset_top = 136
+	_tell_panel.offset_bottom = 260
+	add_child(_tell_panel)
+
+	var tvb: VBoxContainer = VBoxContainer.new()
+	tvb.alignment = BoxContainer.ALIGNMENT_CENTER
+	tvb.add_theme_constant_override("separation", 6)
+	_tell_panel.add_child(tvb)
+
+	_tell_speaker_lbl = UITheme.make_label("%s speaks before striking:" % opp_name, 14, UITheme.TEXT_MUTED)
+	_tell_speaker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tvb.add_child(_tell_speaker_lbl)
+
+	_tell_lbl = _make_outlined_label("", 21, UITheme.TEXT_GOLD, 3)
+	_tell_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tell_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tvb.add_child(_tell_lbl)
+
+	# Center Stance Matchup Flash Banner
+	_stance_banner = _make_outlined_label("", 24, Color(1.0, 0.92, 0.56, 1.0), 5)
+	_stance_banner.set_anchors_preset(PRESET_CENTER)
+	_stance_banner.offset_left = -360
+	_stance_banner.offset_right = 360
+	_stance_banner.offset_top = -24
+	_stance_banner.offset_bottom = 24
+	_stance_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stance_banner.visible = false
+	_stance_banner.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_stance_banner)
+
+	# Floating FX Layer & Full-Screen Clash Flash
+	_fx_layer = Control.new()
+	_fx_layer.set_anchors_preset(PRESET_FULL_RECT)
+	_fx_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_fx_layer)
+
+	_clash_flash = ColorRect.new()
+	_clash_flash.set_anchors_preset(PRESET_FULL_RECT)
+	_clash_flash.color = Color(1.0, 0.96, 0.85, 0.0)
+	_clash_flash.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_clash_flash)
+
+	# Bottom Command + Stance Triangle + Clash Result Panel
+	var bot: PanelContainer = PanelContainer.new()
+	bot.add_theme_stylebox_override("panel", _make_compact_style(UITheme.BG_DARK, UITheme.BORDER_GOLD, 6, 2, 18, 12))
+	bot.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	bot.offset_left = 48
+	bot.offset_right = -48
+	bot.offset_top = -196
+	bot.offset_bottom = -16
+	add_child(bot)
+
+	var bvb: VBoxContainer = VBoxContainer.new()
+	bvb.add_theme_constant_override("separation", 8)
+	bot.add_child(bvb)
+
+	_clash_lbl = UITheme.make_label("", 17, UITheme.TEXT_CREAM)
+	_clash_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_clash_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bvb.add_child(_clash_lbl)
+
+	# Crisp Stance-Triangle Reminder Strip
+	var tri_panel: PanelContainer = PanelContainer.new()
+	tri_panel.add_theme_stylebox_override("panel", _make_compact_style(Color(0.10, 0.08, 0.15, 0.90), Color(0.55, 0.45, 0.25, 0.8), 4, 1, 10, 4))
+	bvb.add_child(tri_panel)
+
+	var tri_lbl: Label = UITheme.make_label("⚔ ATTACK beats WILD    •    🔥 WILD breaks DEFEND    •    🛡 DEFEND counters ATTACK", 13, UITheme.TEXT_GOLD)
+	tri_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tri_panel.add_child(tri_lbl)
+
+	_btn_box = HBoxContainer.new()
+	_btn_box.add_theme_constant_override("separation", 14)
+	bvb.add_child(_btn_box)
+
+
+func _build_fighter_sprites() -> void:
+	# Left Fighter: Kaelen Vance facing right
+	_p_sprite_box = Control.new()
+	_p_sprite_box.position = _p_base_pos
+	_p_sprite_box.size = Vector2(184.0, 204.0)
+	_stage.add_child(_p_sprite_box)
+
+	var p_shadow: Panel = _make_ground_shadow(136.0, 24.0)
+	p_shadow.position = Vector2(24.0, 166.0)
+	_p_sprite_box.add_child(p_shadow)
+
+	_p_sprite = TextureRect.new()
+	_p_sprite.texture = _load_hero_duel_texture("kaelen", true)
+	_p_sprite.position = Vector2(8.0, 8.0)
+	_p_sprite.size = Vector2(168.0, 168.0)
+	_p_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_p_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_p_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_p_sprite_box.add_child(_p_sprite)
+
+	var p_tag: Label = _make_outlined_label("KAELEN", 14, UITheme.TEXT_GOLD, 3)
+	p_tag.position = Vector2(0.0, 182.0)
+	p_tag.size = Vector2(184.0, 22.0)
+	p_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_p_sprite_box.add_child(p_tag)
+
+	# Right Fighter: Opponent facing left
+	var opp_id: String = str(engine.duel_data.get("opponent_id", "soren"))
+	var opp_name: String = str(engine.duel_data.get("opponent_name", "Rival"))
+	_e_sprite_box = Control.new()
+	_e_sprite_box.position = _e_base_pos
+	_e_sprite_box.size = Vector2(196.0, 204.0)
+	_stage.add_child(_e_sprite_box)
+
+	var e_shadow: Panel = _make_ground_shadow(142.0, 24.0)
+	e_shadow.position = Vector2(26.0, 166.0)
+	_e_sprite_box.add_child(e_shadow)
+
+	_e_sprite = TextureRect.new()
+	var opp_tex_info: Dictionary = _load_opponent_sprite(opp_id)
+	_e_sprite.texture = opp_tex_info["texture"]
+	_e_sprite.flip_h = bool(opp_tex_info["flip_h"])
+	var opp_sz: float = 186.0 if bool(opp_tex_info["is_boss_sprite"]) else 168.0
+	var opp_off: float = (196.0 - opp_sz) * 0.5
+	_e_sprite.position = Vector2(opp_off, 176.0 - opp_sz)
+	_e_sprite.size = Vector2(opp_sz, opp_sz)
+	_e_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_e_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_e_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_e_sprite_box.add_child(_e_sprite)
+
+	var e_tag: Label = _make_outlined_label(opp_name.to_upper(), 14, Color(1.0, 0.72, 0.70, 1.0), 3)
+	e_tag.position = Vector2(-24.0, 182.0)
+	e_tag.size = Vector2(244.0, 22.0)
+	e_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_e_sprite_box.add_child(e_tag)
+
+
+func _build_twin_seals_aura() -> void:
+	# Subtle poetic ember pulse around the Twin Seals on duel_07 when Kaelen defends (unspoiled!)
+	_mercy_aura_root = Control.new()
+	_mercy_aura_root.position = Vector2(540.0, 290.0)
+	_mercy_aura_root.size = Vector2(200.0, 200.0)
+	_mercy_aura_root.modulate.a = 0.0
+	_mercy_aura_root.mouse_filter = MOUSE_FILTER_IGNORE
+	_stage.add_child(_mercy_aura_root)
+
+	_mercy_ring_outer = Panel.new()
+	_mercy_ring_outer.position = Vector2(24.0, 18.0)
+	_mercy_ring_outer.size = Vector2(152.0, 152.0)
+	var sb_out: StyleBoxFlat = StyleBoxFlat.new()
+	sb_out.bg_color = Color(0.95, 0.62, 0.20, 0.14)
+	sb_out.border_color = Color(1.0, 0.80, 0.36, 0.75)
+	sb_out.set_border_width_all(3)
+	sb_out.set_corner_radius_all(76)
+	_mercy_ring_outer.add_theme_stylebox_override("panel", sb_out)
+	_mercy_aura_root.add_child(_mercy_ring_outer)
+
+	_mercy_ring_inner = Panel.new()
+	_mercy_ring_inner.position = Vector2(52.0, 46.0)
+	_mercy_ring_inner.size = Vector2(96.0, 96.0)
+	var sb_in: StyleBoxFlat = StyleBoxFlat.new()
+	sb_in.bg_color = Color(1.0, 0.85, 0.42, 0.18)
+	sb_in.border_color = Color(1.0, 0.92, 0.64, 0.85)
+	sb_in.set_border_width_all(2)
+	sb_in.set_corner_radius_all(48)
+	_mercy_ring_inner.add_theme_stylebox_override("panel", sb_in)
+	_mercy_aura_root.add_child(_mercy_ring_inner)
+
+	var sigil: Label = _make_outlined_label("✦  ✦", 26, Color(1.0, 0.90, 0.56, 0.95), 4)
+	sigil.position = Vector2(0.0, 74.0)
+	sigil.size = Vector2(200.0, 40.0)
+	sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mercy_aura_root.add_child(sigil)
+
+	_mercy_whisper_lbl = _make_outlined_label("", 13, Color(1.0, 0.88, 0.58, 0.95), 3)
+	_mercy_whisper_lbl.position = Vector2(-120.0, 174.0)
+	_mercy_whisper_lbl.size = Vector2(440.0, 26.0)
+	_mercy_whisper_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mercy_aura_root.add_child(_mercy_whisper_lbl)
+
+
+func _make_duelist_card(dname: String, dtitle: String, portrait_tex: Texture2D, is_player: bool) -> PanelContainer:
+	var pc: PanelContainer = PanelContainer.new()
+	var bdr: Color = UITheme.BORDER_GOLD if is_player else UITheme.BORDER_CRIMSON
+	pc.add_theme_stylebox_override("panel", _make_compact_style(UITheme.BG_DARK, bdr, 6, 2, 12, 8))
+	pc.size_flags_horizontal = SIZE_EXPAND_FILL
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	pc.add_child(hb)
+
+	var pt_frame: PanelContainer = PanelContainer.new()
+	pt_frame.add_theme_stylebox_override("panel", _make_compact_style(Color(0.06, 0.05, 0.10, 1.0), bdr, 5, 2, 2, 2))
+	var pt: TextureRect = TextureRect.new()
+	pt.custom_minimum_size = Vector2(82, 82)
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pt.texture = portrait_tex
+	pt_frame.add_child(pt)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = SIZE_EXPAND_FILL
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 3)
+
+	var name_lbl: Label = UITheme.make_label(dname, 20, UITheme.TEXT_GOLD if is_player else Color(1.0, 0.78, 0.72))
+	var title_lbl: Label = UITheme.make_label(dtitle, 12, UITheme.TEXT_MUTED)
+	var bar: ProgressBar = _make_hp_bar(100, 100, not is_player)
+	bar.custom_minimum_size = Vector2(0, 18)
+	var hp_lbl: Label = UITheme.make_label("HP 0 / 0", 13, UITheme.TEXT_CREAM)
+
+	if not is_player:
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	vb.add_child(name_lbl)
+	vb.add_child(title_lbl)
+	vb.add_child(bar)
+	vb.add_child(hp_lbl)
+
+	if is_player:
+		hb.add_child(pt_frame)
+		hb.add_child(vb)
+		_p_bar = bar
+		_p_hp_lbl = hp_lbl
+	else:
+		hb.add_child(vb)
+		hb.add_child(pt_frame)
+		_e_bar = bar
+		_e_hp_lbl = hp_lbl
+	return pc
+
+
+func _show_opening_state(opening_text: String) -> void:
+	_in_opening = true
+	_round_lbl.text = "PRELUDE"
+	UITheme.style_panel(_tell_panel, UITheme.BORDER_GOLD)
+	_tell_speaker_lbl.text = str(engine.duel_data.get("title", "Before the Clash"))
+	_tell_lbl.text = opening_text
+	_clash_lbl.text = "Study your rival's stance and words. Every tell reveals their next move."
+
+	for c in _btn_box.get_children():
+		c.queue_free()
+	var start_btn: Button = Button.new()
+	start_btn.text = "Draw Weapons — Begin Duel →"
+	start_btn.size_flags_horizontal = SIZE_EXPAND_FILL
+	UITheme.style_button(start_btn, UITheme.BORDER_GOLD)
+	start_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_duel_clash")
+		_enter_fighting_state()
+	)
+	_btn_box.add_child(start_btn)
+	start_btn.call_deferred("grab_focus")
+
+
+func _enter_fighting_state() -> void:
+	_in_opening = false
+	var opp_name: String = str(engine.duel_data.get("opponent_name", "Rival"))
+	UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
+	_tell_speaker_lbl.text = "%s speaks before striking:" % opp_name
+	_clash_lbl.text = "Read your opponent's tell and choose your stance!"
+	_build_stance_buttons()
+	_refresh_bars()
+	_refresh_tell()
+
+
+func _build_stance_buttons() -> void:
+	for c in _btn_box.get_children():
+		c.queue_free()
+
+	var defs: Array = [
+		["⚔  ATTACK  (Beats Wild)", "attack", UITheme.BORDER_GOLD],
+		["🛡  DEFEND  (Counters Attack)", "defend", Color(0.42, 0.78, 0.96, 1.0)],
+		["🔥  WILD ATTACK  (Breaks Defend)", "wild", UITheme.BORDER_CRIMSON],
+	]
+	var first_btn: Button = null
+	for entry_var in defs:
+		var entry: Array = entry_var
+		var b: Button = Button.new()
+		b.text = str(entry[0])
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		var accent: Color = entry[2]
+		UITheme.style_button(b, accent)
+		var stance: String = str(entry[1])
+		b.pressed.connect(func() -> void: _choose_stance(stance))
+		_btn_box.add_child(b)
+		if first_btn == null:
+			first_btn = b
+	if first_btn != null:
+		first_btn.call_deferred("grab_focus")
+
+
+func _choose_stance(stance: String) -> void:
+	if _busy or _in_opening or engine.outcome != "ongoing":
+		return
+	_busy = true
+	_set_buttons_disabled(true)
+
+	var res: Dictionary = engine.resolve_round(stance)
+	var enemy_stance: String = str(res.get("enemy_stance", "attack"))
+	var p_dmg: int = int(res.get("player_damage_taken", 0))
+	var e_dmg: int = int(res.get("enemy_damage_taken", 0))
+	var clash_text: String = str(res.get("clash_text", ""))
+
+	if engine.outcome == "mercy_true_ending":
+		AudioManager.play_sfx("sfx_true_rune_ember")
+	elif stance == "wild" or enemy_stance == "wild":
+		AudioManager.play_sfx("sfx_duel_wild")
+	elif stance == "defend" and enemy_stance == "attack":
+		AudioManager.play_sfx("sfx_duel_parry")
+	else:
+		AudioManager.play_sfx("sfx_duel_clash")
+
+	_clash_lbl.text = clash_text
+	_update_mercy_aura()
+
+	if not _headless:
+		await _play_clash_animation(stance, enemy_stance, p_dmg, e_dmg, engine.outcome == "mercy_true_ending")
+
+	_refresh_bars()
+
+	if engine.outcome != "ongoing":
+		_show_conclusion()
+	else:
+		_refresh_tell()
+		_set_buttons_disabled(false)
+	_busy = false
+
+
+func _play_clash_animation(p_stance: String, e_stance: String, p_dmg: int, e_dmg: int, is_mercy_finale: bool) -> void:
+	if is_mercy_finale:
+		_stance_banner.text = "✦  THE TWIN SEALS RESONATE  ✦"
+		_stance_banner.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56, 1.0))
+		_stance_banner.visible = true
+		_flash_screen(Color(1.0, 0.92, 0.55, 0.78), 0.55)
+		_shake_stage(9.0, 0.40)
+		await get_tree().create_timer(0.85).timeout
+		_stance_banner.visible = false
+		return
+
+	var p_label: String = p_stance.to_upper()
+	var e_label: String = e_stance.to_upper()
+	_stance_banner.text = "%s   ⚔   %s" % [p_label, e_label]
+	_stance_banner.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50, 1.0))
+	_stance_banner.visible = true
+
+	# Lunge both duelists toward center!
+	var p_lunge: float = 42.0 if p_stance == "defend" else (150.0 if p_stance == "wild" else 112.0)
+	var e_lunge: float = -42.0 if e_stance == "defend" else (-150.0 if e_stance == "wild" else -112.0)
+
+	var tw_in: Tween = create_tween()
+	tw_in.set_parallel(true)
+	tw_in.tween_property(_p_sprite_box, "position:x", _p_base_pos.x + p_lunge, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw_in.tween_property(_e_sprite_box, "position:x", _e_base_pos.x + e_lunge, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw_in.finished
+
+	# Impact Clash Flash & Screen Shake!
+	var is_wild_impact: bool = p_stance == "wild" or e_stance == "wild"
+	var flash_col: Color = Color(1.0, 0.52, 0.28, 0.55) if is_wild_impact else Color(1.0, 0.96, 0.82, 0.50)
+	_flash_screen(flash_col, 0.24)
+	_shake_stage(15.0 if is_wild_impact else 10.0, 0.28)
+
+	# Hit flashes & floating damage/parry popups
+	if e_dmg > 0:
+		var is_big_e: bool = (p_stance == "wild" and e_stance == "defend") or (p_stance == "defend" and e_stance == "attack")
+		var e_pop: String = ("COUNTER! -%d" % e_dmg) if (p_stance == "defend" and e_stance == "attack") else (("BREAK! -%d" % e_dmg) if (p_stance == "wild" and e_stance == "defend") else ("-%d" % e_dmg))
+		var e_col: Color = Color(1.0, 0.86, 0.26, 1.0) if is_big_e else Color(1.0, 0.94, 0.90, 1.0)
+		_spawn_duel_popup(_e_base_pos + Vector2(20.0, -10.0), e_pop, e_col, 28 if is_big_e else 24, is_big_e)
+		_flash_sprite(_e_sprite, Color(2.4, 2.2, 2.0, 1.0), Color(1.7, 0.35, 0.35, 1.0))
+	elif p_stance == "defend" and e_stance == "defend":
+		_spawn_duel_popup(Vector2(550.0, 290.0), "LOCKED", Color(0.88, 0.86, 0.92, 1.0), 21, false)
+
+	if p_dmg > 0:
+		var is_big_p: bool = (e_stance == "wild" and p_stance == "defend") or (e_stance == "defend" and p_stance == "attack")
+		var p_pop: String = ("BROKEN! -%d" % p_dmg) if (e_stance == "wild" and p_stance == "defend") else ("-%d" % p_dmg)
+		_spawn_duel_popup(_p_base_pos + Vector2(10.0, -10.0), p_pop, Color(1.0, 0.36, 0.32, 1.0), 27 if is_big_p else 23, is_big_p)
+		_flash_sprite(_p_sprite, Color(2.4, 2.2, 2.0, 1.0), Color(1.7, 0.32, 0.32, 1.0))
+	elif p_stance == "defend" and e_stance == "attack":
+		_spawn_duel_popup(_p_base_pos + Vector2(10.0, -14.0), "PARRY!", Color(0.46, 0.92, 1.0, 1.0), 23, false)
+
+	# Recoil back to stance
+	var tw_out: Tween = create_tween()
+	tw_out.set_parallel(true)
+	tw_out.tween_property(_p_sprite_box, "position:x", _p_base_pos.x - (24.0 if p_dmg > 0 else 0.0), 0.12)
+	tw_out.tween_property(_e_sprite_box, "position:x", _e_base_pos.x + (24.0 if e_dmg > 0 else 0.0), 0.12)
+	tw_out.chain().set_parallel(true)
+	tw_out.tween_property(_p_sprite_box, "position:x", _p_base_pos.x, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw_out.tween_property(_e_sprite_box, "position:x", _e_base_pos.x, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await tw_out.finished
+
+	await get_tree().create_timer(0.18).timeout
+	_stance_banner.visible = false
+
+
+func _update_mercy_aura() -> void:
+	if engine.mercy_threshold <= 0:
+		return
+	if _mercy_pulse_tween != null and _mercy_pulse_tween.is_valid():
+		_mercy_pulse_tween.kill()
+		_mercy_pulse_tween = null
+
+	var cnt: int = engine.consecutive_mercy_defends
+	if cnt <= 0:
+		_mercy_whisper_lbl.text = ""
+		if _headless:
+			_mercy_aura_root.modulate.a = 0.0
+		else:
+			var tw_fade: Tween = create_tween()
+			tw_fade.tween_property(_mercy_aura_root, "modulate:a", 0.0, 0.25)
+		return
+
+	if cnt == 1:
+		_mercy_whisper_lbl.text = "A faint ember warmth stirs between the Twin Seals..."
+		if not _headless:
+			_mercy_pulse_tween = create_tween()
+			_mercy_pulse_tween.set_loops()
+			_mercy_pulse_tween.tween_property(_mercy_aura_root, "modulate:a", 0.50, 0.90).set_trans(Tween.TRANS_SINE)
+			_mercy_pulse_tween.tween_property(_mercy_aura_root, "modulate:a", 0.24, 0.90).set_trans(Tween.TRANS_SINE)
+	elif cnt == 2:
+		_mercy_whisper_lbl.text = "The Twin Seals pulse softly—warm light answers your steady guard..."
+		if not _headless:
+			_mercy_pulse_tween = create_tween()
+			_mercy_pulse_tween.set_loops()
+			_mercy_pulse_tween.tween_property(_mercy_aura_root, "modulate:a", 0.92, 0.65).set_trans(Tween.TRANS_SINE)
+			_mercy_pulse_tween.tween_property(_mercy_aura_root, "modulate:a", 0.52, 0.65).set_trans(Tween.TRANS_SINE)
+	else:
+		_mercy_whisper_lbl.text = "One hundred and eight oaths shine as one!"
+		_mercy_aura_root.modulate.a = 1.0
+
+
+func _show_conclusion() -> void:
+	for c in _btn_box.get_children():
+		c.queue_free()
+
+	var cont: Button = Button.new()
+	cont.size_flags_horizontal = SIZE_EXPAND_FILL
+	UITheme.style_button(cont, UITheme.BORDER_GOLD)
+
+	if engine.outcome == "mercy_true_ending":
+		_round_lbl.text = "CURSE SHATTERED"
+		UITheme.style_panel(_tell_panel, Color(1.0, 0.88, 0.42, 1.0))
+		_tell_speaker_lbl.text = "THE TWIN SEALS — TRUE ENDING"
+		_tell_lbl.text = str(engine.duel_data.get("mercy_dialogue", _clash_lbl.text))
+		cont.text = "The 108 Oaths Shatter the Curse — Witness the True Ending →"
+		cont.pressed.connect(func() -> void: SceneRouter.goto_epilogue("ending_true_108"))
+	elif engine.outcome == "victory":
+		_round_lbl.text = "VICTORY"
+		AudioManager.play_bgm("bgm_victory", 0.25)
+		UITheme.style_panel(_tell_panel, UITheme.BORDER_GOLD)
+		_tell_speaker_lbl.text = "%s yields:" % str(engine.duel_data.get("opponent_name", "Rival"))
+		_tell_lbl.text = str(engine.duel_data.get("victory_dialogue", "Your opponent drops to one knee in defeat."))
+		if _e_sprite != null:
+			_e_sprite.modulate = Color(0.55, 0.50, 0.55, 0.65)
+		if engine.duel_id == "duel_07":
+			cont.text = "The Final Duel Ends — Enter Epilogue →"
+			cont.pressed.connect(func() -> void: SceneRouter.goto_epilogue(QuestGraphEngine.resolve_ending()))
+		else:
+			cont.text = "Duel Won! Return →"
+			cont.pressed.connect(func() -> void: SceneRouter.goto_map(_return_map, "return"))
+	else:
+		_round_lbl.text = "DEFEAT"
+		AudioManager.play_bgm("bgm_gameover", 0.25)
+		UITheme.style_panel(_tell_panel, UITheme.BORDER_CRIMSON)
+		_tell_speaker_lbl.text = "%s stands victorious:" % str(engine.duel_data.get("opponent_name", "Rival"))
+		_tell_lbl.text = str(engine.duel_data.get("defeat_dialogue", "Kaelen falls to the ground..."))
+		if _p_sprite != null:
+			_p_sprite.modulate = Color(0.45, 0.35, 0.40, 0.60)
+		UITheme.style_button(cont, UITheme.BORDER_CRIMSON)
+		cont.text = "Defeated — Retry Duel"
+		cont.pressed.connect(func() -> void: SceneRouter.goto_duel(engine.duel_id, _return_map))
+
+	_btn_box.add_child(cont)
+	cont.call_deferred("grab_focus")
+
+
+func _refresh_bars() -> void:
+	_p_bar.max_value = maxi(1, engine.player_max_hp)
+	_p_bar.value = clampi(engine.player_hp, 0, maxi(1, engine.player_max_hp))
+	_p_hp_lbl.text = "HP  %d / %d" % [engine.player_hp, engine.player_max_hp]
+
+	_e_bar.max_value = maxi(1, engine.enemy_max_hp)
+	_e_bar.value = clampi(engine.enemy_hp, 0, maxi(1, engine.enemy_max_hp))
+	_e_hp_lbl.text = "HP  %d / %d" % [engine.enemy_hp, engine.enemy_max_hp]
+
+
+func _refresh_tell() -> void:
+	_round_lbl.text = "ROUND %d" % engine.round_num
+	_tell_lbl.text = "\"%s\"" % engine.next_enemy_tell
+
+
+func _set_buttons_disabled(dis: bool) -> void:
+	for c in _btn_box.get_children():
+		if c is Button:
+			var b: Button = c
+			b.disabled = dis
+
+
+func _load_opponent_portrait(opp_id: String) -> Texture2D:
+	var portrait_file: String = str(engine.duel_data.get("portrait", ""))
+	if portrait_file != "":
+		var full_path: String = "res://assets/art/portraits/%s" % portrait_file
+		if ResourceLoader.exists(full_path):
+			return load(full_path)
+	return DataRegistry.get_portrait_texture(opp_id)
+
+
+func _load_hero_duel_texture(star_id: String, face_right: bool) -> Texture2D:
+	var sp_path: String = "res://assets/art/sprites/heroes/%s.png" % star_id
+	if not ResourceLoader.exists(sp_path):
+		return null
+	var tex: Texture2D = load(sp_path)
+	if tex == null:
+		return null
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = tex
+	if tex.get_height() == 192:
+		# Retro Diffusion 4x4 48x48: Row 1 = Right (y=48), Row 3 = Left (y=144)
+		atlas.region = Rect2(0, 48 if face_right else 144, 48, 48)
+	else:
+		atlas.region = Rect2(0, 64 if face_right else 128, 32, 32)
+	return atlas
+
+
+func _load_opponent_sprite(opp_id: String) -> Dictionary:
+	var hero_path: String = "res://assets/art/sprites/heroes/%s.png" % opp_id
+	if ResourceLoader.exists(hero_path):
+		return {
+			"texture": _load_hero_duel_texture(opp_id, false),
+			"flip_h": false,
+			"is_boss_sprite": false,
+		}
+	var enemy_path: String = "res://assets/art/sprites/enemies/%s.png" % opp_id
+	if ResourceLoader.exists(enemy_path):
+		return {
+			"texture": load(enemy_path),
+			"flip_h": true,
+			"is_boss_sprite": true,
+		}
+	return {
+		"texture": _load_hero_duel_texture("soren", false),
+		"flip_h": false,
+		"is_boss_sprite": false,
+	}
+
+
+func _flash_screen(col: Color, duration: float) -> void:
+	if _headless or _clash_flash == null:
+		return
+	_clash_flash.color = col
+	var tw: Tween = create_tween()
+	tw.tween_property(_clash_flash, "color:a", 0.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _flash_sprite(sp: CanvasItem, flash_col: Color, tint_col: Color) -> void:
+	if _headless or sp == null:
+		return
+	var tw: Tween = create_tween()
+	tw.tween_property(sp, "modulate", flash_col, 0.05)
+	tw.tween_property(sp, "modulate", tint_col, 0.09)
+	tw.tween_property(sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.12)
+
+
+func _shake_stage(magnitude: float, duration: float) -> void:
+	if _headless or _stage == null:
+		return
+	var tw: Tween = create_tween()
+	var steps: int = 6
+	var step_t: float = duration / float(steps)
+	for i in range(steps):
+		var decay: float = 1.0 - float(i) / float(steps)
+		var sx: float = (magnitude if (i % 2 == 0) else -magnitude) * decay
+		var sy: float = (magnitude * 0.45 if (i % 3 == 0) else -magnitude * 0.35) * decay
+		tw.tween_property(_stage, "position", Vector2(sx, sy), step_t)
+	tw.tween_property(_stage, "position", Vector2.ZERO, step_t)
+
+
+func _spawn_duel_popup(pos: Vector2, text: String, col: Color, font_size: int, is_big: bool) -> void:
+	var lbl: Label = _make_outlined_label(text, font_size, col, 6 if is_big else 5)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.size = Vector2(200.0, 44.0)
+	lbl.position = pos
+	lbl.pivot_offset = Vector2(100.0, 22.0)
+	lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	_fx_layer.add_child(lbl)
+
+	if _headless:
+		lbl.queue_free()
+		return
+
+	var tw: Tween = create_tween()
+	if is_big:
+		lbl.scale = Vector2(1.45, 1.45)
+		tw.tween_property(lbl, "scale", Vector2(1.0, 1.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", pos.y - (58.0 if is_big else 44.0), 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.34).set_delay(0.50)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
+func _make_outlined_label(text: String, size: int, col: Color, outline: int = 4) -> Label:
+	var lbl: Label = UITheme.make_label(text, size, col)
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.06, 0.98))
+	lbl.add_theme_constant_override("outline_size", outline)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.72))
+	lbl.add_theme_constant_override("shadow_offset_x", 2)
+	lbl.add_theme_constant_override("shadow_offset_y", 2)
+	return lbl
+
+
+func _make_hp_bar(max_val: int, cur_val: int, is_enemy: bool) -> ProgressBar:
+	var bar: ProgressBar = ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = maxi(1, max_val)
+	bar.value = clampi(cur_val, 0, maxi(1, max_val))
+	var bg: StyleBoxFlat = StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.06, 0.11, 0.94)
+	bg.border_color = UITheme.BORDER_CRIMSON if is_enemy else UITheme.BORDER_GOLD
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(3)
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = Color(0.86, 0.20, 0.24, 1.0) if is_enemy else UITheme.HP_GREEN
+	fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	return bar
+
+
+func _make_ground_shadow(w: float, h: float) -> Panel:
+	var p: Panel = Panel.new()
+	p.custom_minimum_size = Vector2(w, h)
+	p.size = Vector2(w, h)
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.01, 0.04, 0.52)
+	sb.set_corner_radius_all(int(h * 0.5))
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+func _make_compact_style(bg: Color, border: Color, radius: int, border_w: int, pad_x: int, pad_y: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb

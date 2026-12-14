@@ -1,0 +1,889 @@
+{
+  "version": "1.0",
+  "unite_attacks": [
+    {
+      "id": "unite_iron_conscience",
+      "name": "Oath of the Broken Crest",
+      "required_stars": [
+        "roderick",
+        "lucian",
+        "dietrich",
+        "valeria_blade"
+      ],
+      "multiplier": 2.9,
+      "damage_multiplier": 2.9,
+      "target_mode": "all",
+      "element": "physical",
+      "callout": "Roderick: 'We snapped our crests for a better north!' — Lucian, Dietrich & Valeria: 'Iron discipline, unbroken conscience!'",
+      "dialogue": "Roderick: 'We snapped our crests for a better north!' — Lucian, Dietrich & Valeria: 'Iron discipline, unbroken conscience!'",
+      "description": "Four Vaelorian veterans of conscience form a disciplined steel wedge, sweeping every enemy line and shattering enemy armor.",
+      "unbalances_caster": true,
+      "unbalances_users": true,
+      "party_heal": 0,
+      "bonus_effect": "armor_break",
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 0.85
+        }
+      ]
+    },
+    {
+      "id": "unite_silver_weir_broadside",
+      "name": "Silver-Weir Broadside",
+      "required_stars": [
+        "calista_solano",
+        "vesper",
+        "nessa_tide"
+      ],
+      "multiplier": 2.4,
+      "damage_multiplier": 2.4,
+      "target_mode": "all",
+      "element": "lightning",
+      "callout": "Calista: 'All hands—broadside to port!' — Vesper: 'Ride the river squall!' — Nessa: 'Board 'em and break 'em!'",
+      "dialogue": "Calista: 'All hands—broadside to port!' — Vesper: 'Ride the river squall!' — Nessa: 'Board 'em and break 'em!'",
+      "description": "The river corsair captains unleash a crackling storm of cutlasses, boarding axes, and lightning waves across all enemies.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "stun",
+      "bonus_effects": [
+        {
+          "type": "stun",
+          "target": "target",
+          "value": 1,
+          "chance": 0.45
+        }
+      ]
+    },
+    {
+      "id": "unite_highspire_vespers",
+      "name": "Highspire Dawn Vespers",
+      "required_stars": [
+        "magdalena",
+        "alaric_bell",
+        "yves_bellringer"
+      ],
+      "multiplier": 1.85,
+      "damage_multiplier": 1.85,
+      "target_mode": "all",
+      "element": "light",
+      "callout": "Magdalena: 'Hear the abbey's mercy!' — Alaric: 'Ring the bronze clear!' — Yves: 'Every soul remembered!'",
+      "dialogue": "Magdalena: 'Hear the abbey's mercy!' — Alaric: 'Ring the bronze clear!' — Yves: 'Every soul remembered!'",
+      "description": "Resonant bronze chimes and radiant dawn hymns sear every foe while healing and purifying the entire party.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 250,
+      "bonus_effect": "cleanse",
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 250,
+          "chance": 1.0
+        },
+        {
+          "type": "cleanse",
+          "target": "all_allies",
+          "value": 1,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_senate_reformation",
+      "name": "Voice of the Free League",
+      "required_stars": [
+        "marcus_valerius",
+        "aeliana",
+        "malcolm_greatsword"
+      ],
+      "multiplier": 2.15,
+      "damage_multiplier": 2.15,
+      "target_mode": "all",
+      "element": "light",
+      "callout": "Marcus: 'The League answers to its people, not vipers!' — Aeliana & Malcolm: 'Hold fast beneath the true oath!'",
+      "dialogue": "Marcus: 'The League answers to its people, not vipers!' — Aeliana & Malcolm: 'Hold fast beneath the true oath!'",
+      "description": "Orenthia's principled civic champions rally the field behind a gleaming barrier-charge, bolstering allied defense.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "buff_def",
+      "bonus_effects": [
+        {
+          "type": "buff_def",
+          "target": "all_allies",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_watchtower_volleys",
+      "name": "Watchtower Apple-Shot",
+      "required_stars": [
+        "tomas_reed",
+        "pippin_oar"
+      ],
+      "multiplier": 2.05,
+      "damage_multiplier": 2.05,
+      "target_mode": "row",
+      "element": "wind",
+      "callout": "Pippin: 'Spotted 'em three bends back!' — Tomas: 'Bet you an orchard apple I hit first!'",
+      "dialogue": "Pippin: 'Spotted 'em three bends back!' — Tomas: 'Bet you an orchard apple I hit first!'",
+      "description": "Fortress Alabaster's keenest young lookouts loose a rapid synchronized gale-volley across an enemy row and quicken the party.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "buff_spd",
+      "bonus_effects": [
+        {
+          "type": "buff_spd",
+          "target": "all_allies",
+          "value": 0.2,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_highland_avalanche",
+      "name": "Highland Avalanche",
+      "required_stars": [
+        "ulfgar",
+        "isolde",
+        "torsten_axe"
+      ],
+      "multiplier": 2.65,
+      "damage_multiplier": 2.65,
+      "target_mode": "row",
+      "element": "physical",
+      "callout": "Ulfgar: 'Shake the snow off the pines!' — Isolde: 'Break their shield-wall!' — Torsten: 'Timber!'",
+      "dialogue": "Ulfgar: 'Shake the snow off the pines!' — Isolde: 'Break their shield-wall!' — Torsten: 'Timber!'",
+      "description": "Three towering Highland axe-bearers crash into an enemy row with thunderous force that leaves survivors stunned.",
+      "unbalances_caster": true,
+      "unbalances_users": true,
+      "party_heal": 0,
+      "bonus_effect": "stun",
+      "bonus_effects": [
+        {
+          "type": "stun",
+          "target": "target",
+          "value": 1,
+          "chance": 0.6
+        }
+      ]
+    },
+    {
+      "id": "unite_brassgate_siegeworks",
+      "name": "Brassgate Siegeworks",
+      "required_stars": [
+        "kestrel_inez",
+        "durin"
+      ],
+      "multiplier": 2.35,
+      "damage_multiplier": 2.35,
+      "target_mode": "row",
+      "element": "lightning",
+      "callout": "Inez: 'Pinion locked, voltage primed!' — Durin: 'Crack the bedrock right underneath 'em!'",
+      "dialogue": "Inez: 'Pinion locked, voltage primed!' — Durin: 'Crack the bedrock right underneath 'em!'",
+      "description": "Durin shatters the ground beneath an enemy row while Inez saturates the fault-line with electrified clockwork bolts.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "armor_break",
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "id": "unite_cinderpeak_hammerfall",
+      "name": "Cinderpeak Hammerfall",
+      "required_stars": [
+        "durin",
+        "vorn_anvil",
+        "albrecht_iron"
+      ],
+      "multiplier": 2.6,
+      "damage_multiplier": 2.6,
+      "target_mode": "all",
+      "element": "earth",
+      "callout": "Durin: 'Strike the seam!' — Vorn: 'Strike red-hot.' — Albrecht: 'Bring the tunnel down on 'em!'",
+      "dialogue": "Durin: 'Strike the seam!' — Vorn: 'Strike red-hot.' — Albrecht: 'Bring the tunnel down on 'em!'",
+      "description": "Master miners and fortress sappers slam their warhammers into the earth in unison, triggering a fiery tremor across all enemies.",
+      "unbalances_caster": true,
+      "unbalances_users": true,
+      "party_heal": 0,
+      "bonus_effect": "armor_break",
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 0.75
+        }
+      ]
+    },
+    {
+      "id": "unite_silver_quarter_heist",
+      "name": "Silver Quarter Heist",
+      "required_stars": [
+        "vex_sparrow",
+        "zarek_dagger",
+        "nyx"
+      ],
+      "multiplier": 2.25,
+      "damage_multiplier": 2.25,
+      "target_mode": "single",
+      "element": "dark",
+      "callout": "Vex: 'Keep their eyes high!' — Zarek: 'Cut the purse-strings!' — Nyx: 'Consider this a charitable audit.'",
+      "dialogue": "Vex: 'Keep their eyes high!' — Zarek: 'Cut the purse-strings!' — Nyx: 'Consider this a charitable audit.'",
+      "description": "Fortress Alabaster's covert trio darts through a target's guard in a dizzying dagger blitz, lifting a handsome pile of Potch.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "steal_potch",
+      "bonus_effects": [
+        {
+          "type": "steal_potch",
+          "target": "target",
+          "value": 400,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_voss_sabre_waltz",
+      "name": "Rose & Sabre Flourish",
+      "required_stars": [
+        "helena_voss",
+        "sabine_duel"
+      ],
+      "multiplier": 2.6,
+      "damage_multiplier": 2.6,
+      "target_mode": "single",
+      "element": "physical",
+      "callout": "Helena: 'Care to keep score, Sabine?' — Sabine: 'Only if you finish with style, darling!'",
+      "dialogue": "Helena: 'Care to keep score, Sabine?' — Sabine: 'Only if you finish with style, darling!'",
+      "description": "Orenthian collegiate estoc meets Vaelorian gilded sabre in an unstoppable flurry of crossed thrusts for a guaranteed critical hit.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "crit_guaranteed",
+      "bonus_effects": [
+        {
+          "type": "crit_guaranteed",
+          "target": "target",
+          "value": 1,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_silverfang_pack_howl",
+      "name": "Silverfang Pack Howl",
+      "required_stars": [
+        "fenris",
+        "lyra_snowmane",
+        "korrak_fang",
+        "tamsin_claws"
+      ],
+      "multiplier": 2.85,
+      "damage_multiplier": 2.85,
+      "target_mode": "all",
+      "element": "wind",
+      "callout": "Fenris: 'Silverfang—circle!' — Lyra: 'Loose!' — Korrak: 'Crush their front!' — Tamsin: 'Protect the pack!'",
+      "dialogue": "Fenris: 'Silverfang—circle!' — Lyra: 'Loose!' — Korrak: 'Crush their front!' — Tamsin: 'Protect the pack!'",
+      "description": "All four Highland wolf-kin strike as one howling storm of claws and frost-arrows, rallying allied spirits and mending wounds.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 160,
+      "bonus_effect": "buff_atk",
+      "bonus_effects": [
+        {
+          "type": "buff_atk",
+          "target": "all_allies",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        },
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 160,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_mist_marsh_twins",
+      "name": "Night-Willow Eclipse",
+      "required_stars": [
+        "linnea_ash",
+        "ren_shadow"
+      ],
+      "multiplier": 2.7,
+      "damage_multiplier": 2.7,
+      "target_mode": "single",
+      "element": "dark",
+      "callout": "Ren: 'Just like burning the syndicate's ledgers, sister.' — Linnea: 'Vanish into the jasmine smoke!'",
+      "dialogue": "Ren: 'Just like burning the syndicate's ledgers, sister.' — Linnea: 'Vanish into the jasmine smoke!'",
+      "description": "Sworn foster siblings strike from opposite shadows with twin blades and smoked-steel kunai, leaving their quarry blinded.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "blind",
+      "bonus_effects": [
+        {
+          "type": "blind",
+          "target": "target",
+          "value": 1,
+          "chance": 0.75
+        }
+      ]
+    },
+    {
+      "id": "unite_eastern_sea_blossoms",
+      "name": "Blossoms of the Eastern Sea",
+      "required_stars": [
+        "kenji_takahashi",
+        "kaede_fan"
+      ],
+      "multiplier": 2.45,
+      "damage_multiplier": 2.45,
+      "target_mode": "row",
+      "element": "wind",
+      "callout": "Kaede: 'Let the silk gale rise!' — Kenji: 'Still water... single draw!'",
+      "dialogue": "Kaede: 'Let the silk gale rise!' — Kenji: 'Still water... single draw!'",
+      "description": "Kaede sweeps an enemy row off-balance with iron-ribbed war fans so Kenji's katana flashes through every target in one breath.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "crit_guaranteed",
+      "bonus_effects": [
+        {
+          "type": "crit_guaranteed",
+          "target": "target",
+          "value": 1,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_tonfa_lineage",
+      "name": "Twin-Willow Tonfa Art",
+      "required_stars": [
+        "kaelen",
+        "meilin_zhou",
+        "thaddeus_monk"
+      ],
+      "multiplier": 2.75,
+      "damage_multiplier": 2.75,
+      "target_mode": "single",
+      "element": "fire",
+      "callout": "Mei-Lin: 'Shoulders level, boy!' — Thaddeus: 'Root your stance!' — Kaelen: 'Three generations—one strike!'",
+      "dialogue": "Mei-Lin: 'Shoulders level, boy!' — Thaddeus: 'Root your stance!' — Kaelen: 'Three generations—one strike!'",
+      "description": "Master Mei-Lin, Brother Thaddeus, and Kaelen unleash a breathtaking cascade of iron and ashwood tonfa blows that shatters guard.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "armor_break",
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.35,
+          "duration": 3,
+          "chance": 0.9
+        }
+      ]
+    },
+    {
+      "id": "unite_aurora_glaciation",
+      "name": "Aurora Glaciation",
+      "required_stars": [
+        "freya_storm",
+        "irina_frost",
+        "bryn_glacier"
+      ],
+      "multiplier": 2.4,
+      "damage_multiplier": 2.4,
+      "target_mode": "all",
+      "element": "water",
+      "callout": "Freya: 'Awaken, northern wind!' — Irina: 'Sing the frost-chant clear!' — Bryn: 'Watch the icefall below!'",
+      "dialogue": "Freya: 'Awaken, northern wind!' — Irina: 'Sing the frost-chant clear!' — Bryn: 'Watch the icefall below!'",
+      "description": "Ancient Glacier Sanctum chants conjure a shimmering aurora blizzard while Bryn cleaves through frozen enemy ranks, slowing survivors.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "slow",
+      "bonus_effects": [
+        {
+          "type": "slow",
+          "target": "target",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 0.7
+        }
+      ]
+    },
+    {
+      "id": "unite_glacier_and_flame_anvil",
+      "name": "Glacier & Flame Anvil",
+      "required_stars": [
+        "torin",
+        "astrid_coal",
+        "ingrid_hammer"
+      ],
+      "multiplier": 2.55,
+      "damage_multiplier": 2.55,
+      "target_mode": "row",
+      "element": "fire",
+      "callout": "Astrid: 'Watch my temper-line, Uncle!' — Ingrid: 'Quench it in frost!' — Torin: 'Ha! Not half bad, you two!'",
+      "dialogue": "Astrid: 'Watch my temper-line, Uncle!' — Ingrid: 'Quench it in frost!' — Torin: 'Ha! Not half bad, you two!'",
+      "description": "Three master smiths heat an enemy row with ember-ore strikes before flash-quenching them in glacial shockwaves.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "armor_break",
+      "bonus_effects": [
+        {
+          "type": "armor_break",
+          "target": "target",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 0.85
+        }
+      ]
+    },
+    {
+      "id": "unite_iron_skillet_flambe",
+      "name": "Iron Skillet Flambe",
+      "required_stars": [
+        "rowan",
+        "satsuki"
+      ],
+      "multiplier": 2.2,
+      "damage_multiplier": 2.2,
+      "target_mode": "row",
+      "element": "fire",
+      "callout": "Rowan: 'Sear 'em hot and fast!' — Satsuki: 'Add a double pinch of dragon-pepper—order up!'",
+      "dialogue": "Rowan: 'Sear 'em hot and fast!' — Satsuki: 'Add a double pinch of dragon-pepper—order up!'",
+      "description": "Fortress Alabaster's rival master chefs roast an enemy row in blazing spice-fire while tossing hot revitalizing broth to allies.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 150,
+      "bonus_effect": "burn",
+      "bonus_effects": [
+        {
+          "type": "burn",
+          "target": "target",
+          "value": 1,
+          "chance": 0.65
+        },
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 150,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_sunhaven_pier_surge",
+      "name": "Sunhaven Pier Surge",
+      "required_stars": [
+        "corin_salt",
+        "amara_blade",
+        "garth_fist"
+      ],
+      "multiplier": 2.4,
+      "damage_multiplier": 2.4,
+      "target_mode": "row",
+      "element": "water",
+      "callout": "Corin: 'Harpoon's set!' — Amara: 'Clear the deck!' — Garth: 'Here comes the Sunhaven knuckle-special!'",
+      "dialogue": "Corin: 'Harpoon's set!' — Amara: 'Clear the deck!' — Garth: 'Here comes the Sunhaven knuckle-special!'",
+      "description": "Pearl-diver, spice-ship duelist, and dockside boxing champ crash through a line of foes like a breaking harbor swell.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "stun",
+      "bonus_effects": [
+        {
+          "type": "stun",
+          "target": "target",
+          "value": 1,
+          "chance": 0.5
+        }
+      ]
+    },
+    {
+      "id": "unite_ballad_of_two_rivers",
+      "name": "Ballad of Two Rivers",
+      "required_stars": [
+        "lysandre_bard",
+        "milo_piper",
+        "irina_frost"
+      ],
+      "multiplier": 1.75,
+      "damage_multiplier": 1.75,
+      "target_mode": "all",
+      "element": "wind",
+      "callout": "Lysandre: 'Strike up the chorus!' — Milo: 'Flute's in tune!' — Irina: 'Let north and south sing as one!'",
+      "dialogue": "Lysandre: 'Strike up the chorus!' — Milo: 'Flute's in tune!' — Irina: 'Let north and south sing as one!'",
+      "description": "A soaring bilingual ballad of lute, willow flute, and birch harp cuts foes with sonic wind while restoring and hastening the whole party.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 220,
+      "bonus_effect": "buff_spd",
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 220,
+          "chance": 1.0
+        },
+        {
+          "type": "buff_spd",
+          "target": "all_allies",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_mercy_without_borders",
+      "name": "Mercy Without Borders",
+      "required_stars": [
+        "mireille",
+        "nadia_coldwell",
+        "cora_nightshade"
+      ],
+      "multiplier": 1.6,
+      "damage_multiplier": 1.6,
+      "target_mode": "all",
+      "element": "water",
+      "callout": "Mireille: 'No one falls on our watch!' — Nadia: 'Hold still and take the tonic!' — Cora: 'Cypress root, cleanse the field!'",
+      "dialogue": "Mireille: 'No one falls on our watch!' — Nadia: 'Hold still and take the tonic!' — Cora: 'Cypress root, cleanse the field!'",
+      "description": "Orenthian apothecary, Vaelorian field surgeon, and Mirefen herbalist cloud the field in neutralizing mist while delivering a massive party cure.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 280,
+      "bonus_effect": "cleanse",
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 280,
+          "chance": 1.0
+        },
+        {
+          "type": "cleanse",
+          "target": "all_allies",
+          "value": 1,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_blink_step_whirlwind",
+      "name": "Blink-Step Whirlwind",
+      "required_stars": [
+        "orion",
+        "zephyr_blink"
+      ],
+      "multiplier": 2.25,
+      "damage_multiplier": 2.25,
+      "target_mode": "all",
+      "element": "wind",
+      "callout": "Orion: 'Ah-CHOO! Fold space three leagues left!' — Zephyr: 'Master, you dropped your boots again—catching the draft!'",
+      "dialogue": "Orion: 'Ah-CHOO! Fold space three leagues left!' — Zephyr: 'Master, you dropped your boots again—catching the draft!'",
+      "description": "Orion's chaotic spatial rifts fling Zephyr's razor wind-chimes across every enemy from impossible angles, unbalancing foes.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "unbalance_target",
+      "bonus_effects": [
+        {
+          "type": "unbalance_target",
+          "target": "target",
+          "value": 1,
+          "chance": 0.55
+        }
+      ]
+    },
+    {
+      "id": "unite_northern_destrier_charge",
+      "name": "Northern Destrier Charge",
+      "required_stars": [
+        "oskar_rime",
+        "hector_cavalry"
+      ],
+      "multiplier": 2.35,
+      "damage_multiplier": 2.35,
+      "target_mode": "row",
+      "element": "wind",
+      "callout": "Oskar: 'Give the northern steeds their head!' — Hector: 'Sound the outrider horn—break their flank!'",
+      "dialogue": "Oskar: 'Give the northern steeds their head!' — Hector: 'Sound the outrider horn—break their flank!'",
+      "description": "Vaelor's exiled stable master and swift scout lieutenant thunder across an enemy row with lowered pikes, boosting allied speed.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "buff_spd",
+      "bonus_effects": [
+        {
+          "type": "buff_spd",
+          "target": "all_allies",
+          "value": 0.2,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_cedar_canopy_volley",
+      "name": "Cedar Canopy Volley",
+      "required_stars": [
+        "talia",
+        "fiona_silver",
+        "clara_chart"
+      ],
+      "multiplier": 2.3,
+      "damage_multiplier": 2.3,
+      "target_mode": "all",
+      "element": "wind",
+      "callout": "Clara: 'Elevation forty paces, wind north!' — Fiona: 'Try matching this shot, Talia!' — Talia: 'Already loosed!'",
+      "dialogue": "Clara: 'Elevation forty paces, wind north!' — Fiona: 'Try matching this shot, Talia!' — Talia: 'Already loosed!'",
+      "description": "Guided by Clara's surveyor range-calls, the borderland's sharpest archers blanket the entire battlefield in critical arrows.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "crit_guaranteed",
+      "bonus_effects": [
+        {
+          "type": "crit_guaranteed",
+          "target": "target",
+          "value": 1,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_heron_stilt_skewer",
+      "name": "Heron-Stilt Skewer",
+      "required_stars": [
+        "silas_warden",
+        "evelyn_lance"
+      ],
+      "multiplier": 2.25,
+      "damage_multiplier": 2.25,
+      "target_mode": "row",
+      "element": "water",
+      "callout": "Silas: 'Drive 'em into the bog-flats!' — Evelyn: 'Vaulting clear—heron strike!'",
+      "dialogue": "Silas: 'Drive 'em into the bog-flats!' — Evelyn: 'Vaulting clear—heron strike!'",
+      "description": "Silas pins an enemy row with his heavy boar-spear while Evelyn pole-vaults overhead in a sweeping naginata arc that slows foes.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "slow",
+      "bonus_effects": [
+        {
+          "type": "slow",
+          "target": "target",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 0.65
+        }
+      ]
+    },
+    {
+      "id": "unite_fourteen_silver_cleave",
+      "name": "Fourteen Silver Cleave",
+      "required_stars": [
+        "garrick",
+        "valen_blade",
+        "caspian_sword"
+      ],
+      "multiplier": 2.65,
+      "damage_multiplier": 2.65,
+      "target_mode": "single",
+      "element": "physical",
+      "callout": "Valen: 'Call it even on that fourteen silver, Garrick?' — Caspian: 'For chivalry and glory!' — Garrick: 'Just swing, lads!'",
+      "dialogue": "Valen: 'Call it even on that fourteen silver, Garrick?' — Caspian: 'For chivalry and glory!' — Garrick: 'Just swing, lads!'",
+      "description": "Two gruff veteran greatswords and one fiercely earnest knight-errant deliver a bone-rattling triple cleave that fires up the party.",
+      "unbalances_caster": true,
+      "unbalances_users": true,
+      "party_heal": 0,
+      "bonus_effect": "buff_atk",
+      "bonus_effects": [
+        {
+          "type": "buff_atk",
+          "target": "all_allies",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_prism_of_108_constellations",
+      "name": "Prism of 108 Constellations",
+      "required_stars": [
+        "seraphina",
+        "emil_rune",
+        "elara_sun",
+        "celeste_star"
+      ],
+      "multiplier": 2.75,
+      "damage_multiplier": 2.75,
+      "target_mode": "all",
+      "element": "light",
+      "callout": "Celeste: 'All constellations aligned!' — Elara: 'Focus the dawn-glass!' — Emil: 'Taking notes—and firing!' — Seraphina: 'Witness the Covenant!'",
+      "dialogue": "Celeste: 'All constellations aligned!' — Elara: 'Focus the dawn-glass!' — Emil: 'Taking notes—and firing!' — Seraphina: 'Witness the Covenant!'",
+      "description": "Four master scholars refract starlight through stained-glass prisms and arcane codices, searing all enemies and shattering magic wards.",
+      "unbalances_caster": true,
+      "unbalances_users": true,
+      "party_heal": 0,
+      "bonus_effect": "debuff_mdef",
+      "bonus_effects": [
+        {
+          "type": "debuff_mdef",
+          "target": "target",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 0.9
+        }
+      ]
+    },
+    {
+      "id": "unite_emerald_bridge_stand",
+      "name": "Emerald Bridge Stand",
+      "required_stars": [
+        "darius_pike",
+        "cedric"
+      ],
+      "multiplier": 2.15,
+      "damage_multiplier": 2.15,
+      "target_mode": "row",
+      "element": "physical",
+      "callout": "Darius: 'Boots planted, Hale—just like your first watch!' — Cedric: 'Yes, Sergeant! Not one step back!'",
+      "dialogue": "Darius: 'Boots planted, Hale—just like your first watch!' — Cedric: 'Yes, Sergeant! Not one step back!'",
+      "description": "Mentor and protege lock twin pikes in an unbreakable river-gate phalanx, sweeping an enemy row and fortifying allied defense.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "buff_def",
+      "bonus_effects": [
+        {
+          "type": "buff_def",
+          "target": "all_allies",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_mist_hound_pursuit",
+      "name": "Mist-Hound Pursuit",
+      "required_stars": [
+        "rory_hound",
+        "fenris"
+      ],
+      "multiplier": 2.3,
+      "damage_multiplier": 2.3,
+      "target_mode": "single",
+      "element": "wind",
+      "callout": "Rory: 'Stop encouraging my dogs, Fenris!' — Fenris: 'Too late—they've already cornered our mark!'",
+      "dialogue": "Rory: 'Stop encouraging my dogs, Fenris!' — Fenris: 'Too late—they've already cornered our mark!'",
+      "description": "Fenris flushes the quarry straight into Rory's pinpoint hunting arrow in a swift, relentless borderland pursuit.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 0,
+      "bonus_effect": "buff_spd",
+      "bonus_effects": [
+        {
+          "type": "buff_spd",
+          "target": "users",
+          "value": 0.3,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "unite_sun_amber_detonation",
+      "name": "Sun-Amber Detonation",
+      "required_stars": [
+        "soraya_alchemy",
+        "brina_spark"
+      ],
+      "multiplier": 2.5,
+      "damage_multiplier": 2.5,
+      "target_mode": "all",
+      "element": "fire",
+      "callout": "Soraya: 'Precisely three drops—no more, Brina!' — Brina: 'Three drops plus one tiny spark—BOOM!'",
+      "dialogue": "Soraya: 'Precisely three drops—no more, Brina!' — Brina: 'Three drops plus one tiny spark—BOOM!'",
+      "description": "Soraya's refined amber-resin catalyst meets Brina's demolition satchel in a dazzling crimson firework blast that scorches every foe.",
+      "unbalances_caster": true,
+      "unbalances_users": true,
+      "party_heal": 0,
+      "bonus_effect": "burn",
+      "bonus_effects": [
+        {
+          "type": "burn",
+          "target": "target",
+          "value": 1,
+          "chance": 0.7
+        }
+      ]
+    },
+    {
+      "id": "unite_ashen_banner_of_the_108",
+      "name": "Ashen Banner of the 108",
+      "required_stars": [
+        "kaelen",
+        "rhys_emberguard",
+        "sera_willowkeep"
+      ],
+      "multiplier": 2.8,
+      "damage_multiplier": 2.8,
+      "target_mode": "all",
+      "element": "fire",
+      "callout": "Rhys: 'Raise the charred standard high!' — Sera: 'Every lantern beneath the willow answers!' — Kaelen: 'Carry the hearth to dawn!'",
+      "dialogue": "Rhys: 'Raise the charred standard high!' — Sera: 'Every lantern beneath the willow answers!' — Kaelen: 'Carry the hearth to dawn!'",
+      "description": "The First, Hundred-Seventh, and Hundred-Eighth Stars unite banner, willow bellstaff, and Hearth-Ember Seal to blaze across all foes and mend the entire party.",
+      "unbalances_caster": false,
+      "unbalances_users": false,
+      "party_heal": 240,
+      "bonus_effect": "heal_and_buff_atk",
+      "bonus_effects": [
+        {
+          "type": "heal",
+          "target": "all_allies",
+          "value": 240,
+          "chance": 1.0
+        },
+        {
+          "type": "buff_atk",
+          "target": "all_allies",
+          "value": 0.25,
+          "duration": 3,
+          "chance": 1.0
+        }
+      ]
+    }
+  ]
+}
